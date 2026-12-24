@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ol/events.hpp"
 #include "ol/menu.hpp"
 #include "ol/settings.hpp"
 
@@ -16,6 +17,7 @@ struct Feature {
     void (*init)() = nullptr;       /* once, after the settings are loaded */
     void (*background)() = nullptr; /* every frame, also in loading screens, before `frame` */
     void (*frame)() = nullptr;      /* every frame while the player is in control */
+    const Events *events = nullptr; /* when something happens, such as a death: see events.hpp */
 
     /* These two run on the game's render thread, where gfx.hpp works and natives cannot be called. */
     void (*render)() = nullptr;  /* each time the game draws its HUD */

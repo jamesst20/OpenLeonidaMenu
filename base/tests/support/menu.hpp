@@ -17,6 +17,9 @@ extern int32_t inits;
 extern int32_t frameCalls;
 extern int32_t backgroundCalls;
 
+/* What its feature hears about. A test sets what it needs. */
+extern Events events;
+
 /* Called by the feature's frame hook, if set. */
 extern void (*onFrame)();
 

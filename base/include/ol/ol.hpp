@@ -7,6 +7,7 @@
 #include "ol/catalog.hpp"
 #include "ol/clothes.hpp"
 #include "ol/entity.hpp"
+#include "ol/events.hpp"
 #include "ol/explosion.hpp"
 #include "ol/feature.hpp"
 #include "ol/game.hpp"

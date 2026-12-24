@@ -14,6 +14,7 @@
 #include "core/tasks.hpp"
 #include "core/teleport.hpp"
 #include "core/view.hpp"
+#include "core/watcher.hpp"
 #include "ol/feature.hpp"
 #include "ol/game.hpp"
 #include "ol/log.hpp"
@@ -104,6 +105,7 @@ void runFeatures() {
         updateVehicleSpawning();
         updateTeleport();
     }
+    updateWatcher();
     if (isInPlay()) {
         updateTasks();
     }
@@ -277,6 +279,7 @@ void startCore(const Host *host) {
     resetVehicleSpawning();
     resetTeleport();
     resetTasks();
+    resetWatcher();
     waitsForRelease = false;
     greeted = false;
     featuresReady = false;

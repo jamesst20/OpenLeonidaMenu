@@ -19,6 +19,7 @@ uint32_t numbers[4];
 int32_t inits;
 int32_t frameCalls;
 int32_t backgroundCalls;
+Events events;
 void (*onFrame)();
 void (*onRender)();
 void (*onHudGone)();
@@ -44,6 +45,7 @@ const Feature feature = {
                 onFrame();
             }
         },
+    .events = &events,
     .render =
         [] {
             if (onRender) {
