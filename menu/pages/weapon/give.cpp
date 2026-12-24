@@ -10,6 +10,12 @@ namespace {
 /* Gives the player weapons, one after the other, and puts others away when there is no room. */
 class WeaponGiver {
   public:
+    /* Gives one weapon and drops it right away, so that it lies there to be picked up. */
+    void startDropping(Weapon weapon) {
+        start({&weapon, 1});
+        isForGround_ = true;
+    }
+
     void start(List<const Weapon> weapons) {
         reset();
         for (const Weapon weapon : weapons) {
@@ -32,7 +38,9 @@ class WeaponGiver {
         constexpr uint32_t retryFrames = 10;
         constexpr uint32_t waitFrames = 240;
         const uint32_t waited = frameNumber() - askedAt_;
-        if (isReplacing_) {
+        if (isDropping_) {
+            drop(waited);
+        } else if (isReplacing_) {
             if (!inventory().hasWeapon(expected_)) {
                 isReplacing_ = false;
                 mustRetry_ = true;
@@ -42,7 +50,12 @@ class WeaponGiver {
         } else if (inventory().hasWeapon(expected_)) {
             fillAmmo(expected_);
             inventory().equip(expected_);
-            finish();
+            if (isForGround_) {
+                isDropping_ = true;
+                askedAt_ = frameNumber();
+            } else {
+                finish();
+            }
         } else if (waited > waitFrames) {
             fail();
         } else if (mustRetry_ && waited > 0 && waited % retryFrames == 0) {
@@ -64,7 +77,12 @@ class WeaponGiver {
         askedAt_ = frameNumber();
         mustRetry_ = false;
         if (inventory().hasWeapon(expected_)) {
-            replaceOwn();
+            if (isForGround_) {
+                showHelp("You carry this one already. Drop it first.");
+                finish();
+            } else {
+                replaceOwn();
+            }
             return;
         }
         /* A melee weapon needs the room before it is given. */
@@ -86,10 +104,28 @@ class WeaponGiver {
         return inventory().giveWeapon(expected_, roomOf(expected_) == Room::Thrown ? thrownAmount : 0);
     }
 
+    /* It has to be in the hands first, which takes a moment. */
+    void drop(uint32_t waited) {
+        constexpr uint32_t retryFrames = 30;
+        constexpr uint32_t waitFrames = 180;
+        const Player player = Player::current();
+        if (!inventory().hasWeapon(expected_)) {
+            showHelp("It lies on the ground.");
+            finish();
+        } else if (waited > waitFrames) {
+            showHelp("You cannot drop it here, so you keep it.");
+            finish();
+        } else if (waited > 0 && waited % retryFrames == 0 && inventory().currentWeapon() == expected_) {
+            menu::natives::pedDropWeapon.call(player, true, 0, 0, 0);
+        }
+    }
+
     void finish() {
         expected_ = Weapon::None;
         variant_ = {};
         isReplacing_ = false;
+        isDropping_ = false;
+        isForGround_ = false;
     }
 
     void fail() {
@@ -138,18 +174,29 @@ class WeaponGiver {
     uint32_t askedAt_ = 0;
     bool mustRetry_ = false;
     bool isReplacing_ = false; /* until the ordinary one is gone */
+    bool isForGround_ = false;
+    bool isDropping_ = false; /* it arrived, and must go again */
 };
 
 WeaponGiver giver;
 
+bool asPickup;
+constexpr Item pickupItem = Toggle("Put it on the ground", asPickup).needs(needs<menu::natives::pedDropWeapon>);
+
 void give(const CatalogEntry &entry) {
     const Weapon weapon = weaponOf(entry);
-    giver.start({&weapon, 1});
+    if (!asPickup) {
+        giver.start({&weapon, 1});
+    } else if (Player::current().vehicle()) {
+        showHelp("Get out of the vehicle first.");
+    } else {
+        giver.startDropping(weapon);
+    }
 }
 
 void openGroups(const Page & /*page*/) {
     static Catalog weapons;
-    weapons = {.groups = weaponGroups(), .choose = give, .needs = needs<Inventory::weaponNeeds>};
+    weapons = {.groups = weaponGroups(), .choose = give, .needs = needs<Inventory::weaponNeeds>, .above = &pickupItem};
     weapons.open(givePage);
 }
 
