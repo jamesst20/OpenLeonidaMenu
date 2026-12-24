@@ -3,6 +3,7 @@
 #include "common/people.hpp"
 #include "common/spawned.hpp"
 #include "spooner/objects.hpp"
+#include "vehicle/devices.hpp"
 #include "vehicle/tuning.hpp"
 #include "vehicle/vehicle.hpp"
 
@@ -115,7 +116,7 @@ void useShotMode(ShotMode mode, const RayEnd &end) {
         break;
     case ShotMode::Doors:
         if (const Vehicle vehicle = end.entity.asVehicle()) {
-            openDoors(vehicle);
+            devices::openDoors(vehicle);
         }
         break;
     case ShotMode::Duplicate:
