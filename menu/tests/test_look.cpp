@@ -126,6 +126,37 @@ TEST(givesBorrowedColoursBackAfterAnEarlierMenu) {
     CHECK(FakeChange::isAsItWas());
 }
 
+/* --- Lines ----------------------------------------------------------------------------------- */
+
+TEST(drawsTheWorldAsLines) {
+    constexpr size_t pointers = 0x10;
+    constexpr size_t states = 0x36c;
+    alignas(8) static uint8_t table[0x400];
+    static uint8_t selected;
+    const uint8_t known[][16] = {{3, 3, 1}, {3, 1, 1}, {2, 1, 1}, {2, 3, 1}};
+    const void *const made = table;
+    for (size_t i = 0; i < std::size(known); i++) {
+        std::memcpy(table + pointers + (i * sizeof made), &made, sizeof made);
+        std::memcpy(table + states + (i * sizeof known[i]), known[i], sizeof known[i]);
+    }
+    test::start();
+    selected = 3; /* as an earlier menu left it */
+    test::put(menu::addresses::rasterStates, &table);
+    test::put(menu::addresses::worldRasterState, &selected);
+    test::frame();
+    CHECK_EQUAL(selected, 0);
+
+    test::openMenu();
+    CHECK(test::choose("Misc Menu"));
+    CHECK(test::choose("Screen Effects"));
+    CHECK(test::choose("Wireframe"));
+    test::frame();
+    CHECK_EQUAL(selected, 3);
+    CHECK(test::choose("Wireframe"));
+    test::frame();
+    CHECK_EQUAL(selected, 0);
+}
+
 /* --- Night vision goggles -------------------------------------------------------------------- */
 
 namespace {
