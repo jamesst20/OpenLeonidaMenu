@@ -133,6 +133,7 @@ void Picker::pick(const Item &item) {
         }
     }
     if (near.isPicked && !picked.add(near.person)) {
+        item.toggle() = false;
         showHelp("That is as many as it can protect one by one.");
     } else if (near.person) {
         protect(near.person, isChosen(near.person));
