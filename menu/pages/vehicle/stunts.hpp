@@ -11,6 +11,7 @@ extern bool spin;
 extern int32_t trick;
 extern const char *const trickNames[];
 void runTrick();
+void doTrick(const ol::Vehicle &vehicle, int32_t number);
 
 extern int32_t speedLimit;
 extern const char *const speedLimitNames[];
