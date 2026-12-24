@@ -43,3 +43,43 @@ void ShownChange::update(bool on) {
     }
     isShown_ = on;
 }
+
+/* --- Borrowed ones --------------------------------------------------------------------------- */
+
+BorrowedChange::Number *BorrowedChange::find() const {
+    const PictureChange *const change = findPictureChange(name_);
+    return change && size_ <= most && change->count == size_ ? change->numbers : nullptr;
+}
+
+void BorrowedChange::reset() {
+    shown_.reset();
+    isLent_ = true;
+}
+
+void BorrowedChange::show(const Number *numbers, uint32_t count) {
+    Number *const own = find();
+    shown_.update(own != nullptr);
+    if (!own) {
+        return;
+    }
+    if (own[0].id != numbers[0].id) {
+        isKept_ = memory::readBytes(reinterpret_cast<uintptr_t>(own), kept_, sizeof(Number) * size_);
+    }
+    for (uint32_t i = 0; i < size_; i++) {
+        memory::write<Number>(reinterpret_cast<uintptr_t>(&own[i]), numbers[i < count ? i : 0]);
+    }
+    isLent_ = true;
+}
+
+void BorrowedChange::hide(Number normal) {
+    shown_.update(false);
+    Number *const own = isLent_ ? find() : nullptr;
+    isLent_ = false;
+    if (!own || own[0].id != normal.id) {
+        return;
+    }
+    for (uint32_t i = 0; i < size_; i++) {
+        memory::write<Number>(reinterpret_cast<uintptr_t>(&own[i]), isKept_ ? kept_[i] : normal);
+    }
+    isKept_ = false;
+}

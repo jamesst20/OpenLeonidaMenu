@@ -1,5 +1,6 @@
 #include "world/world.hpp"
 
+#include "common/picture_change.hpp"
 #include "world/density.hpp"
 
 using namespace ol;
@@ -32,10 +33,65 @@ void keepEmpty() {
     }
 }
 
+/* --- Blackout -------------------------------------------------------------------------------- */
+
+int32_t blackout;
+constexpr const char *blackoutNames[] = {"Off", "City", "Everything", nullptr};
+constexpr int32_t everything = 2;
+
+/* A test of the game that is never shown. Not all of them will do: some are switched off or have a low priority. */
+BorrowedChange darkness(0x68ce9624, 7);
+
+PictureChange::Number pictureNumber(uint32_t id, float value) {
+    return {.id = id, .value = value, .unknown = 0.0F};
+}
+
+/* The far lights of the city have a switch of their own. The game may turn it back, such as when it loads another part
+ * of the city. */
+void switchFarLights(bool out) {
+    constexpr uint32_t framesBetween = 60;
+    static bool applied;
+    if (out != applied || (out && frameNumber() % framesBetween == 0)) {
+        menu::natives::lampsOut.call(out);
+        applied = out;
+    }
+}
+
+constexpr const OffsetId *blackoutNeeds = needs<borrowedChangeNeeds, menu::natives::lampsOut, menu::values::pictureGlow,
+                                                menu::values::pictureLamps, menu::values::pictureLights>;
+
+void updateBlackout() {
+    if (!areKnown(blackoutNeeds)) {
+        return;
+    }
+    switchFarLights(blackout != 0);
+    const auto glow = static_cast<uint32_t>(menu::values::pictureGlow.get());
+    if (blackout == 0) {
+        darkness.hide(pictureNumber(glow, 1.0F));
+        return;
+    }
+    const auto lamps = static_cast<uint32_t>(menu::values::pictureLamps.get());
+    const auto lights = static_cast<uint32_t>(menu::values::pictureLights.get());
+    darkness.show({
+        pictureNumber(glow, 0.0F),
+        pictureNumber(glow + 3, 0.0F),
+        pictureNumber(glow + 5, 0.0F),
+        pictureNumber(lamps, 0.0F),
+        pictureNumber(blackout == everything ? lights : lamps, 0.0F),
+    });
+}
+
+/* --- People and traffic ---------------------------------------------------------------------- */
+
+void init() {
+    darkness.reset();
+}
+
 void frame() {
     constexpr uint32_t empFrames = 15;
     constexpr float empRadius = 100.0F; /* metres */
     static bool isEmpty;
+    updateBlackout();
     if (ghostTown) {
         keepEmpty();
         if (!isEmpty) {
@@ -54,6 +110,7 @@ constexpr Item items[] = {
     Submenu("Water Menu", waterPage),
     Submenu("Time Menu", timePage).icon(icons::clock),
     Submenu("Sky & Physics", skyPage),
+    Choice("Blackout", blackout, blackoutNames).needs(blackoutNeeds),
     Section("People & traffic"),
     Submenu("Traffic", trafficPage).icon(icons::car),
     Number("People density (%)", peoplePercent, peopleRange).needs(needs<peopleDensityNeeds>),
@@ -76,6 +133,6 @@ void cutEngine(const Entity &vehicle) {
     natives::vehicleStartEngine.call(vehicle, false, true, false);
 }
 
-const Feature worldFeature = {.frame = frame};
+const Feature worldFeature = {.init = init, .frame = frame};
 
 const Page worldPage = {.title = "World Menu", .items = items};
