@@ -1,5 +1,6 @@
 #include "spooner/spooner.hpp"
 
+#include "common/map_mark.hpp"
 #include "common/spawned.hpp"
 #include "spooner/around.hpp"
 #include "spooner/objects.hpp"
@@ -56,6 +57,52 @@ void changeHold() {
     }
 }
 
+/* --- On the map ------------------------------------------------------------------------------ */
+
+bool isOnMap;
+
+template <int32_t most> class Marks {
+  public:
+    template <typename T> void show(List<const T> entities) {
+        int32_t used = 0;
+        for (const T &entity : entities) {
+            if (used < most) {
+                marks_[used].show(objectPosition(entity.object()));
+                used++;
+            }
+        }
+        hideFrom(used);
+    }
+
+    void hide() { hideFrom(0); }
+
+  private:
+    void hideFrom(int32_t first) {
+        for (int32_t i = first; i < most; i++) {
+            marks_[i].hide();
+        }
+    }
+
+    MapMark marks_[most];
+};
+
+Marks<64> objectMarks;
+Marks<32> pedMarks;
+
+void frame() {
+    constexpr uint32_t framesBetween = 30;
+    if (!isOnMap) {
+        objectMarks.hide();
+        pedMarks.hide();
+    } else if (frameNumber() % framesBetween == 0) {
+        placed.forgetGone();
+        objectMarks.show<Entity>(placed);
+        pedMarks.show(spawnedPeds());
+    }
+}
+
+/* --- The page -------------------------------------------------------------------------------- */
+
 extern Page objectsPage;
 
 void openGroups(const Page & /*page*/) {
@@ -72,6 +119,7 @@ Page objectsPage = {.title = "Spawn objects", .opened = openGroups};
 
 constexpr Setting settings[] = {
     {"freeze_objects", isHeld, false},
+    {"spooner_on_map", isOnMap, false},
 };
 
 constexpr const OffsetId *removeNeeds = needs<Entity::removeNeeds>;
@@ -89,6 +137,7 @@ constexpr Item items[] = {
     Action("Delete everything spawned", deleteEverything).needs(removeNeeds),
     Section("Settings"),
     Toggle("Freeze spawned objects", isHeld).onChange(changeHold).needs(needs<menu::natives::entityHold>),
+    Toggle("Show spawned things on the map", isOnMap).needs(needs<mapMarkNeeds>),
 };
 
 } // namespace
@@ -104,6 +153,6 @@ void spawnObject(uint64_t model) {
     }
 }
 
-const Feature spoonerFeature = {.settings = settings};
+const Feature spoonerFeature = {.settings = settings, .frame = frame};
 
 const Page spoonerPage = {.title = "Object Spooner Menu", .items = items};
