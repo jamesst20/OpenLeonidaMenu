@@ -1,0 +1,242 @@
+#include "common/fight.hpp"
+#include "common/slow_motion.hpp"
+#include "teleport/teleport.hpp"
+#include "world/blood.hpp"
+#include "world/ped_chaos.hpp"
+#include "world/world.hpp"
+#include "world/zombies.hpp"
+
+using namespace ol;
+
+namespace {
+
+constexpr float safeDistance = 15.0F; /* metres; no blast closer to the player */
+constexpr float farDistance = 60.0F;
+constexpr float launchRadius = 80.0F;
+
+bool isEvery(uint32_t frames) {
+    return frameNumber() % frames == 0;
+}
+
+/* --- What can happen ------------------------------------------------------------------------- */
+
+void launch(const Entity &entity) {
+    constexpr Vec3 up = {.z = 1.0F};
+    constexpr float speed = 35.0F; /* metres per second */
+    if (entity.kind() == EntityKind::Person) {
+        knockOverAt(entity.position());
+    }
+    entity.push(up, speed);
+}
+
+void launchAll() {
+    eachNear(EntityKind::Vehicle, launchRadius, launch);
+    eachNear(EntityKind::Person, launchRadius, launch);
+}
+
+/* A random one of the people around, who is not too close. */
+Person findVictim() {
+    static int32_t found;
+    static Person victim;
+    found = 0;
+    victim = {};
+    eachNear(EntityKind::Person, farDistance, [](const Entity &entity) {
+        const Person person = entity.asPerson();
+        if (person.distanceTo(Player::current()) >= safeDistance && person.isStreetLife() && person.isOut() &&
+            person.isAlive()) {
+            found++;
+            if (randomBelow(found) == 0) {
+                victim = person;
+            }
+        }
+    });
+    return victim;
+}
+
+Vec3 randomPlace() {
+    return randomAround(Player::current().position(), safeDistance, farDistance);
+}
+
+/* Better at somebody than just on the street. */
+Vec3 findTarget() {
+    const Person victim = findVictim();
+    return victim ? victim.position() : randomPlace();
+}
+
+void strike(const Vec3 &position) {
+    menu::natives::lightning.call();
+    explodeByNobodyAt(position, ExplosionKind::Lightning, 1.0F);
+}
+
+void strikeAim() {
+    constexpr float reach = 300.0F; /* metres */
+    RayEnd end;
+    if (cameraRay(reach, end) && end.hit) {
+        strike(end.position);
+    } else {
+        showHelp("Look at something closer.");
+    }
+}
+
+void jumpAround() {
+    constexpr float nearest = 25.0F;
+    constexpr float farthest = 60.0F;
+    if (!Player::isTeleporting()) {
+        Player::teleport(randomAround(Player::current().position(), nearest, farthest), Arrival::Ground);
+    }
+}
+
+/* --- Chaos mode ------------------------------------------------------------------------------ */
+
+bool chaosOn;
+int32_t chaosSeconds; /* between two events */
+
+uint32_t slowUntil; /* frame */
+
+void slowDown() {
+    constexpr uint32_t slowFrames = 90;
+    slowUntil = frameNumber() + slowFrames;
+}
+
+constexpr void (*events[])() = {
+    launchAll,
+    [] { strike(randomPlace()); },
+    [] { explodeByNobodyAt(findTarget(), ExplosionKind::Rocket, 1.0F); },
+    [] { explodeByNobodyAt(findTarget(), ExplosionKind::Molotov, 1.0F); },
+    [] { eachNear(EntityKind::Vehicle, launchRadius, cutEngine); },
+    slowDown,
+};
+
+void updateChaos() {
+    constexpr uint32_t framesPerSecond = 30;
+    static uint32_t nextEvent;
+    const uint32_t now = frameNumber();
+    if (now < slowUntil) {
+        slowMotion::useNow();
+    }
+    if (!chaosOn) {
+        nextEvent = now + framesPerSecond;
+    } else if (now >= nextEvent) {
+        nextEvent = now + (static_cast<uint32_t>(chaosSeconds) * framesPerSecond);
+        events[randomBelow(count(events))]();
+    }
+}
+
+/* --- Blasts at the waypoint ------------------------------------------------------------------ */
+
+constexpr float blastRadius = 25.0F; /* metres */
+
+/* The map has no height, so the blasts are at the player's, or above it. Returns false without a waypoint. */
+bool blastWaypoint(ExplosionKind kind, float radius, float height) {
+    const Vec3 player = Player::current().position();
+    Vec3 waypoint;
+    if (!findWaypoint(waypoint)) {
+        return false;
+    }
+    waypoint.z = player.z + height;
+    const Vec3 place = randomAround(waypoint, 0.0F, radius);
+    if (place.distance(player) > safeDistance) {
+        explodeByNobodyAt(place, kind, 1.0F);
+    }
+    return true;
+}
+
+/* A wide ring on the ground, and a column that grows out of it. */
+class Nuke {
+  public:
+    void start() {
+        if (blastWaypoint(ExplosionKind::Plane, 1.0F, 0.0F)) {
+            blastsLeft_ = blasts;
+        } else {
+            showHelp("Set a waypoint on the map first.");
+        }
+    }
+
+    void update() {
+        constexpr float coreRadius = 5.0F;
+        constexpr float columnHeight = 45.0F;
+        constexpr uint32_t framesBetween = 3;
+        if (blastsLeft_ == 0 || !isEvery(framesBetween)) {
+            return;
+        }
+        blastsLeft_--;
+        const float grown = 1.0F - (static_cast<float>(blastsLeft_) / static_cast<float>(blasts));
+        blastWaypoint(ExplosionKind::Plane, blastRadius * grown, 0.0F);
+        blastWaypoint(ExplosionKind::Plane, coreRadius, columnHeight * grown);
+    }
+
+  private:
+    static constexpr int32_t blasts = 24;
+    int32_t blastsLeft_ = 0;
+};
+
+Nuke nuke;
+
+/* --- The page -------------------------------------------------------------------------------- */
+
+bool massacre;
+bool jumping;
+bool waypointBlasts;
+bool launching;
+bool storm;
+
+void frame() {
+    updateChaos();
+    nuke.update();
+    if (massacre && isEvery(15)) {
+        if (const Person victim = findVictim()) {
+            killEntity(victim);
+        }
+    }
+    if (jumping && isEvery(90)) {
+        jumpAround();
+    }
+    if (waypointBlasts && isEvery(20)) {
+        blastWaypoint(ExplosionKind::Rocket, blastRadius, 0.0F);
+    }
+    if (launching && isEvery(60)) {
+        launchAll();
+    }
+    if (storm && isEvery(90)) {
+        strike(findTarget());
+    }
+}
+
+constexpr IntRange chaosRange = {.min = 5, .max = 120, .step = 5, .initial = 20};
+
+constexpr Setting settings[] = {
+    {"chaos_every", chaosSeconds, chaosRange},
+};
+
+constexpr auto launchNeeds = listOf<nearbyNeeds, Entity::velocityNeeds, natives::explosion>;
+constexpr auto strikeNeeds = listOf<menu::natives::lightning, natives::explosion>;
+constexpr const OffsetId *waypointNeeds = needs<natives::explosion, menu::addresses::waypoint>;
+
+constexpr Item items[] = {
+    Toggle("Chaos mode", chaosOn).needs(needs<launchNeeds, strikeNeeds, natives::vehicleStartEngine>),
+    Number("Chaos every (s)", chaosSeconds, chaosRange),
+    Choice("Ped chaos", pedChaos::choice, pedChaos::names).needs(needs<nearbyNeeds, fightNeeds>),
+    Action("Arm nearby peds", pedChaos::armNearby).needs(needs<nearbyNeeds, Inventory::weaponNeeds>),
+    Choice("Blood", blood::amount, blood::names).needs(needs<bloodNeeds>),
+    Toggle("Massacre", massacre).needs(needs<nearbyNeeds, natives::entitySetHealth>),
+    Toggle("Jump-around", jumping).needs(needs<Player::teleportNeeds>),
+    Toggle("Waypoint blasts", waypointBlasts).needs(waypointNeeds),
+    Section("Mayhem"),
+    Action("Launch everything into the sky", launchAll).needs(needs<launchNeeds>),
+    Toggle("Launch everything (loop)", launching).needs(needs<launchNeeds>),
+    Action("Nuke the waypoint", [] { nuke.start(); }).needs(waypointNeeds),
+    Section("Lightning"),
+    Action("Lightning strike (aim)", strikeAim).needs(needs<strikeNeeds, cameraRayNeeds>),
+    Toggle("Lightning storm", storm).needs(needs<strikeNeeds, nearbyNeeds>),
+    Section("Zombies"),
+    Toggle("Zombie mode", zombies::isOn).needs(needs<zombieNeeds>),
+    Number("Zombies", zombies::most, zombies::mostRange),
+    Choice("Spawn speed", zombies::spawnSpeed, zombies::spawnSpeedNames),
+    Choice("Difficulty", zombies::difficulty, zombies::difficultyNames),
+};
+
+} // namespace
+
+const Feature chaosFeature = {.settings = settings, .frame = frame};
+
+const Page chaosPage = {.title = "Chaos & Zombies", .items = items};

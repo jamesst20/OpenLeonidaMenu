@@ -1,0 +1,113 @@
+#include "weapon/weapon.hpp"
+
+#include "common/bullet.hpp"
+#include "common/fight.hpp"
+#include "weapon/carried.hpp"
+#include "weapon/flamethrower.hpp"
+#include "weapon/quiet_explosions.hpp"
+#include "weapon/special_bullets.hpp"
+
+using namespace ol;
+
+namespace {
+
+constexpr float reach = 300.0F; /* metres */
+
+int32_t explosive; /* 0 is off */
+int32_t size;
+bool oneShot;
+bool fire;
+bool pushing;
+bool rapid;
+
+float blastSize() {
+    return static_cast<float>(size + 1);
+}
+
+/* A blast right in front of the player would kill them. */
+bool isFar(const Vec3 &position) {
+    constexpr float leastDistance = 7.0F;
+    return Player::current().distanceTo(position) > leastDistance * blastSize();
+}
+
+/* More bullets than the gun shoots by itself. */
+void shootRapidly() {
+    constexpr uint32_t framesBetween = 3;
+    constexpr int32_t damage = 40;
+    const Input &input = padInput();
+    const Player player = Player::current();
+    if (frameNumber() % framesBetween != 0 || !input.isHeld(buttons::r2) || !input.isHeld(buttons::l2) ||
+        player.vehicle()) {
+        return;
+    }
+    RayEnd end;
+    const Weapon weapon = player.inventory().currentWeapon();
+    if (isGun(weapon) && cameraRay(reach, end)) {
+        fireBullet(muzzle(), end.position, weapon, damage);
+    }
+}
+
+void hitEntity(const Entity &entity) {
+    constexpr float pushSpeed = 25.0F;
+    if (pushing) {
+        entity.push(cameraForward(), pushSpeed);
+    }
+    if (oneShot) {
+        killEntity(entity);
+    }
+}
+
+void frame() {
+    if (rapid) {
+        shootRapidly();
+    }
+    const bool isOn = explosive != 0 || oneShot || fire || pushing;
+    RayEnd end;
+    if (!isOn || !isPlayerShooting() || !cameraRay(reach, end) || !end.hit) {
+        return;
+    }
+    if (isFar(end.position)) {
+        if (explosive != 0) {
+            explodeAt(end.position, chosenExplosion(explosive), blastSize());
+        }
+        if (fire) {
+            explodeAt(end.position, ExplosionKind::Molotov, 1.0F);
+        }
+    }
+    if (end.entity) {
+        hitEntity(end.entity);
+    }
+}
+
+constexpr const char *sizeNames[] = {"x1", "x2", "x3", nullptr};
+
+const Setting settings[] = {
+    {"explosive_bullets", explosive, explosionNames, 0},
+    {"explosion_size", size, sizeNames, 0},
+    {"one_shot_kill", oneShot, false},
+    {"rapid_fire", rapid, false},
+    {"fire_ammo", fire, false},
+    {"push_bullets", pushing, false},
+};
+
+constexpr Item items[] = {
+    Choice("Explosive bullets", explosive, explosionNames).needs(needs<shotNeeds, natives::pedExplosion>),
+    Choice("Explosion size", size, sizeNames),
+    Toggle("One shot kill", oneShot).needs(needs<shotNeeds, natives::entitySetHealth, natives::vehicleExplode>),
+    Toggle("Rapid fire (hold R2)", rapid).needs(needs<cameraRayNeeds, bulletNeeds>),
+    Toggle("Fire ammo (hit point burns)", fire).needs(needs<shotNeeds, natives::pedExplosion>),
+    Toggle("Forcefield bullets", pushing).needs(needs<shotNeeds, natives::entitySetVelocity>),
+    Section("Special"),
+    Choice("Bullet type", bulletType, bulletTypeNames).needs(needs<shotNeeds, specialBulletNeeds>),
+    Toggle("Guided rockets", guidedRockets).needs(needs<guidedRocketNeeds>),
+    Toggle("Flamethrower (hold R2)", flamethrower).needs(needs<flamethrowerNeeds>),
+    Section("Explosions"),
+    Toggle("No explosion effects", noExplosionEffects).needs(needs<explosionNeeds>),
+    Toggle("No explosion camera shake", noExplosionShake).needs(needs<explosionNeeds>),
+};
+
+} // namespace
+
+const Feature bulletsFeature = {.settings = settings, .frame = frame};
+
+const Page bulletsPage = {.title = "Bullets", .items = items};

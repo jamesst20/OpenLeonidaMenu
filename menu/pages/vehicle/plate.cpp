@@ -1,0 +1,134 @@
+#include "vehicle/plate.hpp"
+
+using namespace ol;
+
+namespace {
+
+constexpr int32_t characters = 8;
+
+/* The pieces that a vehicle is drawn with. */
+constexpr uintptr_t groupCount = 0x844;
+constexpr uintptr_t groupList = 0x848;
+constexpr uintptr_t groupFlags = 0x9b;
+constexpr uint8_t hasPlate = 2;
+constexpr uintptr_t pieceCount = 0x14;
+constexpr uintptr_t pieceList = 0x18;
+constexpr int32_t plateKind = 9;
+
+/* In a piece that shows a plate. The first one also has the plate itself. */
+constexpr uintptr_t shownGlyphs = 0x1e8;
+constexpr uintptr_t plateFont = 0x148 + 0x88;
+
+/* Which picture each character has. */
+struct Font {
+    uint8_t firstDigit;
+    uint8_t firstLetter;
+    uint8_t unknown;
+    uint8_t space;
+};
+
+/* The game keeps them as two numbers, with the first character on top. */
+struct Glyphs {
+    uint32_t halves[2];
+};
+
+uint8_t glyphOf(const Font &font, char character) {
+    if (character >= '0' && character <= '9') {
+        return static_cast<uint8_t>(font.firstDigit + (character - '0'));
+    }
+    if (character >= 'A' && character <= 'Z') {
+        return static_cast<uint8_t>(font.firstLetter + (character - 'A'));
+    }
+    return font.space;
+}
+
+Glyphs glyphsOf(const Font &font, const char *text) {
+    const auto length = static_cast<int32_t>(textLength(text));
+    const int32_t before = length < characters ? (characters - length) / 2 : 0;
+    Glyphs glyphs = {};
+    for (int32_t i = 0; i < characters; i++) {
+        const int32_t at = i - before;
+        uint32_t &half = glyphs.halves[i / 4];
+        half = (half << 8U) | glyphOf(font, at >= 0 && at < length ? text[at] : ' ');
+    }
+    return glyphs;
+}
+
+/* 0 when it has none, or a plain one without a font. */
+uintptr_t fontOf(uintptr_t piece) {
+    const uintptr_t font = memory::follow(piece + plateFont, 0x10);
+    const uintptr_t data = font ? memory::readPointer(font) : 0;
+    return data && memory::read<uint16_t>(data + 0x18) != 0 ? data + 0x54 : 0;
+}
+
+/* Calls it for each piece in the groups with plates, until it returns false. */
+template <typename Visit> void eachPlatePiece(uintptr_t drawing, Visit visit) {
+    constexpr uint32_t most = 256;
+    const auto groups = memory::read<uint32_t>(drawing + groupCount);
+    const uintptr_t list = memory::readPointer(drawing + groupList);
+    for (uint32_t i = 0; list && i < groups && groups <= most; i++) {
+        const uintptr_t group = memory::readPointer(list + (i * sizeof(uintptr_t)));
+        if (!group || (memory::read<uint8_t>(group + groupFlags) & hasPlate) == 0) {
+            continue;
+        }
+        const auto pieces = memory::read<uint32_t>(group + pieceCount);
+        for (uint32_t j = 0; j < pieces && pieces <= most; j++) {
+            const uintptr_t piece = memory::readPointer(group + pieceList + (j * sizeof(uintptr_t)));
+            if (piece && !visit(piece)) {
+                return;
+            }
+        }
+    }
+}
+
+uintptr_t drawingOf(const Vehicle &vehicle) {
+    constexpr uintptr_t flagBits = 0xf;
+    auto *const find = menu::addresses::vehicleDrawing.function<uintptr_t(uint32_t number)>();
+    const uintptr_t object = vehicle.object();
+    const uintptr_t data = find && object ? find(memory::read<uint32_t>(object + ol::values::entityId.get())) : 0;
+    const uintptr_t owner = data ? memory::read<uintptr_t>(data + 8) & ~flagBits : 0;
+    return owner ? memory::readPointer(owner + 0x28) : 0;
+}
+
+} // namespace
+
+namespace plate {
+
+int32_t choice;
+const char *const texts[] = {
+    "HELLO",  "BOSS",     "KING",    "QUEEN",    "TURBO",    "DRIFT",    "TOO FAST",
+    "SLOW",   "LATE",     "LUCKY 7", "NUMBER 1", "SUNSHINE", "BEACH",    "HOLIDAY",
+    "4 SALE", "NOT MINE", "OOPS",    "BYE BYE",  "NO PLATE", "00000000", nullptr,
+};
+
+bool write(const Vehicle &vehicle, const char *text) {
+    const uintptr_t drawing = drawingOf(vehicle);
+    uintptr_t font = 0;
+    if (drawing) {
+        eachPlatePiece(drawing, [&font](uintptr_t piece) {
+            const uintptr_t kind = memory::readPointer(piece);
+            if (kind && memory::read<int32_t>(kind - 0x14) == plateKind) {
+                font = fontOf(piece);
+            }
+            return font == 0;
+        });
+    }
+    if (!font) {
+        return false;
+    }
+    const Glyphs glyphs = glyphsOf(memory::read<Font>(font), text);
+    eachPlatePiece(drawing, [&glyphs](uintptr_t piece) { return memory::write<Glyphs>(piece + shownGlyphs, glyphs); });
+    return true;
+}
+
+void useChoice() {
+    if (!write(Player::current().lastVehicle(), texts[choice])) {
+        showHelp("There is no vehicle with a license plate.");
+    }
+}
+
+void useRandom() {
+    menu::natives::vehicleRandomPlate.call(Player::current().lastVehicle());
+}
+
+} // namespace plate

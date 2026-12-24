@@ -1,0 +1,240 @@
+#pragma once
+
+#include "fake_entities.hpp"
+#include "fake_natives.hpp"
+#include "recorded.hpp"
+
+#include "ol/ol.hpp"
+
+#include <array>
+#include <cstring>
+#include <map>
+
+/*
+ * A pretend street on which the menu can make people and cars, and people can sit in cars:
+ *
+ *     FakeStreet::use();
+ *     const Vehicle car = FakeStreet::addCar();
+ *     FakeStreet::sit(Player::current(), car, seats::driver);
+ *
+ * What the menu makes takes the next free slot.
+ */
+class FakeStreet {
+  public:
+    static constexpr int32_t size = 12;
+    static constexpr int32_t seatCount = 4;
+
+    using Entities = ol::test::FakeEntities<size>;
+    using Enter = ol::test::Recorded<menu::natives::pedEnterVehicle>;
+    using Follow = ol::test::Recorded<menu::natives::pedFollowVehicle>;
+    using DriveTo = ol::test::Recorded<menu::natives::pedDriveTo>;
+    using DriveAround = ol::test::Recorded<menu::natives::pedDriveAround>;
+    using Attack = ol::test::Recorded<ol::natives::pedAttack>;
+    using StopTasks = ol::test::Recorded<ol::natives::pedStopTasks>;
+
+    static void use() {
+        using ol::test::put;
+        next = 0;
+        positions.clear();
+        seated.clear();
+        gone.clear();
+        Enter::use();
+        Follow::use();
+        DriveTo::use();
+        DriveAround::use();
+        Attack::use();
+        StopTasks::use();
+        ol::test::Recorded<ol::natives::entityHealth>::use();
+        ol::test::Recorded<ol::natives::entityHealth>::result = 100;
+        ol::test::Recorded<ol::natives::modelLoaded>::use();
+        ol::test::Recorded<ol::natives::modelLoaded>::result = 1;
+        ol::test::Recorded<ol::natives::outfitLoaded>::use();
+        ol::test::Recorded<ol::natives::outfitLoaded>::result = 1;
+        Entities::use(ol::EntityKind::Vehicle);
+        put(ol::addresses::entityObject, find);
+        put(ol::addresses::entityDelete, remove);
+        put(ol::addresses::vehicleDelete, remove);
+        put(ol::addresses::outfitFind, findOutfit);
+        put(ol::addresses::modelTable, &models.buckets);
+        put(ol::addresses::outside, &outside);
+        put(ol::addresses::personCreate, createPerson);
+        put(ol::addresses::vehicleCreate, createCar);
+        put(ol::addresses::vehicleData, dataOf);
+        put(ol::addresses::vehicleRiders, ridersOf);
+        put(ol::values::entityArchetype, archetypeField);
+        put(ol::values::entityKind, kindField);
+        put(ol::values::entityRight, 0x40);
+        put(ol::values::entityForward, 0x50);
+        put(ol::values::entityPlace, 0x70);
+        put(ol::values::entityCell, 0x7c);
+        put(ol::values::entityId, idField);
+        put(ol::values::entityOrigin, originField);
+        put(ol::values::archetypeModel, modelField);
+        put(ol::values::archetypeSpecies, 0);
+        put(ol::values::vehicleLayout, 0);
+        put(ol::values::layoutSeats, 0);
+        put(ol::values::vehicleSeats, 0);
+        put(ol::natives::entityPosition, answerPosition);
+        put(ol::natives::pedVehicle, answerVehicle);
+        put(ol::natives::pedIntoVehicle, enter);
+        put(menu::natives::pedLeaveVehicle, leave);
+        put(menu::natives::pedSeat, answerSeat);
+    }
+
+    static ol::Vehicle addCar(const ol::Vec3 &position = ol::fake::playerPosition) {
+        const int32_t slot = add(ol::EntityKind::Vehicle);
+        place(slot, position);
+        return ol::Vehicle(Entities::handle(slot));
+    }
+
+    static ol::Person person(int32_t slot) { return ol::Person(Entities::handle(slot)); }
+
+    static void place(int32_t slot, const ol::Vec3 &position) {
+        positions[Entities::handle(slot).lo] = position;
+        Entities::set(slot, 0x70, position);
+    }
+
+    static void sit(const ol::Person &person, const ol::Vehicle &car, int32_t seat) {
+        seated[person.handle().lo] = {.car = car.handle().lo, .seat = seat};
+    }
+
+    static void getOut(const ol::Person &person) { seated.erase(person.handle().lo); }
+
+    static bool isIn(const ol::Person &person, const ol::Vehicle &car, int32_t seat) {
+        const auto found = seated.find(person.handle().lo);
+        return found != seated.end() && found->second.car == car.handle().lo && found->second.seat == seat;
+    }
+
+    static bool isGone(const ol::Entity &entity) { return gone.contains(entity.handle().lo); }
+
+    /* How many the street has had. */
+    static inline int32_t next;
+
+  private:
+    static constexpr size_t archetypeField = 0x20;
+    static constexpr size_t kindField = 0x30;
+    static constexpr size_t idField = 0x9c;
+    static constexpr size_t originField = 0xe8;
+    static constexpr size_t modelField = 0x60;
+    static constexpr uint32_t nobody = 0x1ffff;
+
+    struct Seat {
+        uint64_t car;
+        int32_t seat;
+    };
+
+    /* The game's hash table of models, where every model that is asked for has a place. */
+    struct ModelTable {
+        uint32_t unknown1;
+        uint32_t buckets; /* the table starts here */
+        uint32_t unknown2;
+        uint32_t count;
+        const uint64_t *models;
+        uint64_t unknown3;
+        const uint32_t *places;
+        uint8_t unknown4[0x38];
+    };
+
+    static int32_t add(ol::EntityKind kind) {
+        const int32_t slot = next++;
+        Entities::set(slot, kindField, kind);
+        Entities::set(slot, idField, static_cast<uint32_t>(slot));
+        Entities::set(slot, archetypeField, static_cast<const uint8_t *>(archetype));
+        Entities::set(slot, 0x40, ol::Vec3{.x = 1.0F});
+        Entities::set(slot, 0x50, ol::Vec3{.y = 1.0F});
+        place(slot, ol::fake::playerPosition);
+        return slot;
+    }
+
+    static uintptr_t find(const ol::Handle *entity) {
+        const uint64_t slot = entity->lo - Entities::firstHandle;
+        if (gone.contains(entity->lo)) {
+            return 0;
+        }
+        return slot < static_cast<uint64_t>(size) ? Entities::object(static_cast<int32_t>(slot))
+                                                  : ol::fake::entityObject(entity);
+    }
+
+    static void remove(uintptr_t object) {
+        for (int32_t slot = 0; slot < size; slot++) {
+            if (Entities::object(slot) == object) {
+                gone[Entities::handle(slot).lo] = true;
+                getOut(person(slot));
+            }
+        }
+    }
+
+    static ol::Outfit findOutfit(uint64_t model, uint32_t variant) {
+        wanted = model;
+        return {.id = 1, .variant = variant};
+    }
+
+    static uintptr_t createPerson(const void * /*options*/) { return Entities::object(add(ol::EntityKind::Person)); }
+
+    static int32_t createCar(const void *options, const void * /*extras*/, int32_t *answer) {
+        constexpr int32_t queued = 5;
+        ol::Vec3 position;
+        std::memcpy(archetype + modelField, options, sizeof(uint64_t));
+        std::memcpy(&position, static_cast<const uint8_t *>(options) + 0x20, 3 * sizeof(float));
+        addCar(position);
+        *answer = queued;
+        return 1;
+    }
+
+    static uintptr_t dataOf(uint32_t /*number*/) {
+        static const uint8_t layout = seatCount;
+        static const void *const data[] = {&layout, nullptr};
+        return reinterpret_cast<uintptr_t>(data);
+    }
+
+    static uintptr_t ridersOf(uint32_t number) {
+        static std::array<uint32_t, 16> riders;
+        riders.fill(nobody);
+        for (const auto &[person, seat] : seated) {
+            if (seat.car == Entities::handle(static_cast<int32_t>(number)).lo) {
+                riders.at(static_cast<size_t>(seat.seat - ol::seats::driver)) = 1;
+            }
+        }
+        return reinterpret_cast<uintptr_t>(riders.data());
+    }
+
+    static void answerPosition(ol::NativeContext *context) {
+        const auto found = positions.find(context->args[0].u);
+        const ol::Vec3 position = found == positions.end() ? ol::fake::playerPosition : found->second;
+        std::memcpy(context->result, &position, sizeof position);
+    }
+
+    static void answerVehicle(ol::NativeContext *context) {
+        const auto found = seated.find(context->args[0].u);
+        const ol::Handle car = found == seated.end() ? ol::Handle{} : ol::Handle{.lo = found->second.car, .hi = 1};
+        std::memcpy(context->result, &car, sizeof car);
+    }
+
+    static void answerSeat(ol::NativeContext *context) {
+        const auto found = seated.find(context->args[0].u);
+        context->result[0].i = found == seated.end() ? -2 : found->second.seat;
+    }
+
+    static void enter(ol::NativeContext *context) {
+        const int32_t seat = context->args[4].i;
+        seated[context->args[0].u] = {.car = context->args[2].u, .seat = seat};
+    }
+
+    static void leave(ol::NativeContext *context) { seated.erase(context->args[0].u); }
+
+    static inline std::map<uint64_t, ol::Vec3> positions;
+    static inline std::map<uint64_t, Seat> seated;
+    static inline std::map<uint64_t, bool> gone;
+    static inline uint64_t wanted;
+    static inline const uint32_t wantedPlace = 7;
+    static inline const ModelTable models = {.unknown1 = 0,
+                                             .buckets = 1,
+                                             .unknown2 = 0,
+                                             .count = 1,
+                                             .models = &wanted,
+                                             .unknown3 = 0,
+                                             .places = &wantedPlace,
+                                             .unknown4 = {}};
+    static inline uint32_t outside;
+    alignas(8) static inline uint8_t archetype[modelField + sizeof(uint64_t)];
+};
