@@ -200,7 +200,8 @@
     "mission_script_switch": { "uid": "0x7467dc6ef5a16c74", "address": "0x70e9260", "note": "the id of a script, on: whether the game may offer it" },
     "mission_flag_set": { "uid": "0xf7049fb4ce6ea969", "address": "0x6e56150", "note": "record, bit from 7 on; 7 is done" },
     "mission_flag_clear": { "uid": "0xc663ae0d5d968a80", "address": "0x6e56ba0" },
-    "button_hold": { "uid": "0x45c4fa1175da798", "address": "0x6f4f9d0", "note": "0 for the player, what it does, strength; for one frame, sticks from -1 to 1" }
+    "button_hold": { "uid": "0x45c4fa1175da798", "address": "0x6f4f9d0", "note": "0 for the player, what it does, strength; for one frame, sticks from -1 to 1" },
+    "animation_progress": { "uid": "0x61d7758c9d8adfc7", "address": "0x6e8d460", "note": "of a person, a file and a clip: from 0 to 1" }
   },
 
   "addresses": {
