@@ -187,6 +187,10 @@ class Flight {
             flying_ = flying;
             place_ = flying.position();
         }
+        constexpr float held = 3.0F; /* metres; further away, something else moved it, such as a teleport */
+        if (flying.position().distance(place_) > held) {
+            place_ = flying.position();
+        }
         const Input &input = padInput();
         Vec3 direction = stickDirection();
         direction.z += input.isHeld(buttons::r1) ? 1.0F : 0.0F;
