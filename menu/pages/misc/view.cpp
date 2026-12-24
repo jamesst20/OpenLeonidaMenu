@@ -1,6 +1,7 @@
 #include "misc/misc.hpp"
 #include "misc/night_goggles.hpp"
 #include "misc/screen_effects.hpp"
+#include "misc/wireframe.hpp"
 
 using namespace ol;
 
@@ -117,6 +118,7 @@ constexpr Item viewItems[] = {
 constexpr Item effectItems[] = {
     Toggle("Night vision", nightVision).needs(needs<effectNeeds>),
     Toggle("Night vision goggles", nightGoggles).needs(needs<effectNeeds, Clothes::needs>),
+    Toggle("Wireframe", wireframe).needs(wireframeNeeds),
     Toggle("Drunk mode", drunk).needs(needs<effectNeeds, menu::natives::pedDrunk>),
     Section("All screen effects"),
     Submenu("All screen effects", allEffectsPage),
