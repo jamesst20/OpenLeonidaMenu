@@ -1,6 +1,7 @@
 #include "common/arming.hpp"
 #include "common/fight.hpp"
 #include "common/people.hpp"
+#include "common/topple.hpp"
 #include "misc/nearby_pages.hpp"
 #include "misc/nearby_pick.hpp"
 #include "self/self.hpp"
@@ -18,16 +19,19 @@ void kill(const Entity &entity) {
     entity.asPerson().kill();
 }
 
+Topple topple;
+
 void knockOver(const Entity &entity) {
     bracePlayer();
-    knockOverAt(entity.position());
+    topple.start(entity);
 }
 
 /* Who stands on their feet does not leave the ground, so they are knocked over first and pushed for some frames. */
 class Launch {
   public:
     void start(const Entity &entity) {
-        knockOver(entity);
+        bracePlayer();
+        knockOverAt(entity.position());
         flying_.add(entity);
         frame_ = frameNumber();
     }
@@ -259,7 +263,7 @@ constexpr Item items[] = {
     action<pick, nearbyActs::putOut>("Put out the fire", needs<nearbyActs::burnNeeds>),
     Action("Launch into the sky", [] { pick.each([](const Entity &entity) { launch.start(entity); }); })
         .needs(needs<nearbyPick::needed, natives::explosion, Entity::velocityNeeds>),
-    action<pick, knockOver>("Knock over", needs<nearbyPick::needed, natives::explosion>),
+    action<pick, knockOver>("Knock over", needs<nearbyPick::needed, Topple::needs>),
     Section("Weapons"),
     Choice("Give a weapon", weapon, weaponNames)
         .onConfirm([] { pick.each([](const Entity &entity) { armed.give(entity); }); })
@@ -280,6 +284,7 @@ constexpr Item items[] = {
 void frame() {
     pick.update(items);
     launch.update();
+    topple.update();
     armed.update();
     NearbySwitch::updateAll(switches);
 }
@@ -287,6 +292,7 @@ void frame() {
 void init() {
     pick.forget();
     launch.forget();
+    topple.forget();
     armed.forget();
     NearbySwitch::forgetAll(switches);
 }
