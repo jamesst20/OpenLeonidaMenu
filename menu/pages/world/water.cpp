@@ -87,6 +87,47 @@ void keepHeight() {
     }
 }
 
+/* --- The force field ------------------------------------------------------------------------- */
+
+bool forceField;
+int32_t fieldSize;
+constexpr IntRange fieldRange = {.min = 8, .max = 40, .step = 2, .initial = 20};
+
+/* What the game wants to know to move the water, as boats and explosions do. It takes the whole request. */
+struct WaterPush {
+    enum class Kind : uint32_t { Lift = 7 };
+
+    Kind kind = Kind::Lift;
+    uint8_t unknown1[0x3c] = {};
+    float position[4] = {};
+    float spread = 0.0F; /* metres; it reaches about twice as far */
+    uint8_t unknown2[0x8] = {};
+    float strength = 0.0F; /* less than 0 pushes it down */
+    uint8_t unknown3[0x40] = {};
+};
+
+static_assert(offsetof(WaterPush, position) == 0x40, "a request must match the game");
+static_assert(offsetof(WaterPush, spread) == 0x50, "a request must match the game");
+static_assert(offsetof(WaterPush, strength) == 0x5c, "a request must match the game");
+static_assert(sizeof(WaterPush) == 0xa0, "a request must match the game");
+
+/* Each push counts for one frame. */
+void pushWaterAway() {
+    constexpr float reachPerSpread = 4.0F; /* from one side to the other */
+    constexpr float almostToTheGround = -0.95F;
+    auto *const push = menu::addresses::waterPush.function<void(const WaterPush *request)>();
+    if (!forceField || !push) {
+        return;
+    }
+    const Vec3 middle = Player::current().position();
+    const WaterPush request = {
+        .position = {middle.x, middle.y, middle.z},
+        .spread = static_cast<float>(fieldSize) / reachPerSpread,
+        .strength = almostToTheGround,
+    };
+    push(&request);
+}
+
 /* --- The page -------------------------------------------------------------------------------- */
 
 void init() {
@@ -99,6 +140,7 @@ void init() {
 
 void frame() {
     keepHeight();
+    pushWaterAway();
     if (!areKnown(needs<borrowedChangeNeeds, menu::values::pictureWater>)) {
         return;
     }
@@ -116,6 +158,7 @@ constexpr Setting settings[] = {
     {"waves", waves, waveNames, 0},
     {"water_color", color, colorNames, 0},
     {"water_level", height, heightRange},
+    {"water_field_size", fieldSize, fieldRange},
 };
 
 constexpr const OffsetId *waterNeeds = needs<borrowedChangeNeeds, menu::values::pictureWater>;
@@ -124,6 +167,8 @@ constexpr Item items[] = {
     Choice("Waves", waves, waveNames).needs(waterNeeds),
     Choice("Water colour", color, colorNames).needs(waterNeeds),
     Number("Water level", height, heightRange, " m").needs(needs<menu::natives::waterHeight>),
+    Toggle("Water force field", forceField).needs(needs<menu::addresses::waterPush>),
+    Number("Force field size", fieldSize, fieldRange, " m").needs(needs<menu::addresses::waterPush>),
 };
 
 } // namespace
