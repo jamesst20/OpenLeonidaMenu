@@ -23,10 +23,18 @@ class Meter {
         }
     }
 
-    void update(const Player &player, float emptySeconds) {
+    /* `portion` is how much one item fills. */
+    void update(const Player &player, float emptySeconds, float portion) {
         const float left = level_ - (frameSeconds() / emptySeconds);
         level_ = left > 0.0F ? left : 0.0F;
-        checkNext(player);
+        checkNext(player, portion);
+    }
+
+    /* Tells once when it falls below a level. */
+    bool isLowNow(int32_t level) {
+        const bool wasLow = isLow_;
+        isLow_ = percent() < level;
+        return isLow_ && !wasLow;
     }
 
     [[nodiscard]] bool isEmpty() const { return level_ <= 0.0F; }
@@ -36,8 +44,7 @@ class Meter {
     static constexpr int32_t unknown = -1;
 
     /* One in each frame is enough. */
-    void checkNext(const Player &player) {
-        constexpr float portion = 0.35F;
+    void checkNext(const Player &player, float portion) {
         next_ = next_ + 1 < items_.size() && next_ + 1 < mostItems ? next_ + 1 : 0;
         int32_t &before = amounts_[next_];
         const int32_t now = player.inventory().amountOf(static_cast<ItemId>(items_[next_].id));
@@ -52,11 +59,17 @@ class Meter {
     int32_t amounts_[mostItems] = {};
     int32_t next_ = 0;
     float level_ = 1.0F;
+    bool isLow_ = false;
 };
 
 bool isOn;
-int32_t minutes; /* from full to empty */
+int32_t foodMinutes; /* from full to empty */
+int32_t drinkMinutes;
+int32_t foodPortion; /* percent */
+int32_t drinkPortion;
 bool hurts;
+int32_t harm;      /* percent of the health, each time */
+int32_t warnBelow; /* percent, 0 for never */
 bool isShown;
 
 Meter food(foodItems);
@@ -71,7 +84,6 @@ void fill() {
 /* This alone does not kill. */
 void starve(const Player &player) {
     constexpr float secondsBetween = 5.0F;
-    constexpr int32_t steps = 50;
     constexpr int32_t least = 10; /* percent */
     static float waited;
     waited += frameSeconds();
@@ -82,7 +94,7 @@ void starve(const Player &player) {
     const int32_t most = player.maxHealth();
     const int32_t health = player.health();
     if (health > most * least / 100) {
-        player.setHealth(health - (most / steps));
+        player.setHealth(health - (most * harm / 100));
     }
 }
 
@@ -115,8 +127,24 @@ void show() {
     showOverlayText(box, spans);
 }
 
-void frame() {
+void warn() {
+    const bool isHungry = food.isLowNow(warnBelow);
+    const bool isThirsty = drink.isLowNow(warnBelow);
+    if (isHungry && isThirsty) {
+        showHelp("You are hungry and thirsty.");
+    } else if (isHungry) {
+        showHelp("You are hungry.");
+    } else if (isThirsty) {
+        showHelp("You are thirsty.");
+    }
+}
+
+void update(Meter &meter, const Player &player, int32_t minutes, int32_t portion) {
     constexpr float secondsInMinute = 60.0F;
+    meter.update(player, static_cast<float>(minutes) * secondsInMinute, static_cast<float>(portion) / 100.0F);
+}
+
+void frame() {
     const Player player = Player::current();
     if (!isOn || !player || !player.isAlive()) {
         eater = {};
@@ -127,9 +155,9 @@ void frame() {
         food.forgetItems();
         drink.forgetItems();
     }
-    const float seconds = static_cast<float>(minutes) * secondsInMinute;
-    food.update(player, seconds);
-    drink.update(player, seconds);
+    update(food, player, foodMinutes, foodPortion);
+    update(drink, player, drinkMinutes, drinkPortion);
+    warn();
     if (hurts && (food.isEmpty() || drink.isEmpty())) {
         starve(player);
     }
@@ -139,20 +167,35 @@ void frame() {
 }
 
 constexpr IntRange minuteRange = {.min = 10, .max = 240, .step = 10, .initial = 60};
+constexpr IntRange portionRange = {.min = 5, .max = 100, .step = 5, .initial = 35};
+constexpr IntRange harmRange = {.min = 1, .max = 20, .step = 1, .initial = 2};
+constexpr IntRange warnRange = {.min = 0, .max = 50, .step = 5, .initial = 20};
 
 constexpr Setting settings[] = {
     {"hunger", isOn, false},
-    {"hunger_minutes", minutes, minuteRange},
+    {"hunger_minutes", foodMinutes, minuteRange},
+    {"thirst_minutes", drinkMinutes, minuteRange},
+    {"hunger_food_portion", foodPortion, portionRange},
+    {"hunger_drink_portion", drinkPortion, portionRange},
     {"hunger_hurts", hurts, true},
+    {"hunger_harm", harm, harmRange},
+    {"hunger_warn_below", warnBelow, warnRange},
     {"hunger_shown", isShown, true},
 };
 
 constexpr Item items[] = {
     Toggle("Hunger and thirst", isOn).onChange(fill).needs(needs<Inventory::itemNeeds>),
-    Number("Hungry after (minutes)", minutes, minuteRange),
-    Toggle("Lose health when empty", hurts).needs(needs<Person::healthNeeds>),
-    Toggle("Show it on the screen", isShown),
     Action("Eat and drink", fill),
+    Toggle("Show it on the screen", isShown),
+    Number("Warn below (%, 0 = never)", warnBelow, warnRange),
+    Section("How fast"),
+    Number("Hungry after (minutes)", foodMinutes, minuteRange),
+    Number("Thirsty after (minutes)", drinkMinutes, minuteRange),
+    Number("Food fills (%)", foodPortion, portionRange),
+    Number("Drink fills (%)", drinkPortion, portionRange),
+    Section("When empty"),
+    Toggle("Lose health when empty", hurts).needs(needs<Person::healthNeeds>),
+    Number("Health lost every 5 seconds (%)", harm, harmRange).needs(needs<Person::healthNeeds>),
 };
 
 } // namespace
