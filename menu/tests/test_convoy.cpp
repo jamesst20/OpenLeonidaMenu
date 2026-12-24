@@ -188,6 +188,26 @@ TEST(lostCarsCatchUpOnlyWhenTheyShould) {
     test::frames(60);
 }
 
+TEST(aStuckCarCatchesUpEarlier) {
+    using Move = test::Recorded<natives::entitySetPosition>;
+    driveWithGuards(1);
+    CHECK(test::choose("Convoy"));
+    toggleConvoy();
+    test::frames(400);
+    for (int32_t i = 0; i <= 20; i++) { /* only 100 metres */
+        Street::place(0, fake::playerPosition + Vec3{.x = 5.0F * static_cast<float>(i)});
+        test::frames(5);
+    }
+    Move::use();
+    test::frames(120);
+    CHECK_EQUAL(Move::count, 0);
+    test::frames(400);
+    CHECK_EQUAL(Move::count, 1);
+    CHECK_EQUAL(Move::args[0].u, Street::Entities::handle(2).lo);
+    toggleConvoy();
+    test::frames(60);
+}
+
 TEST(guardsWalkOffWhenTheyAreSentAway) {
     using Leave = test::Recorded<natives::pedLeaveCrew>;
     using Wander = test::Recorded<menu::natives::pedWander>;
