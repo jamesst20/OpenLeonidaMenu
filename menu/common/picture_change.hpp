@@ -57,7 +57,7 @@ class BorrowedChange {
     void hide(Number normal);
 
   private:
-    static constexpr uint32_t most = 16;
+    static constexpr uint32_t most = 24;
 
     Number *find() const;
     void show(const Number *numbers, uint32_t count);
