@@ -1,12 +1,17 @@
 #pragma once
 
 #include "ol/entity.hpp"
+#include "ol/hash.hpp"
 
 namespace ol {
 
 struct Particle {
     uint32_t effect;
     uint32_t file; /* the game file it is in */
+
+    static constexpr Particle named(const char *effect, const char *file) {
+        return {.effect = textKeyOf(effect), .file = textKeyOf(file)};
+    }
 };
 
 struct ParticlePlacing {
