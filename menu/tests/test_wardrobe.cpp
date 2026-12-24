@@ -179,16 +179,18 @@ TEST(changesClothesEveryFewSeconds) {
     town.wardrobe.wear(own);
     CHECK(test::select("Random outfit every"));
     test::press(buttons::padRight);
+    bool hasChanged = false;
     for (int32_t i = 0; i < 10; i++) {
         waitForChange();
         const Ids worn = town.wardrobe.worn();
         const auto wears = [&worn](uint32_t id) { return std::ranges::find(worn, id) != worn.end(); };
-        CHECK(worn != own);
+        hasChanged = hasChanged || worn != own; /* they may be the same by chance */
         CHECK(wears(Tee) || wears(Vest));
         CHECK(wears(Chinos) || wears(Shorts));
         town.wardrobe.wear(own);
         test::frames(310);
     }
+    CHECK(hasChanged);
     test::press(buttons::padLeft);
     waitForChange();
     CHECK(town.wardrobe.worn() == own);
