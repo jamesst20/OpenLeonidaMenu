@@ -69,11 +69,7 @@ bool findObject(const Entity &object, ScreenBox &box) {
     const Vec3 place = objectPosition(object.object());
     const Vec3 right = object.right();
     const Vec3 forward = object.forward();
-    const Vec3 up = {
-        .x = (right.y * forward.z) - (right.z * forward.y),
-        .y = (right.z * forward.x) - (right.x * forward.z),
-        .z = (right.x * forward.y) - (right.y * forward.x),
-    };
+    const Vec3 up = upOf(object);
     constexpr uint32_t corners = 8;
     for (uint32_t corner = 0; corner < corners; corner++) {
         const float x = (corner & 1U) != 0 ? bounds.max.x : bounds.min.x;
@@ -100,6 +96,16 @@ bool findMiddle(const Entity &object, ScreenBox &box) {
 }
 
 } // namespace
+
+Vec3 upOf(const Entity &entity) {
+    const Vec3 right = entity.right();
+    const Vec3 forward = entity.forward();
+    return {
+        .x = (right.y * forward.z) - (right.z * forward.y),
+        .y = (right.z * forward.x) - (right.x * forward.z),
+        .z = (right.x * forward.y) - (right.y * forward.x),
+    };
+}
 
 bool findBox(const Entity &entity, ScreenBox &box) {
     switch (entity.kind()) {
