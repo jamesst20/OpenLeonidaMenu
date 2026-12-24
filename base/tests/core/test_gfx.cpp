@@ -352,6 +352,18 @@ TEST(theScrollbarAndIconsCanBeSwitchedOff) {
     CHECK_EQUAL(shownRow(0).icon.texture, 0);
 }
 
+TEST(iconsWithoutAColorGetTheOneOfTheTheme) {
+    static constexpr Item items[] = {Info("A", nullptr).icon(1), Info("B", nullptr).icon(1, 0xff0033)};
+    static constexpr Page page = {.title = "Letters", .items = items};
+    test::startWithoutHud();
+    FakeMovie hud = makeHud();
+    config.theme.colors[static_cast<int32_t>(ColoredPart::Icons)] = 0;
+    show(page, 2);
+    hud.render(ready + 1);
+    CHECK_EQUAL(shownRow(0).icon.color, 0x010101U);
+    CHECK_EQUAL(shownRow(1).icon.color, 0xff0033U);
+}
+
 /* --- Images ---------------------------------------------------------------------------------- */
 
 namespace {

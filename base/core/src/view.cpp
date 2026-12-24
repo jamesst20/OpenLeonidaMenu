@@ -103,6 +103,15 @@ void fillRow(ViewRow &row, const Item &item, bool selected) {
     }
 }
 
+/* An icon keeps the color that its item gives it. */
+void colorIcon(Icon &icon, const Theme &theme) {
+    constexpr uint32_t darkest = 0x010101; /* 0 is for no color */
+    const uint32_t color = theme.colors[static_cast<int32_t>(ColoredPart::Icons)];
+    if (icon.color == 0 && color != noColor) {
+        icon.color = color > 0 ? color : darkest;
+    }
+}
+
 void fillMenu(View &view, const Navigation &navigation) {
     const Navigation::Level &level = navigation.top();
     const Page &page = *level.page;
@@ -121,6 +130,7 @@ void fillMenu(View &view, const Navigation &navigation) {
         fillRow(view.rows[i], page.items[index], index == level.cursor);
         if (view.theme.showsIcons) {
             view.rows[i].icon = page.items[index].currentIcon();
+            colorIcon(view.rows[i].icon, view.theme);
         }
     }
     if (view.theme.hints != static_cast<int32_t>(HintPlace::Off)) {

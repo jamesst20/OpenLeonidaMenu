@@ -77,6 +77,9 @@ struct FloatRange {
     int32_t decimals = 0; /* shown after the point */
 };
 
+/* Colors are 0xRRGGBB. This is in their place where there is none. */
+inline constexpr uint32_t noColor = UINT32_MAX;
+
 /* The number of elements in an array. */
 template <typename T, size_t size> constexpr int32_t count(const T (& /*array*/)[size]) {
     return static_cast<int32_t>(size);

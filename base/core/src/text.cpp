@@ -50,6 +50,14 @@ TextWriter &TextWriter::append(const char *text) {
     return *this;
 }
 
+TextWriter &TextWriter::append(HexColor color) {
+    append('#');
+    for (uint32_t bits = 24; bits > 0; bits -= 4) {
+        append("0123456789ABCDEF"[(color.color >> (bits - 4)) & 0xFU]);
+    }
+    return *this;
+}
+
 TextWriter &TextWriter::append(Hex hex) {
     constexpr uint32_t digitBits = 4;
     uint32_t bits = digitBits;

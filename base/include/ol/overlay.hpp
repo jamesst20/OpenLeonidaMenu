@@ -16,11 +16,25 @@ struct TextBox {
     Align align = Align::Left;
 };
 
+/* Fonts of the game, in the order of fontNames in theme.hpp. */
+enum class TextFont : uint8_t {
+    Condensed,
+    Regular,
+    Bold,
+    Sans,
+    SansBold,
+    Book,
+    Machine,
+    Headline,
+    Handwriting,
+};
+
 /* A piece of a line with its own size and color (0xRRGGBB). */
 struct TextSpan {
     const char *text = "";
     int32_t size = 0;
     uint32_t color = 0;
+    TextFont font = TextFont::Condensed;
 };
 
 inline constexpr int32_t mostOverlayLines = 16;

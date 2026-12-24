@@ -15,11 +15,9 @@ namespace ol {
 
 namespace {
 
-constexpr uint32_t panelColor = 0x0A0A0A;
 constexpr uint32_t white = 0xFFFFFF;
 constexpr uint32_t disabledColor = 0x8C8C8C;
-
-constexpr double barAlpha = 0.35;
+constexpr double backdropAlpha = 0.60; /* behind what stands outside of the panel */
 
 /* Panel layout in stage units at a scale of 100%. */
 constexpr float textSize = 34.0F;
@@ -45,6 +43,28 @@ class Html {
 
   private:
     char text_[htmlCapacity];
+};
+
+double opacity(int32_t percent) {
+    return static_cast<double>(percent) * 0.01;
+}
+
+/* Text of a bar. */
+TextSpan titleSpan(const Theme &theme, const char *text, int32_t size) {
+    return {
+        .text = text,
+        .size = size,
+        .color = colorOf(theme, ColoredPart::TitleText),
+        .font = static_cast<TextFont>(theme.titleFont),
+    };
+}
+
+/* How the texts of all rows look. */
+struct RowStyle {
+    uint32_t heading;
+    uint32_t label;
+    uint32_t value;
+    TextFont font;
 };
 
 /* A line of text goes in the middle of a box. */
@@ -86,11 +106,12 @@ struct RowObjects {
     }
 
     void updateIcon(const Panel &panel, const Box &box, const Icon &look);
-    void updateHeading(const RowPainter &painter, int32_t index, const ViewRow &row) const;
-    void update(const RowPainter &painter, int32_t index, const ViewRow &row);
+    void updateHeading(const RowPainter &painter, const RowStyle &style, int32_t index, const ViewRow &row) const;
+    void update(const RowPainter &painter, const RowStyle &style, int32_t index, const ViewRow &row);
 
   private:
-    void updateValue(const RowPainter &painter, int32_t index, const ViewRow &row, float labelEnd) const;
+    void updateValue(const RowPainter &painter, const RowStyle &style, int32_t index, const ViewRow &row,
+                     float labelEnd) const;
     void showChoice(const Box &box, const TextSpan &name, const ViewRow &row, float space) const;
 };
 
@@ -120,10 +141,11 @@ void RowObjects::updateIcon(const Panel &panel, const Box &box, const Icon &look
     }
 }
 
-void RowObjects::updateHeading(const RowPainter &painter, int32_t index, const ViewRow &row) const {
+void RowObjects::updateHeading(const RowPainter &painter, const RowStyle &style, int32_t index,
+                               const ViewRow &row) const {
     const Panel &panel = painter.panel();
     const int32_t size = fontSize(panel, headingSize);
-    const Html html(Align::Center, {.text = row.label, .size = size, .color = white});
+    const Html html(Align::Center, {.text = row.label, .size = size, .color = style.heading, .font = style.font});
     label.place(html.text(), textLine(panel.row(index), size));
     value.setVisible(false);
     hideIcon();
@@ -148,10 +170,16 @@ void RowObjects::showChoice(const Box &box, const TextSpan &name, const ViewRow 
 }
 
 /* The value and the control. `labelEnd` is where the label ends. */
-void RowObjects::updateValue(const RowPainter &painter, int32_t index, const ViewRow &row, float labelEnd) const {
+void RowObjects::updateValue(const RowPainter &painter, const RowStyle &style, int32_t index, const ViewRow &row,
+                             float labelEnd) const {
     const Panel &panel = painter.panel();
     const int32_t size = fontSize(panel, textSize);
-    const TextSpan text = {.text = row.value, .size = size, .color = row.disabled ? disabledColor : white};
+    const TextSpan text = {
+        .text = row.value,
+        .size = size,
+        .color = row.disabled ? disabledColor : style.value,
+        .font = style.font,
+    };
     Align align = Align::Right;
     Box box = textLine(panel.row(index), size);
     const float right = box.right();
@@ -180,7 +208,7 @@ void RowObjects::updateValue(const RowPainter &painter, int32_t index, const Vie
     value.place(Html(align, text).text(), box, row.value[0] != '\0');
 }
 
-void RowObjects::update(const RowPainter &painter, int32_t index, const ViewRow &row) {
+void RowObjects::update(const RowPainter &painter, const RowStyle &style, int32_t index, const ViewRow &row) {
     const Panel &panel = painter.panel();
     const Box box = panel.row(index);
     const int32_t size = fontSize(panel, textSize);
@@ -191,9 +219,11 @@ void RowObjects::update(const RowPainter &painter, int32_t index, const ViewRow 
     text.x += indent;
     text.width -= indent + (panel.scale * paddingRight);
     label.place(
-        Html(Align::Left, {.text = row.label, .size = size, .color = row.disabled ? disabledColor : white}).text(),
+        Html(Align::Left,
+             {.text = row.label, .size = size, .color = row.disabled ? disabledColor : style.label, .font = style.font})
+            .text(),
         text);
-    updateValue(painter, index, row, text.x + label.textWidth());
+    updateValue(painter, style, index, row, text.x + label.textWidth());
 }
 
 /* Everything the menu has in the movie. The game destroys it together with the movie. */
@@ -219,7 +249,8 @@ class MenuObjects {
     bool buildFront();
     bool buildCard();
 
-    void drawPanel(const Panel &panel) const;
+    void drawPanel(const Panel &panel, const Theme &theme) const;
+    void useColors(const Theme &theme, ColoredPart left, ColoredPart right, double alpha) const;
     void updateTitle(const Panel &panel, const View &view) const;
     void updateHints(const Panel &panel, const View &view) const;
     void drawBar(const gfx::Shape &shape, const Box &box) const;
@@ -355,7 +386,12 @@ bool MenuObjects::loadImages() {
 }
 
 /* A tinted sheet over the blurred scene, on a soft black shadow that falls slightly downwards. */
-void MenuObjects::drawPanel(const Panel &panel) const {
+/* For what is drawn with the gradient from now on. */
+void MenuObjects::useColors(const Theme &theme, ColoredPart left, ColoredPart right, double alpha) const {
+    gradient_.setColors({.left = colorOf(theme, left), .right = colorOf(theme, right)}, alpha);
+}
+
+void MenuObjects::drawPanel(const Panel &panel, const Theme &theme) const {
     constexpr double alphas[] = {0.07, 0.08, 0.09, 0.10, 0.11, 0.12, 0.13, 0.15};
     const float size = panel.scale * 31.5F;
     const float drop = panel.scale * 3.5F;
@@ -372,7 +408,8 @@ void MenuObjects::drawPanel(const Panel &panel) const {
         layer->mask().drawRound(panel.frame, panel.radius, white);
     }
     sheet_.clear();
-    sheet_.drawRound(panel.frame, panel.radius, panelColor, 0.40);
+    sheet_.drawRound(panel.frame, panel.radius, colorOf(theme, ColoredPart::Background),
+                     opacity(theme.backgroundOpacity));
 }
 
 void MenuObjects::updateTitle(const Panel &panel, const View &view) const {
@@ -384,9 +421,10 @@ void MenuObjects::updateTitle(const Panel &panel, const View &view) const {
     Box right = line;
     right.x += line.width * 0.6F;
     right.width = (line.width * 0.4F) - (panel.scale * paddingRight);
-    version_.place(Html(Align::Left, {.text = view.version, .size = size, .color = white}).text(), left);
-    title_.place(Html(Align::Center, {.text = view.title, .size = size, .color = white}).text(), line);
-    position_.place(Html(Align::Right, {.text = view.position, .size = size, .color = white}).text(), right);
+    const auto html = [&](Align align, const char *text) { return Html(align, titleSpan(view.theme, text, size)); };
+    version_.place(html(Align::Left, view.version).text(), left);
+    title_.place(html(Align::Center, view.title).text(), line);
+    position_.place(html(Align::Right, view.position).text(), right);
 }
 
 /* One line on a strip of its own, which is as wide as the panel, or as the text at the bottom of the screen. */
@@ -398,6 +436,8 @@ void MenuObjects::updateHints(const Panel &panel, const View &view) const {
     if (view.hints.count == 0) {
         return;
     }
+    const uint32_t buttonColor = colorOf(view.theme, ColoredPart::RowText);
+    const auto font = static_cast<TextFont>(view.theme.rowFont);
     const auto place = [&](int32_t size) {
         char html[2 * htmlCapacity];
         char buttons[Hints::most][32];
@@ -406,8 +446,8 @@ void MenuObjects::updateHints(const Panel &panel, const View &view) const {
         for (int32_t i = 0; i < view.hints.count; i++) {
             const auto &[button, action] = view.hints.list[i];
             TextWriter(buttons[i]).append(i > 0 ? "      " : "", button, "  ");
-            spans[used++] = {.text = buttons[i], .size = size, .color = white};
-            spans[used++] = {.text = action, .size = size, .color = actionColor};
+            spans[used++] = {.text = buttons[i], .size = size, .color = buttonColor, .font = font};
+            spans[used++] = {.text = action, .size = size, .color = actionColor, .font = font};
         }
         TextWriter out(html);
         writeHtmlLine(out, Align::Center, {spans, used});
@@ -425,7 +465,8 @@ void MenuObjects::updateHints(const Panel &panel, const View &view) const {
         strip.width = width + (2.0F * panel.scale * padding);
         strip.x += (panel.hints.width - strip.width) * 0.5F;
     }
-    sheet_.drawRound(strip, clamp(panel.radius, 0.0F, strip.height * 0.5F), panelColor, 0.60);
+    sheet_.drawRound(strip, clamp(panel.radius, 0.0F, strip.height * 0.5F),
+                     colorOf(view.theme, ColoredPart::Background), backdropAlpha);
 }
 
 void MenuObjects::drawBar(const gfx::Shape &shape, const Box &box) const {
@@ -435,9 +476,9 @@ void MenuObjects::drawBar(const gfx::Shape &shape, const Box &box) const {
 
 void MenuObjects::drawBars(const Panel &panel, const View &view) const {
     constexpr double edgeAlpha = 0.6;
-    const Accent &colors = accents[view.theme.accent];
+    const double alpha = opacity(view.theme.barOpacity);
     bars_.clear();
-    gradient_.setColors(colors, barAlpha);
+    useColors(view.theme, ColoredPart::TitleBarLeft, ColoredPart::TitleBarRight, alpha);
     drawBar(bars_, panel.titleBar);
     for (int32_t i = 0; i < view.rowCount; i++) {
         if (!view.rows[i].selected) {
@@ -446,8 +487,9 @@ void MenuObjects::drawBars(const Panel &panel, const View &view) const {
         const Box row = panel.row(i);
         Box edge = row;
         edge.height = panel.scale * 2.45F;
+        useColors(view.theme, ColoredPart::SelectionLeft, ColoredPart::SelectionRight, alpha);
         drawBar(bars_, row);
-        gradient_.setColors(colors, edgeAlpha);
+        useColors(view.theme, ColoredPart::SelectionLeft, ColoredPart::SelectionRight, edgeAlpha);
         drawBar(bars_, edge);
         drawBar(bars_, edge.moved(0.0F, row.height - edge.height));
     }
@@ -464,8 +506,8 @@ void MenuObjects::updateCard(const Panel &panel, const View &view) const {
     cardLayer_.mask().clear();
     cardLayer_.mask().drawRound(card.frame, panel.radius, white);
     cardSheet_.clear();
-    cardSheet_.drawRound(card.picture, 0.0F, panelColor, 0.60);
-    gradient_.setColors(accents[view.theme.accent], barAlpha);
+    cardSheet_.drawRound(card.picture, 0.0F, colorOf(view.theme, ColoredPart::Background), backdropAlpha);
+    useColors(view.theme, ColoredPart::TitleBarLeft, ColoredPart::TitleBarRight, opacity(view.theme.barOpacity));
 
     const char *selected = "";
     for (int32_t i = 0; i < view.rowCount; i++) {
@@ -478,14 +520,14 @@ void MenuObjects::updateCard(const Panel &panel, const View &view) const {
     const int32_t size = fontSize(panel, textSize);
     for (int32_t i = 0; i < count(texts); i++) {
         drawBar(cardSheet_, boxes[i]);
-        cardTexts_[i].place(Html(Align::Center, {.text = texts[i], .size = size, .color = white}).text(),
+        cardTexts_[i].place(Html(Align::Center, titleSpan(view.theme, texts[i], size)).text(),
                             textLine(boxes[i], size));
     }
 }
 
 void MenuObjects::updateMenu(const View &view) {
     const Panel panel(view.theme, view.rowCount);
-    drawPanel(panel);
+    drawPanel(panel, view.theme);
     if (view.theme.showsHeader) {
         header_.place(panel.header);
     } else {
@@ -501,9 +543,15 @@ void MenuObjects::updateMenu(const View &view) {
     drawBars(panel, view);
     updateCard(panel, view);
 
-    const Accent &colors = accents[view.theme.accent];
-    gradient_.setColors(colors);
-    const RowPainter painter(panel, marks_, gradient_, colors.left);
+    const RowStyle style = {
+        .heading = colorOf(view.theme, ColoredPart::HeadingText),
+        .label = colorOf(view.theme, ColoredPart::RowText),
+        .value = colorOf(view.theme, ColoredPart::ValueText),
+        .font = static_cast<TextFont>(view.theme.rowFont),
+    };
+    useColors(view.theme, ColoredPart::ControlsLeft, ColoredPart::ControlsRight, 1.0);
+    const RowPainter painter(panel, marks_, gradient_,
+                             {.accent = colorOf(view.theme, ColoredPart::ControlsLeft), .arrows = style.value});
     marks_.clear();
     if (view.theme.showsScrollbar) {
         painter.drawScrollbar(view.scroll, view.total);
@@ -513,9 +561,9 @@ void MenuObjects::updateMenu(const View &view) {
         if (i >= view.rowCount) {
             rows_[i].hide();
         } else if (row.section) {
-            rows_[i].updateHeading(painter, i, row);
+            rows_[i].updateHeading(painter, style, i, row);
         } else {
-            rows_[i].update(painter, i, row);
+            rows_[i].update(painter, style, i, row);
         }
     }
     menu_.setVisible(true);

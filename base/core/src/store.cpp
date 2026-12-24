@@ -133,6 +133,32 @@ void checkKeys() {
     });
 }
 
+constexpr char noColorText[] = "none";
+
+/* Only #RRGGBB and the text for no color. */
+bool readColor(const Span &text, uint32_t &out) {
+    constexpr size_t length = 7;
+    if (text.length + 1 == sizeof noColorText && sameBytes(text.text, noColorText, text.length)) {
+        out = noColor;
+        return true;
+    }
+    if (text.length != length || text.text[0] != '#') {
+        return false;
+    }
+    uint32_t color = 0;
+    for (size_t i = 1; i < length; i++) {
+        const char digit = text.text[i];
+        const bool isLetter = (digit >= 'A' && digit <= 'F') || (digit >= 'a' && digit <= 'f');
+        if (!isLetter && (digit < '0' || digit > '9')) {
+            return false;
+        }
+        const uint32_t value = static_cast<uint8_t>(digit) & 0xFU; /* a letter has 1 to 6 there */
+        color = (color << 4U) | (isLetter ? value + 9 : value);
+    }
+    out = color;
+    return true;
+}
+
 /* Numbers are written as 6 of these characters each, without anything in between. */
 constexpr char digits[] = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_";
 constexpr int32_t digitsOfNumber = 6;
@@ -187,6 +213,9 @@ void Setting::reset() const {
     case Kind::Choice:
         *choice_.index = initial_;
         break;
+    case Kind::Color:
+        *color_ = noColor;
+        break;
     case Kind::Numbers:
         readNumbers({.text = "", .length = 0}, {numbers_.first, numbers_.size});
         break;
@@ -207,6 +236,13 @@ void Setting::write(TextWriter &out) const {
     case Kind::Choice:
         out.append(*choice_.index);
         break;
+    case Kind::Color:
+        if (*color_ == noColor) {
+            out.append(noColorText);
+        } else {
+            out.append(HexColor{*color_});
+        }
+        break;
     case Kind::Numbers: {
         List<const uint32_t> used(numbers_.first, numbers_.size);
         while (used.size() > 0 && used[used.size() - 1] == 0) {
@@ -223,6 +259,10 @@ void Setting::write(TextWriter &out) const {
 void Setting::read(const char *text, size_t length) const {
     if (kind_ == Kind::Numbers) {
         readNumbers({.text = text, .length = length}, {numbers_.first, numbers_.size});
+        return;
+    }
+    if (kind_ == Kind::Color) {
+        readColor({.text = text, .length = length}, *color_);
         return;
     }
     if (kind_ == Kind::Decimal) {

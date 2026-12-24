@@ -9,6 +9,7 @@
  *         {"god_mode", godMode, false},
  *         {"run_speed", runSpeed, runSpeedRange},
  *         {"weather", weather, weatherNames, 0},
+ *         {"paint", paintColor},
  *         {"favourites", favourites},
  *     };
  *
@@ -36,6 +37,9 @@ class Setting {
     constexpr Setting(const char *key, int32_t &index, Names names, int32_t initial)
         : key_(key), kind_(Kind::Choice), initial_(initial), choice_{.index = &index, .names = names} {}
 
+    /* A color, which is noColor at first. */
+    constexpr Setting(const char *key, uint32_t &color) : key_(key), kind_(Kind::Color), color_(&color) {}
+
     /* An array of ids or other numbers, all 0 at first. The zeros at its end are not written to the file. */
     constexpr Setting(const char *key, List<uint32_t> numbers)
         : key_(key), kind_(Kind::Numbers), numbers_{.first = numbers.begin(), .size = numbers.size()} {}
@@ -55,7 +59,7 @@ class Setting {
     void read(const char *text, size_t length) const;
 
   private:
-    enum class Kind : uint8_t { Toggle, Number, Decimal, Choice, Numbers };
+    enum class Kind : uint8_t { Toggle, Number, Decimal, Choice, Color, Numbers };
 
     const char *key_;
     Kind kind_;
@@ -74,6 +78,7 @@ class Setting {
             int32_t *index;
             Names names;
         } choice_;
+        uint32_t *color_;
         struct {
             uint32_t *first;
             int32_t size;

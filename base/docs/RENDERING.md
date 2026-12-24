@@ -80,4 +80,4 @@ translucent rounded rectangles.
 The coloured bars behind the title and the selected row are shapes in the same layer as the header and footer, so that
 the rounded corners cut them when those are switched off.
 
-Text uses `$font30`, the game's menu font.
+Text uses `$font30`, the game's menu font, unless the user chooses another one of the fonts that the game has loaded.

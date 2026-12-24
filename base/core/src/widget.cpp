@@ -8,7 +8,6 @@ namespace ol {
 
 namespace {
 
-constexpr uint32_t white = 0xFFFFFF;
 constexpr uint32_t outlineColor = 0x29282F;
 constexpr uint32_t offColor = 0x706F7B;
 
@@ -33,7 +32,7 @@ void RowPainter::drawArrow(int32_t row, float distance, float width, float heigh
     const float x = rightEdge(distance);
     const float y = middleOf(row);
     shape_.drawArrow(x + 2.0F, y + 2.0F, width * size, height * size, thickness * size, 0, 0.5);
-    shape_.drawArrow(x, y, width * size, height * size, thickness * size, white, 1.0);
+    shape_.drawArrow(x, y, width * size, height * size, thickness * size, colors_.arrows, 1.0);
 }
 
 void RowPainter::drawOutline(const Box &box, float radius) const {
@@ -87,7 +86,7 @@ void RowPainter::drawSlider(int32_t row, float labelEnd, float fill) const {
     const float width = clamp(right - labelEnd - (scale * gap), scale * shortest, scale * longest);
     const Box box = {.x = right - width, .y = middleOf(row) - radius, .width = width, .height = height};
     drawOutline(box, radius);
-    shape_.drawRound(box, radius, trackColor(accent_));
+    shape_.drawRound(box, radius, trackColor(colors_.accent));
     if (fill <= 0.0F) {
         return;
     }

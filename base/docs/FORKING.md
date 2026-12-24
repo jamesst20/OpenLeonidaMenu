@@ -7,7 +7,7 @@ menu/
   config.mk      the name of your menu and its folder on the console
   VERSION        the version of your menu
   main.cpp       the first page, and the list of features
-  theme.cpp      the color themes
+  theme.cpp      the color themes, each with two colors for its bars, and a background and text color if you like
   assets/        header.png and footer.png
   offsets/       your own game addresses, one file per game version
   pages/         one folder per entry of the first page

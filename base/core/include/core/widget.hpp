@@ -12,9 +12,14 @@ class RowPainter {
     static constexpr float choiceTextEnd = 161.7F;
     static constexpr float sliderTextMiddle = 56.7F;
 
-    /* The gradient has the colors of the accent. */
-    RowPainter(const Panel &panel, const gfx::Shape &shape, const gfx::Gradient &gradient, uint32_t accent)
-        : panel_(panel), shape_(shape), gradient_(gradient), accent_(accent) {}
+    struct Colors {
+        uint32_t accent;
+        uint32_t arrows;
+    };
+
+    /* The gradient has the colors of the controls, of which the accent is one. */
+    RowPainter(const Panel &panel, const gfx::Shape &shape, const gfx::Gradient &gradient, const Colors &colors)
+        : panel_(panel), shape_(shape), gradient_(gradient), colors_(colors) {}
 
     [[nodiscard]] const Panel &panel() const { return panel_; }
 
@@ -44,7 +49,7 @@ class RowPainter {
     const Panel &panel_;
     const gfx::Shape &shape_;
     const gfx::Gradient &gradient_;
-    uint32_t accent_;
+    Colors colors_;
 };
 
 } // namespace ol

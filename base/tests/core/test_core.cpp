@@ -264,3 +264,19 @@ TEST(tellsWhatTheButtonsDo) {
     test::frames(2);
     CHECK(!test::shows(">Back<"));
 }
+
+TEST(textsHaveTheColorsAndFontsOfTheTheme) {
+    test::start("button_hints=0\n");
+    test::openMenu();
+    CHECK(test::shows(R"(face="$font30")"));
+    CHECK(!test::shows(R"(face="$font22")"));
+    CHECK(!test::shows("#123456"));
+
+    config.theme.titleFont = static_cast<int32_t>(TextFont::Machine);
+    config.theme.rowFont = static_cast<int32_t>(TextFont::Book);
+    config.theme.colors[static_cast<int32_t>(ColoredPart::RowText)] = 0x123456;
+    test::frames(2);
+    CHECK(test::shows(R"(face="$font22")"));
+    CHECK(test::shows(R"(face="$font21")"));
+    CHECK(test::shows(R"(color="#123456")"));
+}

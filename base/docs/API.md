@@ -117,6 +117,7 @@ constexpr Setting settings[] = {
     {"god_mode", godMode, false},
     {"run_speed", runSpeed, runSpeedRange},
     {"weather", weather, weatherNames, 0},
+    {"paint", paintColor},      /* 0xRRGGBB, or noColor */
     {"favourites", favourites}, /* an array of ids */
 };
 ```

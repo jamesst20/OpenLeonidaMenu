@@ -15,6 +15,11 @@ struct Hex {
     uint64_t number;
 };
 
+/* Writes a color as #RRGGBB: append(HexColor{color}) */
+struct HexColor {
+    uint32_t color;
+};
+
 /*
  * Builds text in an array, and cuts it off when that is full:
  *
@@ -32,6 +37,7 @@ class TextWriter {
     TextWriter &append(const char *text);
     TextWriter &append(char character);
     TextWriter &append(Hex hex);
+    TextWriter &append(HexColor color);
 
     template <typename T>
         requires(__is_integral(T))

@@ -17,11 +17,11 @@ const char *nameOf(Align align) {
     }
 }
 
-void writeColor(TextWriter &out, uint32_t color) {
-    out.append('#');
-    for (uint32_t digit = 0; digit < 6; digit++) {
-        out.append("0123456789ABCDEF"[(color >> (20 - (4 * digit))) & 0xFU]);
-    }
+/* The game knows its fonts by number. */
+int32_t numberOf(TextFont font) {
+    constexpr int32_t numbers[] = {30, 12, 13, 15, 14, 21, 22, 19, 26};
+    static_assert(count(numbers) == static_cast<int32_t>(TextFont::Handwriting) + 1, "every font needs its number");
+    return numbers[static_cast<int32_t>(font)];
 }
 
 void writeEscaped(TextWriter &out, const char *text) {
@@ -46,9 +46,8 @@ void writeEscaped(TextWriter &out, const char *text) {
 } // namespace
 
 void writeHtmlFont(TextWriter &out, const TextSpan &span) {
-    out.append(R"(<font face="$font30" size=")", span.size, R"(" color=")");
-    writeColor(out, span.color);
-    out.append("\">");
+    out.append(R"(<font face="$font)", numberOf(span.font), R"(" size=")", span.size, R"(" color=")");
+    out.append(HexColor{span.color}).append("\">");
     writeEscaped(out, span.text);
     out.append("</font>");
 }
@@ -67,9 +66,9 @@ void writeHtmlChoice(TextWriter &out, const TextSpan &name, int32_t position, in
     TextWriter(chosen).append(name.text, "   ", position);
     TextWriter(total).append(count);
     const TextSpan spans[] = {
-        {.text = chosen, .size = name.size, .color = name.color},
-        {.text = " / ", .size = name.size, .color = slashColor},
-        {.text = total, .size = name.size, .color = name.color},
+        {.text = chosen, .size = name.size, .color = name.color, .font = name.font},
+        {.text = " / ", .size = name.size, .color = slashColor, .font = name.font},
+        {.text = total, .size = name.size, .color = name.color, .font = name.font},
     };
     writeHtmlLine(out, Align::Right, spans);
 }
