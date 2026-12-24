@@ -234,4 +234,10 @@ void reset() {
 bool shootAnywhere;
 bool hurtProtected;
 
+void takeProtection(const Entity &target) {
+    if (hurtProtected) {
+        unprotected.add(target);
+    }
+}
+
 const Feature noLimitsFeature = {.settings = settings, .init = reset, .frame = frame};

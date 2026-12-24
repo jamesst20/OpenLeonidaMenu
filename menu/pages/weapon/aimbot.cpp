@@ -1,3 +1,4 @@
+#include "weapon/no_limits.hpp"
 #include "weapon/weapon.hpp"
 
 #include "common/bullet.hpp"
@@ -124,6 +125,7 @@ void shootSilently() {
     } else if (target) {
         const Vec3 point = aimPoint(target);
         const Vec3 way = (point - cameraPosition()).normalized();
+        takeProtection(target);
         fireBullet(point - (way * before), point + (way * beyond), weapon, damage);
     }
 }
