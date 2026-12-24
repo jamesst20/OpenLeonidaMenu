@@ -2,6 +2,7 @@
 
 #include "common/fixed_list.hpp"
 #include "teleport/maps.hpp"
+#include "teleport/scenes.hpp"
 
 using namespace ol;
 
@@ -146,7 +147,7 @@ constexpr int32_t mostGroups = 6;
 
 Item mapItems[MapGroup::most];
 Page groupPages[mostGroups];
-Item items[mostGroups + 1];
+Item items[mostGroups + 2]; /* and the way back, and the scenes */
 
 void openGroup(const Page &page) {
     const MapGroup &group = mapGroups[static_cast<int32_t>(&page - groupPages)];
@@ -156,6 +157,15 @@ void openGroup(const Page &page) {
     }
 }
 
+void openScenes(const Page & /*page*/) {
+    for (int32_t i = 0; i < worldScenes.size(); i++) {
+        const HiddenMap &map = worldScenes[i];
+        mapItems[i] = Action(map.name, load).with(&map).needs(mapNeeds);
+    }
+}
+
+Page scenesPage;
+
 void openGroups(const Page & /*page*/) {
     items[0] = Action("Unload / back", leave).needs(mapNeeds);
     for (int32_t i = 0; i < mostGroups; i++) {
@@ -163,6 +173,8 @@ void openGroups(const Page & /*page*/) {
         groupPages[i] = {.title = group.name, .items = {mapItems, group.count}, .opened = openGroup};
         items[i + 1] = Submenu(group.name, groupPages[i]);
     }
+    scenesPage = {.title = "Parties & scenes", .items = {mapItems, worldScenes.size()}, .opened = openScenes};
+    items[mostGroups + 1] = Submenu("Parties & scenes", scenesPage);
 }
 
 } // namespace
