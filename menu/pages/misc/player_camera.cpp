@@ -1,3 +1,4 @@
+#include "misc/crash_camera.hpp"
 #include "misc/misc.hpp"
 
 using namespace ol;
@@ -181,6 +182,7 @@ constexpr Item items[] = {
         .needs(needs<hookNeeds, menu::natives::firstPersonOn, natives::pedVehicle>),
     Toggle("First person on foot", firstPersonOnFoot).needs(firstPersonNeeds),
     Toggle("First person in vehicles", firstPersonInVehicles).needs(firstPersonNeeds),
+    Toggle("No slow-motion camera in crashes", noCrashCamera).needs(crashCameraNeeds),
 };
 
 } // namespace
