@@ -254,12 +254,98 @@ TEST(makesWindAndLeavesItToTheWeatherAgain) {
     WindSet::use();
     CHECK(test::select("Wind"));
     test::press(buttons::padRight);
+    CHECK_EQUAL(WindSet::args[0].f, -1.0F); /* calm */
+    test::press(buttons::padRight);
     CHECK_EQUAL(WindSet::args[0].f, 6.0F);
+    test::press(buttons::padLeft);
     test::press(buttons::padLeft);
     CHECK_EQUAL(WindSet::args[0].f, -1.0F);
     const int32_t count = WindSet::count;
     test::frames(100);
     CHECK_EQUAL(WindSet::count, count);
+}
+
+/* --- What belongs to each weather -------------------------------------------------------------- */
+
+namespace {
+
+struct FakeWeathers {
+    struct Record {
+        uint32_t name;
+        uint32_t unknown[4];
+        uint32_t wind;
+        uint32_t unknown2[4];
+        const uint8_t *clouds;
+        uint64_t unknown3;
+    };
+    static_assert(sizeof(Record) == 0x38);
+
+    static constexpr uint32_t light = 0x7aaf1f63;
+    static constexpr uint32_t noClouds = 0x5cef9fea;
+
+    static inline Record records[2];
+    static inline const Record *table = records;
+    static inline int32_t count = 2;
+    static inline uint8_t sets[2][0x170];
+    static inline const uint8_t *setsPointer = sets[0];
+    static inline int32_t setCount = 2;
+
+    static void use() {
+        constexpr uint32_t usualClouds = 0xa5285968;
+        __builtin_memcpy(sets[0], &usualClouds, sizeof usualClouds);
+        __builtin_memcpy(sets[1], &noClouds, sizeof noClouds);
+        records[0] = {.name = 1, .unknown = {}, .wind = 11, .unknown2 = {}, .clouds = sets[0], .unknown3 = 0};
+        records[1] = {.name = 2, .unknown = {}, .wind = 12, .unknown2 = {}, .clouds = sets[0], .unknown3 = 0};
+        test::put(menu::addresses::weathers, &table);
+        test::put(menu::addresses::weatherCount, &count);
+        test::put(menu::addresses::cloudSets, &setsPointer);
+        test::put(menu::addresses::cloudSetCount, &setCount);
+    }
+};
+
+} // namespace
+
+TEST(changesTheCloudsOfEveryWeather) {
+    openWorld("Weather Menu");
+    FakeWeathers::use();
+    test::frame();
+    CHECK(FakeWeathers::records[1].clouds == FakeWeathers::sets[0]);
+    CHECK(test::select("Clouds"));
+    test::press(buttons::padRight);
+    test::frame();
+    for (const auto &record : FakeWeathers::records) {
+        CHECK(record.clouds == FakeWeathers::sets[1]);
+    }
+    CHECK_EQUAL(FakeWeathers::records[0].wind, 11U);
+
+    test::press(buttons::padLeft);
+    test::frame();
+    for (const auto &record : FakeWeathers::records) {
+        CHECK(record.clouds == FakeWeathers::sets[0]);
+    }
+}
+
+TEST(changesTheWindOfEveryWeather) {
+    openWorld("Weather Menu");
+    FakeWeathers::use();
+    test::Recorded<menu::natives::windSet>::use();
+    CHECK(test::select("Wind"));
+    test::press(buttons::padRight);
+    test::press(buttons::padRight);
+    test::frame();
+    CHECK_EQUAL(FakeWeathers::records[0].wind, FakeWeathers::light);
+    CHECK_EQUAL(FakeWeathers::records[1].wind, FakeWeathers::light);
+
+    /* The game loads its table again. */
+    FakeWeathers::use();
+    test::frames(30);
+    CHECK_EQUAL(FakeWeathers::records[1].wind, FakeWeathers::light);
+
+    test::press(buttons::padLeft);
+    test::press(buttons::padLeft);
+    test::frame();
+    CHECK_EQUAL(FakeWeathers::records[0].wind, 11U);
+    CHECK_EQUAL(FakeWeathers::records[1].wind, 12U);
 }
 
 /* --- Water ----------------------------------------------------------------------------------- */
