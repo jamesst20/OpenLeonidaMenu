@@ -153,6 +153,7 @@ const Feature *const features[] = {
     &miscFeature,
     &overlayFeature,
     &mapFeature,
+    &areaNamesFeature,
     &minimapShapeFeature,
     &espFeature,
     &inspectorFeature,
