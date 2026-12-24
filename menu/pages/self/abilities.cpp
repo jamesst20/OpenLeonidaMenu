@@ -23,7 +23,9 @@ struct Color {
     uint8_t blue;
 };
 
-constexpr const char *auraNames[] = {"Off", "White", "Red", "Green", "Blue", "Purple", "Rainbow", "Police", nullptr};
+constexpr const char *auraNames[] = {
+    "Off", "White", "Red", "Green", "Blue", "Purple", "Rainbow", "Police", "Flickering", nullptr,
+};
 constexpr Color auraColors[] = {
     {.red = 255, .green = 255, .blue = 255}, {.red = 255, .green = 40, .blue = 40},
     {.red = 40, .green = 255, .blue = 40},   {.red = 60, .green = 90, .blue = 255},
@@ -31,6 +33,7 @@ constexpr Color auraColors[] = {
 };
 constexpr int32_t rainbowAura = 6;
 constexpr int32_t policeAura = 7;
+constexpr int32_t flickeringAura = 8;
 
 /* One of the colours while the light goes around red, green and blue. */
 uint8_t rainbow(uint32_t shift) {
@@ -53,11 +56,30 @@ Color auraColor() {
         constexpr Color blue = {.red = 0, .green = 0, .blue = 255};
         return (frameNumber() / blinkFrames) % 2 == 0 ? red : blue;
     }
+    if (aura == flickeringAura) {
+        return auraColors[0];
+    }
     return auraColors[aura - 1];
+}
+
+/* Like a lamp with a bad contact: it stays on or off for a moment, never for the same time. */
+bool isFlickeredOff() {
+    constexpr uint32_t shortest = 6; /* frames */
+    constexpr int32_t longer = 18;
+    static bool isOff;
+    static uint32_t changesAt;
+    if (frameNumber() >= changesAt) {
+        isOff = !isOff;
+        changesAt = frameNumber() + shortest + static_cast<uint32_t>(randomBelow(longer));
+    }
+    return isOff;
 }
 
 void shine(const Player &player) {
     constexpr float strength = 4.0F;
+    if (aura == flickeringAura && isFlickeredOff()) {
+        return;
+    }
     const Color color = auraColor();
     menu::natives::light.call(player.position(), color.red, color.green, color.blue, static_cast<float>(auraRange),
                               strength);
