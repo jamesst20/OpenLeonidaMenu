@@ -1,5 +1,9 @@
 #include "check.hpp"
 #include "fake_wardrobe.hpp"
+#include "recorded.hpp"
+
+#include <algorithm>
+#include <cstring>
 
 /* The Wardrobe Menu, for a man in a town with few shops. */
 
@@ -155,6 +159,41 @@ TEST(keepsAnOutfitOn) {
     test::frames(120);
     CHECK(town.wardrobe.worn() == Ids({Cap, Tee, Chinos, Sneakers}));
     test::choose("Lock outfit");
+}
+
+TEST(changesClothesEveryFewSeconds) {
+    constexpr size_t archetypeField = 0x20;
+    constexpr size_t modelField = 0x60;
+    alignas(8) static uint8_t archetype[0x80];
+    static const void *const type = archetype;
+    using Health = test::Recorded<natives::entityHealth>;
+    test::start();
+    Town town;
+    Health::use();
+    Health::result = 100;
+    archetype[modelField] = 1;
+    std::memcpy(fake::playerObject + archetypeField, &type, sizeof type);
+    test::put(values::entityArchetype, archetypeField);
+    test::put(values::archetypeModel, modelField);
+    const Ids own = {Beret, Vest, Shorts, Sneakers};
+    town.wardrobe.wear(own);
+    CHECK(test::select("Random outfit every"));
+    test::press(buttons::padRight);
+    for (int32_t i = 0; i < 10; i++) {
+        waitForChange();
+        const Ids worn = town.wardrobe.worn();
+        const auto wears = [&worn](uint32_t id) { return std::ranges::find(worn, id) != worn.end(); };
+        CHECK(worn != own);
+        CHECK(wears(Tee) || wears(Vest));
+        CHECK(wears(Chinos) || wears(Shorts));
+        town.wardrobe.wear(own);
+        test::frames(310);
+    }
+    test::press(buttons::padLeft);
+    waitForChange();
+    CHECK(town.wardrobe.worn() == own);
+    test::frames(400);
+    CHECK(town.wardrobe.worn() == own);
 }
 
 TEST(picksClothesWhileTheOutfitIsLocked) {
