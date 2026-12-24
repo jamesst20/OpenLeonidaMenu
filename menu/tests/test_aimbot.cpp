@@ -4,6 +4,7 @@
 #include "recorded.hpp"
 
 #include "common/topple.hpp"
+#include "weapon/no_limits.hpp"
 #include "weapon/weapon.hpp"
 
 #include "ol/ol.hpp"
@@ -87,6 +88,21 @@ TEST(shotsFindTheTarget) {
     CHECK_EQUAL(Bullet::args[6].u, static_cast<uint64_t>(Weapon::Duke556));
     CHECK(Bullet::argument<Vec3>(0).y < ahead.y);
     CHECK(Bullet::argument<Vec3>(2).y > ahead.y);
+}
+
+TEST(silentShotsHurtProtectedPeople) {
+    using Vulnerable = test::Recorded<menu::natives::entitySetVulnerable>;
+    openAimbot();
+    Vulnerable::use();
+    test::putRest(needs<hurtProtectedNeeds>);
+    Shooting::result = 1;
+    test::frame();
+    CHECK_EQUAL(Vulnerable::count, 0);
+    hurtProtected = true;
+    test::frame();
+    CHECK_EQUAL(Vulnerable::count, 1);
+    CHECK_EQUAL(Bullet::count, 2);
+    hurtProtected = false;
 }
 
 TEST(silentShotsCanOnlyKnockDown) {
