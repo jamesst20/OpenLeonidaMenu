@@ -325,7 +325,6 @@
     "raster_states": { "address": "0xe784990", "note": "the ways to draw triangles: pointers at 0x10, what they were made from at 0x36c" },
     "world_raster_state": { "address": "0xc36dbd4", "note": "the number of the one for the world, a byte" },
     "camera_data": { "address": "0xdc27360", "note": "a hash table with pointers to how cameras behave" },
-    "animation_files": { "address": "0xeab79c0", "note": "the store of all animation files" },
     "ped_movement": { "address": "0x411500", "note": "from an entity id to how a person moves" },
     "ped_signal_crouch": { "address": "0x2b2b600", "note": "tells the animations whether to crouch: count and pointer from ped_movement, then a pointer to a bool" },
     "radio_stations": { "address": "0xe0ec6c0", "note": "pointer to all stations: pointers from 0x40 on, their count at 0x840" },
