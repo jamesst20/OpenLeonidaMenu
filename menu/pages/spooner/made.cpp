@@ -34,12 +34,13 @@ void goTo(const Entity &entity) {
 
 void bring(const Entity &entity) {
     constexpr float distance = 5.0F; /* metres */
+    constexpr Vec3 above = {.z = 1.0F};
     const Player player = Player::current();
     if (entity == player.vehicle()) {
         showHelp("You are in it.");
         return;
     }
-    entity.setPosition(player.position() + (player.forward().horizontal() * distance));
+    entity.setPosition(alongGround(player.position(), player.forward().horizontal() * distance) + above);
     if (const Vehicle vehicle = entity.asVehicle()) {
         vehicle.putOnGround();
     }
