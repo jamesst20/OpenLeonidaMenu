@@ -40,6 +40,7 @@ Long lists such as vehicles and weapons show a picture of what you are about to 
 | D-pad Left / Right | Change a value |
 | Cross | Choose |
 | Circle | Go back |
+| L1 / R1 | The next or previous entry of the main menu, with *Settings > Layout > Menu style > Categories* |
 | R3 | Search: type a word, and see the rows with it from the shown page and those below it |
 
 The game keeps the sticks and all other buttons, so you can walk and drive while the menu is open.
