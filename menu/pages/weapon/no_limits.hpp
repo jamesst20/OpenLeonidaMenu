@@ -7,6 +7,9 @@ extern bool shootAnywhere;
 extern bool hurtProtected;
 extern const ol::Feature noLimitsFeature;
 
+/* For somebody who is shot without being aimed at. Does nothing while hurtProtected is off. */
+void takeProtection(const ol::Entity &target);
+
 inline constexpr auto shootAnywhereNeeds =
     ol::listOf<menu::natives::pedFlag, ol::natives::pedSetFlag, menu::natives::pedWeaponsForbidden,
                menu::natives::pedAllowWeapons, menu::natives::pedForbidWeapons, menu::natives::interiorAt,
