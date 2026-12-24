@@ -361,16 +361,18 @@ constexpr ClothesSlot randomExtras[] = {
     ClothesSlot::Hats, ClothesSlot::Sunglasses, ClothesSlot::Watches, ClothesSlot::Necklaces, ClothesSlot::Jackets,
 };
 
-/* Puts on something from one of the slots, and takes off what is in the others. */
+/* Puts on something from one of the slots, and takes off what is in the others. Without anything to put on, the old
+ * clothes stay. */
 void putOnRandom(List<const ClothesSlot> slots) {
     const ClothesSlot slot = slots[randomBelow(slots.size())];
     const List<ClothesPiece> pieces = clothesFor(slot, Dresser::clothes().madeFor(), shelf.room());
+    if (pieces.size() == 0) {
+        return;
+    }
     for (const ClothesSlot other : slots) {
         dresser.takeOff(other);
     }
-    if (pieces.size() > 0) {
-        dresser.putOn(pieces[randomBelow(pieces.size())]);
-    }
+    dresser.putOn(pieces[randomBelow(pieces.size())]);
 }
 
 void wearRandomOutfit() {
@@ -473,6 +475,56 @@ void loadOutfit() {
         outfit.load();
     }
 }
+
+/* --- A new outfit every few seconds ---------------------------------------------------------- */
+
+constexpr const char *surpriseNames[] = {"Off", "5 seconds", "10 seconds", "30 seconds", "60 seconds", nullptr};
+constexpr float surpriseSeconds[] = {0.0F, 5.0F, 10.0F, 30.0F, 60.0F};
+static_assert(count(surpriseNames) == count(surpriseSeconds) + 1, "one name for each time");
+
+/* Dresses one character, who gets their own clothes back in the end. The other one is left alone. */
+class Surprises {
+  public:
+    [[nodiscard]] constexpr int32_t &chosen() { return chosen_; }
+
+    void forget() {
+        chosen_ = 0;
+        model_ = 0;
+    }
+
+    void frame() {
+        if (chosen_ == 0 && model_ == 0) {
+            return;
+        }
+        const Player player = Player::current();
+        const uint64_t model = player.isAlive() ? player.model() : 0;
+        if (model == 0 || (model_ != 0 && model != model_) || Clothes::isChanging()) {
+            return;
+        }
+        if (chosen_ == 0) {
+            before_.load();
+            model_ = 0;
+            return;
+        }
+        waited_ += frameSeconds();
+        if (model_ == 0) {
+            before_.save();
+            model_ = model;
+        } else if (waited_ < surpriseSeconds[chosen_]) {
+            return;
+        }
+        waited_ = 0.0F;
+        wearRandomOutfit();
+    }
+
+  private:
+    int32_t chosen_ = 0;
+    uint64_t model_ = 0; /* who wears them, or 0 */
+    SavedOutfit before_;
+    float waited_ = 0.0F;
+};
+
+Surprises surprises;
 
 /* --- Keeping an outfit on -------------------------------------------------------------------- */
 
@@ -587,6 +639,7 @@ constexpr Item items[] = {
     Submenu("Take off", wornPage).needs(clothesNeeds),
     wardrobeCamItem,
     Action("Random outfit", wearRandomOutfit).needs(clothesNeeds),
+    Choice("Random outfit every", surprises.chosen(), surpriseNames).needs(clothesNeeds),
     Action("Undo last change", [] { dresser.undo(); }).needs(clothesNeeds),
     Toggle("Lock outfit", lock.isOn()).needs(clothesNeeds),
     Section("Saved outfits"),
@@ -598,6 +651,7 @@ constexpr Item items[] = {
 };
 
 void init() {
+    surprises.forget();
     for (int32_t i = 0; i < count(groups); i++) {
         groupPages[i] = {.title = groups[i].label, .items = noClothes, .opened = openGroup};
     }
@@ -625,6 +679,7 @@ const Feature wardrobeFeature = {
     .init = init,
     .frame =
         [] {
+            surprises.frame();
             dresser.frame();
             lock.frame();
         },
