@@ -2,6 +2,8 @@
 #include "fake_entities.hpp"
 #include "fake_natives.hpp"
 #include "recorded.hpp"
+
+#include "common/topple.hpp"
 #include "weapon/weapon.hpp"
 
 #include "ol/ol.hpp"
@@ -17,6 +19,7 @@ using RayStart = test::Recorded<natives::rayStart>;
 using Health = test::Recorded<natives::entityHealth>;
 using Push = test::Recorded<natives::explosion>;
 using Shooting = test::Recorded<menu::natives::pedShooting>;
+using IsDown = test::Recorded<menu::natives::pedIsDown>;
 using People = test::FakeEntities<4>;
 
 constexpr Vec3 cameraForward = {.y = 1.0F};
@@ -45,6 +48,7 @@ void openAimbot() {
     Health::use();
     Shooting::use();
     Push::use();
+    IsDown::use();
     Health::result = 200;
     isHidden = false;
     People::use(EntityKind::Person);
@@ -63,7 +67,7 @@ void openAimbot() {
             constexpr Weapon held = Weapon::Duke556;
             std::memcpy(context->args[2].p, &held, sizeof held);
         });
-    test::putRest(needs<targetNeeds>);
+    test::putRest(needs<targetNeeds, Topple::needs>);
     test::openMenu();
     CHECK(test::choose("Weapon Menu"));
     CHECK(test::choose("Aimbot"));
@@ -92,8 +96,14 @@ TEST(silentShotsCanOnlyKnockDown) {
     Shooting::result = 1;
     test::frame();
     CHECK_EQUAL(Bullet::count, 0);
-    CHECK(Push::count > 0);
-    CHECK_EQUAL(Push::argument<Vec3>(0).y, ahead.y);
+    CHECK_EQUAL(Push::count, 1);
+    CHECK(Push::argument<Vec3>(0).y < ahead.y);
+    Shooting::result = 0;
+    test::frames(12);
+    CHECK_EQUAL(Push::count, 2); /* they still stand */
+    IsDown::result = 1;
+    test::frames(30);
+    CHECK_EQUAL(Push::count, 2);
     test::press(buttons::padLeft);
 }
 
