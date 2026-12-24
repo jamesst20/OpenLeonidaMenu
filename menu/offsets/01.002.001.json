@@ -215,7 +215,18 @@
     "entity_set_vulnerable": { "uid": "0x46f179e0f2f92add", "address": "0x6f65820" },
     "entity_proofs": { "uid": "0x5ef7715930f2528", "address": "0x6f5df30", "note": "a bit for each kind of harm that does nothing" },
     "entity_set_proofs": { "uid": "0x9076f4470511f663", "address": "0x6f5ea90", "note": "entity, bits, 0" },
-    "ped_drop_weapon": { "uid": "0x1afd2c98310b39a2", "address": "0x717b240", "note": "ped, 1, which hand as 0, 0, 0; gives the object" }
+    "ped_drop_weapon": { "uid": "0x1afd2c98310b39a2", "address": "0x717b240", "note": "ped, 1, which hand as 0, 0, 0; gives the object" },
+    "radio_song_title": { "uid": "0x2698153dbc2b0b9a", "address": "0x6ed3d60", "note": "the vehicle or person whose radio it is; the key of a text, or 0" },
+    "radio_song_artist": { "uid": "0x4561e0ba4d1ce9ca", "address": "0x6ed67a0" },
+    "radio_track": { "uid": "0x82c12348be8ef532", "address": "0x6ed1430", "note": "station; the id of the track that it plays" },
+    "radio_song_time": { "uid": "0x9f04fc8ddb7dc4ca", "address": "0x6ed9b20", "note": "station; seconds since the song began" },
+    "radio_song_length": { "uid": "0xbd161dcea2827a85", "address": "0x6ed99e0" },
+    "radio_song_left": { "uid": "0xc5b48e0fbde625bf", "address": "0x6ee1250" },
+    "radio_skip": { "uid": "0x26b0b99597630ca0", "address": "0x6ed29c0", "note": "station, seconds; false while it is held" },
+    "radio_hold": { "uid": "0xec7a2c2f79854901", "address": "0x6ed1330", "note": "station; it starts nothing new by itself" },
+    "radio_release": { "uid": "0xc84dc8f4af232cc2", "address": "0x6ed4f90" },
+    "radio_headphones_on": { "uid": "0x5b3f2fc4b516fabc", "address": "0x6eda010", "note": "whether the radio that the player carries plays" },
+    "radio_request_for": { "uid": "0x334fa1e99a0a0520", "address": "0x6edc610", "note": "a vehicle; the same as radio_request for that one" }
   },
 
   "addresses": {
@@ -321,7 +332,13 @@
     "camera_data": { "address": "0xdc27360", "note": "a hash table with pointers to how cameras behave" },
     "animation_files": { "address": "0xeab79c0", "note": "the store of all animation files" },
     "ped_movement": { "address": "0x411500", "note": "from an entity id to how a person moves" },
-    "ped_signal_crouch": { "address": "0x2b2b600", "note": "tells the animations whether to crouch: count and pointer from ped_movement, then a pointer to a bool" }
+    "ped_signal_crouch": { "address": "0x2b2b600", "note": "tells the animations whether to crouch: count and pointer from ped_movement, then a pointer to a bool" },
+    "radio_stations": { "address": "0xe0ec6c0", "note": "pointer to all stations: pointers from 0x40 on, their count at 0x840" },
+    "radio_stream": { "address": "0x1f482b0", "note": "from a station to what it plays right now, or 0" },
+    "radio_play": { "address": "0x491b530", "note": "a station that is held, a request, 0" },
+    "sound_categories": { "address": "0xe1b0408", "note": "pointer to the controls that turn a kind of sound up and down" },
+    "sound_control_add": { "address": "0x331bb30", "note": "that, the name of the kind; 0 when there is no room" },
+    "sound_control_remove": "0x8746b50"
   },
 
   "values": {
@@ -394,6 +411,9 @@
     "movement_wait": { "value": "0x54", "note": "0 for changing right now" },
     "movement_task": { "value": "0x1eb0", "note": "a pointer, 0 when there is nothing to end" },
     "movement_task_ends": { "value": "0x48a", "note": "a byte in it" },
-    "movement_signals": { "value": "0x6628", "note": "a count, then a pointer 8 after it" }
+    "movement_signals": { "value": "0x6628", "note": "a count, then a pointer 8 after it" },
+    "station_settings": { "value": "0x368", "note": "a pointer; the name is 8 bytes in it" },
+    "station_lists": { "value": "0x3c0", "note": "a hash table with lists of songs: a pointer, then its size" },
+    "stream_keeps_time": { "value": "0x3aa", "note": "a byte: the song cannot be skipped" }
   }
 }
