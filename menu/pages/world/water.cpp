@@ -94,7 +94,7 @@ int32_t fieldSize;
 constexpr IntRange fieldRange = {.min = 8, .max = 40, .step = 2, .initial = 20};
 
 /* What the game wants to know to move the water, as boats and explosions do. It takes the whole request. */
-struct WaterPush {
+struct alignas(16) WaterPush {
     enum class Kind : uint32_t { Lift = 7 };
 
     Kind kind = Kind::Lift;
@@ -116,10 +116,11 @@ void pushWaterAway() {
     constexpr float reachPerSpread = 4.0F; /* from one side to the other */
     constexpr float almostToTheGround = -0.95F;
     auto *const push = menu::addresses::waterPush.function<void(const WaterPush *request)>();
-    if (!forceField || !push) {
+    const Player player = Player::current();
+    if (!forceField || !push || !player) { /* without a player there may be no water yet */
         return;
     }
-    const Vec3 middle = Player::current().position();
+    const Vec3 middle = player.position();
     const WaterPush request = {
         .position = {middle.x, middle.y, middle.z},
         .spread = static_cast<float>(fieldSize) / reachPerSpread,
