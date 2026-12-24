@@ -1,0 +1,112 @@
+#include "check.hpp"
+#include "fake_natives.hpp"
+#include "recorded.hpp"
+
+#include "ol/ol.hpp"
+
+#include <cstring>
+
+using namespace ol;
+
+namespace {
+
+using Freeze = test::Recorded<natives::entityFreeze>;
+using Place = test::Recorded<natives::entitySetPosition>;
+using FocusClear = test::Recorded<natives::focusClear>;
+
+constexpr size_t positionField = 0xd0;
+constexpr size_t hiddenField = 0x14a;
+
+alignas(8) uint8_t waypoint[0x200];
+const void *waypointPointer = waypoint;
+
+void start(const char *settings = nullptr) {
+    test::start(settings);
+    Freeze::use();
+    Place::use();
+    FocusClear::use();
+    test::put(
+        natives::surfaceHeight, +[](NativeContext *context) {
+            constexpr float height = 42.0F;
+            std::memcpy(context->args[3].p, &height, sizeof height);
+            context->result[0].u = 1;
+        });
+    test::put(menu::addresses::waypoint, &waypointPointer);
+    test::put(menu::values::waypointPosition, positionField);
+    test::put(menu::values::waypointHidden, hiddenField);
+    test::putRest(needs<Player::teleportNeeds>);
+    waypoint[hiddenField] = 1;
+}
+
+void mark(float x, float y) {
+    const float position[2] = {x, y};
+    std::memcpy(waypoint + positionField, position, sizeof position);
+    waypoint[hiddenField] = 0;
+}
+
+void openTeleport() {
+    test::openMenu();
+    CHECK(test::choose("Teleport Menu"));
+}
+
+Vec3 placedAt() {
+    return Place::argument<Vec3>(2);
+}
+
+} // namespace
+
+TEST(teleportsToTheGroundAtTheWaypoint) {
+    start();
+    mark(100.0F, -200.0F);
+    openTeleport();
+    CHECK(test::choose("Teleport to waypoint"));
+    test::frames(20);
+    CHECK_EQUAL(Place::count, 1);
+    CHECK_EQUAL(Place::args[0].u, fake::player.lo);
+    CHECK_EQUAL(placedAt().x, 100.0F);
+    CHECK_EQUAL(placedAt().y, -200.0F);
+    CHECK_EQUAL(placedAt().z, 43.0F);
+}
+
+TEST(asksForAWaypoint) {
+    start();
+    openTeleport();
+    CHECK(test::choose("Teleport to waypoint"));
+    CHECK(test::game.help.find("Set a waypoint") != std::string::npos);
+    CHECK_EQUAL(Freeze::count, 0);
+}
+
+TEST(automaticTeleportGoesOncePerWaypoint) {
+    start("auto_teleport=1");
+    test::frames(30);
+    CHECK_EQUAL(Place::count, 0);
+    mark(5.0F, 6.0F);
+    test::frames(100);
+    CHECK_EQUAL(Place::count, 1);
+    mark(7.0F, 8.0F);
+    test::frames(100);
+    CHECK_EQUAL(Place::count, 2);
+}
+
+TEST(savesPlaces) {
+    start();
+    openTeleport();
+    CHECK(test::choose("Saved locations"));
+    CHECK(test::choose("1: empty, X saves here"));
+    CHECK(!test::shows("1: empty, X saves here"));
+    CHECK(test::shows("2: empty, X saves here"));
+    CHECK_EQUAL(Place::count, 0);
+    test::press(test::openCombo);
+    CHECK(test::game.saved.find("place0_x") != std::string::npos);
+}
+
+TEST(goesToAPlaceFromTheLastSession) {
+    start("place3_x=1000\nplace3_y=-2000\nplace3_z=300\n");
+    openTeleport();
+    CHECK(test::choose("Saved locations"));
+    CHECK(test::choose("4: 100, -200"));
+    test::frames(200);
+    CHECK(Place::count > 0);
+    CHECK_EQUAL(placedAt().x, 100.0F);
+    CHECK_EQUAL(placedAt().y, -200.0F);
+}

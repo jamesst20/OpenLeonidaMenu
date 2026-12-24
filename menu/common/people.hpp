@@ -1,0 +1,24 @@
+#pragma once
+
+#include "ol/ol.hpp"
+
+/* The people and animals of the game, in groups. */
+extern const ol::List<const ol::CatalogGroup> peopleGroups;
+
+/* The model of somebody in it. */
+uint64_t randomModel(const ol::CatalogGroup &group);
+
+/* Walks off in any direction, and keeps walking. */
+void walkAround(const ol::Person &person);
+
+namespace peopleGroup {
+
+inline constexpr int32_t police = 2;
+inline constexpr int32_t gangs = 4;
+inline constexpr int32_t men = 8;
+
+/* The animals are the last groups. */
+inline constexpr int32_t firstAnimals = 19;
+inline constexpr int32_t animals = 7;
+
+} // namespace peopleGroup
