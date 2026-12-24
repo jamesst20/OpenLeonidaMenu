@@ -6,6 +6,7 @@
 #include "animations/favourites.hpp"
 #include "animations/paired.hpp"
 #include "animations/people.hpp"
+#include "animations/tennis.hpp"
 
 using namespace ol;
 
@@ -145,6 +146,7 @@ constexpr Item items[] = {
     favouriteItem,
     Submenu("Paired animations", pairedPage),
     Submenu("Things to do", thingsToDoPage),
+    Action("Tennis swing", swingRacket).needs(tennisNeeds),
     Submenu("Face and walk", facePage),
     Section("How clips are played"),
     Toggle("Loop", loop),
