@@ -7,35 +7,17 @@ using namespace ol;
 
 namespace {
 
-/* The game's names for them. */
-enum class Weather : uint32_t {
-    Sunny = textKeyOf("sunny"),
-    Clear = textKeyOf("clear"),
-    Clouds = textKeyOf("clouds"),
-    Overcast = textKeyOf("overcast"),
-    DarkOvercast = textKeyOf("overcastdark"),
-    Misty = textKeyOf("misty"),
-    Fog = textKeyOf("fog"),
-    Drizzle = textKeyOf("drizzle"),
-    Shower = textKeyOf("shower"),
-    Rain = textKeyOf("rain"),
-    Thunder = textKeyOf("thunder"),
-    Thunderstorm = textKeyOf("thunderstorm"),
-    Hurricane = textKeyOf("hurricane"),
-    Sandstorm = textKeyOf("sandstorm"),
-};
-
 bool hold = true;
 
 constexpr int32_t unknown = -1; /* the menu may have been loaded before */
 
 void setWeather(Weather weather) {
-    menu::natives::weatherSet.call(weather, true, hold, 0, 0, 0, true);
+    World::setWeather(weather, hold);
     showHelp("The weather is changing. This takes a while.");
 }
 
 template <Weather weather> constexpr Item pick(const char *label) {
-    return Action(label, [] { setWeather(weather); }).needs(needs<menu::natives::weatherSet>);
+    return Action(label, [] { setWeather(weather); }).needs(needs<World::weatherNeeds>);
 }
 
 /* --- Wet ground ------------------------------------------------------------------------------ */
@@ -182,7 +164,7 @@ constexpr Setting settings[] = {
 };
 
 constexpr Item items[] = {
-    Action("Natural weather", [] { menu::natives::weatherClear.call(); }).needs(needs<menu::natives::weatherClear>),
+    Action("Natural weather", World::resetWeather).needs(needs<World::weatherNeeds>),
     Toggle("Hold the picked weather", hold),
     Choice("Ground", ground, groundNames).needs(groundNeeds),
     Toggle("Snow on the ground", snowyGround).needs(needs<snowyGroundNeeds>),
