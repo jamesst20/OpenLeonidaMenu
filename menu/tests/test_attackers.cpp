@@ -1,6 +1,8 @@
 #include "check.hpp"
 #include "fake_street.hpp"
 
+#include <cstring>
+
 /* People who come to attack the player. */
 
 using namespace ol;
@@ -54,6 +56,22 @@ TEST(attackersComeInAHelicopter) {
     CHECK(test::choose("Delete attackers"));
     CHECK(Street::isGone(helicopter));
     CHECK(Street::isGone(pilot));
+}
+
+TEST(attackersDoNotAppearBehindAWall) {
+    openOtherPeds();
+    static int32_t rays;
+    rays = 0;
+    test::put(natives::rayStart, +[](NativeContext *context) { context->result[0].u = 1; });
+    test::put(
+        natives::rayResult, +[](NativeContext *context) {
+            const int32_t hit = ++rays < 4 ? 1 : 0;
+            std::memcpy(context->args[1].p, &hit, sizeof hit);
+            context->result[0].u = 2;
+        });
+    CHECK(test::choose("Spawn attackers"));
+    test::frame();
+    CHECK_EQUAL(rays, 4); /* until one was free */
 }
 
 TEST(nobodyGetsInAfterTheAttackersAreDeleted) {
