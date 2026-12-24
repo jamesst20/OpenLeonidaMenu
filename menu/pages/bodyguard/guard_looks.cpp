@@ -1,11 +1,50 @@
 #include "bodyguard/bodyguard.hpp"
 
+#include "bodyguard/lookalike.hpp"
+#include "common/entity_box.hpp"
 #include "common/fixed_list.hpp"
 #include "self/outfits.hpp"
+#include "weapon/weapon.hpp"
 
 using namespace ol;
 
 namespace {
+
+/* --- Who it is about -------------------------------------------------------------------------- */
+
+using People = FixedList<Person, 16>;
+
+int32_t chosenGuard; /* 0 for all of them */
+
+People chosenGuards() {
+    static People all;
+    all.clear();
+    eachGuard([](const Person &guard) { all.add(guard); });
+    if (chosenGuard == 0) {
+        return all;
+    }
+    People one;
+    if (chosenGuard <= all.size()) {
+        one.add(all[chosenGuard - 1]);
+    }
+    return one;
+}
+
+void showNobody() {
+    showHelp(chosenGuard == 0 ? "There are no bodyguards." : "There is no bodyguard with this number.");
+}
+
+/* Shows in the world who it is. */
+void markChosen() {
+    constexpr uint32_t color = 0xFFC83C;
+    constexpr float line = 6.0F;
+    for (const Person &guard : chosenGuards()) {
+        ScreenBox box;
+        if (findOnScreen(guard, box)) {
+            drawOutline(box, color, line);
+        }
+    }
+}
 
 /* --- Clothes --------------------------------------------------------------------------------- */
 
@@ -21,11 +60,42 @@ constexpr bool isForMission(const char *name) {
 static_assert(isForMission("Breakfast Run 010") && isForMission("Advanced Skunk Apeonomics 00"));
 static_assert(!isForMission("Outfit 02") && !isForMission("Accomplice"));
 
+/* The everyday clothes that the game has for a model. */
+struct OutfitList {
+    static constexpr int32_t most = 64;
+
+    int32_t chosen = 0;
+    const char *names[most + 1] = {"None"};
+    uint32_t variants[most] = {}; /* 0 when there are none */
+
+    void collect(uint64_t model) {
+        *this = {};
+        int32_t size = 0;
+        for (const OutfitName &name : outfitNames) {
+            if (size < most && !isForMission(name.name) && Outfit::exists(model, name.variant)) {
+                names[size] = name.name;
+                variants[size++] = name.variant;
+            }
+        }
+    }
+
+    [[nodiscard]] uint32_t variant() const { return variants[chosen]; }
+};
+
+OutfitList outfits;
+
+/* The clothes of the first one count for all of them. */
+void listOutfits() {
+    const People guards = chosenGuards();
+    outfits.collect(guards.isEmpty() ? 0 : guards[0].model());
+}
+
 /* Dresses one guard after the other, as the clothes have to load. */
 class Dresser {
   public:
-    void start();
-    void add(const Person &guard) { waiting_.add(guard); }
+    static constexpr uint32_t anyVariant = 0;
+
+    void start(uint32_t variant);
 
     void update() {
         constexpr uint32_t mostFrames = 300;
@@ -68,8 +138,8 @@ class Dresser {
         if (!guard_) {
             return;
         }
-        const uint32_t variant = randomVariant(guard_.model());
-        if (variant == 0) {
+        const uint32_t variant = variant_ == anyVariant ? randomVariant(guard_.model()) : variant_;
+        if (variant == 0 || !Outfit::exists(guard_.model(), variant)) {
             showHelp("There are no other clothes for this one.");
             return;
         }
@@ -77,7 +147,8 @@ class Dresser {
         since_ = frameNumber();
     }
 
-    FixedList<Person, 16> waiting_;
+    People waiting_;
+    uint32_t variant_ = anyVariant;
     Person guard_;
     Outfit outfit_;
     uint32_t since_ = 0;
@@ -85,11 +156,31 @@ class Dresser {
 
 Dresser dresser;
 
-void Dresser::start() {
-    waiting_.clear();
-    eachGuard([](const Person &guard) { dresser.add(guard); });
+void Dresser::start(uint32_t variant) {
+    waiting_ = chosenGuards();
+    variant_ = variant;
     if (waiting_.isEmpty()) {
-        showHelp("There are no bodyguards.");
+        showNobody();
+    }
+}
+
+void wearChosen() {
+    if (outfits.variant() == 0) {
+        showHelp("There are no other clothes for this one.");
+    } else {
+        dresser.start(outfits.variant());
+    }
+}
+
+void dressLikeMe() {
+    const People guards = chosenGuards();
+    for (const Person &guard : guards) {
+        if (!guard.isAnimal()) {
+            dressLikePlayer(guard);
+        }
+    }
+    if (guards.isEmpty()) {
+        showNobody();
     }
 }
 
@@ -139,7 +230,7 @@ class WeaponCopy {
         }
     }
 
-    FixedList<Person, 16> guards_;
+    People guards_;
     Weapon weapon_ = Weapon::None;
     Step step_ = Step::None;
     uint32_t since_ = 0;
@@ -154,7 +245,7 @@ void WeaponCopy::start() {
         showHelp("Take a weapon in your hands first.");
         return;
     }
-    eachGuard([](const Person &guard) { weaponCopy.guards_.add(guard); });
+    guards_ = chosenGuards();
     for (const Person &guard : guards_) {
         if (!guard.isAnimal() && (guard.inventory().hasWeapon(weapon_) || guard.inventory().giveWeapon(weapon_))) {
             step_ = Step::Giving;
@@ -166,8 +257,50 @@ void WeaponCopy::start() {
     }
 }
 
+/* --- Weapon Editor ----------------------------------------------------------------------------- */
+
+/* What they hold, or else what they were given. */
+int32_t collectGuns(List<OwnedGun> room) {
+    int32_t used = 0;
+    for (const Person &guard : chosenGuards()) {
+        const Inventory inventory = guard.inventory();
+        const Weapon held = inventory.currentWeapon();
+        const Weapon weapon = inventory.gun(held) ? held : guardWeapon();
+        if (used < room.size() && inventory.gun(weapon)) {
+            room[used++] = {.owner = guard, .weapon = weapon};
+        }
+    }
+    return used;
+}
+
+constexpr Item noGun[] = {Info("Give your bodyguards a gun first", nullptr)};
+
+Page gunsPage = {
+    .title = "Their Weapon Editor",
+    .items = noGun,
+    .opened =
+        [](const Page & /*page*/) {
+            OwnedGun first[1];
+            if (collectGuns(first) == 0) {
+                gunsPage.items = noGun;
+            } else {
+                editGuns(gunsPage, collectGuns);
+            }
+        },
+};
+
+/* --- The page -------------------------------------------------------------------------------- */
+
+constexpr IntRange guardRange = {.min = 0, .max = 16, .step = 1, .initial = 0};
+
 constexpr Item items[] = {
-    Action("Other clothes", [] { dresser.start(); }).needs(needs<outfitNeeds>),
+    Number("Guard (0 = all)", chosenGuard, guardRange).onChange(listOutfits),
+    Section("Clothes"),
+    Choice("Outfit", outfits.chosen, outfits.names).onConfirm(wearChosen).needs(needs<outfitNeeds>),
+    Action("Other clothes", [] { dresser.start(Dresser::anyVariant); }).needs(needs<outfitNeeds>),
+    Action("Look like me", dressLikeMe).needs(needs<Lookalike::needs>),
+    Section("Guns"),
+    Submenu("Weapon Editor", gunsPage).icon(icons::gun).needs(needs<Inventory::weaponNeeds, Gun::partNeeds>),
     Action("Same weapon as mine", [] { weaponCopy.start(); }).needs(needs<Inventory::weaponNeeds, Gun::partNeeds>),
 };
 
@@ -181,9 +314,17 @@ const Feature guardLooksFeature = {
         },
     .frame =
         [] {
+            const Item *const selected = selectedItem();
+            if (selected >= items && selected < items + count(items)) {
+                markChosen();
+            }
             dresser.update();
             weaponCopy.update();
         },
 };
 
-const Page guardLooksPage = {.title = "Clothes and guns", .items = items};
+const Page guardLooksPage = {
+    .title = "Clothes and guns",
+    .items = items,
+    .opened = [](const Page & /*page*/) { listOutfits(); },
+};

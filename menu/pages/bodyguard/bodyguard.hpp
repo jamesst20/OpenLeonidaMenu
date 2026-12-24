@@ -34,6 +34,9 @@ void addAttacker(const ol::Person &person);
 extern const ol::Page companionsPage;
 extern const ol::Feature companionsFeature;
 
+/* Gives somebody the body and the clothes of the player, once they have loaded. */
+void dressLikePlayer(const ol::Person &person);
+
 extern const ol::Page playerActionsPage;
 extern const ol::Feature playerActionsFeature;
 
