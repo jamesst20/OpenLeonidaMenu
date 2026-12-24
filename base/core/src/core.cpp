@@ -11,6 +11,7 @@
 #include "core/search.hpp"
 #include "core/spawn.hpp"
 #include "core/store.hpp"
+#include "core/tasks.hpp"
 #include "core/teleport.hpp"
 #include "core/view.hpp"
 #include "ol/feature.hpp"
@@ -102,6 +103,9 @@ void runFeatures() {
         updatePropSpawning();
         updateVehicleSpawning();
         updateTeleport();
+    }
+    if (isInPlay()) {
+        updateTasks();
     }
     for (const Feature *feature : menuDefinition.features) {
         if (feature->background) {
@@ -272,6 +276,7 @@ void startCore(const Host *host) {
     resetPropSpawning();
     resetVehicleSpawning();
     resetTeleport();
+    resetTasks();
     waitsForRelease = false;
     greeted = false;
     featuresReady = false;

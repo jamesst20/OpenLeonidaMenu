@@ -33,6 +33,7 @@
 #include "ol/prop.hpp"
 #include "ol/random.hpp"
 #include "ol/ray.hpp"
+#include "ol/scheduler.hpp"
 #include "ol/settings.hpp"
 #include "ol/text.hpp"
 #include "ol/theme.hpp"
