@@ -1,0 +1,54 @@
+#include "teleport/locations.hpp"
+
+using namespace ol;
+
+namespace {
+
+constexpr int32_t stripClubs = 0;
+constexpr int32_t nightclubs = 1;
+
+void go(const CatalogEntry &entry) {
+    constexpr float middle = 1.0F; /* of the player, above the ground */
+    Vec3 position = positionOf(entry);
+    if (position.z <= unknownHeight) {
+        Player::teleport(position, Arrival::Ground);
+    } else {
+        position.z += middle;
+        Player::teleport(position);
+    }
+}
+
+Catalog catalogOf(List<const CatalogGroup> groups) {
+    return {.groups = groups, .choose = go, .needs = needs<Player::teleportNeeds>};
+}
+
+Catalog places;
+Catalog secrets;
+
+const Catalog &allPlaces() {
+    places = catalogOf(placeGroups);
+    return places;
+}
+
+} // namespace
+
+Page locationsPage = {.title = "Places", .opened = [](const Page & /*page*/) { allPlaces().open(locationsPage); }};
+
+Page stripClubsPage = {
+    .title = "Strip clubs",
+    .opened = [](const Page & /*page*/) { allPlaces().openGroup(stripClubsPage, stripClubs); },
+};
+
+Page nightclubsPage = {
+    .title = "Nightclubs",
+    .opened = [](const Page & /*page*/) { allPlaces().openGroup(nightclubsPage, nightclubs); },
+};
+
+Page secretsPage = {
+    .title = "Secrets",
+    .opened =
+        [](const Page & /*page*/) {
+            secrets = catalogOf(secretGroups);
+            secrets.open(secretsPage);
+        },
+};
