@@ -78,7 +78,7 @@ Look worn;   /* the last change, for wearing it again after a death */
 
 /* Whether the player's own clothes go on again once their own body is back. */
 bool isReturning;
-uint32_t returnedAt; /* 0 when there is nothing to put on */
+Task dressing;
 
 /* The game goes on calling the player by their own model in most other bodies. */
 uint64_t visibleModel() {
@@ -129,7 +129,10 @@ void wearLoaded() {
         Player::current().wear(loading);
         allowNewOutfit();
         worn = isReturning ? Look() : wanted;
-        returnedAt = isReturning ? frameNumber() : 0;
+        dressing.cancel();
+        if (isReturning) {
+            dressing = Scheduler::later({.frames = 31}, wearRememberedClothes);
+        }
     } else if (frameNumber() - loadStart < mostLoadFrames) {
         return;
     } else {
@@ -137,14 +140,6 @@ void wearLoaded() {
     }
     loading.release();
     loading = {};
-}
-
-void wearOwnClothes() {
-    constexpr uint32_t settleFrames = 30;
-    if (returnedAt != 0 && frameNumber() - returnedAt > settleFrames) {
-        returnedAt = 0;
-        wearRememberedClothes();
-    }
 }
 
 void restore() {
@@ -183,7 +178,6 @@ void returnAfterDeath() {
 
 void frame() {
     wearLoaded();
-    wearOwnClothes();
     weaponKeeper.update();
     returnAfterDeath();
 }
@@ -192,7 +186,6 @@ void reset() {
     loading = {};
     ownModel = 0;
     worn = {};
-    returnedAt = 0;
     weaponKeeper.forget();
 }
 
