@@ -234,3 +234,20 @@ TEST(theChauffeurTakesTheWheelAndGivesItBack) {
     CHECK(Street::isGone(driver));
     CHECK(Street::isIn(player(), car, seats::driver));
 }
+
+TEST(everybodyGetsOutWhenACarDoesNotLoad) {
+    driveWithGuards(4);
+    CHECK(test::choose("Convoy"));
+    toggleConvoy();
+    for (int32_t i = 0; i < 100 && Street::next < 6; i++) {
+        test::frame();
+    }
+    CHECK_EQUAL(Street::next, 6);
+    const Vehicle car(Street::Entities::handle(5));
+    test::Recorded<natives::modelLoaded>::result = 0;
+    Street::sit(Street::person(firstGuard), car, seats::driver);
+    test::frames(600);
+    CHECK_EQUAL(test::game.help, "The car for your bodyguards did not load. Try another one.");
+    CHECK(!Street::person(firstGuard).vehicle());
+    CHECK(Street::isGone(car));
+}
