@@ -78,6 +78,7 @@
     "entity_wake": { "uid": "0xf1df8cf8efcee52", "address": "0x708f5f0", "note": "moves again after standing still" },
     "entity_pass_through": { "uid": "0x7ddc3c721fc840f9", "address": "0x6f6d830", "note": "two that do not touch each other: 20 for each entity; the last argument ends it after a frame or two without contact" },
     "entity_pass_through_none": { "uid": "0xfb9cdd3093f62e7c", "address": "0x6f70a80", "note": "ends all of them for one entity" },
+    "entity_bone_position": { "uid": "0x7f9a6e15a1debeed", "address": "0x6f6f0f0", "note": "from the middle of the entity and along its axes, for a number from entity_bone" },
     "mark_add_for": { "uid": "0x2591839edc08b3d0", "address": "0x7113090", "note": "a mark on the map for an entity: style, entity, name" },
     "mark_name": { "uid": "0xddbb343e2839e45e", "address": "0x7114f20" },
     "mark_remove": { "uid": "0xb8555ab50d3c3625", "address": "0x7113d60", "note": "pointer to its number" },
