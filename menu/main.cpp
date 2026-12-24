@@ -5,6 +5,7 @@
 #include "bodyguard/bodyguard.hpp"
 #include "misc/minimap_shape.hpp"
 #include "misc/misc.hpp"
+#include "misc/nearby_pages.hpp"
 #include "particles/particles.hpp"
 #include "self/body_shape.hpp"
 #include "self/body_sliders.hpp"
@@ -153,6 +154,9 @@ const Feature *const features[] = {
     &minimapShapeFeature,
     &espFeature,
     &inspectorFeature,
+    &nearbyPeopleFeature,
+    &nearbyVehiclesFeature,
+    &nearbyObjectsFeature,
     &missionsFeature,
     &quickEventsFeature,
     &spoonerFeature,
