@@ -11,7 +11,11 @@ struct Clip {
         return {.file = static_cast<uint32_t>(entry.id >> 32U), .name = static_cast<uint32_t>(entry.id)};
     }
 
+    /* As in the lists. */
+    [[nodiscard]] constexpr uint64_t id() const { return (static_cast<uint64_t>(file) << 32U) | name; }
+
     explicit constexpr operator bool() const { return file != 0; }
+    friend constexpr bool operator==(const Clip &, const Clip &) = default;
 
     /* The file must be loaded. */
     void play(const ol::Person &person, float blendSeconds, bool loop = false) const;
