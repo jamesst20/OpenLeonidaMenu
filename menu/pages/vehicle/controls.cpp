@@ -1,4 +1,5 @@
 #include "vehicle/devices.hpp"
+#include "vehicle/rainbow_neon.hpp"
 #include "vehicle/vehicle.hpp"
 
 using namespace ol;
@@ -126,6 +127,7 @@ void frame() {
         isOtherSide = !isOtherSide;
         applyIndicators(vehicle, true);
     }
+    rainbowNeon::update(vehicle);
 }
 
 constexpr IntRange doorRange = {.min = 0, .max = devices::doors, .step = 1, .initial = 0};
@@ -149,6 +151,7 @@ constexpr Item items[] = {
     Choice("Neon underglow", neon, devices::neonNames)
         .onChange([] { devices::setNeon(Player::current().lastVehicle(), neon); })
         .needs(needs<Vehicle::partNeeds>),
+    Choice("Rainbow neon", rainbowNeon::speed, rainbowNeon::speedNames).needs(needs<menu::natives::light>),
     Section("Engine, alarm, siren"),
     Toggle("Keep engine on", engineOn).needs(needs<natives::vehicleKeepEngine>),
     Toggle("Alarm", alarm).needs(needs<menu::natives::vehicleStartAlarm, menu::natives::vehicleSetAlarm>),
