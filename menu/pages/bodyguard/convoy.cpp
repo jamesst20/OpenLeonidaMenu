@@ -275,10 +275,17 @@ int32_t newPartCount;
 
 /* --- New cars -------------------------------------------------------------------------------- */
 
+void giveUpAll() {
+    for (ConvoyCar &car : cars) {
+        car.giveUp();
+    }
+}
+
 void appeared(const Vehicle &vehicle, VehicleResult /*result*/) {
     isWaiting = false;
     if (!vehicle) {
         isOn = false;
+        giveUpAll();
         showHelp("The car for your bodyguards did not load. Try another one.");
     } else if (!isOn || !cars.add(ConvoyCar(vehicle, false))) {
         vehicle.remove();
@@ -381,9 +388,7 @@ void clean(const Vehicle &ofPlayer) {
 void change() {
     trail.forget();
     if (!isOn) {
-        for (ConvoyCar &car : cars) {
-            car.giveUp();
-        }
+        giveUpAll();
     }
 }
 
