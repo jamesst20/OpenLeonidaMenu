@@ -8,11 +8,36 @@ namespace disguise {
 
 int32_t choice;
 const char *const names[] = {
-    "Off",          "Sofa",         "Bed",      "Pool table",          "Table tennis table",
-    "Picnic table", "Food cart",    "Dumpster", "Portable toilet",     "Phone booth",
-    "Bus stop",     "Tent",         "Hay bale", "Shipping container",  "Rowboat",
-    "Horse statue", "Hospital bed", "Coffin",   "Inflatable flamingo", "Piano",
-    "Giant skull",  nullptr,
+    "Off",
+    "Sofa",
+    "Bed",
+    "Pool table",
+    "Table tennis table",
+    "Picnic table",
+    "Food cart",
+    "Dumpster",
+    "Portable toilet",
+    "Phone booth",
+    "Bus stop",
+    "Tent",
+    "Hay bale",
+    "Shipping container",
+    "Rowboat",
+    "Horse statue",
+    "Hospital bed",
+    "Coffin",
+    "Inflatable flamingo",
+    "Piano",
+    "Giant skull",
+    "Bike ramp",
+    "Bowling ramp",
+    "Giant tyre",
+    "Shopping cart",
+    "Dinghy",
+    "Inflatable alligator",
+    "Drum kit",
+    "Toilet",
+    nullptr,
 };
 
 int32_t height;
@@ -21,11 +46,11 @@ int32_t height;
 
 namespace {
 
-enum class Turn : uint8_t { None, Back, Over };
+enum class Turn : uint8_t { None, Quarter, Back, Over };
 
 struct Model {
     uint64_t id = 0;
-    Turn turn = Turn::None; /* for one that would face backwards, or lie upside down */
+    Turn turn = Turn::None; /* for one that would face sideways or backwards, or lie upside down */
     float ahead = 0.0F;     /* metres, to bring its seat under the driver */
 };
 
@@ -52,6 +77,14 @@ constexpr Model models[] = {
     {0xcdab24e13c8e6672, Turn::Back, -0.5F},
     {0xe59f5e488a5ed79f},
     {0xced5a017fa6a2c9f, Turn::Back},
+    {0x54fb846b4b7d7821},
+    {0x5bf44c7b7cc9fe4f, Turn::Back},
+    {0xeb20ccf9e20a45e8, Turn::Quarter},
+    {0xcf1460d522d05a67, Turn::Back},
+    {0xb76fdf33b290c7ea, Turn::Quarter},
+    {0x068c16b76d9bed91, Turn::Back},
+    {0x21d04418acc5300d, Turn::Back},
+    {0x32486c93e6f55d94, Turn::Back},
 };
 // NOLINTEND(modernize-use-designated-initializers)
 static_assert(count(disguise::names) == count(models) + 1, "a model for each name");
@@ -67,13 +100,29 @@ Vehicle wanted() {
 }
 
 Vec3 degreesOf(Turn turn) {
+    constexpr float quarter = 90.0F;
     constexpr float half = 180.0F;
-    return {.y = turn == Turn::Over ? half : 0.0F, .z = turn == Turn::Back ? half : 0.0F};
+    switch (turn) {
+    case Turn::Quarter:
+        return {.z = quarter};
+    case Turn::Back:
+        return {.z = half};
+    case Turn::Over:
+        return {.y = half};
+    default:
+        return {};
+    }
 }
 
 /* Of the object after it was turned. */
 Bounds turnedBounds(const Entity &object, Turn turn) {
     const Bounds bounds = propBounds(object);
+    if (turn == Turn::Quarter) {
+        return {
+            .min = {.x = -bounds.max.y, .y = bounds.min.x, .z = bounds.min.z},
+            .max = {.x = -bounds.min.y, .y = bounds.max.x, .z = bounds.max.z},
+        };
+    }
     if (turn == Turn::Back) {
         return {
             .min = {.x = -bounds.max.x, .y = -bounds.max.y, .z = bounds.min.z},
