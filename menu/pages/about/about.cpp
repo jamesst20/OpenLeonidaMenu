@@ -13,4 +13,8 @@ constexpr Item items[] = {
 
 } // namespace
 
-const Page aboutPage = {.title = "About", .items = items};
+const Page aboutPage = {
+    .title = "About",
+    .items = items,
+    .note = [](TextWriter &out) { out.append("v", version::menu); },
+};
