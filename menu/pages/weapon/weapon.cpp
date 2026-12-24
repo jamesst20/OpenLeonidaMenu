@@ -43,15 +43,6 @@ void frame() {
     }
 }
 
-void fillHeldWeapon() {
-    const Weapon weapon = Player::current().inventory().currentWeapon();
-    if (weapon == Weapon::None) {
-        showHelp("Hold a weapon first.");
-    } else {
-        fillAmmo(weapon);
-    }
-}
-
 const Setting settings[] = {
     {"infinite_ammo", infiniteAmmo, false},
     {"no_reload", noReload, false},
@@ -70,11 +61,8 @@ constexpr Item items[] = {
     Section("Ammo"),
     Toggle("Infinite ammo", infiniteAmmo).needs(needs<menu::natives::pedInfiniteAmmo>),
     Toggle("No reload", noReload).needs(needs<menu::natives::pedInfiniteClip>),
-    Action("Max ammo", fillHeldWeapon)
-        .needs(needs<natives::pedCurrentWeapon, menu::natives::pedAmmoType, menu::natives::pedMaxAmmo,
-                     menu::natives::pedSetAmmo>),
-    Action("Refill clip", [] { menu::natives::pedRefillClip.call(Player::current()); })
-        .needs(needs<menu::natives::pedRefillClip>),
+    Action("Max ammo", fillHeldGun).needs(needs<ammoNeeds>),
+    Action("Refill clip", refillClip).needs(needs<ammoNeeds>),
     Section("Crosshair"),
     Choice("Crosshair style", crosshair, crosshairNames).needs(needs<crosshairNeeds>),
 };
@@ -88,17 +76,6 @@ bool isPlayerShooting() {
 Vec3 muzzle() {
     constexpr Vec3 shoulder = {.z = 0.5F}; /* above the middle of the player */
     return Player::current().position() + cameraForward().horizontal() + shoulder;
-}
-
-void fillAmmo(Weapon weapon) {
-    static int32_t most;
-    const Player player = Player::current();
-    const auto type = menu::natives::pedAmmoType.call<uint32_t>(player, weapon);
-    most = 0;
-    menu::natives::pedMaxAmmo.call(player, &most, weapon);
-    if (type != 0 && most > 0) {
-        menu::natives::pedSetAmmo.call(player, type, most, 0);
-    }
 }
 
 const Feature weaponFeature = {.settings = settings, .frame = frame};
