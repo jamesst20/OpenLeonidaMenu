@@ -63,6 +63,7 @@ void deleteClones() {
 constexpr const char *riderNames[] = {"Pedestrians", "Gang members", "Police", nullptr};
 
 int32_t riderKind;
+bool alsoOutside; /* they hold on to the roof and the hood */
 
 uint64_t randomRider() {
     switch (riderKind) {
@@ -92,7 +93,8 @@ class Passengers {
 
     /* The next one without anybody in it. */
     [[nodiscard]] int32_t freeSeat() const {
-        const int32_t end = vehicle_.seatCount() + seats::driver;
+        const int32_t count = alsoOutside ? vehicle_.seatCount() : vehicle_.insideSeatCount();
+        const int32_t end = count + seats::driver;
         for (int32_t seat = seats::passenger; seat < end; seat++) {
             if (vehicle_.isSeatFree(seat)) {
                 return seat;
@@ -208,6 +210,7 @@ void Passengers::update() {
 constexpr Setting settings[] = {
     {"clone_role", role, roleNames, 0},
     {"passenger_kind", riderKind, riderNames, 0},
+    {"passengers_outside", alsoOutside, false},
 };
 
 constexpr Item items[] = {
@@ -218,6 +221,7 @@ constexpr Item items[] = {
     Action("Delete clones", deleteClones).needs(needs<Entity::removeNeeds>),
     Section("Passengers"),
     Choice("Who rides along", riderKind, riderNames),
+    Toggle("Also on the roof and hood", alsoOutside),
     Action("Passengers in my car", [] { passengers.fillSeats(); })
         .needs(needs<personNeeds, fightNeeds, Person::enterNeeds, Vehicle::seatNeeds, natives::pedVehicle,
                      Entity::removeNeeds, menu::natives::pedLeaveVehicle, menu::natives::pedWander>),
