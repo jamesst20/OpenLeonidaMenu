@@ -95,6 +95,30 @@ class Permission {
 
 Permission permission;
 
+/* The game works out for everybody what they may not do where they are, over and over. */
+const CodeHook placeRules(menu::addresses::placeRules, {0x48, 0x8b, 0x45, 0xc0, 0x49, 0x33, 0x04, 0x24},
+                          [](Registers &registers) {
+                              struct Rules {
+                                  uint32_t forbidden[3]; /* a bit for each thing */
+                              };
+                              constexpr uint32_t kept = 0x80000004; /* not about weapons */
+                              constexpr uintptr_t personBefore = 0x10;
+                              const uintptr_t place = registers.r12;
+                              if (shootAnywhere && memory::read<uintptr_t>(place - personBefore) ==
+                                                       memory::readPointer(addresses::playerPed.get())) {
+                                  const auto rules = memory::read<Rules>(place);
+                                  memory::write<Rules>(place, {.forbidden = {rules.forbidden[0] & kept, 0, 0}});
+                              }
+                              return CodeHook::Next::GoOn;
+                          });
+
+const CodeHook aimRules(menu::addresses::aimRules, {0x55, 0x48, 0x89, 0xe5, 0x41, 0x57}, [](Registers &registers) {
+    constexpr uintptr_t personAt = 0x8;
+    const bool isPlayer =
+        memory::read<uintptr_t>(registers.rdi + personAt) == memory::readPointer(addresses::playerPed.get());
+    return shootAnywhere && isPlayer ? CodeHook::Next::Return : CodeHook::Next::GoOn;
+});
+
 /* --- Hurt protected people ------------------------------------------------------------------- */
 
 /* Takes the protection from the last few that the player aimed at. */
@@ -188,6 +212,10 @@ void unprotectTarget(const Player &player) {
 void frame() {
     const Player player = Player::current();
     permission.update(player);
+    if (shootAnywhere) {
+        placeRules.install();
+        aimRules.install();
+    }
     unprotectTarget(player);
 }
 
