@@ -45,7 +45,8 @@ constexpr int32_t everything = 0;
 constexpr int32_t vehicles = 1;
 constexpr int32_t people = 2;
 constexpr int32_t animals = 3;
-constexpr const char *names[] = {"Everything", "Vehicles", "People", "Animals", nullptr};
+constexpr int32_t objects = 4;
+constexpr const char *names[] = {"Everything", "Vehicles", "People", "Animals", "Objects", nullptr};
 
 } // namespace pulls
 
@@ -77,6 +78,14 @@ void pullPerson(const Entity &person) {
     pull(person);
 }
 
+/* The game leaves objects asleep until something touches them. What somebody holds stays with them. */
+void pullObject(const Entity &object) {
+    if (!menu::natives::entityAttached.call<bool>(object)) {
+        menu::natives::entityWake.call(object);
+        pull(object);
+    }
+}
+
 /* Where the player looks, but not in the ground. */
 void placeHole() {
     Vec3 forward = cameraForward();
@@ -86,7 +95,8 @@ void placeHole() {
 }
 
 void updateHole() {
-    constexpr float reach = 80.0F; /* metres */
+    constexpr float reach = 80.0F;       /* metres */
+    constexpr float objectReach = 40.0F; /* there are many more of them */
     static bool isPlaced;
     if (holeOn && (!isPlaced || holeFollows)) {
         placeHole();
@@ -95,11 +105,15 @@ void updateHole() {
     if (!holeOn) {
         return;
     }
-    if (holePulls == pulls::everything || holePulls == pulls::vehicles) {
+    const bool isEverything = holePulls == pulls::everything;
+    if (isEverything || holePulls == pulls::vehicles) {
         eachNear(EntityKind::Vehicle, reach, pull);
     }
-    if (holePulls != pulls::vehicles) {
+    if (isEverything || holePulls == pulls::people || holePulls == pulls::animals) {
         eachNear(EntityKind::Person, reach, pullPerson);
+    }
+    if (isEverything || holePulls == pulls::objects) {
+        eachNear(EntityKind::Object, objectReach, pullObject);
     }
 }
 
@@ -224,6 +238,8 @@ constexpr Setting settings[] = {
 };
 
 constexpr const OffsetId *moveNeeds = needs<nearbyNeeds, Entity::velocityNeeds, natives::entityHeight>;
+constexpr const OffsetId *holeNeeds =
+    needs<nearbyNeeds, Entity::velocityNeeds, menu::natives::entityAttached, menu::natives::entityWake>;
 
 constexpr Item items[] = {
     Toggle("No gravity (nearby)", noGravity).needs(moveNeeds),
@@ -231,11 +247,11 @@ constexpr Item items[] = {
     Toggle("Fireworks", fireworks).needs(needs<natives::explosion>),
     Toggle("Money rain (to look at)", moneyRain).needs(needs<particleNeeds, natives::particleStartAt>),
     Section("Black hole"),
-    Toggle("Black hole", holeOn).needs(moveNeeds),
-    Number("Black hole strength", holeStrength, strengthRange).needs(moveNeeds),
-    Choice("Black hole pulls", holePulls, pulls::names).needs(moveNeeds),
-    Number("Black hole distance", holeDistance, distanceRange).needs(moveNeeds),
-    Toggle("Black hole follows aim", holeFollows).needs(moveNeeds),
+    Toggle("Black hole", holeOn).needs(holeNeeds),
+    Number("Black hole strength", holeStrength, strengthRange).needs(holeNeeds),
+    Choice("Black hole pulls", holePulls, pulls::names).needs(holeNeeds),
+    Number("Black hole distance", holeDistance, distanceRange).needs(holeNeeds),
+    Toggle("Black hole follows aim", holeFollows).needs(holeNeeds),
     Section("Bouncy"),
     Toggle("Bouncy mode", bouncy).needs(moveNeeds),
     Number("Bouncy strength (%)", bounce, bounceRange).needs(moveNeeds),
