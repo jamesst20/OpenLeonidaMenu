@@ -130,7 +130,7 @@ const void *const component[4] = {nullptr, nullptr, nullptr, inventory};
 TEST(hungerGrowsUntilSomethingIsEaten) {
     static int32_t carried;
     constexpr uint32_t apple = 0xf7680b7a;
-    openPage("Hunger and thirst", "hunger_minutes=10\n");
+    openPage("Hunger and thirst", "hunger_minutes=10\nthirst_minutes=10\n");
     test::put(addresses::inventoryOf, +[](uint32_t /*number*/) { return reinterpret_cast<uintptr_t>(&component); });
     test::put(
         addresses::inventoryAmount,
@@ -151,5 +151,21 @@ TEST(hungerGrowsUntilSomethingIsEaten) {
     CHECK_EQUAL(SetHealth::args[2].i, 96);
     CHECK(test::choose("Eat and drink"));
     CHECK(test::shows("100%"));
+    CHECK(test::choose("Hunger and thirst"));
+}
+
+TEST(thirstHasItsOwnTimeAndWarns) {
+    openPage("Hunger and thirst", "hunger_minutes=20\nthirst_minutes=10\nhunger_harm=10\nhunger_warn_below=50\n");
+    test::put(addresses::inventoryOf, +[](uint32_t /*number*/) { return reinterpret_cast<uintptr_t>(&component); });
+    test::put(addresses::inventoryAmount, +[](const void * /*inventory*/, uint32_t /*item*/) { return 0; });
+    test::putRest(needs<Inventory::itemNeeds>);
+    CHECK(test::choose("Hunger and thirst"));
+    test::frames(3060);
+    CHECK_EQUAL(test::game.help, "You are thirsty.");
+    CHECK(test::shows("49%"));
+    CHECK(test::shows("75%") || test::shows("74%"));
+    test::frames(3600);
+    CHECK_EQUAL(test::game.help, "You are hungry.");
+    CHECK_EQUAL(SetHealth::args[2].i, 80);
     CHECK(test::choose("Hunger and thirst"));
 }
