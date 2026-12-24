@@ -2,6 +2,7 @@
 
 #include "core/controls.hpp"
 #include "ol/input.hpp"
+#include "ol/keyboard.hpp"
 
 namespace ol {
 
@@ -50,6 +51,7 @@ namespace {
 constexpr Setting settings[] = {
     {"open_left", config.openLeft, openLeftNames, 0},
     {"open_right", config.openRight, openRightNames, 0},
+    {"search_r3", config.search, true},
     {"accent", config.theme.accent, accentNames, 0},
     {"menu_scale", config.theme.scale, layout::scale},
     {"menu_width", config.theme.width, layout::width},
@@ -79,6 +81,10 @@ void resetLayout() {
         .offsetY = layout::offsetY.initial,
         .accent = config.theme.accent,
     };
+}
+
+uint32_t searchButton() {
+    return config.search && areKnown(needs<typingNeeds>) ? buttons::r3 : 0;
 }
 
 uint32_t openComboButtons() {

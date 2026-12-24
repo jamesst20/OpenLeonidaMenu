@@ -5,8 +5,8 @@
 
 namespace ol {
 
-/* The buttons that control the menu. The game does not see them while the menu is open; it keeps all others, so that
- * the player can walk and drive. */
+/* The buttons that control the menu, together with the one for searching. The game does not see them while the menu is
+ * open; it keeps all others, so that the player can walk and drive. */
 inline constexpr uint32_t navigationButtons =
     buttons::padUp | buttons::padDown | buttons::padLeft | buttons::padRight | buttons::cross | buttons::circle;
 
@@ -17,6 +17,7 @@ struct NavigationEvents {
     bool moved = false;   /* the cursor, or to another page */
     bool changed = false; /* a value */
     bool acted = false;
+    bool searched = false; /* the user wants to search on the page */
 };
 
 /*
@@ -26,6 +27,8 @@ struct NavigationEvents {
  * Circle goes back and closes the menu from the first page. The open combo toggles the menu; while
  * it fires, no other control is applied in the same frame. Held directions repeat after a short
  * delay.
+ *
+ * The search button counts when it is let go of by itself, as it may also be one of the open combo.
  *
  * Going back into the submenu that was left last finds the cursor where it was, at every level.
  * Choosing another submenu forgets that.
@@ -48,6 +51,11 @@ class Navigation {
 
     void close() { isOpen_ = false; }
 
+    /* Shows a page on top of the others. The one that is shown already starts again at its first row. */
+    void show(const Page &page);
+
+    /* 0 for none. */
+    void setSearchButton(uint32_t button) { searchButton_ = button; }
     void setOpenCombo(uint32_t buttons) { openCombo_ = buttons; }
     void setVisibleRows(int32_t rows) { visibleRows_ = rows; }
 
@@ -61,11 +69,12 @@ class Navigation {
   private:
     enum Direction : uint8_t { Up, Down, Left, Right, DirectionCount };
 
-    static constexpr int32_t mostLevels = 8;
+    static constexpr int32_t mostLevels = 10;
 
     [[nodiscard]] Level &current() { return levels_[depth_ - 1]; }
 
     bool fires(const Input &input, Direction direction);
+    bool isSearchTapped(const Input &input);
     void releaseDirections();
     void refreshPage() const;
     void finishFrame();
@@ -79,6 +88,8 @@ class Navigation {
     int32_t depth_ = 1;
     Level levels_[mostLevels];
     uint16_t heldFrames_[DirectionCount] = {};
+    uint32_t searchButton_ = 0;
+    int32_t tapFrames_ = 0; /* that the search button may still be held */
 };
 
 /* The place of an item among the page's items, from 1 and without the headings. With the last index

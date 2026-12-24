@@ -15,6 +15,7 @@
 #include "ol/icons.hpp"
 #include "ol/input.hpp"
 #include "ol/inventory.hpp"
+#include "ol/keyboard.hpp"
 #include "ol/log.hpp"
 #include "ol/memory.hpp"
 #include "ol/menu.hpp"

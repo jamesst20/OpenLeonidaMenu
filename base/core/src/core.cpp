@@ -2,11 +2,13 @@
 #include "core/controls.hpp"
 #include "core/host.hpp"
 #include "core/images.hpp"
+#include "core/keyboard.hpp"
 #include "core/nav.hpp"
 #include "core/panel.hpp"
 #include "core/play.hpp"
 #include "core/preview.hpp"
 #include "core/render.hpp"
+#include "core/search.hpp"
 #include "core/spawn.hpp"
 #include "core/store.hpp"
 #include "core/teleport.hpp"
@@ -45,7 +47,8 @@ enum class Startup : uint8_t { Waiting, Running, Done };
 Atomic<Startup> startup;
 PadState pad;
 Atomic<bool> menuOpen;
-Atomic<uint32_t> openCombo; /* 0 while the menu cannot be opened */
+Atomic<uint32_t> menuButtons; /* what the game does not see while the menu is open */
+Atomic<uint32_t> openCombo;   /* 0 while the menu cannot be opened */
 Gate tickGate;
 Gate renderGate;
 Atomic<bool> renderSeen;
@@ -57,6 +60,10 @@ bool greeted;
 bool featuresReady;
 Input input;
 Navigation navigation;
+
+/* After typing, until the player let go of the buttons that they used on the keyboard. */
+bool waitsForRelease;
+uint32_t typedAt; /* the last frame with the keyboard */
 
 /* Not every frame has a tick, so this takes a number that goes on rising rather than one that only changes. */
 bool hasFrameAdvanced() {
@@ -124,11 +131,40 @@ void greet() {
     }
 }
 
+/* Whether the menu stays as it is because of the keyboard, which gets the buttons and may hide the HUD. */
+bool isHeldByKeyboard(bool canShow) {
+    constexpr uint32_t hudReturns = 60; /* frames */
+    const uint32_t combo = navigation.openCombo();
+    if (isTyping() && (input.held & combo) == combo) {
+        resetKeyboard(); /* these buttons only arrive here without a keyboard, so they close the menu */
+        waitsForRelease = false;
+    }
+    if (isTyping()) {
+        waitsForRelease = true;
+        typedAt = frames;
+        return true;
+    }
+    if (!waitsForRelease) {
+        return false;
+    }
+    waitsForRelease = (input.held & (navigationButtons | combo)) != 0 || (!canShow && frames - typedAt < hudReturns);
+    return true;
+}
+
 /* Returns whether the menu was closed. */
 bool updateNavigation(bool canShow) {
     navigation.setOpenCombo(openComboButtons());
+    navigation.setSearchButton(searchButton());
+    if (navigation.isOpen() && isHeldByKeyboard(canShow)) {
+        return false;
+    }
     if (canShow) {
-        return navigation.update(input).closed;
+        const NavigationEvents events = navigation.update(input);
+        if (events.searched) {
+            typeText("Search", lastSearch(),
+                     [](const char *text) { navigation.show(search(*navigation.top().page, text)); });
+        }
+        return events.closed;
     }
     const bool closed = navigation.isOpen();
     navigation.close();
@@ -139,6 +175,7 @@ void runFrame() {
     frames++;
     readInput();
     updatePlay();
+    updateKeyboard();
     runFeatures();
 
     /* The open menu takes over the controller, so it may only be open while it is on screen. */
@@ -149,6 +186,7 @@ void runFrame() {
     }
     openCombo.store(canShow ? navigation.openCombo() : 0);
     menuOpen.store(navigation.isOpen());
+    menuButtons.store(navigationButtons | searchButton());
 
     fitOffsets(config.theme);
     if (closed) {
@@ -214,6 +252,7 @@ void startCore(const Host *host) {
     pad.hidden.store(0);
     pad.hideRule.store({});
     menuOpen.store(false);
+    menuButtons.store(navigationButtons);
     renderSeen.store(false);
     input = {};
 
@@ -225,11 +264,13 @@ void startCore(const Host *host) {
     resetPreview();
     resetPlay();
     resetHelp();
+    resetKeyboard();
     resetPersonSpawning();
     resetClothes();
     resetPropSpawning();
     resetVehicleSpawning();
     resetTeleport();
+    waitsForRelease = false;
     greeted = false;
     featuresReady = false;
     navigation = Navigation(menuDefinition.firstPage, Panel::fittingRows(config.theme), openComboButtons());
@@ -281,7 +322,7 @@ uint32_t ol_core_pad(uint32_t held, int8_t leftX, int8_t leftY, int8_t rightX, i
     const uint32_t combo = openCombo.load();
     uint32_t hidden = pad.hidden.load();
     if (menuOpen.load()) {
-        hidden |= navigationButtons;
+        hidden |= menuButtons.load();
     }
     if (combo != 0 && (held & combo) == combo) {
         hidden |= combo;

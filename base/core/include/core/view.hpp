@@ -39,7 +39,7 @@ struct Overlay {
 
 struct View {
     bool menuOpen = false;
-    char title[64];
+    char title[136]; /* may be a text that was searched for */
     char version[24];
     char position[32];
     int32_t rowCount = 0;

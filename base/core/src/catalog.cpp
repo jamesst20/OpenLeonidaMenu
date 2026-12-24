@@ -58,6 +58,7 @@ void Catalog::open(Page &page) const {
             .items = itemsOf(group),
             .opened = openGroupPage,
             .picture = pictureOf,
+            .keepsRows = true,
         };
         groupItems[used++] = Submenu(groupLabels[i], groupPages[i]).icon(group.icon);
     }

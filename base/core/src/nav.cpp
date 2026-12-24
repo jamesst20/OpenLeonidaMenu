@@ -121,6 +121,22 @@ bool Navigation::fires(const Input &input, Direction direction) {
     return frames >= repeatDelay && (frames - repeatDelay) % repeatRate == 0;
 }
 
+bool Navigation::isSearchTapped(const Input &input) {
+    constexpr int32_t longestTap = 20; /* frames */
+    if (input.isPressed(searchButton_)) {
+        tapFrames_ = longestTap;
+    }
+    if (tapFrames_ == 0) {
+        return false;
+    }
+    tapFrames_ = input.isPressed(~searchButton_) ? 0 : tapFrames_ - 1;
+    if (tapFrames_ == 0 || input.isHeld(searchButton_)) {
+        return false;
+    }
+    tapFrames_ = 0;
+    return true;
+}
+
 /* The page on top came into view and may change its items. */
 void Navigation::refreshPage() const {
     const Page &page = *top().page;
@@ -145,6 +161,21 @@ void Navigation::enter(const Page &page) {
         }
     }
     refreshPage();
+}
+
+void Navigation::show(const Page &page) {
+    if (top().page != &page) {
+        if (depth_ == mostLevels) {
+            return;
+        }
+        depth_++;
+    }
+    current() = {.page = &page, .openedFrom = depth_ > 1 ? levels_[depth_ - 2].cursor : 0};
+    if (depth_ < mostLevels) {
+        levels_[depth_] = {};
+    }
+    refreshPage();
+    finishFrame();
 }
 
 void Navigation::activate(const Item &item, NavigationEvents &events) {
@@ -210,6 +241,7 @@ NavigationEvents Navigation::update(const Input &input) {
     NavigationEvents events;
     if (openCombo_ != 0 && (input.held & openCombo_) == openCombo_ && input.isPressed(openCombo_)) {
         isOpen_ = !isOpen_;
+        tapFrames_ = 0;
         releaseDirections();
         if (isOpen_) {
             refreshPage();
@@ -225,6 +257,7 @@ NavigationEvents Navigation::update(const Input &input) {
     if (!input.isPressed(buttons::circle)) {
         handlePage(input, events);
         finishFrame();
+        events.searched = isSearchTapped(input);
         return events;
     }
 

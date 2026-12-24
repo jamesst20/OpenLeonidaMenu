@@ -58,6 +58,10 @@ The card has the item's name above the picture and the page's title below it. Th
 textures. A picture is shown twice as wide as high, or in the middle of the card when it is `square`. A `name` of 0 is
 no picture.
 
+R3 searches the shown page and the ones below it, and shows the rows it finds on a page of their own, where they work
+as usual. It leaves out pages with an `opened` function, unless they say with `keepsRows` that their rows work without
+being on the screen. The pages of a `Catalog` do.
+
 `selectedItem()` is the row under the cursor, or `nullptr` while the menu is closed. A feature can use it in its `frame`
 to show in the world what the row stands for.
 
@@ -206,8 +210,8 @@ answers with zeros. `if (vehicle)` tells whether it is still there.
 - `explosion.hpp` and `particles.hpp`: explosions, and effects at a place or on an entity.
 - `angle.hpp` and `random.hpp`: headings, sine and cosine, random numbers and places.
 - `input.hpp`: `padInput()`, the controller in this frame. While the menu is open the game does not see the D-pad,
-  Cross and Circle; it keeps the sticks and all other buttons. `hideWhileHeld(buttons::r3, buttons::padUp)` keeps a
-  button of your own from the game while another one is held.
+  Cross and Circle, nor R3 when that searches; it keeps the sticks and all other buttons.
+  `hideWhileHeld(buttons::r3, buttons::padUp)` keeps a button of your own from the game while another one is held.
 
 Most of these have a list of what they need from the game version, such as `particleNeeds` or `Player::moneyNeeds`.
 Give it to the menu item: `.needs(needs<Player::moneyNeeds>)`.
@@ -230,6 +234,8 @@ For what has no function yet:
 
 ## Other
 
+- `keyboard.hpp`: `typeText("Name", "", use)` opens the console's keyboard, and calls `void use(const char *text)` when
+  the player confirms what they typed.
 - `text.hpp`: `TextWriter` builds text in an array and cuts it off when full:
   `TextWriter(text).append("Speed: ", speed, " km/h")`.
 - `types.hpp`: `Vec3` with its length, direction and distances, `Handle`, the ranges, and `List`, a view of an array.

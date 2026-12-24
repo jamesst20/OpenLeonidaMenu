@@ -141,6 +141,12 @@
     "help_manager":       "0xb30b868",
     "help_enabled":       "0xb302ec0",
 
+    "keyboard_open":      { "address": "0x7270140", "note": "opens the console's keyboard" },
+    "keyboard_state":     { "address": "0xc6d961c", "note": "0 while it is open, then 1 for a text, 2 for cancelled and 3 for failed" },
+    "keyboard_busy":      { "address": "0xc6d9621", "note": "non-zero until the text is there" },
+    "keyboard_text":      { "address": "0xc6d9630", "note": "what was typed" },
+    "system_screen":      { "address": "0xe382648", "note": "non-zero while the console shows something over the game" },
+
     "texture_request":    { "address": "0x708cda0", "note": "loads a texture and returns its slot, or -1" },
     "texture_release":    { "address": "0x43e8f00", "note": "undoes one request, by slot" },
 

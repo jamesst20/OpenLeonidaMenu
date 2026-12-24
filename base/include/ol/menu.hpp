@@ -241,6 +241,10 @@ struct Page {
     /* The picture to show beside the menu while an item is selected. nullptr for a page without
      * pictures. */
     Texture (*picture)(const Item &item) = nullptr;
+
+    /* For a page that `opened` fills: its rows still work after another page was opened. A search on the page above it
+     * then finds them too. */
+    bool keepsRows = false;
 };
 
 bool isMenuOpen();
