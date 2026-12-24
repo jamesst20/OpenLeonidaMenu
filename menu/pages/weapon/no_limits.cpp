@@ -136,6 +136,7 @@ class Unprotected {
     };
 
     [[nodiscard]] bool knows(const Entity &entity) const {
+        // NOLINTNEXTLINE(readability-use-anyofallof): there is no standard library here
         for (const Target &target : targets_) {
             if (target.entity == entity) {
                 return true;
@@ -176,11 +177,10 @@ void unprotectTarget(const Player &player) {
     }
     wasOn = true;
     const bool isAiming = padInput().isHeld(buttons::l2) && !player.vehicle();
-    if (!(isAiming && frameNumber() % framesBetween == 0) && !isPlayerShooting()) {
-        return;
-    }
+    const bool looksNow = isAiming && frameNumber() % framesBetween == 0;
     RayEnd end;
-    if (cameraRay(reach, end) && (end.entity.asPerson() || end.entity.asVehicle())) {
+    if ((looksNow || isPlayerShooting()) && cameraRay(reach, end) &&
+        (end.entity.asPerson() || end.entity.asVehicle())) {
         unprotected.add(end.entity);
     }
 }
