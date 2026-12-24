@@ -279,6 +279,37 @@ TEST(putsAnOwnedWeaponInTheStorage) {
     CHECK(!isRefused());
 }
 
+TEST(storesTheOtherGuns) {
+    startGiving();
+    static int32_t stored;
+    stored = 0;
+    test::put(
+        natives::pedCurrentWeapon, +[](NativeContext *context) {
+            constexpr Weapon held = Weapon::KloseK17;
+            std::memcpy(context->args[2].p, &held, sizeof held);
+        });
+    test::put(
+        menu::natives::inventoryPutAway, +[](NativeContext *context) {
+            std::memcpy(storedId, context->args[1].p, sizeof storedId);
+            stored++;
+        });
+    carry(0, Weapon::KloseK17, carrier, 20);
+    carry(1, Weapon::Duke556, carrier, 30);
+    test::openMenu();
+    CHECK(test::choose("Weapon Menu"));
+    CHECK(test::choose("Inventory"));
+    CHECK(test::choose("Put my other guns in storage"));
+    test::frames(60);
+    CHECK_EQUAL(stored, 1);
+    CHECK_EQUAL(storedId[0], 31);
+    CHECK(test::game.help.find("storage") != std::string::npos);
+
+    carry(1, Weapon::Duke556, 0, 30); /* not their own */
+    CHECK(test::choose("Put my other guns in storage"));
+    test::frames(60);
+    CHECK_EQUAL(stored, 1);
+}
+
 TEST(replacesTheMeleeWeapon) {
     openGroup(WeaponKind::Melee);
     carry(0, Weapon::CombatKnife, 0, 20);
