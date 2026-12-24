@@ -15,6 +15,7 @@ SYMBOLS = {
     "pad": "ol_core_pad",
     "render": "ol_core_render",
     "image": "ol_core_image",
+    "sound": "ol_core_sound",
     "bootHost": "ol_boot_host",
     "relocationsStart": "ol_relocations_start",
     "relocationsEnd": "ol_relocations_end",

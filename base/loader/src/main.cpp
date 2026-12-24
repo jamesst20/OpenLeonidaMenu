@@ -10,6 +10,7 @@
 #include "ol_loader/files.hpp"
 #include "ol_loader/inject.hpp"
 #include "ol_loader/log.hpp"
+#include "ol_loader/music_player.hpp"
 #include "ol_loader/verify.hpp"
 #include "ol_loader/wait.hpp"
 #include "ol_version.hpp"
@@ -164,9 +165,17 @@ int main() {
     }
 
     CoreMailbox mailbox(game->process, core->shared);
-    while (!game->process.isGone()) {
-        mailbox.poll();
-        usleep(50'000);
+    MusicPlayer music(game->process, core->shared + offsetof(SharedBlock, music), files::music);
+    constexpr uint32_t stepsBetweenPolls = 5;
+    for (uint32_t step = 0; !game->process.isGone(); step++) {
+        const bool isPollDue = step % stepsBetweenPolls == 0;
+        if (isPollDue) {
+            mailbox.poll();
+        }
+        if (isPollDue || music.isPlaying()) {
+            music.poll();
+        }
+        usleep(10'000);
     }
     log("game exited");
     return 0;

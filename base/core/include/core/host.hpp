@@ -65,6 +65,10 @@ void ol_core_render(void *holder);
  * the game handle it. */
 void *ol_core_image(void *creator, void *args, void *url);
 
+/* From the hook on every playing sound of the game, on its audio threads. `hasSamples` is what the game's own routine
+ * returned. */
+void ol_core_sound(void *sound, bool hasSamples);
+
 /* The loader writes the address of the host table here once everything is in place, and the first hook that runs
  * starts the core. */
 extern const Host *ol_boot_host;

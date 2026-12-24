@@ -1,15 +1,16 @@
 # Loader
 
 The payload is a small program that runs beside the game. It puts the menu's code, the *core*, into the
-game, and stays until the game closes to keep the log and the settings file.
+game, and stays until the game closes to keep the log and the settings file, and to read songs.
 
 ```
   loader (its own process)                  game
   ------------------------                  -----------------------------
   picks the offsets, checks them            core and its table of addresses
   maps memory, copies the core    ------>   header and footer images
-  points four calls at the core             trampolines for the four hooks
+  points five calls at the core             trampolines for the five hooks
   saves log lines and settings    <------   shared block
+  turns songs into sound          ------>   music in the shared block
 ```
 
 The core runs inside the game, so a native call or a memory read is an ordinary call or read. The
@@ -27,7 +28,7 @@ debugger with ptrace, because that breaks the game's pause menu.
 | Map memory | `alloc.cpp` | Close to the game's code, so a 5-byte call reaches it. The game's own thread runs `mmap` once, through a small stub that is removed again. |
 | Copy the core | `map.cpp` | Adjusts its addresses and fills in the `Host`: live offsets, images, settings. |
 | Place the hooks | `hooks.cpp`, `stub.cpp` | Reads every write back. If one fails, all are undone. |
-| Stay | `main.cpp` | Copies new log lines and saved settings to `/data/<id>/`. |
+| Stay | `main.cpp`, `music_player.cpp` | Copies new log lines and saved settings to `/data/<id>/`, and plays songs from `/data/<id>/music/`. |
 
 ## Notifications
 
@@ -35,7 +36,7 @@ The loader has no window, so it uses notifications of the console, from `notify`
 running: *Waiting 2 minutes for the game to start*, or *Game found* when the game is there. After that it only
 speaks up when it stops, with the reason. In story mode the menu itself shows which buttons open it.
 
-## The four hooks
+## The five hooks
 
 | Hook | Place | Calls |
 |---|---|---|
@@ -43,8 +44,9 @@ speaks up when it stops, with the reason. In story mode the menu itself shows wh
 | Controller | import slot of `scePadReadState` | `ol_core_pad`, then hides from the game what the menu uses |
 | Render | `Acquire` in the render context's vtable | `ol_core_render` |
 | Image | `LoadProtocolImage` in the ImageCreator's vtable | `ol_core_image` |
+| Sound | the first routine in the vtable of a playing sound | `ol_core_sound`, on the audio threads |
 
-The last three call what was in the slot before, so another tool's hook keeps working. The core starts
+The last four call what was in the slot before, so another tool's hook keeps working. The core starts
 by itself on the first hooked call after the loader has written the address of the table to
 `ol_boot_host`. Several calls can come per frame, so the tick compares the game's frame number.
 
@@ -69,6 +71,17 @@ play, so after that only a loading screen or a missing player ends it.
 settings text between two steps of a counter, so the loader can tell a finished save from one in
 progress. While the game closes, its memory reads as zeros; the loader checks that a save is whole
 before it replaces the file.
+
+## Music
+
+`MusicBox` in `base/core/include/core/music_box.hpp` is the part of the shared block for songs. Each field is written by
+one side only.
+
+- The core writes which song it wants. The loader opens the file, and writes its sound into a ring for about 170 ms, at
+  the 48 kHz of the game. It looks every 10 ms while a song plays.
+- The core takes 256 frames from the ring each time the game makes sound, and says how far it is. When the station is
+  not heard, nothing is taken and the song waits.
+- `song.cpp` reads the files. To support another kind, add a `SongDecoder` for it to the list `kinds`.
 
 ## Memory
 

@@ -56,6 +56,14 @@ TEST(theImageTrampoline) {
                 "ffd04883c438c3");
 }
 
+TEST(theSoundTrampoline) {
+    CHECK_EQUAL(hex(soundTrampoline(first, second)), "5341544883ec084889fb48b8"
+                                                     "8877665544332211"
+                                                     "ffd04989c44889df0fb6f048b8"
+                                                     "00ffeeddccbbaa99"
+                                                     "ffd04c89e04883c408415c5bc3");
+}
+
 TEST(theAllocationStub) {
     CHECK_EQUAL(hex(allocationStub(first, 0x10000000, 0x18a000, second)),
                 "5748bf000000100000000048be00a0180000000000ba07000000b90210000049c7c0ffffffff4531c948b8"

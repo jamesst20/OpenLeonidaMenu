@@ -27,12 +27,13 @@ struct LoadedCore {
     uint64_t pad;
     uint64_t render;
     uint64_t image;
+    uint64_t sound;
 };
 
 /* Puts the core, its host table and the images in new memory inside the game. */
 std::optional<LoadedCore> loadCore(const Game &game);
 
-/* Points the game's frame, controller, render and image calls at the core. If one fails, those
+/* Points the game's frame, controller, render, image and sound calls at the core. If one fails, those
  * already in place are undone. */
 bool installHooks(const Game &game, const LoadedCore &core);
 

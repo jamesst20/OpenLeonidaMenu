@@ -144,6 +144,25 @@ MachineCode imageTrampoline(uint64_t previous, uint64_t coreImage) {
     return code.take();
 }
 
+MachineCode soundTrampoline(uint64_t previous, uint64_t coreSound) {
+    CodeWriter code;
+    code.bytes({0x53});                   /* push rbx */
+    code.bytes({0x41, 0x54});             /* push r12 */
+    code.bytes({0x48, 0x83, 0xec, 0x08}); /* sub rsp, 8 (aligns the stack for the calls) */
+    code.bytes({0x48, 0x89, 0xfb});       /* mov rbx, rdi (the sound) */
+    code.call(previous);
+    code.bytes({0x49, 0x89, 0xc4}); /* mov r12, rax (the result) */
+    code.bytes({0x48, 0x89, 0xdf}); /* mov rdi, rbx */
+    code.bytes({0x0f, 0xb6, 0xf0}); /* movzx esi, al */
+    code.call(coreSound);
+    code.bytes({0x4c, 0x89, 0xe0});       /* mov rax, r12 */
+    code.bytes({0x48, 0x83, 0xc4, 0x08}); /* add rsp, 8 */
+    code.bytes({0x41, 0x5c});             /* pop r12 */
+    code.bytes({0x5b});                   /* pop rbx */
+    code.bytes({0xc3});                   /* ret */
+    return code.take();
+}
+
 MachineCode allocationStub(uint64_t mmap, uint64_t hint, size_t size, uint64_t lockAcquire) {
     constexpr uint32_t readWriteExecute = 7;
     constexpr uint32_t privateAnonymous = 0x1002;

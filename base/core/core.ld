@@ -1,7 +1,7 @@
 /* A flat image linked at 0. The loader copies it into the game, moves the addresses that
  * ol_relocations_* lists, and calls the functions below through its hooks. */
 ENTRY(ol_core_tick)
-EXTERN(ol_core_pad ol_core_render ol_core_image ol_boot_host)
+EXTERN(ol_core_pad ol_core_render ol_core_image ol_core_sound ol_boot_host)
 
 SECTIONS {
     . = 0;

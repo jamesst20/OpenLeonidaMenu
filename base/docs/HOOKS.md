@@ -46,6 +46,19 @@ Slot 2 of the ImageCreator's vtable at `0xa73b680`. Every `img://` image of a mo
   entry that points to that function.
 - `gfx_texture_image` (`0x905b7f0`) wraps a texture the game has loaded as an image.
 
+## Sounds: `sound_slot`, `sound_routine`, `sound_buffers`, `sound_clock`
+
+Everything that plays is a sound with its own vtable pointer. Slot 0 of the vtable at `0xa6f1688` makes the next 256
+samples of a streamed one and returns whether there are any. The game compares the slot with the routine it knows, and
+calls through the slot when it finds another.
+
+- In a sound, `+0x08` has the number of a buffer for each channel (`0xffff` for none), `+0x34` the number of the radio
+  station it belongs to, and `+0x78` how many channels it has. A station has the same number at `+0x08`.
+- A buffer is 256 floats from -1 to 1. The first one is at the pointer at `+0x28` of `sound_buffers`.
+- The count at `+0x1548` of `sound_clock` goes up each time all sounds have made their samples.
+- To find the slot, look for the routine that compares the first entry of a vtable with four known routines, one after
+  the other. The first of them is `sound_routine`.
+
 ## Texts: `text_files`, `text_plain`, `text_forms`
 
 `text_files` is `{pointer to entries, u64, u32 count}`. An entry is `{pointer to a handle, u64 key}`, and the pointer

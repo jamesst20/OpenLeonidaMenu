@@ -137,8 +137,9 @@ bool installHooks(const Game &game, const LoadedCore &core) {
     const std::optional<Slot> pad = readSlot(game, "controller", addresses::padSlot);
     const std::optional<Slot> render = readSlot(game, "render", addresses::acquireSlot);
     const std::optional<Slot> image = readSlot(game, "image", addresses::imageSlot);
-    if (!pad || !render || !image || !isExpected(game, *render, addresses::acquireRoutine) ||
-        !isExpected(game, *image, addresses::imageRoutine)) {
+    const std::optional<Slot> sound = readSlot(game, "sound", addresses::soundSlot);
+    if (!pad || !render || !image || !sound || !isExpected(game, *render, addresses::acquireRoutine) ||
+        !isExpected(game, *image, addresses::imageRoutine) || !isExpected(game, *sound, addresses::soundRoutine)) {
         return false;
     }
     if (!isImportLoaded(pad->routine, game.base, game.address(addresses::padStub))) {
@@ -157,6 +158,7 @@ bool installHooks(const Game &game, const LoadedCore &core) {
         pad->patchTo(trampolines.add(padTrampoline(pad->routine, core.pad))),
         render->patchTo(trampolines.add(renderTrampoline(render->routine, core.render))),
         image->patchTo(trampolines.add(imageTrampoline(image->routine, core.image))),
+        sound->patchTo(trampolines.add(soundTrampoline(sound->routine, core.sound))),
     };
     if (!trampolines.write(game.process)) {
         log("hooks: could not write the trampolines");
@@ -165,7 +167,7 @@ bool installHooks(const Game &game, const LoadedCore &core) {
     if (!applyAll(game.process, patches)) {
         return false;
     }
-    log("hooks: frame, controller, render and image in place");
+    log("hooks: frame, controller, render, image and sound in place");
     return true;
 }
 

@@ -130,6 +130,10 @@
     "acquire_routine":    "0x1d4fbf0",
     "image_slot":         { "address": "0xa73b690", "note": "ImageCreator vtable, LoadProtocolImage" },
     "image_routine":      "0x905b5f0",
+    "sound_slot":         { "address": "0xa6f1688", "note": "vtable of a playing sound, the next 256 samples" },
+    "sound_routine":      "0x9cc5e0",
+    "sound_buffers":      { "address": "0xe05f198", "note": "pointer; at 0x28 a pointer to buffers of 256 floats" },
+    "sound_clock":        { "address": "0xead7f80", "note": "pointer; at 0x1548 how often sounds were made" },
 
     "frame_index":        { "address": "0xe9d36e8", "note": "0 or 1, changes once per frame" },
     "frame_drawn":        { "address": "0xe9d36ec", "note": "the frame_index of the frame that is being drawn" },

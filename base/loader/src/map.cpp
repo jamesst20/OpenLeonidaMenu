@@ -165,6 +165,7 @@ std::optional<LoadedCore> loadCore(const Game &game) {
         .pad = region + image::pad,
         .render = region + image::render,
         .image = region + image::image,
+        .sound = region + image::sound,
     };
 }
 

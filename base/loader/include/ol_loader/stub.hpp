@@ -15,6 +15,7 @@ MachineCode frameTrampoline(uint64_t lockAcquire, uint64_t tick);
 MachineCode padTrampoline(uint64_t previous, uint64_t corePad);
 MachineCode renderTrampoline(uint64_t previous, uint64_t coreRender);
 MachineCode imageTrampoline(uint64_t previous, uint64_t coreImage);
+MachineCode soundTrampoline(uint64_t previous, uint64_t coreSound);
 
 /*
  * Runs in the game on the frame hook's call. It runs

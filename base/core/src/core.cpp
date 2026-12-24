@@ -3,6 +3,7 @@
 #include "core/host.hpp"
 #include "core/images.hpp"
 #include "core/keyboard.hpp"
+#include "core/music.hpp"
 #include "core/nav.hpp"
 #include "core/panel.hpp"
 #include "core/play.hpp"
@@ -273,6 +274,7 @@ void startCore(const Host *host) {
     resetPlay();
     resetHelp();
     resetKeyboard();
+    resetMusic();
     forgetMade();
     resetPersonSpawning();
     resetClothes();
@@ -323,6 +325,12 @@ void ol_core_render(void *holder) {
 
 void *ol_core_image(void *creator, void *args, void *url) {
     return ensureStarted() ? createImage(creator, args, url) : nullptr;
+}
+
+void ol_core_sound(void *sound, bool hasSamples) {
+    if (hasSamples && startup.load() == Startup::Done) {
+        playMusicInto(reinterpret_cast<uintptr_t>(sound));
+    }
 }
 
 uint32_t ol_core_pad(uint32_t held, int8_t leftX, int8_t leftY, int8_t rightX, int8_t rightY) {

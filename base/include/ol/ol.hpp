@@ -23,6 +23,7 @@
 #include "ol/menu.hpp"
 #include "ol/model.hpp"
 #include "ol/motion.hpp"
+#include "ol/music.hpp"
 #include "ol/native.hpp"
 #include "ol/nearby.hpp"
 #include "ol/offsets.hpp"
