@@ -16,12 +16,49 @@ int32_t blend;
 
 Clip chosen;
 
+/* What the menu shows about the clip that was played last. */
+class NowPlaying {
+  public:
+    void start() { seenAt_ = frameNumber(); }
+    void stop() { progress_ = -1.0F; }
+
+    /* Call it in every frame. */
+    void update() {
+        const Person person = animated::firstOfPeople();
+        const bool canAsk = chosen && person && areKnown(needs<menu::natives::animationProgress>);
+        const float progress = canAsk ? chosen.progress(person) : 0.0F;
+        if (progress > 0) {
+            seenAt_ = frameNumber();
+            progress_ = progress;
+        } else if (frameNumber() - seenAt_ > patience) {
+            stop();
+        }
+    }
+
+    void write(TextWriter &out) const {
+        if (progress_ < 0) {
+            out.append("Nothing");
+            return;
+        }
+        out.append(nameOf(chosen), ", ", static_cast<int32_t>(progress_ * 100.0F), " %");
+    }
+
+  private:
+    static constexpr uint32_t patience = 10; /* frames, as it is at 0 between two rounds */
+
+    float progress_ = -1.0F;
+    uint32_t seenAt_ = 0;
+};
+
+NowPlaying nowPlaying;
+
 void start() {
     constexpr float blendSeconds[] = {0.25F, 0.5F, 1.0F};
     const List<const Person> people = animated::choosePeople();
     for (const Person &person : people) {
         chosen.play(person, blendSeconds[blend], loop);
     }
+    nowPlaying.start();
     if (people.size() == 0) {
         showHelp("There is nobody on foot to play it.");
     }
@@ -31,6 +68,7 @@ ClipLoader loader(start);
 
 void stop() {
     loader.cancel();
+    nowPlaying.stop();
     animated::stopPeople();
 }
 
@@ -41,6 +79,7 @@ void choose(const CatalogEntry &entry) {
 
 void reset() {
     loader.cancel();
+    nowPlaying.stop();
     chosen = {};
     animated::forgetPeople();
 }
@@ -98,6 +137,7 @@ void openFavourites(const Page & /*page*/) {
 
 constexpr Item items[] = {
     Action("Stop animation", stop).needs(needs<natives::pedStopTasks>),
+    Info("Playing now", [](TextWriter &out) { nowPlaying.write(out); }).needs(needs<menu::natives::animationProgress>),
     Choice("Play on", animated::playOn, animated::target::names),
     Number("Radius (m)", animated::radius, animated::radiusRange),
     Submenu("Clips", clipsPage),
@@ -113,6 +153,14 @@ constexpr Item items[] = {
 
 } // namespace
 
-const Feature animationsFeature = {.settings = settings, .init = reset, .frame = [] { loader.update(); }};
+const Feature animationsFeature = {
+    .settings = settings,
+    .init = reset,
+    .frame =
+        [] {
+            loader.update();
+            nowPlaying.update();
+        },
+};
 
 const Page animationsPage = {.title = "Animations Menu", .items = items};
