@@ -4,6 +4,7 @@
 #include "bodyguard/formation.hpp"
 #include "common/arming.hpp"
 #include "common/fight.hpp"
+#include "common/open_place.hpp"
 #include "common/people.hpp"
 #include "common/spawned.hpp"
 #include "weapon/weapon.hpp"
@@ -73,7 +74,7 @@ void spawnNext() {
     const Player player = Player::current();
     const PersonRequest request = {
         .model = nextModel(),
-        .position = randomAround(player.position(), nearest, farthest),
+        .position = openPlaceAround(player, nearest, farthest),
         .forward = player.forward(),
     };
     if (requestPerson(request, appeared)) {
