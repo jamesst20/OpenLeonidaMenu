@@ -136,15 +136,15 @@ class SongRows {
             Info("No songs", [](TextWriter &out) { out.append("known by the game"); }),
         };
         for (int32_t i = 0; i < size_; i++) {
-            items_[i] = Action(rows_[i].label, [](const Item &item) {
-                            player.play(item.context<Song>());
-                        }).with(&rows_[i].song);
+            songRowItems[i] = Action(rows_[i].label, [](const Item &item) {
+                                  player.play(item.context<Song>());
+                              }).with(&rows_[i].song);
         }
-        return size_ > 0 ? List<const Item>(items_, size_) : List<const Item>(none);
+        return size_ > 0 ? List<const Item>(songRowItems, size_) : List<const Item>(none);
     }
 
   private:
-    static constexpr int32_t most = 160;
+    static constexpr int32_t most = mostSongRows;
 
     struct Row {
         Song song;
@@ -176,7 +176,6 @@ class SongRows {
     }
 
     Row rows_[most];
-    Item items_[most];
     int32_t size_ = 0;
 };
 
@@ -261,6 +260,7 @@ void openLetters(const Page & /*page*/) {
 
 } // namespace
 
+Item songRowItems[mostSongRows];
 Page stationSongsPage = {.title = "Songs of this station", .opened = openStation};
 Page allSongsPage = {.title = "Songs of all stations", .opened = openLetters};
 
