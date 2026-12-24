@@ -39,6 +39,45 @@ TEST(resetLayoutRestoresIt) {
     CHECK_EQUAL(config.theme.anchor, static_cast<int32_t>(Anchor::Right));
 }
 
+TEST(colorsOfAPartCanBeChanged) {
+    test::start("accent=2\n");
+    test::openMenu();
+    CHECK(test::choose("Settings Menu"));
+    CHECK(test::choose("Colours & Fonts"));
+    CHECK(test::choose("Own colours"));
+    CHECK(test::shows(">of the theme<"));
+    CHECK(test::select("Part"));
+    test::press(buttons::padRight);
+    test::press(buttons::padRight); /* the left end of the selected row */
+    CHECK(test::select("Red"));
+    test::press(buttons::padRight); /* from the color of the theme */
+    CHECK_EQUAL(config.theme.colors[static_cast<int32_t>(ColoredPart::SelectionLeft)], 0xED283CU);
+    CHECK(test::shows(">#ED283C<"));
+
+    /* Another part starts with its own color. */
+    CHECK(test::select("Part"));
+    test::press(buttons::padRight);
+    CHECK(test::shows(">of the theme<"));
+    test::press(buttons::padLeft);
+    CHECK(test::shows(">#ED283C<"));
+    test::press(test::openCombo);
+    CHECK(test::game.saved.find("color_selection_left=#ED283C\n") != std::string::npos);
+
+    test::openMenu();
+    CHECK(test::choose("Use the colour of the theme"));
+    CHECK_EQUAL(config.theme.colors[static_cast<int32_t>(ColoredPart::SelectionLeft)], noColor);
+}
+
+TEST(disablingAllModsKeepsTheLooks) {
+    test::start("show_footer=0\nhotkey_up=1\n");
+    config.theme.hints = static_cast<int32_t>(HintPlace::ScreenBottom);
+    switchAllOff();
+    CHECK(config.search);
+    CHECK(config.theme.showsHeader);
+    CHECK(!config.theme.showsFooter);
+    CHECK_EQUAL(config.theme.hints, static_cast<int32_t>(HintPlace::ScreenBottom));
+}
+
 TEST(disablesAllModsButKeepsPreferences) {
     test::start("god_mode=1\nsuper_run=1\nflying_speed=300\nvehicle_gravity=2\nspeedometer=1\nspawn_inside=1\nspawn_"
                 "random_style=1\n");

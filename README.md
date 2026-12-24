@@ -27,7 +27,7 @@ draws its menu with the game's own fonts and icons.
 | Bodyguard | Guards with formations and weapons, attackers and pets |
 | Animations, Particles | Play animations and effects |
 | Misc | HUD, camera and screen effects |
-| Settings | Themes, size and position of the menu, and the buttons that open it |
+| Settings | Themes, own colours and fonts, size and position of the menu, what it shows, hotkeys, and the buttons that open it |
 
 Long lists such as vehicles and weapons show a picture of what you are about to choose.
 
@@ -40,6 +40,7 @@ Long lists such as vehicles and weapons show a picture of what you are about to 
 | D-pad Left / Right | Change a value |
 | Cross | Choose |
 | Circle | Go back |
+| R3 | Search: type a word, and see the rows with it from the shown page and those below it |
 
 The game keeps the sticks and all other buttons, so you can walk and drive while the menu is open.
 
