@@ -40,6 +40,7 @@
 #include "weapon/weapon.hpp"
 #include "world/blood.hpp"
 #include "world/density.hpp"
+#include "world/fans.hpp"
 #include "world/ped_chaos.hpp"
 #include "world/snow.hpp"
 #include "world/world.hpp"
@@ -139,6 +140,7 @@ const Feature *const features[] = {
     &clearFeature,
     &chaosFeature,
     &bloodFeature,
+    &fansFeature,
     &pedChaosFeature,
     &pedGodFeature,
     &worldFeature,
