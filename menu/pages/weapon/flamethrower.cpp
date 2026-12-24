@@ -10,7 +10,7 @@ namespace {
 
 /* The effect points up by itself. */
 void showFlames(const Vec3 &from, const Vec3 &way) {
-    constexpr Particle flames = {.effect = 0xf9f1245b, .file = 0x48f634ad};
+    constexpr Particle flames = Particle::named("ent_sht_dir_flame", "ent_core");
     constexpr uint32_t framesBetween = 2;
     if (!loadParticles(flames.file) || frameNumber() % framesBetween != 0) {
         return;
