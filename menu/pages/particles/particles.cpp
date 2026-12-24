@@ -15,20 +15,17 @@ constexpr uint32_t rightFoot = 0xafce3373;
 
 } // namespace bones
 
-constexpr uint32_t commonFile = 0xb7b61ed2;
-constexpr uint32_t vehicleFile = 0x8d7eea35;
-
 /* Effects that end by themselves. */
 constexpr Particle bursts[] = {
     cashBurst,
-    {.effect = 0x09830d19, .file = 0x4f527c3c},
-    {.effect = 0xa52e7514, .file = 0x4f527c3c},
+    Particle::named("exp_air_flashbang", "exp_core"),
+    Particle::named("exp_grd_barrel", "exp_core"),
     bloodMist,
-    {.effect = 0xa0dba305, .file = 0x48f634ad},
-    {.effect = 0x52c2791f, .file = 0x4f527c3c},
-    {.effect = 0xfb7a55d2, .file = 0x48f634ad},
-    {.effect = 0x4f45b437, .file = 0x4f527c3c},
-    {.effect = 0xdd288fca, .file = 0x48f634ad},
+    Particle::named("ent_sht_sparks", "ent_core"),
+    Particle::named("exp_grd_firework", "exp_core"),
+    Particle::named("ent_sht_feathers", "ent_core"),
+    Particle::named("exp_water", "exp_core"),
+    Particle::named("ent_dst_cash", "ent_core"),
 };
 constexpr const char *burstNames[] = {
     "Cash burst", "Flashbang", "Barrel blast", "Blood mist",  "Sparks",
@@ -41,14 +38,21 @@ constexpr const char *burstBoneNames[] = {"Head", "Right hand", "Left hand", "Ri
 
 /* Effects that go on. Their names begin with "Off". */
 constexpr Particle loops[] = {
-    {.effect = 0x64c8155a, .file = commonFile}, {.effect = 0xa6d6f37d, .file = commonFile},
-    {.effect = 0x0d2b8d34, .file = commonFile}, {.effect = 0x7fef5e0d, .file = commonFile},
-    {.effect = 0x50d6a685, .file = commonFile}, {.effect = 0x00b7c342, .file = commonFile},
-    {.effect = 0x5e2416ba, .file = commonFile}, {.effect = 0x343de174, .file = commonFile},
-    {.effect = 0x227cfee9, .file = commonFile}, {.effect = 0xfe210761, .file = commonFile},
-    {.effect = 0x209703ca, .file = commonFile}, {.effect = 0xc4ae8add, .file = commonFile},
-    {.effect = 0x02873fc5, .file = commonFile}, {.effect = 0xcd96c2df, .file = commonFile},
-    {.effect = 0x4aafed8f, .file = commonFile},
+    Particle::named("ent_amb_fire_torch", "ent_core_amb"),
+    Particle::named("ent_amb_electric_crackle", "ent_core_amb"),
+    Particle::named("ent_amb_fire_smoke_plume", "ent_core_amb"),
+    Particle::named("ent_amb_electric_sparks", "ent_core_amb"),
+    Particle::named("ent_amb_fire_flare", "ent_core_amb"),
+    Particle::named("ent_amb_fire_sparkler", "ent_core_amb"),
+    Particle::named("ent_amb_fire_bonfire", "ent_core_amb"),
+    Particle::named("ent_amb_steam_vent", "ent_core_amb"),
+    Particle::named("ent_amb_snowmachine", "ent_core_amb"),
+    Particle::named("ent_amb_insects_fireflies", "ent_core_amb"),
+    Particle::named("ent_amb_insects_butterflies_v1", "ent_core_amb"),
+    Particle::named("ent_amb_insects_bees", "ent_core_amb"),
+    Particle::named("ent_amb_fire_falling_embers", "ent_core_amb"),
+    Particle::named("ent_amb_fountain_jet", "ent_core_amb"),
+    Particle::named("ent_amb_veg_falling_leaves_maple", "ent_core_amb"),
 };
 constexpr const char *loopNames[] = {
     "Off",  "Fire",      "Lightning",   "Smoke", "Sparks", "Flare",    "Sparkler", "Bonfire", "Steam",
@@ -58,10 +62,10 @@ static_assert(count(loopNames) == count(loops) + 2, "one name for each effect");
 constexpr const Particle &fire = loops[0];
 
 constexpr Particle exhausts[] = {
-    {.effect = 0x2ef70754, .file = vehicleFile},
-    {.effect = 0xfbd74af1, .file = vehicleFile},
-    {.effect = 0x534950ff, .file = vehicleFile},
-    {.effect = 0xf9caf3ea, .file = vehicleFile},
+    Particle::named("veh_exhaust_backfire", "veh_core"),
+    Particle::named("veh_exhaust_nitrous", "veh_core"),
+    Particle::named("veh_exhaust_coal_roll", "veh_core"),
+    Particle::named("veh_plane_afterburner", "veh_core"),
 };
 constexpr const char *exhaustNames[] = {
     "Off", "Backfire pops", "Nitrous flame", "Coal roll (R2)", "Afterburner", nullptr,
@@ -162,7 +166,7 @@ void popExhaust(const Vehicle &vehicle) {
     if ((padInput().released & buttons::r2) != 0) {
         pops = popsEachTime;
     }
-    if (pops == 0 || frameNumber() % framesBetween != 0 || !loadParticles(vehicleFile)) {
+    if (pops == 0 || frameNumber() % framesBetween != 0 || !loadParticles(exhausts[0].file)) {
         return;
     }
     pops--;
