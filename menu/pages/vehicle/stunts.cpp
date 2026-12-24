@@ -73,7 +73,7 @@ class Slingshot {
     Pull pulls_[most];
 };
 
-Slingshot slingshot;
+constinit Slingshot slingshot;
 
 constexpr int32_t wheelie = 1;
 constexpr int32_t stoppie = 2;
