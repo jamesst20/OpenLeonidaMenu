@@ -59,6 +59,7 @@ void AttackVehicle::sendHelicopter() {
         request, [](const Vehicle &vehicle, VehicleResult /*result*/) { waiting->helicopterAppeared(vehicle); });
     if (isAccepted) {
         waiting = this;
+        vehicle_ = {}; /* the last one may still be there */
         step_ = Step::Coming;
     } else {
         showHelp("Wait for the last vehicle to appear.");
