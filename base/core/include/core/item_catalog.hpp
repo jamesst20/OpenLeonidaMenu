@@ -22,13 +22,16 @@ struct CatalogItem {
     uintptr_t type;
     uint8_t unknown2[0x8];
     ItemGroup group;
-    uint8_t unknown3[0x1c];
+    uint8_t unknown3[0xc];
+    uint64_t model; /* what it looks like in the world, or 0 */
+    uint8_t unknown4[0x8];
     uintptr_t tags;
     uint16_t tagCount;
-    uint8_t unknown4[0x26];
+    uint8_t unknown5[0x26];
 };
 
 static_assert(offsetof(CatalogItem, group) == 0x18, "the item catalog must match the game");
+static_assert(offsetof(CatalogItem, model) == 0x28, "the item catalog must match the game");
 static_assert(offsetof(CatalogItem, tags) == 0x38, "the item catalog must match the game");
 static_assert(sizeof(CatalogItem) == 0x68, "the item catalog must match the game");
 

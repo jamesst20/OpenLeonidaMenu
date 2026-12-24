@@ -1,5 +1,6 @@
 #include "ol/inventory.hpp"
 
+#include "core/item_catalog.hpp"
 #include "core/objects.hpp"
 #include "core/request.hpp"
 #include "ol/memory.hpp"
@@ -102,6 +103,10 @@ void Inventory::equip(Weapon weapon) const {
 
 Gun Inventory::gun(Weapon weapon) const {
     return Gun(owner_, weapon);
+}
+
+uint64_t modelOf(ItemId item) {
+    return ItemCatalog().find(static_cast<uint32_t>(item)).model;
 }
 
 int32_t Inventory::amountOf(ItemId item) const {

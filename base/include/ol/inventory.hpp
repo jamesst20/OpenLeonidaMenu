@@ -12,6 +12,9 @@ namespace ol {
 /* The hash of something that is not a weapon. */
 enum class ItemId : uint32_t { None = 0, Parachute = 0x2874ce7 };
 
+/* What it looks like as an object in the world, or 0 when it has no model. Needs addresses::itemCatalog. */
+uint64_t modelOf(ItemId item);
+
 /* What the game keeps about it. */
 struct InventoryData;
 
