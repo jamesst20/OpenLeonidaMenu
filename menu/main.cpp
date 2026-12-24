@@ -7,6 +7,7 @@
 #include "misc/minimap_shape.hpp"
 #include "misc/misc.hpp"
 #include "misc/nearby_pages.hpp"
+#include "misc/night_goggles.hpp"
 #include "particles/particles.hpp"
 #include "self/body_shape.hpp"
 #include "self/body_sliders.hpp"
@@ -152,6 +153,7 @@ const Feature *const features[] = {
     &effectsFeature,
     &cleanPictureFeature,
     &coloursFeature,
+    &nightGogglesFeature,
     &miscFeature,
     &overlayFeature,
     &mapFeature,

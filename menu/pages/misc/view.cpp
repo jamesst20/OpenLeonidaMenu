@@ -1,4 +1,5 @@
 #include "misc/misc.hpp"
+#include "misc/night_goggles.hpp"
 #include "misc/screen_effects.hpp"
 
 using namespace ol;
@@ -48,7 +49,7 @@ uint32_t wantedEffect(const Player &player) {
     constexpr uint32_t nightVisionEffect = 0x8655eac1;
     constexpr uint32_t drunkEffect = 0x926b7772;
     const bool isAiming = aimNightVision && padInput().isHeld(buttons::l2) && !player.vehicle();
-    if (nightVision || isAiming) {
+    if (nightVision || nightGoggles || isAiming) {
         return nightVisionEffect;
     }
     return drunk ? drunkEffect : chosenEffect;
@@ -115,6 +116,7 @@ constexpr Item viewItems[] = {
 
 constexpr Item effectItems[] = {
     Toggle("Night vision", nightVision).needs(needs<effectNeeds>),
+    Toggle("Night vision goggles", nightGoggles).needs(needs<effectNeeds, Clothes::needs>),
     Toggle("Drunk mode", drunk).needs(needs<effectNeeds, menu::natives::pedDrunk>),
     Section("All screen effects"),
     Submenu("All screen effects", allEffectsPage),
