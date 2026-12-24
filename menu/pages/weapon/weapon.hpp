@@ -30,6 +30,19 @@ extern ol::Page variantsPage;
 extern ol::Page editorPage;
 extern const ol::Feature editorFeature;
 
+/* A gun that the editor changes. */
+struct OwnedGun {
+    ol::Person owner;
+    ol::Weapon weapon = ol::Weapon::None;
+};
+
+/* Writes the guns to change, and returns how many there are. */
+using GunSource = int32_t (*)(ol::List<OwnedGun> room);
+
+/* Makes a page a Weapon Editor for the first of these guns. The same guns of the others change along with it. Call it
+ * when the page opens. */
+void editGuns(ol::Page &page, GunSource source);
+
 extern const ol::Page inventoryPage;
 extern const ol::Feature inventoryFeature;
 extern bool carryAllGuns;
