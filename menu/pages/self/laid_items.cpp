@@ -35,8 +35,18 @@ bool isAtFeet(const Vec3 &way) {
     return way.horizontalLength() < reach && way.z < highest && way.z > -highest;
 }
 
-/* Returns whether it is gone from the ground. */
-bool pickUp(Laid &one) {
+/* Returns whether it is gone from the ground, maybe because the game took it away. */
+bool isGone(Laid &one, const Vec3 &feet) {
+    if (!one.object) {
+        return true;
+    }
+    if (!isAtFeet(one.object.position() - feet)) {
+        one.isRefused = false;
+        return false;
+    }
+    if (one.isRefused) {
+        return false;
+    }
     const Inventory inventory = Player::current().inventory();
     if (!inventory.giveItem(one.item, one.amount)) {
         showHelp("You have no room for it.");
@@ -86,12 +96,7 @@ void update() {
     }
     const Vec3 place = player.position();
     for (int32_t i = laid.size() - 1; i >= 0; i--) {
-        Laid &one = laid[i];
-        if (!one.object) {
-            laid.remove(i); /* the game took it away */
-        } else if (!isAtFeet(one.object.position() - place)) {
-            one.isRefused = false;
-        } else if (!one.isRefused && pickUp(one)) {
+        if (isGone(laid[i], place)) {
             laid.remove(i);
         }
     }
