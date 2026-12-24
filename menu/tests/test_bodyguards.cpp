@@ -1,11 +1,13 @@
 #include "check.hpp"
+#include "fake_gun.hpp"
 #include "fake_street.hpp"
 
 #include "common/fight.hpp"
+#include "self/outfits.hpp"
 
 #include <map>
 
-/* Whom the bodyguards attack. */
+/* Whom the bodyguards attack, and what they wear and carry. */
 
 using namespace ol;
 
@@ -84,4 +86,100 @@ TEST(guardsAttackEverybodyButFriends) {
     groups[stranger.handle().lo] = PersonGroup::HatesPlayer;
     CHECK_EQUAL(attacks(), 0);
     leave();
+}
+
+/* --- Clothes and guns ------------------------------------------------------------------------ */
+
+namespace {
+
+using Load = test::Recorded<natives::outfitLoaded>;
+using Wear = test::Recorded<natives::pedWear>;
+
+constexpr uint32_t sight = 10;
+constexpr auto rail = WeaponSlot{0x9ebf46a4};
+
+void currentWeapon(NativeContext *context) {
+    *static_cast<Weapon *>(context->args[2].p) = Weapon::KloseK17;
+}
+
+/* Everybody has two everyday outfits. */
+Outfit findOutfit(uint64_t /*model*/, uint32_t variant) {
+    const bool isThere = variant == outfitNames[1].variant || variant == outfitNames[2].variant;
+    return {.id = isThere ? variant : 1, .variant = variant};
+}
+
+/* The page about two guards. */
+void openLooks() {
+    meet(PersonGroup::None);
+    test::putRest(needs<outfitNeeds, Inventory::weaponNeeds, Gun::partNeeds>);
+    CHECK(test::choose("Spawn bodyguard(s)"));
+    test::frames(10);
+    test::put(addresses::outfitFind, findOutfit);
+    Load::use();
+    Load::result = 1;
+    Wear::use();
+    CHECK(test::choose("Clothes and guns"));
+}
+
+void closeLooks() {
+    test::press(buttons::circle);
+    leave();
+}
+
+} // namespace
+
+TEST(oneGuardGetsOtherClothes) {
+    openLooks();
+    CHECK(test::choose("Other clothes"));
+    test::frames(20);
+    CHECK_EQUAL(Wear::count, 2);
+
+    CHECK(test::select("Guard (0 = all)"));
+    test::press(buttons::padRight);
+    test::press(buttons::padRight);
+    Wear::use();
+    CHECK(test::choose("Outfit"));
+    test::frames(20);
+    CHECK_EQUAL(Wear::count, 1);
+    CHECK_EQUAL(Wear::args[0].u, Street::person(2).handle().lo);
+    CHECK_EQUAL(static_cast<uint32_t>(Wear::args[3].u), outfitNames[1].variant);
+
+    CHECK(test::select("Guard (0 = all)"));
+    test::press(buttons::padRight);
+    CHECK(test::choose("Other clothes"));
+    CHECK_EQUAL(test::game.help, "There is no bodyguard with this number.");
+    CHECK(test::select("Guard (0 = all)"));
+    for (int32_t i = 0; i < 3; i++) {
+        test::press(buttons::padLeft);
+    }
+    closeLooks();
+}
+
+TEST(theGunsOfAllGuardsChangeTogether) {
+    openLooks();
+    test::FakeGun gun(Weapon::KloseK17);
+    gun.sell(sight, rail, test::FakeGun::attachment, {test::FakeGun::optional, test::FakeGun::optic});
+    test::put(natives::pedCurrentWeapon, currentWeapon);
+    CHECK(test::choose("Weapon Editor"));
+    CHECK(test::shows("Klose K17"));
+    CHECK(test::choose("Fully equip"));
+    test::frames(12);
+    CHECK(gun.worn() == std::vector<uint32_t>({sight}));
+    CHECK_EQUAL(gun.commits, 2); /* once for each guard */
+    test::press(buttons::circle);
+
+    CHECK(test::select("Guard (0 = all)"));
+    test::press(buttons::padRight);
+    CHECK(test::choose("Weapon Editor"));
+    CHECK(test::choose("Attachments"));
+    CHECK(test::select("Optic"));
+    test::press(buttons::padLeft);
+    test::frames(12);
+    CHECK(gun.worn().empty());
+    CHECK_EQUAL(gun.commits, 3);
+    test::press(buttons::circle);
+    test::press(buttons::circle);
+    CHECK(test::select("Guard (0 = all)"));
+    test::press(buttons::padLeft);
+    closeLooks();
 }
