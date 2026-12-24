@@ -112,6 +112,12 @@ const Page weaponsPage = {.title = "Weapons", .items = weaponItems, .opened = fi
 The menu loads and releases the textures. A picture is shown twice as wide as high, or in the middle of the card when
 it is `square`. A `name` of 0 is no picture.
 
+`.note` writes a short text beside the name of a page in the first list, when the user has chosen the *Categories* style:
+
+```cpp
+const Page notedPage = {.title = "About", .note = [](TextWriter &out) { out.append("v", version::menu); }};
+```
+
 ## Long lists in groups
 
 For a list such as all cars, a `Catalog` makes the pages: one with the groups, and one for each group with its entries

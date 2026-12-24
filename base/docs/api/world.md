@@ -92,4 +92,21 @@ void putOnTheGround() {
 `surfaceBelow` also finds the water. It returns false where the world is not loaded. `gravity` is what pulls everything
 down, in metres per second for each second.
 
+To place something in front of the player, use `alongGround`. It follows the ground, so that nothing ends up inside a
+hill:
+
+```cpp
+void spawnAhead() {
+    constexpr Vec3 above = {.z = 1.0F};
+    const Player player = Player::current();
+    const Vec3 way = player.forward().horizontal() * 6.0F;
+    const VehicleRequest request = {
+        .model = VehicleModel::Granger,
+        .position = alongGround(player.position(), way) + above,
+        .forward = player.forward(),
+    };
+    requestVehicle(request, [](const Vehicle & /*vehicle*/, VehicleResult /*result*/) {});
+}
+```
+
 New people, vehicles and objects have a page of their own: [spawning.md](spawning.md).
