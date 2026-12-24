@@ -31,7 +31,9 @@ void frame() {
     }
     isWaiting = false;
     const Clip swing = {.file = swingFile, .name = clipIn(swingFile)};
-    if (!player.vehicle() && swing.name != 0) {
+    if (swing.name == 0) {
+        showHelp("The game does not have this animation.");
+    } else if (!player.vehicle()) {
         swing.play(player, blendSeconds);
     }
 }
