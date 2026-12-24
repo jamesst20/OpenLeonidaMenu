@@ -192,7 +192,7 @@ constexpr Item items[] = {
     Choice("Trick (in a car, X runs it)", stunts::trick, stunts::trickNames)
         .onConfirm(stunts::runTrick)
         .needs(moveNeeds),
-    Choice("Speed limiter (my car)", stunts::speedLimit, stunts::speedLimitNames).needs(moveNeeds),
+    Number("Speed limiter (km/h, 0 = off)", stunts::speedLimit, stunts::speedLimits).needs(moveNeeds),
     Toggle("Auto-drive to waypoint (driver)", gadgets::autoDrive)
         .onChange(gadgets::changeAutoDrive)
         .needs(
