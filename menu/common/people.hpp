@@ -5,6 +5,10 @@
 /* The people and animals of the game, in groups. */
 extern const ol::List<const ol::CatalogGroup> peopleGroups;
 
+/* What the game's guide calls an animal, in the player's language. nullptr for people. For the pages with these lists.
+ */
+const char *guideNameOf(const ol::CatalogEntry &entry);
+
 /* The model of somebody in it. */
 uint64_t randomModel(const ol::CatalogGroup &group);
 
