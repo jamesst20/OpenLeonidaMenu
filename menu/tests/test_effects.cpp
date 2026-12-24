@@ -4,6 +4,7 @@
 #include "recorded.hpp"
 
 #include "particles/particles.hpp"
+#include "world/blood.hpp"
 
 #include "ol/ol.hpp"
 
@@ -23,6 +24,21 @@ using People = test::FakeEntities<2>;
 constexpr size_t placeField = 0x70;
 constexpr int32_t lookFrames = 8;
 
+struct FakeBlood {
+    float scale;
+    uint8_t isLess[2];
+};
+
+FakeBlood wounds;
+float sprayScale;
+
+void useBlood(float scale) {
+    wounds = {.scale = scale, .isLess = {}};
+    sprayScale = scale;
+    test::put(menu::addresses::bloodScale, &wounds);
+    test::put(menu::addresses::bloodSprayScale, &sprayScale);
+}
+
 void openWorld(const char *page) {
     test::start();
     Loaded::use();
@@ -33,7 +49,8 @@ void openWorld(const char *page) {
     People::use(EntityKind::Person);
     test::put(values::entityKind, fake::kindField);
     test::put(values::entityPlace, placeField);
-    test::putRest(needs<nearbyNeeds, particleNeeds>);
+    useBlood(1.0F);
+    test::putRest(needs<nearbyNeeds, particleNeeds, noBloodNeeds>);
     Loaded::result = 1;
     Health::result = 200;
     test::openMenu();
@@ -59,6 +76,49 @@ TEST(bleedsMoreWhenHurt) {
     Health::result = 100;
     test::frames(lookFrames);
     CHECK_EQUAL(Start::count, 1);
+}
+
+TEST(takesAllBloodAwayAndGivesItBack) {
+    constexpr float usual = 0.75F;
+    using CleanBlood = test::Recorded<menu::natives::pedCleanBlood>;
+    using CleanMarks = test::Recorded<menu::natives::pedCleanMarks>;
+    openWorld("Chaos & Zombies");
+    useBlood(usual);
+    CleanBlood::use();
+    CleanMarks::use();
+    test::Recorded<natives::pedMaxHealth>::use();
+    test::Recorded<natives::pedMaxHealth>::result = 200;
+    People::set(0, fake::kindField, EntityKind::Person);
+    People::set(0, placeField, fake::playerPosition);
+    test::frames(lookFrames);
+    CHECK_EQUAL(wounds.scale, usual);
+    CHECK(test::select("Blood"));
+    test::press(buttons::padLeft); /* around to the last one */
+    CHECK(test::shows("None"));
+    CHECK_EQUAL(wounds.isLess[0], 1);
+    CHECK_EQUAL(wounds.isLess[1], 1);
+    CHECK(sprayScale < usual);
+    test::frames(30);
+    CHECK_EQUAL(CleanBlood::count, 0);
+    Health::result = 150;
+    test::frames(30);
+    CHECK(CleanBlood::count > 0);
+    CHECK(CleanMarks::count > 0);
+    CHECK_EQUAL(Start::count, 0);
+
+    test::press(buttons::padRight);
+    CHECK_EQUAL(wounds.scale, usual);
+    CHECK_EQUAL(wounds.isLess[0], 0);
+    CHECK_EQUAL(sprayScale, usual);
+}
+
+TEST(givesBackTheBloodThatAnEarlierMenuTook) {
+    test::start();
+    useBlood(0.01F);
+    test::putRest(needs<noBloodNeeds>);
+    test::frame();
+    CHECK_EQUAL(wounds.scale, 1.0F);
+    CHECK_EQUAL(sprayScale, 1.0F);
 }
 
 TEST(letsMoneyRain) {
