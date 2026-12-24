@@ -1,6 +1,7 @@
 #include "self/self.hpp"
 
 #include "common/entity_data.hpp"
+#include "self/body_sliders.hpp"
 
 using namespace ol;
 
@@ -10,6 +11,7 @@ bool flashing;
 bool thin;
 bool silent;
 bool crouching;
+bool walksLikeOther;
 
 void setThin(const Player &player, bool on) {
     constexpr float thickness = 0.05F;
@@ -78,6 +80,25 @@ void keepCrouched(const Player &player) {
     }
 }
 
+/* The walk that the model of the other character comes with. The game forgets it now and then. */
+void keepOtherWalk(const Player &player) {
+    constexpr uint32_t repeatFrames = 120;
+    constexpr uint32_t ownWalk = 0;
+    constexpr uint32_t walks[characterCount] = {0x1f1bec15, 0x080b4e9b};
+    static Person walker;
+    const int32_t character = walksLikeOther ? playerCharacter() : noCharacter;
+    if (walker.handle() && (character == noCharacter || walker != player)) {
+        if (walker) {
+            menu::natives::pedWalkStyle.call(walker, ownWalk);
+        }
+        walker = {};
+    }
+    if (character != noCharacter && player.isAlive() && (!walker.handle() || frameNumber() % repeatFrames == 0)) {
+        menu::natives::pedWalkStyle.call(player, walks[characterCount - 1 - character]);
+        walker = player;
+    }
+}
+
 EntitySwitch silence(silent, [](const Entity &player, bool on) { menu::natives::pedMutePain.call(player, on); });
 
 void frame() {
@@ -86,11 +107,13 @@ void frame() {
     silence.update(player);
     flash(player);
     keepCrouched(player);
+    keepOtherWalk(player);
 }
 
 constexpr Setting settings[] = {
     {"thin_body", thin, false},
     {"mute_pain", silent, false},
+    {"walk_like_other", walksLikeOther, false},
 };
 
 constexpr Item items[] = {
@@ -98,6 +121,7 @@ constexpr Item items[] = {
     Toggle("Thin body (squeeze through gaps)", thin).needs(needs<menu::natives::pedThickness>),
     Toggle("Stay crouched", crouching)
         .needs(needs<addresses::entityObject, menu::addresses::pedMovement, menu::addresses::pedSignalCrouch>),
+    Toggle("Walk like the other character", walksLikeOther).needs(needs<menu::natives::pedWalkStyle>),
     Toggle("Mute pain sounds", silent).needs(needs<menu::natives::pedMutePain>),
 };
 
