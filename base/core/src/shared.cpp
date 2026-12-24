@@ -1,7 +1,5 @@
 #include "core/shared.hpp"
 
-#include "ol/text.hpp"
-
 namespace ol {
 
 /* The loader reads the block at any moment, so each counter changes only after what it counts. */
@@ -15,17 +13,14 @@ void SharedBlock::log(const char *message) {
     __atomic_store_n(&logTail, line + 1, __ATOMIC_RELEASE);
 }
 
-void SharedBlock::saveSettings(const char *text, size_t length) {
+void SharedBlock::saveSettings(size_t (*write)(TextWriter &out)) {
     if (magic != expectedMagic) {
         return;
     }
-    if (length > sizeof settings) {
-        length = sizeof settings;
-    }
     const uint32_t sequence = settingsSequence;
     __atomic_store_n(&settingsSequence, sequence + 1, __ATOMIC_SEQ_CST);
-    __builtin_memcpy(settings, text, length);
-    settingsLength = static_cast<uint32_t>(length);
+    TextWriter writer(settings);
+    settingsLength = static_cast<uint32_t>(write(writer));
     __atomic_store_n(&settingsSequence, sequence + 2, __ATOMIC_RELEASE);
 }
 

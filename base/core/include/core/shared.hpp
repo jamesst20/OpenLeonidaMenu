@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ol/text.hpp"
 #include "ol/types.hpp"
 
 namespace ol {
@@ -28,7 +29,8 @@ struct SharedBlock {
     volatile int32_t fanSpeed; /* in percent, 0 while not known */
 
     void log(const char *message);
-    void saveSettings(const char *text, size_t length);
+    /* `write` returns the length of what it wrote. */
+    void saveSettings(size_t (*write)(TextWriter &out));
 };
 
 } // namespace ol

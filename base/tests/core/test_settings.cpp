@@ -3,6 +3,7 @@
 #include "menu.hpp"
 
 #include "core/controls.hpp"
+#include "core/shared.hpp"
 #include "core/store.hpp"
 
 #include <optional>
@@ -16,9 +17,12 @@ void load(std::string_view text) {
 }
 
 std::optional<std::string> changes() {
-    size_t length = 0;
-    const char *text = changedSettings(length);
-    return text ? std::optional(std::string(text, length)) : std::nullopt;
+    static char text[SharedBlock::settingsCapacity];
+    if (!haveSettingsChanged()) {
+        return std::nullopt;
+    }
+    TextWriter writer(text);
+    return std::string(text, writeSettings(writer));
 }
 
 } // namespace

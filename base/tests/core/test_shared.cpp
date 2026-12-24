@@ -33,16 +33,15 @@ TEST(keepsTheLastLogLines) {
 
 TEST(handsOverSettings) {
     const auto block = makeBlock();
-    const std::string_view text = "fps=1\n";
-    block->saveSettings(text.data(), text.size());
+    block->saveSettings([](TextWriter &out) { return out.append("fps=1\n").length(); });
     CHECK_EQUAL(uint32_t{block->settingsSequence}, 2);
-    CHECK_EQUAL(std::string_view(block->settings, block->settingsLength), text);
+    CHECK_EQUAL(std::string_view(block->settings, block->settingsLength), "fps=1\n");
 }
 
 TEST(ignoresABlockThatIsNotSetUp) {
     const auto block = std::make_unique<SharedBlock>();
     block->log("ignored");
-    block->saveSettings("a=1", 3);
+    block->saveSettings([](TextWriter &out) { return out.append("a=1").length(); });
     CHECK_EQUAL(uint32_t{block->logTail}, 0);
     CHECK_EQUAL(uint32_t{block->settingsSequence}, 0);
 }

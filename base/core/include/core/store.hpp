@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ol/text.hpp"
 #include "ol/types.hpp"
 
 /*
@@ -13,7 +14,10 @@ namespace ol {
 /* Gives every setting its initial value, then the one found in the text. */
 void loadSettings(const char *text, size_t length);
 
-/* When a setting changed since the last load or save, returns the text to save. */
-const char *changedSettings(size_t &length);
+/* True once after a setting changed since the last load. */
+bool haveSettingsChanged();
+
+/* The text to save. Returns how much of it is whole lines. */
+size_t writeSettings(TextWriter &out);
 
 } // namespace ol

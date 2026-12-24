@@ -1,7 +1,6 @@
 #include "core/store.hpp"
 
 #include "core/controls.hpp"
-#include "core/shared.hpp"
 #include "ol/feature.hpp"
 #include "ol/log.hpp"
 #include "ol/text.hpp"
@@ -45,13 +44,12 @@ struct Span {
     }
 };
 
-/* The whole file. */
-char fileText[SharedBlock::settingsCapacity];
-uint64_t savedHash; /* of the text as last loaded or saved */
+constexpr int32_t mostInLine = 8192;
 
-/* FNV-1a */
-uint64_t hashOfText(const char *text, size_t length) {
-    uint64_t hash = 0xcbf29ce484222325;
+uint64_t savedHash; /* of the settings as last loaded or saved */
+
+/* FNV-1a, which goes on from the hash of the text before. */
+uint64_t hashOfText(const char *text, size_t length, uint64_t hash) {
     for (size_t i = 0; i < length; i++) {
         hash = (hash ^ static_cast<uint8_t>(text[i])) * 0x100000001b3;
     }
@@ -85,22 +83,23 @@ const Setting *findSetting(const Span &key) {
     return found;
 }
 
-/* Returns the length of the text. */
-size_t writeAll() {
-    TextWriter writer(fileText);
-    size_t length = 0;
-    eachSetting([&](const Setting &setting) {
-        writer.append(setting.key(), '=');
-        setting.write(writer);
-        writer.append('\n');
-        if (writer.isFull()) {
-            log("[ol] too many settings, the last ones are not saved");
-            return false;
-        }
-        length = writer.length();
+void writeLine(const Setting &setting, TextWriter &out) {
+    out.append(setting.key(), '=');
+    setting.write(out);
+    out.append('\n');
+}
+
+/* One line at a time, as there is no room for a second copy of the file. */
+uint64_t hashOfSettings() {
+    static char line[mostInLine];
+    uint64_t hash = 0xcbf29ce484222325;
+    eachSetting([&hash](const Setting &setting) {
+        TextWriter writer(line);
+        writeLine(setting, writer);
+        hash = hashOfText(line, writer.length(), hash);
         return true;
     });
-    return length;
+    return hash;
 }
 
 void readLine(const Span &line) {
@@ -295,17 +294,28 @@ void loadSettings(const char *text, size_t length) {
     if (text) {
         readAll({.text = text, .length = length});
     }
-    savedHash = hashOfText(fileText, writeAll());
+    savedHash = hashOfSettings();
 }
 
-const char *changedSettings(size_t &length) {
-    length = writeAll();
-    const uint64_t hash = hashOfText(fileText, length);
-    if (hash == savedHash) {
-        return nullptr;
-    }
+bool haveSettingsChanged() {
+    const uint64_t hash = hashOfSettings();
+    const bool isChanged = hash != savedHash;
     savedHash = hash;
-    return fileText;
+    return isChanged;
+}
+
+size_t writeSettings(TextWriter &out) {
+    size_t length = 0;
+    eachSetting([&](const Setting &setting) {
+        writeLine(setting, out);
+        if (out.isFull()) {
+            log("[ol] too many settings, the last ones are not saved");
+            return false;
+        }
+        length = out.length();
+        return true;
+    });
+    return length;
 }
 
 } // namespace ol

@@ -76,9 +76,8 @@ bool hasFrameAdvanced() {
 }
 
 void saveSettings() {
-    size_t length = 0;
-    if (const char *text = changedSettings(length)) {
-        activeHost->shared->saveSettings(text, length);
+    if (haveSettingsChanged()) {
+        activeHost->shared->saveSettings(writeSettings);
     }
 }
 
