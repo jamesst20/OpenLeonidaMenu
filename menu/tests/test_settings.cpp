@@ -3,6 +3,7 @@
 #include "recorded.hpp"
 
 #include "settings/settings.hpp"
+#include "vehicle/stunts.hpp"
 
 #include "ol/ol.hpp"
 
@@ -93,6 +94,16 @@ TEST(disablesAllModsButKeepsPreferences) {
     CHECK(saved.find("flying_speed=300\n") != std::string::npos);
     CHECK(saved.find("spawn_inside=1\n") != std::string::npos);
     CHECK(saved.find("spawn_random_style=0\n") != std::string::npos);
+}
+
+TEST(disablingAllModsEndsTheSpeedLimit) {
+    test::start("throttle_boost=300\n");
+    stunts::speedLimit = 50;
+    switchAllOff();
+    CHECK_EQUAL(stunts::speedLimit, 0);
+    test::openMenu();
+    test::press(test::openCombo);
+    CHECK(test::game.saved.find("throttle_boost=0\n") != std::string::npos);
 }
 
 TEST(everyHotkeyHasItsRow) {
