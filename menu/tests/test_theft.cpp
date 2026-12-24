@@ -1,7 +1,9 @@
 #include "check.hpp"
+#include "fake_car.hpp"
 #include "fake_entities.hpp"
 #include "recorded.hpp"
 
+#include "core/spawn.hpp"
 #include "ol/ol.hpp"
 
 #include <cstring>
@@ -136,4 +138,19 @@ TEST(leavesAStolenCarOpen) {
     PedVehicle::use();
     CHECK(test::choose("Steal locked cars"));
     CHECK_EQUAL(Lock::args[2].u, 1);
+}
+
+TEST(aSpawnedCarHasNoTracker) {
+    constexpr uint32_t engine = 10;
+    constexpr uint32_t tracker = 20;
+    constexpr auto trackerSlot = static_cast<PartSlot>(textKeyOf("tracker"));
+    test::start();
+    FakeCar::use({{.id = engine, .slot = PartSlot::Engine}, {.id = tracker, .slot = trackerSlot}}, {engine, tracker});
+    test::frames(40);
+    CHECK(FakeCar::wears(tracker)); /* a car from the street keeps it */
+
+    rememberMade(Player::current().vehicle());
+    test::frames(40);
+    CHECK(!FakeCar::wears(tracker));
+    CHECK(FakeCar::wears(engine));
 }
