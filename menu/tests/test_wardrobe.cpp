@@ -17,6 +17,7 @@ enum PieceId : uint32_t {
     Beret = 11,
     Tee = 20,
     Vest = 21,
+    Plates = 22,
     Chinos = 30,
     Shorts = 31,
     Sneakers = 40,
@@ -56,12 +57,52 @@ class Town {
     FakeWardrobe wardrobe;
 };
 
+/* Only who wears body armour has room for some. */
+struct ArmouredTown {
+    ArmouredTown() {
+        wardrobe.sell(Tee, ClothesSlot::TShirts, FakeWardrobe::men);
+        wardrobe.sell(Plates, ClothesSlot::BodyArmour, FakeWardrobe::men);
+        wardrobe.sell(Chinos, ClothesSlot::Trousers, FakeWardrobe::men);
+        wardrobe.wear({Tee, Chinos});
+        worn = &wardrobe;
+        filled = 0;
+        test::put(
+            natives::pedMaxArmour, +[](NativeContext *context) {
+                const bool hasArmour = std::ranges::count(worn->worn(), uint32_t{Plates}) > 0;
+                context->result[0].u = hasArmour ? 0x42480000 : 0; /* 50.0 */
+            });
+        test::put(natives::pedSetArmour, +[](NativeContext * /*context*/) { filled++; });
+        test::openMenu();
+        test::choose("Self Menu");
+    }
+
+    FakeWardrobe wardrobe;
+    static inline const FakeWardrobe *worn = nullptr;
+    static inline int32_t filled = 0;
+};
+
 /* The game needs a moment for each change. */
 void waitForChange() {
     test::frames(3);
 }
 
 } // namespace
+
+TEST(refillsArmourAndPutsSomeOnFirst) {
+    test::start();
+    const ArmouredTown town;
+    test::choose("Refill armour");
+    CHECK_EQUAL(ArmouredTown::filled, 0);
+    test::frames(40);
+    CHECK(town.wardrobe.worn() == Ids({Tee, Plates, Chinos}));
+    CHECK_EQUAL(ArmouredTown::filled, 6);
+
+    test::choose("Refill armour");
+    CHECK_EQUAL(ArmouredTown::filled, 12);
+    test::frames(400);
+    CHECK_EQUAL(ArmouredTown::filled, 12);
+    CHECK_EQUAL(town.wardrobe.drafts, 0);
+}
 
 TEST(picksTheColourOfAHatInPlace) {
     test::start();
