@@ -64,6 +64,17 @@ class FakeRadio {
         return id;
     }
 
+    /* One that the game keeps for itself. The number is the one that its sounds have. */
+    void addHiddenStation(uint32_t id, uint16_t number) {
+        addStation("");
+        Station &station = stations_.back();
+        put(station.settings, 1, 0xaaaaa010U);
+        put(station.settings, 8, id);
+        put(station.data, 8, number);
+    }
+
+    [[nodiscard]] bool isHidden(size_t index) const { return (stations_[index].settings[1] & 0x30U) == 0x10U; }
+
     /* Returns its link. Its id is one more. An empty title is something between the songs. */
     uint32_t addSong(size_t station, const char *title, const char *artist) {
         const uint32_t artistLink = addData(7, 5, artist);
@@ -151,7 +162,7 @@ class FakeRadio {
     ol::test::FakeTexts texts_;
     std::deque<Station> stations_;
     uint16_t songs_[8] = {};
-    alignas(8) uint8_t manager_[0x850] = {};
+    alignas(8) uint8_t manager_[0x980] = {};
     const void *managerPointer_ = static_cast<const void *>(manager_);
     alignas(8) uint8_t store_[0x80] = {};
     alignas(8) uint8_t block_[0xf8] = {};
