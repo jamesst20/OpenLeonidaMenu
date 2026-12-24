@@ -196,6 +196,7 @@ TEST(takesTheRacketBeforeTheSwing) {
     HasWeapon::result = 1;
     CHECK(test::choose("Tennis swing"));
     test::frames(20);
+    CHECK(Load::count >= 19); /* so that the game keeps the file until then */
     CHECK_EQUAL(Equip::count, 1);
     CHECK_EQUAL(plays, 0);
     held = Weapon::TennisRacket;
