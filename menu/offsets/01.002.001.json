@@ -204,7 +204,17 @@
     "animation_progress": { "uid": "0x61d7758c9d8adfc7", "address": "0x6f6b990", "note": "of a person, a file and a clip: from 0 to 1" },
     "ped_give_meter": { "uid": "0x5fa523dcff45ccc2", "address": "0x707d150", "note": "ped, kind, 0 or 1 for its place; takes the place of one of another kind" },
     "ped_meter_active": { "uid": "0x82569a0f4e9ddc34", "address": "0x7080f40", "note": "ped, place" },
-    "ped_stop_meter": { "uid": "0x10fe878a519c8447", "address": "0x70826a0", "note": "ped, place, 1" }
+    "ped_stop_meter": { "uid": "0x10fe878a519c8447", "address": "0x70826a0", "note": "ped, place, 1" },
+    "ped_flag": { "uid": "0x376d4aec811acee7", "address": "0x703d8f0", "note": "what ped_set_flag sets" },
+    "ped_weapons_forbidden": { "uid": "0x1dcc2c16feaff6bf", "address": "0x7190ef0", "note": "ped, 0; whether a script took them away for now" },
+    "ped_allow_weapons": { "uid": "0xf3ec1be581569450", "address": "0x7190110", "note": "ped, 0" },
+    "ped_forbid_weapons": { "uid": "0x91c88489a4b3c205", "address": "0x71902f0", "note": "ped, 0, 0" },
+    "interior_at": { "uid": "0xa3b96f8f322c9361", "address": "0x6fd8050", "note": "place; 0 outside" },
+    "player_has_control": { "uid": "0x8d34043e3c6231b9", "address": "0x707fbb0", "note": "0; false while the game moves the player" },
+    "entity_vulnerable": { "uid": "0xd0ffa028a20618c", "address": "0x6f64fb0" },
+    "entity_set_vulnerable": { "uid": "0x46f179e0f2f92add", "address": "0x6f65820" },
+    "entity_proofs": { "uid": "0x5ef7715930f2528", "address": "0x6f5df30", "note": "a bit for each kind of harm that does nothing" },
+    "entity_set_proofs": { "uid": "0x9076f4470511f663", "address": "0x6f5ea90", "note": "entity, bits, 0" }
   },
 
   "addresses": {

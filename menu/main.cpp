@@ -39,6 +39,7 @@
 #include "wanted/wanted.hpp"
 #include "weapon/crosshair.hpp"
 #include "weapon/flamethrower.hpp"
+#include "weapon/no_limits.hpp"
 #include "weapon/quiet_explosions.hpp"
 #include "weapon/recoil.hpp"
 #include "weapon/special_bullets.hpp"
@@ -135,6 +136,7 @@ const Feature *const features[] = {
     &editorFeature,
     &funGunsFeature,
     &shootFeature,
+    &noLimitsFeature,
     &timeFeature,
     &weatherFeature,
     &snowFeature,
