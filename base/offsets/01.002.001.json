@@ -106,6 +106,7 @@
     "vehicle_keep_engine": { "uid": "0x17c5dc7ceab64580", "address": "0x71c2e80", "note": "keeps the engine running without a driver" },
     "vehicle_set_fuel": { "uid": "0x27af2b2cb362ac7b", "address": "0x719a840" },
     "vehicle_wash": { "uid": "0x64f3f1110638a77e", "address": "0x7191510" },
+    "vehicle_inside_seats": { "uid": "0xd592797508a108a0", "address": "0x71a8220", "note": "1 to count the taken ones too" },
     "vehicle_explode": { "uid": "0x13a896288a231261", "address": "0x7192a70" },
     "vehicle_part_add": { "uid": "0xf8d9720ab9633c40", "address": "0x7193a60" },
     "vehicle_part_remove": { "uid": "0xbaf45734dd937c4e", "address": "0x71a0790" }

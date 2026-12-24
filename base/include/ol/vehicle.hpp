@@ -14,8 +14,11 @@ class Vehicle : public Entity {
     constexpr Vehicle() = default;
     explicit constexpr Vehicle(const Handle &handle) : Entity(handle) {}
 
-    /* How many seats it has. A trailer has none. */
+    /* How many seats it has. A trailer has none. The last ones may be places outside where somebody can hold on, such
+     * as the roof of a car. */
     [[nodiscard]] int32_t seatCount() const;
+    /* Only the ones to sit on, which come first. */
+    [[nodiscard]] int32_t insideSeatCount() const;
     [[nodiscard]] bool isSeatFree(int32_t seat) const;
 
     /* Like new, with the engine running. This ends setInvincible: the game does not repair what cannot break. */

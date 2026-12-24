@@ -32,6 +32,14 @@ int32_t Vehicle::seatCount() const {
     return count <= mostSeats ? count : 0;
 }
 
+int32_t Vehicle::insideSeatCount() const {
+    constexpr bool takenToo = true;
+    if (!natives::vehicleInsideSeats.isKnown()) {
+        return seatCount();
+    }
+    return clamp(natives::vehicleInsideSeats.call<int32_t>(handle(), takenToo), 0, seatCount());
+}
+
 bool Vehicle::isSeatFree(int32_t seat) const {
     const uintptr_t riders = dataOf(*this, addresses::vehicleRiders);
     const auto slot = static_cast<uintptr_t>(seat - seats::driver) * sizeof(uint32_t);
