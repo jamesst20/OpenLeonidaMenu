@@ -3,6 +3,7 @@
 #include "animations/behaviour.hpp"
 #include "animations/paired.hpp"
 #include "bodyguard/bodyguard.hpp"
+#include "misc/colours.hpp"
 #include "misc/minimap_shape.hpp"
 #include "misc/misc.hpp"
 #include "misc/nearby_pages.hpp"
@@ -150,6 +151,7 @@ const Feature *const features[] = {
     &playerCameraFeature,
     &effectsFeature,
     &cleanPictureFeature,
+    &coloursFeature,
     &miscFeature,
     &overlayFeature,
     &mapFeature,
