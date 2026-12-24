@@ -1,5 +1,7 @@
 #include "weapon/weapon.hpp"
 
+#include "weapon/no_limits.hpp"
+
 using namespace ol;
 
 namespace {
@@ -100,6 +102,9 @@ constexpr Item items[] = {
     Toggle("Gravity gun (hold R2)", gravityGun)
         .needs(needs<cameraRayNeeds, natives::entitySetVelocity, addresses::entityObject>),
     Choice("Shoot peds", shootPeople, shootPeopleNames).needs(needs<shotNeeds, personNeeds>),
+    Section("Without limits"),
+    Toggle("Shoot anywhere (no-gun places too)", shootAnywhere).needs(needs<shootAnywhereNeeds>),
+    Toggle("Hurt protected people, vehicles", hurtProtected).needs(needs<hurtProtectedNeeds>),
     Section("Gravity gun"),
     Number("Launch power", launchPower, powerRange),
     Number("Grab reach (m)", grabReach, reachRange),
