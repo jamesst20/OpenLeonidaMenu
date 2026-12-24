@@ -518,7 +518,11 @@ float MenuObjects::placeHints(const Box &line, const View &view, float size) {
         HintObjects &hint = hints_[i];
         const auto &[picture, button, action] = view.hints.list[i];
         const Box icon = {
-            .x = x, .y = line.y + ((line.height - iconSize) * 0.5F), .width = iconSize, .height = iconSize};
+            .x = x,
+            .y = line.y + ((line.height - iconSize) * 0.5F),
+            .width = iconSize,
+            .height = iconSize,
+        };
         const bool hasIcon = hint.icon.show(menu_, picture, icon);
         const TextSpan spans[] = {
             {.text = hasIcon ? "" : button, .size = whole, .color = buttonColor, .font = font},

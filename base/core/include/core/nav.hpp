@@ -68,7 +68,7 @@ class Navigation {
     [[nodiscard]] int32_t visibleRows() const { return visibleRows_; }
 
     [[nodiscard]] uint32_t searchButton() const { return searchButton_; }
-    [[nodiscard]] bool isOnFirstPage() const { return depth_ == (categories() ? 2 : 1); }
+    [[nodiscard]] bool isOnFirstPage() const { return depth_ <= (categories() ? 2 : 1); }
 
     /* The first page while it is beside the menu, with the cursor on the category that is shown, or nullptr. */
     [[nodiscard]] const Level *categories() const { return wantsCategories_ && depth_ > 1 ? levels_ : nullptr; }

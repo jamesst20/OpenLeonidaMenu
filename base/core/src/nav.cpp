@@ -286,7 +286,9 @@ NavigationEvents Navigation::update(const Input &input) {
         isOpen_ = !isOpen_;
         tapFrames_ = 0;
         releaseDirections();
-        if (isOpen_ && !(wantsCategories_ && depth_ == 1 && enterCategory(levels_[0].cursor, 1))) {
+        const bool startsCategories = isOpen_ && wantsCategories_ && depth_ == 1;
+        const bool hasCategory = startsCategories && enterCategory(levels_[0].cursor, 1);
+        if (isOpen_ && !hasCategory) {
             refreshPage();
             finishFrame();
         }
