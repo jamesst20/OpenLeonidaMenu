@@ -1,9 +1,9 @@
 #include "spooner/around.hpp"
 
 #include "common/catalog_name.hpp"
+#include "common/entity_box.hpp"
 #include "common/fixed_list.hpp"
 #include "common/model_name.hpp"
-#include "common/screen_box.hpp"
 #include "ol/box.hpp"
 #include "spooner/objects.hpp"
 #include "spooner/spooner.hpp"
@@ -27,50 +27,6 @@ bool isLoose(const Entity &object) {
 
 constexpr uint32_t nearestColor = 0xFFC83C;
 constexpr uint32_t otherColor = 0xF2F2F2;
-
-/* Returns false when a part of it is outside the picture. */
-bool findBox(const Entity &object, ScreenBox &box) {
-    const Bounds bounds = propBounds(object);
-    const Vec3 place = objectPosition(object.object());
-    const Vec3 right = object.right();
-    const Vec3 forward = object.forward();
-    const Vec3 up = {
-        .x = (right.y * forward.z) - (right.z * forward.y),
-        .y = (right.z * forward.x) - (right.x * forward.z),
-        .z = (right.x * forward.y) - (right.y * forward.x),
-    };
-    constexpr uint32_t corners = 8;
-    for (uint32_t corner = 0; corner < corners; corner++) {
-        const float x = (corner & 1U) != 0 ? bounds.max.x : bounds.min.x;
-        const float y = (corner & 2U) != 0 ? bounds.max.y : bounds.min.y;
-        const float z = (corner & 4U) != 0 ? bounds.max.z : bounds.min.z;
-        if (!box.include(place + (right * x) + (forward * y) + (up * z))) {
-            return false;
-        }
-    }
-    return static_cast<bool>(bounds);
-}
-
-/* A small box in its middle, for one that is too near to see all of it. */
-bool findMiddle(const Entity &object, ScreenBox &box) {
-    constexpr float half = 30.0F; /* on the stage */
-    if (!box.include(objectPosition(object.object()))) {
-        return false;
-    }
-    box.left -= half / stageWidth;
-    box.right += half / stageWidth;
-    box.top -= half / stageHeight;
-    box.bottom += half / stageHeight;
-    return true;
-}
-
-bool findOnScreen(const Entity &object, ScreenBox &box) {
-    if (findBox(object, box)) {
-        return true;
-    }
-    box = {};
-    return findMiddle(object, box);
-}
 
 /* At the bottom, for one that the camera does not show. The sides may be under the menu. */
 void pointTo(const Entity &object) {
