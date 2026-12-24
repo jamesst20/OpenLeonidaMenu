@@ -108,7 +108,7 @@ class BorrowedFocus {
 
   private:
     static constexpr uint32_t kinds[meterCount] = {focusKind, 9}; /* what the main characters have, in this order */
-    static constexpr uint8_t usable = 1;
+    static constexpr uint32_t usable = 1;                         /* a bit */
 
     void borrow(const Player &player) {
         /* Nobody loses a meter of their own. */
@@ -151,8 +151,8 @@ class BorrowedFocus {
 
     static void setUsable(uintptr_t meter, bool on) {
         const uintptr_t state = meter + menu::values::meterState.get();
-        const auto others = static_cast<uint8_t>(memory::read<uint8_t>(state) & ~usable);
-        memory::write<uint8_t>(state, on ? others | usable : others);
+        const uint32_t others = memory::read<uint8_t>(state) & ~usable;
+        memory::write<uint8_t>(state, static_cast<uint8_t>(on ? others | usable : others));
     }
 
     Person person_;
