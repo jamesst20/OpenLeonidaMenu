@@ -1,6 +1,6 @@
 #include "world/world.hpp"
 
-#include "vehicle/vehicle.hpp"
+#include "vehicle/devices.hpp"
 #include "world/density.hpp"
 
 using namespace ol;
@@ -63,7 +63,7 @@ bool isDriving(const Entity &vehicle) {
 
 void openParked(const Entity &vehicle) {
     if (!isDriving(vehicle)) {
-        openDoors(vehicle.asVehicle());
+        devices::openDoors(vehicle.asVehicle());
     }
 }
 

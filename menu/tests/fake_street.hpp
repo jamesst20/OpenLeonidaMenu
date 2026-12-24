@@ -87,6 +87,14 @@ class FakeStreet {
         return ol::Vehicle(Entities::handle(slot));
     }
 
+    static ol::Person addPerson(const ol::Vec3 &position = ol::fake::playerPosition) {
+        constexpr uint32_t outInWorld = 0x4;
+        const int32_t slot = add(ol::EntityKind::Person);
+        Entities::set(slot, originField, outInWorld);
+        place(slot, position);
+        return person(slot);
+    }
+
     static ol::Person person(int32_t slot) { return ol::Person(Entities::handle(slot)); }
 
     static void place(int32_t slot, const ol::Vec3 &position) {

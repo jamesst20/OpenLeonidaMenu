@@ -1,7 +1,6 @@
 #include "misc/misc.hpp"
 
-#include "common/screen_box.hpp"
-#include "ol/box.hpp"
+#include "common/entity_box.hpp"
 
 using namespace ol;
 
@@ -18,7 +17,6 @@ int32_t range; /* metres */
 
 struct Target {
     Entity entity;
-    Vec3 position;
     float distance = 0.0F;
     uint32_t color = 0;
 };
@@ -52,8 +50,7 @@ TargetList targets;
 Vec3 center;
 
 void add(const Entity &entity, uint32_t color) {
-    const Vec3 position = objectPosition(entity.object());
-    targets.add({.entity = entity, .position = position, .distance = position.distance(center), .color = color});
+    targets.add({.entity = entity, .distance = objectPosition(entity.object()).distance(center), .color = color});
 }
 
 /* Those in a vehicle are covered by it. */
@@ -72,64 +69,6 @@ void addVehicle(const Entity &entity) {
     add(entity, vehicleColor);
 }
 
-/* --- On the screen --------------------------------------------------------------------------- */
-
-/* Metres from the middle to each side. */
-struct HalfSize {
-    float length;
-    float width;
-    float height;
-};
-
-/* Near enough for a box around it. */
-HalfSize sizeOf(const VehicleInfo *info) {
-    using enum VehicleKind;
-    switch (info ? info->kind : Sedan) {
-    case Motorcycle:
-    case Bicycle:
-        return {.length = 1.1F, .width = 0.4F, .height = 0.7F};
-    case Truck:
-    case Service:
-    case Train:
-    case Trailer:
-        return {.length = 4.0F, .width = 1.3F, .height = 1.5F};
-    case Boat:
-        return {.length = 3.5F, .width = 1.3F, .height = 1.0F};
-    case Helicopter:
-    case Plane:
-        return {.length = 5.0F, .width = 2.0F, .height = 1.6F};
-    default:
-        return {.length = 2.3F, .width = 1.0F, .height = 0.8F};
-    }
-}
-
-bool findVehicle(const Target &target, const VehicleInfo *info, ScreenBox &box) {
-    const HalfSize size = sizeOf(info);
-    const Vec3 forward = target.entity.forward() * size.length;
-    const Vec3 right = target.entity.right() * size.width;
-    const Vec3 up = {.z = size.height};
-    const Vec3 corners[] = {forward + right, forward - right, right - forward, Vec3{} - forward - right};
-    for (const Vec3 &corner : corners) {
-        if (!box.include(target.position + corner + up) || !box.include(target.position + corner - up)) {
-            return false;
-        }
-    }
-    return true;
-}
-
-bool findPerson(const Target &target, ScreenBox &box) {
-    constexpr float toHead = 0.9F; /* metres from the middle */
-    constexpr float toFeet = 1.0F;
-    constexpr float width = 0.45F; /* of the height */
-    if (!box.include(target.position + Vec3{.z = toHead}) || !box.include(target.position - Vec3{.z = toFeet})) {
-        return false;
-    }
-    const float half = (box.bottom - box.top) * width * 0.5F * stageHeight / stageWidth;
-    box.left -= half;
-    box.right += half;
-    return true;
-}
-
 /* --- Drawing --------------------------------------------------------------------------------- */
 
 void drawLabel(const ScreenBox &box, const Target &target, const char *name) {
@@ -143,16 +82,16 @@ void drawLabel(const ScreenBox &box, const Target &target, const char *name) {
 }
 
 void mark(const Target &target, bool hasLabel) {
-    const Vehicle vehicle = target.entity.asVehicle();
-    const VehicleInfo *const info = vehicle ? infoOf(static_cast<VehicleModel>(vehicle.model())) : nullptr;
     ScreenBox box;
-    if (!(vehicle ? findVehicle(target, info, box) : findPerson(target, box))) {
+    if (!findBox(target.entity, box)) {
         return;
     }
     if (showBoxes) {
         drawOutline(box, target.color);
     }
     if (hasLabel) {
+        const Vehicle vehicle = target.entity.asVehicle();
+        const VehicleInfo *const info = vehicle ? infoOf(static_cast<VehicleModel>(vehicle.model())) : nullptr;
         drawLabel(box, target, info ? nameOf(*info) : "");
     }
 }

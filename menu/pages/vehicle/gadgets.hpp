@@ -13,9 +13,6 @@ extern bool hydraulics;
 extern bool autoDrive;
 void changeAutoDrive();
 
-void burstTyres();
-void destroyBody();
-
 /* Call every frame. */
 void update();
 

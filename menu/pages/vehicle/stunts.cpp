@@ -86,7 +86,11 @@ void runTrick() {
         showHelp("Get in a vehicle first.");
         return;
     }
-    const Trick &chosen = tricks[trick];
+    doTrick(vehicle, trick);
+}
+
+void doTrick(const Vehicle &vehicle, int32_t number) {
+    const Trick &chosen = tricks[number];
     Vec3 push = vehicle.forward().horizontal() * chosen.ahead;
     push.z = chosen.up;
     vehicle.setVelocity(vehicle.velocity() + push);
