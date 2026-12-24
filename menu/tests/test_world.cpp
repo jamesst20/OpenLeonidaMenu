@@ -407,6 +407,36 @@ struct FakeWater {
     }
 };
 
+struct FakeDarkness {
+    static constexpr uint32_t name = 0x68ce9624;
+
+    static inline FakeWater::Number numbers[7];
+    static inline const FakeWater::Change change = {.capacity = 9, .count = 7, .numbers = numbers};
+    static inline const FakeWater::NamedChange names[] = {{.name = name, .change = &change}};
+    static inline FakeWater::Table table = {.names = names, .count = 1};
+
+    static void use() {
+        FakeWater::use();
+        for (uint32_t i = 0; i < 7; i++) {
+            numbers[i] = {.id = 0x400 + i, .value = 1.0F, .unknown = 0.0F};
+        }
+        test::put(menu::addresses::pictureChanges, &table);
+        test::put(menu::values::pictureGlow, 0x2c);
+        test::put(menu::values::pictureLamps, 0x122);
+        test::put(menu::values::pictureLights, 0xf4);
+    }
+
+    /* -1 when it is not set. */
+    static float valueOf(uint32_t id) {
+        for (const FakeWater::Number &number : numbers) {
+            if (number.id == id) {
+                return number.value;
+            }
+        }
+        return -1.0F;
+    }
+};
+
 } // namespace
 
 TEST(changesTheWaves) {
@@ -466,4 +496,33 @@ TEST(raisesTheWaterAndLowersItAgain) {
     const int32_t count = WaterHeight::count;
     test::frames(100);
     CHECK_EQUAL(WaterHeight::count, count);
+}
+
+TEST(turnsTheLightsOfTheCityOff) {
+    using LampsOut = test::Recorded<menu::natives::lampsOut>;
+    test::start();
+    LampsOut::use();
+    FakeDarkness::use();
+    test::openMenu();
+    CHECK(test::choose("World Menu"));
+    test::frames(120);
+    CHECK_EQUAL(LampsOut::count, 0);
+    CHECK_EQUAL(FakeWater::shown, 0U);
+    CHECK(test::select("Blackout"));
+    test::press(buttons::padRight);
+    CHECK_EQUAL(LampsOut::args[0].u, 1);
+    CHECK(FakeWater::shows(FakeDarkness::name));
+    CHECK_EQUAL(FakeDarkness::valueOf(0x122), 0.0F);
+    CHECK_EQUAL(FakeDarkness::valueOf(0x31), 0.0F);
+    CHECK_EQUAL(FakeDarkness::valueOf(0xf4), -1.0F);
+    const int32_t before = LampsOut::count;
+    test::frames(120);
+    CHECK_EQUAL(LampsOut::count, before + 2);
+    test::press(buttons::padRight);
+    CHECK_EQUAL(FakeDarkness::valueOf(0xf4), 0.0F);
+    test::press(buttons::padRight);
+    CHECK_EQUAL(LampsOut::args[0].u, 0);
+    CHECK_EQUAL(FakeWater::shown, 0U);
+    CHECK_EQUAL(FakeDarkness::valueOf(0x122), -1.0F);
+    CHECK_EQUAL(FakeDarkness::numbers[6].id, 0x406U);
 }

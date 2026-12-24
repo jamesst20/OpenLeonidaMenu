@@ -47,72 +47,26 @@ constexpr WaterColor colors[] = {
 };
 static_assert(count(colorNames) == count(colors) + 2, "one name for each, and Natural");
 
-/* None of the changes sets only the color of the water, so one of them gets other numbers meanwhile. */
-class BorrowedChange {
-  public:
-    static constexpr uint32_t name = 0x45c49d82;
+BorrowedChange colorChange(0x45c49d82, 8);
 
-    /* Returns false when it is not as expected. */
-    static bool put(const WaterColor &water) {
-        PictureChange::Number *const numbers = find();
-        if (!numbers) {
-            return false;
-        }
-        if (numbers[0].id != useColor()) {
-            keep(numbers);
-        }
-        put(numbers[0], useColor(), 1.0F);
-        for (int32_t i = 0; i < 3; i++) {
-            put(numbers[1 + i], firstScattered() + i, water.scattered[i]);
-            put(numbers[4 + i], firstSwallowed() + i, water.swallowed[i]);
-        }
-        put(numbers[7], useColor(), 1.0F);
-        return true;
-    }
+/* In the picture, the numbers of the water follow each other. */
+PictureChange::Number waterNumber(int32_t place, float value) {
+    return {.id = static_cast<uint32_t>(menu::values::pictureWater.get() + place), .value = value, .unknown = 0.0F};
+}
 
-    /* After the menu was loaded again, its own numbers are not known any more. Then it does nothing instead. */
-    static void giveBack() {
-        PictureChange::Number *const numbers = find();
-        if (!numbers || numbers[0].id != useColor()) {
-            return;
-        }
-        for (int32_t i = 0; i < size; i++) {
-            const PictureChange::Number nothing = {.id = useColor(), .value = 0.0F, .unknown = 0.0F};
-            write(numbers[i], isKept_ ? kept_[i] : nothing);
-        }
-        isKept_ = false;
-    }
-
-  private:
-    static constexpr int32_t size = 8;
-
-    /* Numbers of the picture. */
-    static uint32_t useColor() { return static_cast<uint32_t>(menu::values::pictureWater.get()); }
-    static uint32_t firstScattered() { return useColor() + 1; }
-    static uint32_t firstSwallowed() { return useColor() + 4; }
-
-    static PictureChange::Number *find() {
-        const PictureChange *const change = findPictureChange(name);
-        return change && change->count == size ? change->numbers : nullptr;
-    }
-
-    static void keep(const PictureChange::Number *numbers) {
-        isKept_ = memory::readBytes(reinterpret_cast<uintptr_t>(numbers), kept_, sizeof kept_);
-    }
-
-    static void write(PictureChange::Number &number, const PictureChange::Number &value) {
-        memory::write<PictureChange::Number>(reinterpret_cast<uintptr_t>(&number), value);
-    }
-
-    static void put(PictureChange::Number &number, uint32_t id, float value) {
-        write(number, {.id = id, .value = value, .unknown = 0.0F});
-    }
-
-    static inline PictureChange::Number kept_[size];
-    static inline bool isKept_ = false;
-};
-
-ShownChange colorChange(BorrowedChange::name);
+void showColor(const WaterColor &water) {
+    const float *const scattered = water.scattered;
+    const float *const swallowed = water.swallowed;
+    colorChange.show({
+        waterNumber(0, 1.0F),
+        waterNumber(1, scattered[0]),
+        waterNumber(2, scattered[1]),
+        waterNumber(3, scattered[2]),
+        waterNumber(4, swallowed[0]),
+        waterNumber(5, swallowed[1]),
+        waterNumber(6, swallowed[2]),
+    });
+}
 
 /* --- The height ------------------------------------------------------------------------------ */
 
@@ -145,15 +99,16 @@ void init() {
 
 void frame() {
     keepHeight();
-    if (!areKnown(needs<shownChangeNeeds, menu::addresses::pictureChanges, menu::values::pictureWater>)) {
+    if (!areKnown(needs<borrowedChangeNeeds, menu::values::pictureWater>)) {
         return;
     }
     for (int32_t i = 0; i < count(waveChanges); i++) {
         waveChanges[i].update(waves == i + 1);
     }
-    colorChange.update(color != 0 && BorrowedChange::put(colors[color - 1]));
-    if (color == 0) {
-        BorrowedChange::giveBack();
+    if (color != 0) {
+        showColor(colors[color - 1]);
+    } else {
+        colorChange.hide(waterNumber(0, 0.0F));
     }
 }
 
@@ -163,8 +118,7 @@ constexpr Setting settings[] = {
     {"water_level", height, heightRange},
 };
 
-constexpr const OffsetId *waterNeeds =
-    needs<shownChangeNeeds, menu::addresses::pictureChanges, menu::values::pictureWater>;
+constexpr const OffsetId *waterNeeds = needs<borrowedChangeNeeds, menu::values::pictureWater>;
 
 constexpr Item items[] = {
     Choice("Waves", waves, waveNames).needs(waterNeeds),
