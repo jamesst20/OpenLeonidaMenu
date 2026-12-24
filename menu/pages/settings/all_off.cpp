@@ -41,12 +41,26 @@ bool canBeOff(const Item::ChoiceValue &choice) {
     return false;
 }
 
+/* Whether 0 switches it off, which its label tells. */
+bool canBeZero(const Item &item) {
+    constexpr const char *note = "0 = off)";
+    // NOLINTNEXTLINE(readability-use-anyofallof): there is no standard library here
+    for (const char *rest = item.label(); *rest != '\0'; rest++) {
+        if (sameText(rest, note)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /* The way the user would do it, so that the item undoes what it did. */
 bool switchOff(const Item &item) {
     if (item.kind() == ItemKind::Toggle && item.toggle() && isMod(item.toggle())) {
         item.toggle() = false;
     } else if (item.kind() == ItemKind::Choice && *item.choice().index != 0 && canBeOff(item.choice())) {
         *item.choice().index = 0;
+    } else if (item.kind() == ItemKind::Number && *item.number().value != 0 && canBeZero(item)) {
+        *item.number().value = 0;
     } else {
         return false;
     }
