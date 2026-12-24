@@ -4,6 +4,7 @@
 #include "bodyguard/formation.hpp"
 #include "common/arming.hpp"
 #include "common/fight.hpp"
+#include "common/open_place.hpp"
 #include "common/people.hpp"
 #include "common/spawned.hpp"
 
@@ -82,12 +83,12 @@ void petAppeared(const Person &animal) {
 void spawnNext() {
     constexpr float nearest = 12.0F; /* metres */
     constexpr float farthest = 20.0F;
-    const Vec3 player = Player::current().position();
-    const Vec3 place = randomAround(player, nearest, farthest);
+    const Player player = Player::current();
+    const Vec3 place = openPlaceAround(player, nearest, farthest);
     const PersonRequest request = {
         .model = nextModel(),
         .position = place,
-        .forward = (player - place).horizontal(),
+        .forward = (player.position() - place).horizontal(),
     };
     if (requestPerson(request, attackerAppeared)) {
         wanted--;
