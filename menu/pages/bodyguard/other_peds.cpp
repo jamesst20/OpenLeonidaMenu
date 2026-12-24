@@ -1,5 +1,6 @@
 #include "bodyguard/bodyguard.hpp"
 
+#include "bodyguard/attack_vehicle.hpp"
 #include "bodyguard/formation.hpp"
 #include "common/arming.hpp"
 #include "common/fight.hpp"
@@ -19,8 +20,6 @@ constexpr const char *petNames[] = {"German shepherd", "Doberman", "Border colli
 constexpr uint64_t petModels[] = {0x1cfe14f55d98ce23, 0x72fa12a8666efef6, 0xdbba7c3d07b76953};
 static_assert(count(petNames) == count(petModels) + 1, "one name for each pet");
 
-constexpr int32_t noSeat = -2;
-
 int32_t model;
 int32_t amount;
 int32_t pet;
@@ -29,9 +28,8 @@ bool petFights;
 Spawned<Person, 16> attackers;
 Spawned<Person, 16> sentries;
 Spawned<Person, 1> pets;
-int32_t wanted;              /* attackers still to come */
-int32_t seatWanted = noSeat; /* in the car, for the next one of them */
-Vehicle car;
+int32_t wanted; /* attackers still to come */
+AttackVehicle attackVehicle;
 Person petTarget;
 Arming arming;
 FormationOrders petOrders;
@@ -58,8 +56,7 @@ void attackerAppeared(const Person &person) {
         showHelp("The attacker did not load. Try again.");
         return;
     }
-    attackers.add(person);
-    prepareFighter(person, PersonGroup::HatesPlayer, 25);
+    addAttacker(person);
     person.attack(Player::current());
 }
 
@@ -97,80 +94,6 @@ void spawnNext() {
     }
 }
 
-/* --- Attackers in a car ---------------------------------------------------------------------- */
-
-/* The nearest parked one that is not right next to the player: it stands on a street, and nobody misses it.
-   One on another floor of a car park would not find its way. */
-Vehicle findParkedCar() {
-    constexpr float nearest = 20.0F; /* metres */
-    constexpr float farthest = 120.0F;
-    static constexpr float highest = 4.0F;
-    static Vehicle found;
-    static float best;
-    found = {};
-    best = farthest;
-    eachNear(EntityKind::Vehicle, farthest, [](const Entity &entity) {
-        const Vehicle vehicle = entity.asVehicle();
-        const Vec3 way = vehicle.position() - Player::current().position();
-        const float distance = way.length();
-        const bool isLevel = way.z > -highest && way.z < highest;
-        const VehicleInfo *const info = infoOf(static_cast<VehicleModel>(vehicle.model()));
-        const bool isCar = info && info->kind <= VehicleKind::Van;
-        if (isCar && isLevel && distance > nearest && distance < best && vehicle.isStreetLife() &&
-            vehicle.isSeatFree(seats::driver) && vehicle.isSeatFree(seats::passenger)) {
-            found = vehicle;
-            best = distance;
-        }
-    });
-    return found;
-}
-
-void riderAppeared(const Person &person) {
-    const int32_t seat = seatWanted;
-    seatWanted = seat == seats::driver && person ? seats::passenger : noSeat;
-    if (!person || !car) {
-        person.remove();
-        seatWanted = noSeat;
-        showHelp("The attackers did not get their car. Try again.");
-        return;
-    }
-    attackers.add(person);
-    person.enter(car, seat);
-    prepareFighter(person, PersonGroup::HatesPlayer, 25);
-    if (seat == seats::driver) {
-        car.startEngine();
-        menu::natives::pedDriverSkill.call(person, 1.0F);
-    }
-    person.attack(Player::current());
-}
-
-void spawnRider() {
-    if (!car) {
-        seatWanted = noSeat;
-        return;
-    }
-    constexpr Vec3 above = {.z = 1.0F};
-    constexpr float distance = 3.0F; /* metres */
-    const PersonRequest request = {
-        .model = randomModel(peopleGroups[modelGroups[model == dogs ? 0 : model]]),
-        .position = car.position() + (car.right().horizontal() * distance) + above,
-        .forward = car.forward(),
-    };
-    requestPerson(request, riderAppeared);
-}
-
-void sendCar() {
-    if (seatWanted != noSeat) {
-        return;
-    }
-    car = findParkedCar();
-    if (car) {
-        seatWanted = seats::driver;
-    } else {
-        showHelp("There is no parked car near.");
-    }
-}
-
 /* --- One of a kind --------------------------------------------------------------------------- */
 
 void spawnAhead(uint64_t personModel, PersonReady ready) {
@@ -186,18 +109,20 @@ void spawnPet() {
     spawnAhead(petModels[pet], petAppeared);
 }
 
-void deleteAttackers() {
+bool removeAttackers() {
     wanted = 0;
-    seatWanted = noSeat;
-    if (!attackers.removeAll()) {
+    const bool any = attackers.removeAll();
+    return attackVehicle.remove() || any;
+}
+
+void deleteAttackers() {
+    if (!removeAttackers()) {
         showHelp("There are no attackers.");
     }
 }
 
 void deleteAll() {
-    wanted = 0;
-    seatWanted = noSeat;
-    attackers.removeAll();
+    removeAttackers();
     sentries.removeAll();
     pets.removeAll();
 }
@@ -226,8 +151,8 @@ void frame() {
     constexpr float petSpacing = 1.5F; /* metres */
     if (wanted > 0) {
         spawnNext();
-    } else if (seatWanted != noSeat) {
-        spawnRider();
+    } else {
+        attackVehicle.update();
     }
     if (arming.isDone()) {
         attackers.forgetGone();
@@ -248,7 +173,7 @@ void reset() {
     sentries.forgetAll();
     pets.forgetAll();
     wanted = 0;
-    seatWanted = noSeat;
+    attackVehicle.forget();
     arming.forget();
 }
 
@@ -269,9 +194,9 @@ constexpr Item items[] = {
     Choice("Model", model, modelNames),
     Number("Count", amount, amountRange),
     Action("Spawn attackers", [] { wanted = amount; }).needs(fighterNeeds),
-    Action("Attackers in a parked car", sendCar)
-        .needs(needs<personNeeds, fightNeeds, natives::pedAccuracy, nearbyNeeds, Vehicle::seatNeeds,
-                     Vehicle::engineNeeds, Person::enterNeeds, menu::natives::pedDriverSkill>),
+    Action("Attackers in a parked car", [] { attackVehicle.sendCar(); }).needs(needs<AttackVehicle::carNeeds>),
+    Action("Attackers in a helicopter", [] { attackVehicle.sendHelicopter(); })
+        .needs(needs<AttackVehicle::helicopterNeeds>),
     Action("Sentry here", [] { spawnAhead(nextModel(), sentryAppeared); }).needs(fighterNeeds),
     Action("Delete attackers", deleteAttackers).needs(removeNeeds),
     Section("Pet"),
@@ -282,6 +207,16 @@ constexpr Item items[] = {
 };
 
 } // namespace
+
+uint64_t attackerModel() {
+    return randomModel(peopleGroups[modelGroups[model == dogs ? 0 : model]]);
+}
+
+void addAttacker(const Person &person) {
+    constexpr int32_t accuracy = 25;
+    attackers.add(person);
+    prepareFighter(person, PersonGroup::HatesPlayer, accuracy);
+}
 
 const Feature otherPedsFeature = {.settings = settings, .init = reset, .frame = frame};
 
