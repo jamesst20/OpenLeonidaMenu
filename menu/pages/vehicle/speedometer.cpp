@@ -26,8 +26,9 @@ int32_t unit;
 const char *const unitNames[] = {"Off", "km/h", "mph", nullptr};
 
 int32_t place;
-const char *const placeNames[] = {"Bottom right", "Bottom centre",       "Right, middle",
-                                  "Top right",    "Left, above the map", nullptr};
+const char *const placeNames[] = {
+    "Bottom right", "Bottom centre", "Right, middle", "Top right", "Left, above the map", nullptr,
+};
 static_assert(count(placeNames) == count(boxes) + 1, "one name for each place");
 
 int32_t height;
