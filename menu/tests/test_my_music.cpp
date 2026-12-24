@@ -1,0 +1,194 @@
+#include "check.hpp"
+#include "fake_radio.hpp"
+#include "recorded.hpp"
+
+#include "misc/radio_songs.hpp"
+#include "ol/ol.hpp"
+
+#include <set>
+#include <string>
+#include <vector>
+
+using namespace ol;
+
+namespace {
+
+using PedVehicle = test::Recorded<natives::pedVehicle>;
+using Station = test::Recorded<menu::natives::radioStation>;
+
+constexpr const char *rock = "Rock FM";
+constexpr uint32_t ownStation = 0x3844b720;
+constexpr uint64_t rockPlace = 0;
+constexpr uint64_t ownPlace = 1;
+
+std::vector<uint32_t> tuned;
+
+/* The radio changes to the station that it is asked for. */
+void tune(NativeContext *context) {
+    tuned.push_back(memory::read<uint32_t>(context->args[0].u + 0xc));
+    Station::result = tuned.back() == ownStation ? ownPlace : rockPlace;
+    context->result[0].u = 1;
+}
+
+struct MusicPage {
+    FakeRadio radio;
+    MusicBox &box = test::game.host.shared->music;
+
+    MusicPage() {
+        radio.addStation(rock);
+        radio.addHiddenStation(ownStation, 64);
+        tuned.clear();
+        PedVehicle::use();
+        Station::use();
+        Station::result = rockPlace;
+        test::put(menu::natives::headphonesRequest, tune);
+        test::putRest(needs<radioNeeds, musicNeeds>);
+    }
+
+    void addSongs(std::initializer_list<const char *> names) const {
+        for (const char *const name : names) {
+            std::strcpy(box.names[box.songCount++], name);
+        }
+    }
+
+    static void open() {
+        test::openMenu();
+        CHECK(test::choose("Misc Menu"));
+        CHECK(test::choose("Radio Menu"));
+        CHECK(test::choose("My music"));
+    }
+
+    /* What the loader does with the song that was asked for. */
+    void answer(MusicBox::SongState state) const {
+        box.answer = {.songSeconds = 100, .state = state, .song = box.wanted.song};
+        test::frame();
+    }
+
+    [[nodiscard]] uint32_t song() const { return box.wanted.song & 0xffffU; }
+};
+
+} // namespace
+
+TEST(playsMyMusicOnAStationOfItsOwn) {
+    test::start();
+    const MusicPage page;
+    page.addSongs({"First", "Second"});
+    MusicPage::open();
+    CHECK(page.radio.isHidden(ownPlace));
+    CHECK(test::choose("My music on the radio"));
+    CHECK_EQUAL(tuned.back(), ownStation);
+    CHECK(!page.radio.isHidden(ownPlace));
+    CHECK_EQUAL(page.song(), 1U);
+    page.answer(MusicBox::SongState::Playing);
+    CHECK(test::shows("First"));
+    CHECK(test::shows("0:00 / 1:40"));
+
+    page.answer(MusicBox::SongState::Ended);
+    CHECK_EQUAL(page.song(), 2U);
+    page.answer(MusicBox::SongState::Ended);
+    CHECK_EQUAL(page.song(), 1U);
+    CHECK(test::choose("Previous song"));
+    CHECK_EQUAL(page.song(), 2U);
+
+    CHECK(test::choose("My music on the radio"));
+    test::frames(2);
+    CHECK_EQUAL(page.song(), 0U);
+    CHECK_EQUAL(tuned.back(), textKeyOf(rock));
+    CHECK(page.radio.isHidden(ownPlace));
+}
+
+TEST(startsMyMusicWithTheChosenSong) {
+    test::start();
+    const MusicPage page;
+    page.addSongs({"First", "Second", "Third"});
+    MusicPage::open();
+    CHECK(test::choose("Choose a song"));
+    CHECK(test::choose("Second"));
+    CHECK_EQUAL(tuned.back(), ownStation);
+    CHECK_EQUAL(page.song(), 2U);
+    page.answer(MusicBox::SongState::Ended);
+    CHECK_EQUAL(page.song(), 3U);
+    test::press(buttons::circle);
+    CHECK(test::choose("My music on the radio"));
+    test::frames(2);
+}
+
+TEST(leavesOutSongsThatDoNotWork) {
+    test::start();
+    const MusicPage page;
+    page.addSongs({"First", "Second"});
+    MusicPage::open();
+    CHECK(test::choose("My music on the radio"));
+    test::frame();
+    page.answer(MusicBox::SongState::Failed);
+    CHECK_EQUAL(page.song(), 2U);
+    page.answer(MusicBox::SongState::Failed);
+    CHECK_EQUAL(test::game.help, "None of the songs can be played.");
+    test::frames(2);
+    CHECK_EQUAL(page.song(), 0U);
+    CHECK(page.radio.isHidden(ownPlace));
+}
+
+TEST(shufflesEachSongOnce) {
+    test::start();
+    const MusicPage page;
+    page.addSongs({"A", "B", "C", "D", "E"});
+    MusicPage::open();
+    CHECK(test::choose("Shuffle"));
+    CHECK(test::choose("My music on the radio"));
+    test::frame();
+    std::set<uint32_t> played;
+    for (int32_t i = 0; i < 5; i++) {
+        played.insert(page.song());
+        page.answer(MusicBox::SongState::Ended);
+    }
+    CHECK_EQUAL(played.size(), 5U);
+    CHECK(test::choose("Shuffle"));
+    CHECK(test::choose("My music on the radio"));
+    test::frames(2);
+}
+
+TEST(findsTheSongAgainAfterTheFolderChanged) {
+    test::start();
+    const MusicPage page;
+    page.addSongs({"B", "C"});
+    MusicPage::open();
+    CHECK(test::choose("My music on the radio"));
+    test::frame();
+    page.answer(MusicBox::SongState::Playing);
+    CHECK(test::choose("Look for new songs"));
+    page.box.songCount = 0;
+    page.addSongs({"A", "B", "C"});
+    page.box.list = page.box.wanted.list;
+    test::frame();
+    page.answer(MusicBox::SongState::Ended);
+    CHECK_EQUAL(page.song(), 3U);
+    CHECK(test::choose("My music on the radio"));
+    test::frames(2);
+}
+
+TEST(asksForSongsInTheFolder) {
+    test::start();
+    const MusicPage page;
+    MusicPage::open();
+    CHECK(test::choose("My music on the radio"));
+    CHECK_EQUAL(test::game.help, std::string("Put songs into ") + files::music + " first.");
+    CHECK(tuned.empty());
+    CHECK(test::choose("Choose a song"));
+    CHECK(test::shows("No songs"));
+}
+
+TEST(turnsTheRadioOffAgainWhenItWasOff) {
+    test::start();
+    const MusicPage page;
+    page.addSongs({"First"});
+    Station::result = 255;
+    MusicPage::open();
+    CHECK(test::choose("My music on the radio"));
+    CHECK_EQUAL(tuned.back(), ownStation);
+    test::frame();
+    CHECK(test::choose("My music on the radio"));
+    CHECK_EQUAL(tuned.back(), 0U);
+    test::frames(2);
+    CHECK(page.radio.isHidden(ownPlace));
+}

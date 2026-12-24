@@ -1,6 +1,7 @@
 #include "misc/radio.hpp"
 
 #include "misc/misc.hpp"
+#include "misc/my_music.hpp"
 #include "misc/radio_options.hpp"
 #include "misc/radio_songs.hpp"
 
@@ -10,6 +11,7 @@ namespace {
 
 constexpr uintptr_t stationsAt = 0x40;
 constexpr uintptr_t stationCountAt = 0x840;
+constexpr uintptr_t wheelChangedAt = 0x978; /* a byte that makes the game read the stations again */
 constexpr int32_t mostInGame = 255;
 
 /* What the game says about a station. */
@@ -154,6 +156,7 @@ constexpr Item items[] = {
     Section("Songs"),
     Submenu("Songs of this station", stationSongsPage).needs(needs<radioNeeds, songNeeds>),
     Submenu("Songs of all stations", allSongsPage).needs(needs<radioNeeds, songNeeds>),
+    Submenu("My music", myMusicPage).needs(needs<radioNeeds, musicNeeds>),
     Section("Options"),
     Toggle("Radio on foot", radioOnFoot).needs(needs<onFootNeeds>),
     Choice("Station in every vehicle", everyCarStation, everyCarNames)
@@ -165,6 +168,7 @@ constexpr Item items[] = {
 constexpr Setting settings[] = {
     {"radio_on_foot", radioOnFoot, false},
     {"radio_volume", radioVolume, radioVolumeRange},
+    {"my_music_shuffle", myMusicShuffle, false},
 };
 
 } // namespace
@@ -180,6 +184,27 @@ uintptr_t stationData(StationId station) {
         }
     }
     return 0;
+}
+
+bool setOnTheWheel(StationId station, bool isShown) {
+    constexpr uintptr_t flagsAt = offsetof(StationSettings, flags);
+    constexpr uint32_t hiddenFlag = 3U << 4U;
+    constexpr uint8_t isHidden = 1U << 4U;
+    const uintptr_t all = memory::readPointer(menu::addresses::radioStations.get());
+    const uintptr_t data = stationData(station);
+    const uintptr_t settings = data ? memory::readPointer(data + menu::values::stationSettings.get()) : 0;
+    if (all == 0 || settings == 0) {
+        return false;
+    }
+    const auto others = static_cast<uint8_t>(memory::read<uint8_t>(settings + flagsAt) & ~hiddenFlag);
+    const auto flags = isShown ? others : static_cast<uint8_t>(others + isHidden);
+    return memory::write<uint8_t>(settings + flagsAt, flags) && memory::write<uint8_t>(all + wheelChangedAt, 1);
+}
+
+uint16_t soundNumberOf(StationId station) {
+    constexpr uintptr_t numberAt = 8;
+    const uintptr_t data = stationData(station);
+    return data != 0 ? memory::read<uint16_t>(data + numberAt) : 0;
 }
 
 StationId stationNow() {
@@ -215,6 +240,7 @@ const Feature radioFeature = {
         [] {
             updateSongRequest();
             updateRadioVolume();
+            updateMyMusic();
         },
     .frame =
         [] {
