@@ -6,86 +6,97 @@ using namespace ol;
 
 namespace {
 
-/* The names and hashes of the items in the game. */
+/* The game's own name of an item is also the key of its text. */
+constexpr CatalogEntry item(const char *english, const char *name) {
+    return {.name = english, .id = textKeyOf(name)};
+}
 
 constexpr CatalogEntry food[] = {
-    {.name = "Hors d'Oeuvres", .id = 0x9323dac4},
-    {.name = "Bam's Buns", .id = 0xef98fd0e},
-    {.name = "Granola Bar", .id = 0x9acf60dc},
-    {.name = "Candybox Milk Chocolate", .id = 0x016f1802},
-    {.name = "Meteorite Bar", .id = 0x306775f6},
-    {.name = "Angel-Os", .id = 0x8c89f165},
-    {.name = "Muesli", .id = 0x36e74621},
-    {.name = "Bocadillos Chips", .id = 0x590ff684},
-    {.name = "Flaming O's Chili Chips", .id = 0xc2af49a0},
-    {.name = "Maize Balls", .id = 0xf3b3957b},
-    {.name = "Phat Chips", .id = 0x1bfbee46},
-    {.name = "Quads Chips", .id = 0xe4679774},
-    {.name = "Belial Hot Sauce", .id = 0xa73aaf14},
-    {.name = "Glazed Donut", .id = 0xb8399391},
-    {.name = "Empanada", .id = 0x835296dd},
-    {.name = "Fuel Tank Protein Bar", .id = 0x2beda44a},
-    {.name = "Throb Protein Bar", .id = 0xfb46c2fd},
-    {.name = "Apple", .id = 0xf7680b7a},
-    {.name = "Hot Dog", .id = 0x342c6fb4},
-    {.name = "Mac and Cheese", .id = 0x5cfd3336},
-    {.name = "Cheese Pasta", .id = 0x084e4017},
-    {.name = "Sandwich", .id = 0xb34b51f9},
+    item("Hors d'Oeuvres", "consumable_food_appetizer_001"),
+    item("Bam's Buns", "consumable_food_cake_001"),
+    item("Granola Bar", "consumable_food_candy_001"),
+    item("Candybox Milk Chocolate", "consumable_food_candy_bar_001"),
+    item("Meteorite Bar", "consumable_food_candy_bar_002"),
+    item("Angel-Os", "consumable_food_cereal_box_001"),
+    item("Muesli", "consumable_food_cereal_box_003"),
+    item("Bocadillos Chips", "consumable_food_chips_bocadillos_001"),
+    item("Flaming O's Chili Chips", "consumable_food_chips_flamingos_001"),
+    item("Maize Balls", "consumable_food_chips_maizeballs_001"),
+    item("Phat Chips", "consumable_food_chips_phatchips_001"),
+    item("Quads Chips", "consumable_food_chips_quads_001"),
+    item("Belial Hot Sauce", "consumable_food_condiment_001"),
+    item("Glazed Donut", "consumable_food_donut_001"),
+    item("Empanada", "consumable_food_empanada_001"),
+    item("Fuel Tank Protein Bar", "consumable_food_energy_bar_001"),
+    item("Throb Protein Bar", "consumable_food_energy_bar_002"),
+    item("Apple", "consumable_food_fruit_apple_001"),
+    item("Hot Dog", "consumable_food_hotdog_001"),
+    item("Mac and Cheese", "consumable_food_mac_and_cheese_001"),
+    item("Cheese Pasta", "consumable_food_ready_meal_001"),
+    item("Sandwich", "consumable_food_sandwich_001"),
 };
 
 constexpr CatalogEntry drinks[] = {
-    {.name = "Barracho Beer", .id = 0x9a004546},
-    {.name = "Dreich Pilsner", .id = 0xa3e67035},
-    {.name = "Lavazas Beer", .id = 0xa8b4c17a},
-    {.name = "Logger Beer", .id = 0x1b00d542},
-    {.name = "Patriot Beer", .id = 0x367de062},
-    {.name = "Pindayho Beer", .id = 0x644970a6},
-    {.name = "Pisswasser Pilsner", .id = 0xf6267653},
-    {.name = "Stronzo Beer", .id = 0xbd76596e},
-    {.name = "Pisswasser Can", .id = 0x6ce9804c},
-    {.name = "Pisswasser 6-Pack", .id = 0xa97b9828},
-    {.name = "Patriot 6-Pack", .id = 0x0c6e5db4},
-    {.name = "Logger 6-Pack", .id = 0xaef4a2d2},
-    {.name = "Barracho 6-Pack", .id = 0xe7db948f},
-    {.name = "Lavazas 6-Pack", .id = 0x1b91fbfb},
-    {.name = "Pindayho 6-Pack", .id = 0x5377ebc6},
-    {.name = "Protein Shake", .id = 0x559c7b9f},
-    {.name = "Champagne", .id = 0x507f402d},
-    {.name = "La Nuit Etoilee Champagne", .id = 0xdd0ac33a},
-    {.name = "Coffee (Mug)", .id = 0xeb2f2d22},
-    {.name = "Coffee (Low)", .id = 0x08c43c79},
-    {.name = "Coffee (Low 2)", .id = 0xf6f998e4},
-    {.name = "Coffee (Mid)", .id = 0x422829a1},
-    {.name = "Coffee (High)", .id = 0x980a7e5e},
-    {.name = "Coffee Grounds", .id = 0xd36b5c2b},
-    {.name = "Sprunk Fuel Soda", .id = 0xf1141769},
-    {.name = "Smoothie", .id = 0x258b0101},
-    {.name = "Blitz Berry Smoothie", .id = 0x24e8ffc5},
-    {.name = "Blitz Green Smoothie", .id = 0xb6332257},
-    {.name = "Soda Bottle", .id = 0xc16ec68a},
-    {.name = "eCola Soda", .id = 0x74d97430},
-    {.name = "Sprunk Soda", .id = 0x3f9c09b6},
-    {.name = "Mr Enigma Soda", .id = 0x140fb29a},
-    {.name = "Fizzazz Soda", .id = 0xaa685f49},
-    {.name = "CBD Soda", .id = 0x40e3c482},
-    {.name = "Raine Water", .id = 0x69bc5388},
-    {.name = "Macbeth Whiskey", .id = 0x2a91a3b2},
-    {.name = "Red: Crimson Harlot", .id = 0x2e232a99},
+    item("Barracho Beer", "consumable_drink_beer_bottle_barracho_001"),
+    item("Dreich Pilsner", "consumable_drink_beer_bottle_dreich_001"),
+    item("Lavazas Beer", "consumable_drink_beer_bottle_lavazas_001"),
+    item("Logger Beer", "consumable_drink_beer_bottle_logger_001"),
+    item("Patriot Beer", "consumable_drink_beer_bottle_patriot_001"),
+    item("Pindayho Beer", "consumable_drink_beer_bottle_pindayho_001"),
+    item("Pisswasser Pilsner", "consumable_drink_beer_bottle_pisswasser_001"),
+    item("Stronzo Beer", "consumable_drink_beer_bottle_stronzo_001"),
+    item("Pisswasser Can", "consumable_drink_beer_can_pisswasser_001"),
+    item("Pisswasser 6-Pack", "consumable_drink_beer_pack_001"),
+    item("Patriot 6-Pack", "consumable_drink_beer_pack_002"),
+    item("Logger 6-Pack", "consumable_drink_beer_pack_003"),
+    item("Barracho 6-Pack", "consumable_drink_beer_pack_004"),
+    item("Lavazas 6-Pack", "consumable_drink_beer_pack_005"),
+    item("Pindayho 6-Pack", "consumable_drink_beer_pack_006"),
+    item("Protein Shake", "consumable_drink_bottle_protein_shake_001"),
+    item("Champagne", "consumable_drink_champagne_bottle_low_001"),
+    item("La Nuit Etoilee Champagne", "consumable_drink_champagne_glass_001"),
+    item("Coffee (Mug)", "consumable_drink_coffee_mug_001"),
+    item("Coffee (Low)", "consumable_drink_coffee_low_001"),
+    item("Coffee (Low 2)", "consumable_drink_coffee_low_002"),
+    item("Coffee (Mid)", "consumable_drink_coffee_mid_001"),
+    item("Coffee (High)", "consumable_drink_coffee_high_001"),
+    item("Coffee Grounds", "consumable_drink_coffee_grounds_001"),
+    item("Sprunk Fuel Soda", "consumable_drink_energy_drink_001"),
+    item("Smoothie", "consumable_drink_smoothie_001"),
+    item("Blitz Berry Smoothie", "consumable_drink_smoothie_002"),
+    item("Blitz Green Smoothie", "consumable_drink_smoothie_003"),
+    item("Soda Bottle", "consumable_drink_soda_bottle_001"),
+    item("eCola Soda", "consumable_drink_soda_can_001"),
+    item("Sprunk Soda", "consumable_drink_soda_can_002"),
+    item("Mr Enigma Soda", "consumable_drink_soda_can_003"),
+    item("Fizzazz Soda", "consumable_drink_soda_can_005"),
+    item("CBD Soda", "consumable_drink_soda_can_cbd_001"),
+    item("Raine Water", "consumable_drink_water_bottle_001"),
+    item("Macbeth Whiskey", "consumable_drink_whiskey_bottle_001"),
+    item("Red: Crimson Harlot", "consumable_drink_wine_bottle_red_low_001"),
 };
 
 constexpr CatalogEntry medical[] = {
-    {.name = "First Aid Kit", .id = 0xd2801c3f},    {.name = "Trauma Kit", .id = 0x5d2bdb2e},
-    {.name = "Adrenaline", .id = 0x11b52f05},       {.name = "Zombix", .id = 0x2d06662e},
-    {.name = "Energy Bar", .id = 0x71368dcf},       {.name = "Vitality Manifestick", .id = 0x06210773},
-    {.name = "Pure Manifestick", .id = 0x38586be1}, {.name = "Body Armor", .id = 0xa4d3299c},
+    item("First Aid Kit", "consumable_pocket_first_aid_kit_001"),
+    item("Trauma Kit", "consumable_pocket_trauma_kit_001"),
+    item("Adrenaline", "consumable_pocket_bullshark_001"),
+    item("Zombix", "consumable_pocket_pills_001"),
+    item("Energy Bar", "consumable_pocket_health_bar_001"),
+    item("Vitality Manifestick", "consumable_pocket_manifestick_001"),
+    item("Pure Manifestick", "consumable_pocket_manifestick_002"),
+    {.name = "Body Armor", .id = 0xa4d3299c},
 };
 
 constexpr CatalogEntry other[] = {
-    {.name = "Ammo Pack", .id = 0xbfd0c5c4},        {.name = "Explosives Pack", .id = 0x083e46a4},
-    {.name = "Cigarettes", .id = 0x3c9c3511},       {.name = "Macizo Cigar", .id = 0x2c9435b6},
-    {.name = "Driip Vape", .id = 0xdbeca8c0},       {.name = "Joint", .id = 0xa1de5a95},
-    {.name = "Coke Baggie", .id = 0x86c4f67d},      {.name = "Pet Snacks x10", .id = 0x98c9086d},
-    {.name = "Veterinary Pills", .id = 0xa6d437af},
+    item("Ammo Pack", "consumable_pocket_ammo_bag_001"),
+    item("Explosives Pack", "consumable_pocket_explosives_bag_001"),
+    item("Cigarettes", "consumable_pocket_cigarettes_001"),
+    item("Macizo Cigar", "consumable_pocket_cigars_001"),
+    item("Driip Vape", "consumable_pocket_vape_001"),
+    item("Joint", "consumable_pocket_weed_420"),
+    item("Coke Baggie", "consumable_pocket_item_001"),
+    item("Pet Snacks x10", "consumable_pocket_petsnack_001"),
+    item("Veterinary Pills", "consumable_pocket_vet_pills_001"),
 };
 
 constexpr CatalogGroup groups[] = {
@@ -94,6 +105,10 @@ constexpr CatalogGroup groups[] = {
     {.name = "Medical & armor", .entries = medical},
     {.name = "Other", .entries = other},
 };
+
+const char *gameNameOf(const CatalogEntry &entry) {
+    return gameText(static_cast<uint32_t>(entry.id));
+}
 
 int32_t amount;
 constexpr IntRange amountRange = {.min = 1, .max = 10, .step = 1, .initial = 1};
@@ -118,7 +133,12 @@ void give(const CatalogEntry &entry) {
 
 void openGroups(const Page & /*page*/) {
     static Catalog consumables;
-    consumables = {.groups = groups, .choose = give, .needs = needs<Inventory::itemNeeds>};
+    consumables = {
+        .groups = groups,
+        .choose = give,
+        .needs = needs<Inventory::itemNeeds>,
+        .gameNameOf = gameNameOf,
+    };
     consumables.open(consumablesPage);
     static Item rows[count(options) + Catalog::mostGroups];
     int32_t used = 0;
