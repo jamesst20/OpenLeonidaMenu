@@ -82,7 +82,7 @@ void bring(const Vehicle &vehicle) {
     constexpr float distance = 6.0F; /* metres */
     constexpr Vec3 above = {.z = 1.0F};
     const Player player = Player::current();
-    vehicle.setPosition(player.position() + (player.forward().horizontal() * distance) + above);
+    vehicle.setPosition(alongGround(player.position(), player.forward().horizontal() * distance) + above);
     vehicle.putOnGround();
 }
 

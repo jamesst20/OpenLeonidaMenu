@@ -52,7 +52,7 @@ void bring() {
     if (player.vehicle() == vehicle) {
         return;
     }
-    vehicle.setPosition(player.position() + (player.forward().horizontal() * distance) + above);
+    vehicle.setPosition(alongGround(player.position(), player.forward().horizontal() * distance) + above);
     vehicle.putOnGround();
 }
 
