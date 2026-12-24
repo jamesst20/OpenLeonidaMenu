@@ -2,10 +2,11 @@
 
 #include "ol/ol.hpp"
 
-/* More blood when somebody near the player gets hurt. */
+/* More blood when somebody near the player gets hurt, or none at all. */
 namespace blood {
 
-inline constexpr const char *names[] = {"Normal", "More", "A lot", "Far too much", nullptr};
+inline constexpr const char *names[] = {"Normal", "More", "A lot", "Far too much", "None", nullptr};
+inline constexpr int32_t none = 4;
 
 extern int32_t amount;
 
@@ -13,4 +14,8 @@ extern int32_t amount;
 
 extern const ol::Feature bloodFeature;
 
-inline constexpr auto bloodNeeds = ol::listOf<ol::nearbyNeeds, ol::particleNeeds, ol::natives::entityHealth>;
+inline constexpr auto noBloodNeeds =
+    ol::listOf<menu::addresses::bloodScale, menu::addresses::bloodSprayScale, menu::natives::pedCleanBlood,
+               menu::natives::pedCleanMarks, ol::natives::pedMaxHealth>;
+inline constexpr auto bloodNeeds =
+    ol::listOf<ol::nearbyNeeds, ol::particleNeeds, ol::natives::entityHealth, noBloodNeeds>;
