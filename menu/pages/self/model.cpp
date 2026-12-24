@@ -2,6 +2,7 @@
 
 #include "common/people.hpp"
 #include "self/body_shape.hpp"
+#include "self/body_sliders.hpp"
 #include "self/outfits.hpp"
 #include "self/wardrobe.hpp"
 #include "weapon/carried.hpp"
@@ -16,6 +17,17 @@ constexpr int32_t modelGroups = peopleGroup::firstAnimals;
 
 bool keepWeapons;
 bool keepAfterDeath;
+bool keepForGood;
+
+/* The settings keep a model as the two halves of its hash. */
+uint64_t modelAt(List<const uint32_t> numbers, int32_t place) {
+    return (static_cast<uint64_t>(numbers[place * 2]) << 32U) | numbers[(place * 2) + 1];
+}
+
+void putModel(List<uint32_t> numbers, int32_t place, uint64_t model) {
+    numbers[place * 2] = static_cast<uint32_t>(model >> 32U);
+    numbers[(place * 2) + 1] = static_cast<uint32_t>(model);
+}
 
 /* --- Weapons --------------------------------------------------------------------------------- */
 
@@ -76,6 +88,35 @@ struct Look {
 Look wanted; /* what loads */
 Look worn;   /* the last change, for wearing it again after a death */
 
+/* Who each character plays as for good, or 0 as themselves. */
+namespace chosen {
+
+uint32_t models[characterCount * 2];
+uint32_t variants[characterCount];
+
+void put(int32_t character, const Look &look) {
+    if (character != noCharacter) {
+        const List<uint32_t> all = variants;
+        putModel(models, character, look.model);
+        all[character] = look.variant;
+    }
+}
+
+Look at(int32_t character) {
+    const List<const uint32_t> all = variants;
+    return character == noCharacter ? Look() : Look{.model = modelAt(models, character), .variant = all[character]};
+}
+
+void clear() {
+    for (int32_t character = 0; character < characterCount; character++) {
+        put(character, {});
+    }
+}
+
+} // namespace chosen
+
+uint32_t changedAt; /* the last change by this page, or 0 */
+
 /* Whether the player's own clothes go on again once their own body is back. */
 bool isReturning;
 Task dressing;
@@ -129,8 +170,10 @@ void wearLoaded() {
         Player::current().wear(loading);
         allowNewOutfit();
         worn = isReturning ? Look() : wanted;
+        changedAt = frameNumber();
         dressing.cancel();
         if (isReturning) {
+            chosen::put(characterOf(ownModel), {});
             dressing = Scheduler::later({.frames = 31}, wearRememberedClothes);
         }
     } else if (frameNumber() - loadStart < mostLoadFrames) {
@@ -145,6 +188,7 @@ void wearLoaded() {
 void restore() {
     noticeCharacter();
     if (worn.model == 0) {
+        chosen::put(playerCharacter(), {});
         showHelp("You are your own character.");
     } else if (wear(ownModel, 0)) {
         isReturning = worn.model != ownModel;
@@ -166,7 +210,7 @@ void returnAfterDeath() {
         backAt = frameNumber();
     } else if (hasDied && frameNumber() - backAt > settleFrames && !loading) {
         hasDied = false;
-        if (!keepAfterDeath) {
+        if (!keepAfterDeath && !keepForGood) {
             if (worn.model != ownModel) {
                 restore();
             }
@@ -176,17 +220,89 @@ void returnAfterDeath() {
     }
 }
 
+/* Puts the chosen model on again when the game makes the player anew, such as for a save or the other character. */
+class ModelKeeper {
+  public:
+    void update() {
+        const Player player = Player::current();
+        noticeBody(player);
+        if (!keepForGood) {
+            chosen::clear();
+            isWaiting_ = false;
+            return;
+        }
+        if (worn.model != 0 && !isNew_) {
+            chosen::put(characterOf(ownModel), worn.model == ownModel ? Look() : worn);
+        }
+        if (!isWaiting_) {
+            return;
+        }
+        if (loading || !player || !player.isAlive() || player.vehicle()) {
+            waitStart_ = frameNumber();
+        } else if (frameNumber() - waitStart_ > settleFrames) {
+            isWaiting_ = false;
+            wearChosen();
+        }
+    }
+
+    void reset() { *this = {}; }
+
+  private:
+    static constexpr uint32_t settleFrames = 300;
+
+    struct Body {
+        Handle handle;
+        uintptr_t object = 0;
+
+        friend bool operator==(const Body &a, const Body &b) = default;
+    };
+
+    /* A change by this page may give the player a new body as well, which has the right model already. */
+    void noticeBody(const Player &player) {
+        constexpr uint32_t ownChangeFrames = 120;
+        const Body now = {.handle = player.handle(), .object = player.object()};
+        const bool isOwnChange = changedAt != 0 && frameNumber() - changedAt < ownChangeFrames;
+        if (isOwnChange) {
+            isNew_ = false;
+            isWaiting_ = false;
+        } else if (now != body_) {
+            isNew_ = true;
+            isWaiting_ = true;
+            waitStart_ = frameNumber();
+        }
+        body_ = now;
+    }
+
+    static void wearChosen() {
+        const Look look = chosen::at(playerCharacter());
+        if (look.model != 0) {
+            worn = {};
+            wear(look.model, look.variant);
+        }
+    }
+
+    Body body_;
+    bool isNew_ = false; /* the game made it, and nobody changed it since */
+    bool isWaiting_ = false;
+    uint32_t waitStart_ = 0;
+};
+
+ModelKeeper modelKeeper;
+
 void frame() {
     wearLoaded();
     weaponKeeper.update();
     returnAfterDeath();
+    modelKeeper.update();
 }
 
 void reset() {
     loading = {};
     ownModel = 0;
     worn = {};
+    changedAt = 0;
     weaponKeeper.forget();
+    modelKeeper.reset();
 }
 
 void chooseRandom() {
@@ -210,7 +326,7 @@ Page modelsPage = {.title = "Model Changer", .opened = openModels};
 
 /* --- Favourites ------------------------------------------------------------------------------ */
 
-/* Models in the settings, each as the two halves of its hash. The free places are at the end. */
+/* Models in the settings. The free places are at the end. */
 namespace favourites {
 
 constexpr int32_t most = 24;
@@ -218,14 +334,11 @@ constexpr int32_t most = 24;
 uint32_t numbers[most * 2];
 
 uint64_t at(int32_t place) {
-    const List<const uint32_t> all = numbers;
-    return (static_cast<uint64_t>(all[place * 2]) << 32U) | all[(place * 2) + 1];
+    return modelAt(numbers, place);
 }
 
 void put(int32_t place, uint64_t model) {
-    const List<uint32_t> all = numbers;
-    all[place * 2] = static_cast<uint32_t>(model >> 32U);
-    all[(place * 2) + 1] = static_cast<uint32_t>(model);
+    putModel(numbers, place, model);
 }
 
 int32_t size() {
@@ -341,9 +454,9 @@ Page outfitsPage = {.title = "Game Ready Outfits", .opened = openOutfits};
 /* --- The page -------------------------------------------------------------------------------- */
 
 const Setting settings[] = {
-    {"favourite_models", favourites::numbers},
-    {"keep_weapons", keepWeapons, true},
-    {"keep_model", keepAfterDeath, false},
+    {"favourite_models", favourites::numbers}, {"keep_weapons", keepWeapons, true},
+    {"keep_model", keepAfterDeath, false},     {"keep_model_for_good", keepForGood, false},
+    {"chosen_models", chosen::models},         {"chosen_variants", chosen::variants},
 };
 
 constexpr const OffsetId *modelNeeds = needs<outfitNeeds>;
@@ -361,6 +474,8 @@ constexpr Item items[] = {
     Action("Back to my character", restore).needs(modelNeeds),
     Toggle("Keep my weapons in a new body", keepWeapons).needs(needs<carriedNeeds, Inventory::weaponNeeds>),
     Toggle("Keep my model after death", keepAfterDeath).needs(needs<outfitNeeds, natives::entityHealth>),
+    Toggle("Always play as the model I choose", keepForGood)
+        .needs(needs<outfitNeeds, natives::entityHealth, addresses::entityObject>),
 };
 
 } // namespace
