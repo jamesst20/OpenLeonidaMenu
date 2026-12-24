@@ -48,6 +48,7 @@ FormationOrders orders;
 Arming arming;
 float fightLeft; /* seconds, after the player shot */
 bool isFighting;
+Spawned<Person, mostGuards> attacking; /* those who were told to */
 
 /* --- New guards ------------------------------------------------------------------------------ */
 
@@ -133,26 +134,53 @@ Person nearestTarget() {
     return nearest;
 }
 
-/* An order starts an attack from the beginning, so it is given only once. */
+/* An order starts an attack from the beginning, so everybody gets it only once. Nobody in the player's crew obeys it:
+ * they stay with the player. */
+void attackOnce(const Person &guard, const Person &target) {
+    if (target && !attacking.has(guard)) {
+        natives::pedLeaveCrew.call(guard);
+        guard.attack(target);
+        attacking.add(guard);
+    }
+}
+
+void endFight() {
+    for (const Person &guard : guards) {
+        if (following && !isInConvoy(guard)) {
+            guard.followPlayer();
+        }
+    }
+}
+
 void think() {
     static Person target;
     const Person found = findTarget();
-    const bool isNew = found && found != target;
-    target = found;
+    if (found != target) {
+        target = found;
+        attacking.forgetAll();
+    }
+    attacking.forgetGone();
     if (isFighting != static_cast<bool>(found)) {
         isFighting = !isFighting;
         orders.forget();
+        if (!isFighting) {
+            endFight();
+        }
     }
     for (const Person &guard : guards) {
         if (isInConvoy(guard)) {
-            if (isNew && !isDrivingInConvoy(guard)) {
-                guard.attack(target);
+            if (!isDrivingInConvoy(guard)) {
+                attackOnce(guard, target);
             }
         } else if (guard.distanceTo(Player::current()) > static_cast<float>(chaseDistance)) {
             guard.stop();
             orders.forget();
-        } else if (isNew) {
-            guard.attack(target);
+            if (following && attacking.has(guard)) {
+                guard.followPlayer();
+            }
+            attacking.forget(guard);
+        } else {
+            attackOnce(guard, target);
         }
     }
 }
@@ -199,6 +227,7 @@ void frame() {
     }
     if (arming.isDone()) {
         eachGuard([](const Person &guard) { guard.inventory().equip(guardWeapon()); });
+        attacking.forgetAll(); /* without a gun they gave up */
     }
 }
 
@@ -210,6 +239,7 @@ void changeInvincible() {
 
 void changeFollowing() {
     orders.forget();
+    attacking.forgetAll();
     if (following) {
         eachGuard([](const Person &guard) { guard.followPlayer(); });
     } else {
@@ -269,7 +299,7 @@ int32_t crewOf(const Person &person) {
     return memory::read<uint8_t>(member + menu::values::crewMemberCrew.get());
 }
 
-/* Everybody in the player's crew, but not who belongs to a mission. */
+/* Everybody in the player's crew or away from it to fight, but not who belongs to a mission. */
 FixedList<Person, 32> companions() {
     constexpr float radius = 200.0F;
     static FixedList<Person, 32> found;
@@ -281,7 +311,8 @@ FixedList<Person, 32> companions() {
     }
     eachNear(EntityKind::Person, radius, [](const Entity &entity) {
         const Person person = entity.asPerson();
-        if (crewOf(person) == crew && (guards.has(person) || !person.isFromMission())) {
+        const bool isGuard = guards.has(person);
+        if (attacking.has(person) || (crewOf(person) == crew && (isGuard || !person.isFromMission()))) {
             found.add(person);
         }
     });
@@ -345,6 +376,7 @@ void reset() {
     chosen = 1;
     fightLeft = 0.0F;
     isFighting = false;
+    attacking.forgetAll();
     arming.forget();
     orders.forget();
 }
@@ -448,6 +480,7 @@ void addGuard(const Person &person) {
 
 void callGuard(const Person &guard) {
     orders.forget();
+    attacking.forget(guard);
     if (following) {
         guard.followPlayer();
     }
