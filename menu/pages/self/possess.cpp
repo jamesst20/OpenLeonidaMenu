@@ -8,22 +8,28 @@ namespace {
 
 int32_t radius; /* metres */
 bool holdSquare;
+bool attacksAsAnimal;
 
 /* --- Possess --------------------------------------------------------------------------------- */
 
 Person own; /* the player's own body while they are somebody else, or empty */
 
-Person nearestOnFoot(const Player &player) {
+enum class Wanted : uint8_t { Anybody, Animal };
+
+Person nearestOnFoot(const Player &player, Wanted wanted, float within) {
+    static Wanted kind;
     static Person nearest;
     static Vec3 center;
     static float best;
+    kind = wanted;
     nearest = {};
     center = player.position();
-    best = static_cast<float>(radius);
+    best = within;
     eachNear(EntityKind::Person, best, [](const Entity &entity) {
         const Person person = entity.asPerson();
         const float distance = person.distanceTo(center);
-        if (distance < best && !person.vehicle() && person.isAlive()) {
+        const bool isWanted = kind == Wanted::Anybody || person.isAnimal();
+        if (isWanted && distance < best && !person.vehicle() && person.isAlive()) {
             nearest = person;
             best = distance;
         }
@@ -39,19 +45,33 @@ bool become(const Person &person) {
     return menu::natives::playerBecome.call<bool>(0, person, 0, 0, 0);
 }
 
-void possess() {
+void moveInto(const Person &person) {
     const Player before = Player::current();
-    const Person nearest = nearestOnFoot(before);
-    if (!nearest) {
-        showHelp("There is nobody on foot close enough.");
-        return;
-    }
     keep(before);
-    keep(nearest);
-    if (!become(nearest)) {
+    keep(person);
+    if (!become(person)) {
         showHelp("You cannot possess them.");
     } else if (!own.handle()) {
         own = before;
+    }
+}
+
+void possess() {
+    const Person nearest = nearestOnFoot(Player::current(), Wanted::Anybody, static_cast<float>(radius));
+    if (nearest) {
+        moveInto(nearest);
+    } else {
+        showHelp("There is nobody on foot close enough.");
+    }
+}
+
+void possessAnimal() {
+    constexpr float within = 50.0F; /* metres; animals keep their distance */
+    const Person nearest = nearestOnFoot(Player::current(), Wanted::Animal, within);
+    if (nearest) {
+        moveInto(nearest);
+    } else {
+        showHelp("There is no animal within 50 m.");
     }
 }
 
@@ -64,6 +84,73 @@ void goBack() {
         own = {};
     }
 }
+
+/* --- Attack as an animal --------------------------------------------------------------------- */
+
+/* An animal has no attack of its own on the pad. So it gets the task to attack whoever is in front, as long as R2 is
+ * held. */
+class AnimalAttack {
+  public:
+    void update(const Player &player) {
+        const bool isHeld = attacksAsAnimal && padInput().isHeld(buttons::r2);
+        const bool isPressed = isHeld && !wasHeld_;
+        wasHeld_ = isHeld;
+        if (attacker_.handle()) {
+            if (!isHeld || player != attacker_ || !target_ || !target_.isAlive()) {
+                stop();
+            }
+        } else if (isPressed && player && player.isAlive() && player.isAnimal()) {
+            start(player);
+        }
+    }
+
+    void forget() { *this = {}; }
+
+  private:
+    void start(const Player &player) {
+        target_ = inFrontOf(player);
+        if (target_) {
+            attacker_ = player;
+            attacker_.attack(target_);
+        }
+    }
+
+    void stop() {
+        if (attacker_ && attacker_.isAlive()) {
+            attacker_.stop();
+        }
+        attacker_ = {};
+        target_ = {};
+    }
+
+    static Person inFrontOf(const Player &player) {
+        constexpr float reach = 12.0F; /* metres */
+        static Person nearest;
+        static Vec3 center;
+        static Vec3 ahead;
+        static float best;
+        nearest = {};
+        center = player.position();
+        ahead = player.forward();
+        best = reach;
+        eachNear(EntityKind::Person, reach, [](const Entity &entity) {
+            const Person person = entity.asPerson();
+            const float distance = person.distanceTo(center);
+            const bool isAhead = (person.position() - center).dot(ahead) > 0.0F;
+            if (isAhead && distance < best && !person.vehicle() && person.isAlive()) {
+                nearest = person;
+                best = distance;
+            }
+        });
+        return nearest;
+    }
+
+    Person attacker_;
+    Person target_;
+    bool wasHeld_ = false;
+};
+
+AnimalAttack animalAttack;
 
 /* --- Clones ---------------------------------------------------------------------------------- */
 
@@ -100,6 +187,7 @@ float heldSeconds; /* how long Square is held */
 
 void frame() {
     constexpr float holdSeconds = 1.0F;
+    animalAttack.update(Player::current());
     if (!holdSquare || !padInput().isHeld(buttons::square)) {
         heldSeconds = 0.0F;
         return;
@@ -113,6 +201,7 @@ void frame() {
 
 void reset() {
     own = {};
+    animalAttack.forget();
     clones.forgetAll();
     heldSeconds = 0.0F;
 }
@@ -122,6 +211,7 @@ constexpr IntRange radiusRange = {.min = 5, .max = 50, .step = 5, .initial = 10}
 constexpr Setting settings[] = {
     {"possess_radius", radius, radiusRange},
     {"possess_hold_square", holdSquare, false},
+    {"possess_animal_attack", attacksAsAnimal, false},
 };
 
 constexpr const OffsetId *possessNeeds = needs<menu::natives::playerBecome, natives::entityKeep, nearbyNeeds>;
@@ -130,8 +220,12 @@ constexpr Item items[] = {
     Section("Possess"),
     Number("Possess radius (m)", radius, radiusRange),
     Action("Possess nearest ped", possess).needs(possessNeeds),
+    Action("Become the nearest animal", possessAnimal)
+        .needs(needs<menu::natives::playerBecome, natives::entityKeep, nearbyNeeds, values::archetypeSpecies>),
     Action("Return to my character", goBack).needs(possessNeeds),
     Toggle("Hold Square to possess", holdSquare).needs(possessNeeds),
+    Toggle("Attack with R2 as an animal", attacksAsAnimal)
+        .needs(needs<natives::pedAttack, natives::pedStopTasks, nearbyNeeds, values::archetypeSpecies>),
     Section("Clone"),
     Action("Clone yourself", clone).needs(needs<personNeeds>),
     Action("Delete clones", deleteClones).needs(needs<Entity::removeNeeds>),
