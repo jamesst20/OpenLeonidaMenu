@@ -9,20 +9,20 @@ namespace {
 
 /* The game's names for them. */
 enum class Weather : uint32_t {
-    Sunny = 0x614a1f91,
-    Clear = 0x36a83d84,
-    Clouds = 0x30fdaf5c,
-    Overcast = 0xbb898d2d,
-    DarkOvercast = 0x19d4f1d9,
-    Misty = 0x5974e8e5,
-    Fog = 0xd61bde01,
-    Drizzle = 0x995c7f44,
-    Shower = 0xe72679d5,
-    Rain = 0x54a69840,
-    Thunder = 0xb677829f,
-    Thunderstorm = 0x7c1c4a13,
-    Hurricane = 0x320d0951,
-    Sandstorm = 0xb17f6111,
+    Sunny = textKeyOf("sunny"),
+    Clear = textKeyOf("clear"),
+    Clouds = textKeyOf("clouds"),
+    Overcast = textKeyOf("overcast"),
+    DarkOvercast = textKeyOf("overcastdark"),
+    Misty = textKeyOf("misty"),
+    Fog = textKeyOf("fog"),
+    Drizzle = textKeyOf("drizzle"),
+    Shower = textKeyOf("shower"),
+    Rain = textKeyOf("rain"),
+    Thunder = textKeyOf("thunder"),
+    Thunderstorm = textKeyOf("thunderstorm"),
+    Hurricane = textKeyOf("hurricane"),
+    Sandstorm = textKeyOf("sandstorm"),
 };
 
 bool hold = true;
@@ -105,9 +105,13 @@ struct Wind {
 };
 
 constexpr Wind winds[] = {
-    {.speed = -1.0F, .name = 0},          {.speed = -1.0F, .name = 0xf6a16eb2}, {.speed = 6.0F, .name = 0x7aaf1f63},
-    {.speed = 14.0F, .name = 0xe6909055}, {.speed = 24.0F, .name = 0x9555cc53}, {.speed = 40.0F, .name = 0x204210f2},
-    {.speed = 60.0F, .name = 0x1f3a7411},
+    {.speed = -1.0F, .name = 0},
+    {.speed = -1.0F, .name = textKeyOf("w_mod_wind_verylight")},
+    {.speed = 6.0F, .name = textKeyOf("w_mod_wind_light")},
+    {.speed = 14.0F, .name = textKeyOf("w_mod_wind_mid")},
+    {.speed = 24.0F, .name = textKeyOf("w_mod_wind_strong")},
+    {.speed = 40.0F, .name = textKeyOf("w_mod_wind_storm")},
+    {.speed = 60.0F, .name = textKeyOf("w_mod_wind_hurricane")},
 };
 static_assert(count(windNames) == count(winds) + 1, "one name for each");
 
@@ -132,7 +136,16 @@ constexpr const char *cloudNames[] = {
     "Hurricane", "Mixed", "Heavy mixed", "Tropical storm", nullptr,
 };
 constexpr uint32_t cloudSets[] = {
-    0, 0x5cef9fea, 0xa2db479f, 0x6c98f28e, 0x40ef5bd1, 0x147a144f, 0xbe0b318c, 0x591dc3da, 0xd1171f87, 0xfba80676,
+    0,
+    textKeyOf("cloudscape_cloudless"),
+    textKeyOf("cloudscape_clear"),
+    textKeyOf("cloudscape_scattered_clouds"),
+    textKeyOf("cloudscape_thinlayer"),
+    textKeyOf("cloudscape_thicklayer"),
+    textKeyOf("cloudscape_hurricane"),
+    textKeyOf("cloudscape_mixed"),
+    textKeyOf("cloudscape_mixed_heavy"),
+    textKeyOf("cloudscape_tropical_storm"),
 };
 static_assert(count(cloudNames) == count(cloudSets) + 1, "one name for each");
 
