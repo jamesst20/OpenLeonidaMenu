@@ -65,6 +65,36 @@ TEST(guardsAttackEnemiesOnce) {
     leave();
 }
 
+TEST(aGuardWhoComesDuringTheFightAttacksToo) {
+    const Person enemy = meet(PersonGroup::HatesPlayer);
+    CHECK_EQUAL(attacks(), 1);
+    CHECK(test::choose("Spawn bodyguard(s)"));
+    test::frames(10);
+    CHECK_EQUAL(attacks(), 1); /* the first one goes on */
+    CHECK(Street::Attack::args[0].u != Street::person(0).handle().lo);
+    CHECK_EQUAL(Street::Attack::args[2].u, enemy.handle().lo);
+    leave();
+}
+
+TEST(guardsLeaveTheCrewForAFight) {
+    using Leave = test::Recorded<natives::pedLeaveCrew>;
+    using Join = test::Recorded<natives::pedJoinCrew>;
+    const Person enemy = meet(PersonGroup::HatesPlayer);
+    test::Recorded<natives::playerCrew>::use();
+    test::Recorded<natives::playerCrew>::result = 1;
+    Leave::use();
+    Join::use();
+    CHECK_EQUAL(attacks(), 1);
+    CHECK_EQUAL(Leave::args[0].u, Street::person(0).handle().lo);
+    CHECK_EQUAL(Join::count, 0);
+
+    groups[enemy.handle().lo] = PersonGroup::None;
+    test::frames(60);
+    CHECK_EQUAL(Join::count, 1);
+    CHECK_EQUAL(Join::args[0].u, Street::person(0).handle().lo);
+    leave();
+}
+
 TEST(guardsAttackThePoliceOnlyWhenTold) {
     meet(PersonGroup::Police);
     CHECK_EQUAL(attacks(), 0);
