@@ -9,7 +9,6 @@ extern bool magnet;
 extern bool pinball;
 extern bool forcefield;
 extern bool collisionBomb;
-extern bool carrying;
 extern bool noContact;
 
 /* Call when the menu starts. */
