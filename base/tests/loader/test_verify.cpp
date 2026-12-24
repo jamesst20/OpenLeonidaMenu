@@ -21,6 +21,29 @@ TEST(knowsAnImportStub) {
     CHECK(!isImportStub(code, address, slot));
 }
 
+TEST(knowsAnImportThatIsLoaded) {
+    constexpr uint64_t base = 0x400000;
+    constexpr uint64_t stub = 0x92c7380;
+    CHECK(!isImportLoaded(0, base, stub));
+    CHECK(!isImportLoaded(stub + 6, base, stub));
+    CHECK(!isImportLoaded(stub + 6 - base, base, stub));
+    CHECK(isImportLoaded(0x800123450, base, stub));
+    CHECK(isImportLoaded(0x92ca640, base, stub)); /* a hook in the room after the game's code */
+}
+
+TEST(findsRoomThatOtherToolsLeft) {
+    std::array<uint8_t, 0x100> code = {};
+    CHECK(findUnusedRoom(code, 0x40) == 0xc0);
+    code[0xff] = 1;
+    CHECK(findUnusedRoom(code, 0x40) == 0xb0);
+    code[0x40] = 1;
+    code[0xb8] = 1;
+    CHECK(findUnusedRoom(code, 0x40) == 0x70);
+    CHECK(findUnusedRoom(code, 0x60) == 0x50);
+    CHECK(!findUnusedRoom(code, 0x70));
+    CHECK(!findUnusedRoom(std::span(code).first(8), 0x10));
+}
+
 TEST(findsAUid) {
     constexpr uint64_t uid = 0x6471f11ff69d8a77;
     std::array<uint8_t, 32> code = {};

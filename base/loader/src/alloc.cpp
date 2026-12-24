@@ -1,6 +1,7 @@
 #include "ol_loader/inject.hpp"
 
 #include <array>
+#include <vector>
 
 #include <unistd.h>
 
@@ -14,6 +15,20 @@ namespace {
 
 /* The unused code space for the stub. */
 using Cave = std::array<uint8_t, 0x80>;
+
+/* Looks for it between the end of the game's code and the end of the page. Returns 0 when there is none. */
+uint64_t findCave(const Game &game) {
+    constexpr uint64_t mappedPage = 0x4000; /* the console maps files in larger pages than the processor's */
+    const uint64_t codeEnd = game.address(addresses::codeEnd);
+    const uint64_t start = (codeEnd + sizeof(Cave)) / sizeof(Cave) * sizeof(Cave);
+    const uint64_t end = (codeEnd + mappedPage - 1) / mappedPage * mappedPage;
+    std::vector<uint8_t> room(end - start);
+    if (!game.process.readBytes(start, room)) {
+        return 0;
+    }
+    const std::optional<size_t> place = findUnusedRoom(room, sizeof(Cave));
+    return place ? start + *place : 0;
+}
 
 /* Waits for the game's thread to store the address of the new memory at its start. */
 std::optional<uint64_t> waitForAddress(const Process &process, uint64_t hint) {
@@ -56,7 +71,11 @@ std::optional<uint64_t> allocateInGame(const Game &game, uint64_t hint, size_t s
     const Process &process = game.process;
     const uint64_t hook = game.address(addresses::frameHook);
     const uint64_t lockAcquire = game.address(addresses::lockAcquire);
-    const uint64_t cave = game.address(addresses::allocCave);
+    const uint64_t cave = findCave(game);
+    if (cave == 0) {
+        log("alloc: no unused room after the game's code at ", Hex{game.address(addresses::codeEnd)});
+        return std::nullopt;
+    }
     if (!isReachable(hook, cave)) {
         log("alloc: cave ", Hex{cave}, " is out of reach of ", Hex{hook});
         return std::nullopt;
@@ -74,11 +93,6 @@ std::optional<uint64_t> allocateInGame(const Game &game, uint64_t hint, size_t s
     const auto original = process.read<CallCode>(hook);
     if (!original || !isCall(*original, hook, lockAcquire)) {
         log("alloc: frame hook site ", Hex{hook}, " is not the expected lock call");
-        return std::nullopt;
-    }
-    const auto unused = process.read<Cave>(cave);
-    if (!unused || *unused != Cave{}) {
-        log("alloc: code cave at ", Hex{cave}, " is not zero-filled");
         return std::nullopt;
     }
     const MachineCode stub = allocationStub(mmap, hint, size, lockAcquire);

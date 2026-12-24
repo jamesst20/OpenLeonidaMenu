@@ -141,9 +141,12 @@ bool installHooks(const Game &game, const LoadedCore &core) {
         !isExpected(game, *image, addresses::imageRoutine)) {
         return false;
     }
-    if (pad->routine != game.padSlotValue) {
-        log("hooks: the controller slot changed since the probe");
+    if (!isImportLoaded(pad->routine, game.base, game.address(addresses::padStub))) {
+        log("hooks: the controller slot is empty again");
         return false;
+    }
+    if (isInImage(game.base, pad->routine)) {
+        log("hooks: another tool reads the controller at ", Hex{pad->routine}, ", it stays in use");
     }
 
     TrampolineWriter trampolines(core.trampolines);

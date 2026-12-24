@@ -123,7 +123,7 @@
     "frame_hook":         { "address": "0x707c1fb", "note": "call to lock_acquire inside player_handle" },
     "second_frame_hook":  { "address": "0x6f5d311", "note": "the same inside entity_position" },
     "lock_acquire":       "0x401050",
-    "alloc_cave":         { "address": "0x93692dc", "note": "zero-filled room at the end of the code" },
+    "code_end":           { "address": "0x93692dc", "note": "zeros from here to the end of the page" },
     "pad_slot":           { "address": "0xa7ea780", "note": "import slot of scePadReadState" },
     "pad_stub":           { "address": "0x9367390", "note": "jump through pad_slot" },
     "acquire_slot":       { "address": "0xa6caff0", "note": "render context vtable, Acquire" },

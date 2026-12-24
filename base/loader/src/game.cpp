@@ -70,11 +70,9 @@ void checkCode(GameCheck &check) {
     const auto stub = game.process.read<ImportStub>(stubAddress);
     const auto slot = game.process.read<uint64_t>(slotAddress);
     const bool isStubGood = stub && isImportStub(*stub, stubAddress, slotAddress);
-    /* Until the game's modules are loaded, the slot points back into the game itself. */
-    const bool isSlotGood = slot && !isInImage(game.base, *slot);
+    const bool isSlotGood = slot && isImportLoaded(*slot, game.base, stubAddress);
     const bool isPadLoaded = game.process.libraryFunction("libScePad.sprx", "scePadReadState", "YndgXqQVV7c") != 0;
 
-    game.padSlotValue = slot.value_or(0);
     check.state = matched == total && isStubGood && isSlotGood ? GameState::Ready : GameState::NotReady;
     check.detail = join(game.title, " ", game.build->version, ", pid ", game.process.id(), ", base ", Hex{game.base},
                         ": natives ", matched, "/", total, ", controller stub ", isStubGood ? "ok" : "MISMATCH",

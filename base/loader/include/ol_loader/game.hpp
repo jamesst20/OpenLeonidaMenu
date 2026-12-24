@@ -14,7 +14,6 @@ struct Game {
     std::string title;
     const Build *build = nullptr;
     uint64_t base = 0;
-    uint64_t padSlotValue = 0; /* the controller routine the game used when it was checked */
 
     [[nodiscard]] uint64_t address(AddressId id) const { return build->entry(id.index, base); }
     [[nodiscard]] uint64_t value(ValueId id) const { return build->entry(id.index, base); }

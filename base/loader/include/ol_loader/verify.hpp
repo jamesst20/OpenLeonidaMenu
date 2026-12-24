@@ -3,6 +3,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <string_view>
 
@@ -18,6 +19,13 @@ using CallCode = std::array<uint8_t, 5>;
 
 /* Whether the code at `address` jumps to what is in `slot`. */
 bool isImportStub(const ImportStub &code, uint64_t address, uint64_t slot);
+
+/* Whether a slot has its function. Until the game's libraries are loaded, it leads back into the stub at `address`.
+ * Another tool may have put a function of its own there, also inside the game. */
+bool isImportLoaded(uint64_t slotValue, uint64_t base, uint64_t address);
+
+/* The last place in the code with this many zeros, on 16 bytes, or nothing. Other tools fill it from the start. */
+std::optional<size_t> findUnusedRoom(std::span<const uint8_t> code, size_t size);
 
 /* Whether the eight bytes of a native's uid are somewhere in its code. */
 bool containsUid(std::span<const uint8_t> code, uint64_t uid);

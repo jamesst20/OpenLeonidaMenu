@@ -31,6 +31,25 @@ bool isImportStub(const ImportStub &code, uint64_t address, uint64_t slot) {
            address + code.size() + static_cast<uint64_t>(int64_t{readDistance(&code[2])}) == slot;
 }
 
+bool isImportLoaded(uint64_t slotValue, uint64_t base, uint64_t address) {
+    const uint64_t rest = address + sizeof(ImportStub);
+    return slotValue != 0 && slotValue != rest && slotValue != rest - base; /* the last one is not relocated yet */
+}
+
+std::optional<size_t> findUnusedRoom(std::span<const uint8_t> code, size_t size) {
+    constexpr size_t alignment = 16;
+    if (code.size() < size) {
+        return std::nullopt;
+    }
+    const auto isZero = [](uint8_t byte) { return byte == 0; };
+    for (size_t place = (code.size() - size) / alignment + 1; place-- > 0;) {
+        if (std::ranges::all_of(code.subspan(place * alignment, size), isZero)) {
+            return place * alignment;
+        }
+    }
+    return std::nullopt;
+}
+
 bool containsUid(std::span<const uint8_t> code, uint64_t uid) {
     const auto wanted = std::bit_cast<std::array<uint8_t, sizeof uid>>(uid);
     return !std::ranges::search(code, wanted).empty();

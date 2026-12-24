@@ -84,5 +84,6 @@ the game version and each step.
 |---|---|
 | `is not supported` | there are no offsets for this game version; the supported ones are listed |
 | `slot not ready` | the game is still starting |
+| `another tool reads the controller` | it was there first, and both work |
 | `natives 3/4` | an address is wrong for this version; the next lines say which |
 | `another loader is already running` | it was sent twice; the first one goes on |
