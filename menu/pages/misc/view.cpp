@@ -1,3 +1,5 @@
+#include "common/fixed_list.hpp"
+#include "common/picture_change.hpp"
 #include "misc/misc.hpp"
 #include "misc/night_goggles.hpp"
 #include "misc/screen_effects.hpp"
@@ -83,12 +85,52 @@ void frame() {
 
 /* --- The pages ------------------------------------------------------------------------------- */
 
+/* The game skips some of its changes. */
+bool isSwitchedOff(const CatalogEntry &effect) {
+    constexpr uintptr_t flagsField = 0x48;
+    constexpr uint32_t off = 0x40;
+    const PictureChange *const change = findPictureChange(static_cast<uint32_t>(effect.id));
+    return change && (memory::read<uint32_t>(reinterpret_cast<uintptr_t>(change) + flagsField) & off) != 0;
+}
+
+int32_t countWorking(const CatalogGroup &group) {
+    int32_t working = 0;
+    for (const CatalogEntry &effect : group.entries) {
+        working += isSwitchedOff(effect) ? 0 : 1;
+    }
+    return working;
+}
+
+/* All groups, without the effects that can do nothing as long as there is room to leave them out. */
+List<const CatalogGroup> workingEffects() {
+    constexpr int32_t room = 256;
+    static FixedList<CatalogEntry, room> effects;
+    static FixedList<CatalogGroup, Catalog::mostGroups> groups;
+    effects.clear();
+    groups.clear();
+    for (const CatalogGroup &group : screenEffectGroups) {
+        const int32_t working = countWorking(group);
+        if (working == group.entries.size() || effects.size() + working > room) {
+            groups.add(group);
+            continue;
+        }
+        const CatalogEntry *const first = effects.end();
+        for (const CatalogEntry &effect : group.entries) {
+            if (!isSwitchedOff(effect)) {
+                effects.add(effect);
+            }
+        }
+        groups.add({.name = group.name, .icon = group.icon, .entries = {first, working}});
+    }
+    return groups;
+}
+
 extern Page allEffectsPage;
 
 void openEffects(const Page & /*page*/) {
     static Catalog effects;
     effects = {
-        .groups = screenEffectGroups,
+        .groups = workingEffects(),
         .choose = [](const CatalogEntry &entry) { chosenEffect = static_cast<uint32_t>(entry.id); },
         .needs = needs<effectNeeds>,
     };
