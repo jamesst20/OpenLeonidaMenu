@@ -15,6 +15,59 @@ bool putNextAway() {
     return !carried.isEmpty() && carried[0].putAway();
 }
 
+/* Brings the player's own guns to where they are kept, such as those that Carry every gun left on them. The one in the
+ * hands stays. */
+class Storing {
+  public:
+    void start() {
+        kept_ = Player::current().inventory().currentWeapon();
+        stored_ = 0;
+        triesLeft_ = 0;
+        for (const CarriedWeapon &carried : carriedWeapons()) {
+            triesLeft_ += isWanted(carried) ? 1 : 0;
+        }
+        if (triesLeft_ == 0) {
+            showHelp("You carry no other guns of your own.");
+        }
+    }
+
+    void update() {
+        constexpr uint32_t framesBetween = 5; /* the game needs some time for each weapon */
+        if (triesLeft_ == 0 || frameNumber() % framesBetween != 0) {
+            return;
+        }
+        triesLeft_--;
+        const bool isStored = storeNext();
+        stored_ += isStored ? 1 : 0;
+        if (!isStored || triesLeft_ == 0) {
+            triesLeft_ = 0;
+            showHelp(stored_ > 0 ? "Your other guns are in your storage." : "The game did not accept it.");
+        }
+    }
+
+    void stop() { triesLeft_ = 0; }
+
+  private:
+    [[nodiscard]] bool isWanted(const CarriedWeapon &carried) const {
+        return carried.isOwned && isGun(carried.weapon) && carried.weapon != kept_;
+    }
+
+    [[nodiscard]] bool storeNext() const {
+        for (const CarriedWeapon &carried : carriedWeapons()) {
+            if (isWanted(carried)) {
+                return carried.putAway();
+            }
+        }
+        return false;
+    }
+
+    Weapon kept_ = Weapon::None;
+    int32_t triesLeft_ = 0;
+    int32_t stored_ = 0;
+};
+
+Storing storing;
+
 void equipNext() {
     const Inventory inventory = Player::current().inventory();
     const CarriedWeapons carried = carriedWeapons();
@@ -57,6 +110,7 @@ void giveParachute() {
 void frame() {
     constexpr uint32_t emptyFrames = 5; /* the game needs some time for each weapon */
     constexpr uint32_t checkFrames = 60;
+    storing.update();
     if (isEmptying && frameNumber() % emptyFrames == 0) {
         isEmptying = putNextAway();
     }
@@ -77,6 +131,8 @@ constexpr Item items[] = {
         .needs(needs<carriedNeeds, menu::natives::inventoryPutAway, menu::natives::pedRemoveItem>),
     Section("Guns on you"),
     Toggle("Carry every gun", carryAllGuns).needs(needs<addresses::inventoryOf, addresses::entityObject>),
+    Action("Put my other guns in storage", [] { storing.start(); })
+        .needs(needs<carriedNeeds, menu::natives::inventoryPutAway, natives::pedCurrentWeapon>),
     Action("Next carried gun", equipNext).needs(needs<carriedNeeds, natives::pedEquipWeapon>),
     Section("Loadout"),
     Action("Save loadout", saveLoadout).needs(needs<carriedNeeds>),
@@ -90,6 +146,6 @@ constexpr Item items[] = {
 
 bool carryAllGuns;
 
-const Feature inventoryFeature = {.settings = settings, .frame = frame};
+const Feature inventoryFeature = {.settings = settings, .init = [] { storing.stop(); }, .frame = frame};
 
 const Page inventoryPage = {.title = "Inventory", .items = items};
