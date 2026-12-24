@@ -2,29 +2,40 @@
 #include "misc/night_goggles.hpp"
 #include "misc/screen_effects.hpp"
 #include "misc/wireframe.hpp"
+
 using namespace ol;
+
 namespace {
+
 /* --- Camera shake ---------------------------------------------------------------------------- */
+
 int32_t shake;
 int32_t shakeAmount;
+
 constexpr const char *shakeNames[] = {"Off", "Hand", "Drunk", nullptr};
 constexpr uint32_t shakes[] = {0, 0xec6aa82d, 0x38208c89};
 static_assert(count(shakeNames) == count(shakes) + 1, "one name for each shake");
+
 void stopShake() {
     menu::natives::cameraStopShake.call(1);
 }
+
 /* The game ends it by itself after a while. */
 void keepShaking() {
     if (!menu::natives::cameraShaking.call<bool>()) {
         menu::natives::cameraShake.call(shakes[shake], static_cast<float>(shakeAmount) / 10.0F);
     }
 }
+
 /* --- Screen effects -------------------------------------------------------------------------- */
+
 constexpr uint32_t noEffect = 0;
+
 bool nightVision;
 bool drunk;
 uint32_t chosenEffect;  /* from the list, or none */
 int32_t effectStrength; /* percent */
+
 void showEffect(uint32_t effect) {
     if (effect == noEffect) {
         menu::natives::screenEffectClear.call();
@@ -33,6 +44,7 @@ void showEffect(uint32_t effect) {
     menu::natives::screenEffect.call(effect);
     menu::natives::screenEffectStrength.call(static_cast<float>(effectStrength) / 100.0F);
 }
+
 /* The game shows one at a time. */
 uint32_t wantedEffect(const Player &player) {
     constexpr uint32_t nightVisionEffect = 0x8655eac1;
@@ -43,6 +55,7 @@ uint32_t wantedEffect(const Player &player) {
     }
     return drunk ? drunkEffect : chosenEffect;
 }
+
 void updateEffect(const Player &player) {
     static uint32_t shown;
     static int32_t shownStrength;
@@ -53,9 +66,11 @@ void updateEffect(const Player &player) {
         shownStrength = effectStrength;
     }
 }
+
 EntitySwitch drunkWalk(drunk, [](const Entity &player, bool on) {
     menu::natives::pedDrunk.call(player, on, on ? 1.0F : 0.0F);
 });
+
 void frame() {
     constexpr uint32_t shakeFrames = 10;
     const Player player = Player::current();
@@ -65,8 +80,11 @@ void frame() {
         keepShaking();
     }
 }
+
 /* --- The pages ------------------------------------------------------------------------------- */
+
 extern Page allEffectsPage;
+
 void openEffects(const Page & /*page*/) {
     static Catalog effects;
     effects = {
@@ -76,21 +94,27 @@ void openEffects(const Page & /*page*/) {
     };
     effects.open(allEffectsPage);
 }
+
 Page allEffectsPage = {.title = "All screen effects", .opened = openEffects};
+
 constexpr IntRange amountRange = {.min = 1, .max = 30, .step = 1, .initial = 10};
 constexpr IntRange strengthRange = {.min = 10, .max = 100, .step = 10, .initial = 100};
+
 constexpr Setting settings[] = {
     {"shake_amount", shakeAmount, amountRange},
     {"screen_effect_strength", effectStrength, strengthRange},
 };
+
 constexpr const OffsetId *shakeNeeds =
     needs<menu::natives::cameraShake, menu::natives::cameraShaking, menu::natives::cameraStopShake>;
+
 constexpr Item viewItems[] = {
     Submenu("Player Camera", playerCameraPage),
     Submenu("Camera", cameraPage),
     Choice("Camera shake", shake, shakeNames).onChange(stopShake).needs(shakeNeeds),
     Number("Shake amount", shakeAmount, amountRange).onChange(stopShake).needs(shakeNeeds),
 };
+
 constexpr Item effectItems[] = {
     Toggle("Night vision", nightVision).needs(needs<effectNeeds>),
     Toggle("Night vision goggles", nightGoggles).needs(needs<effectNeeds, Clothes::needs>),
@@ -101,8 +125,12 @@ constexpr Item effectItems[] = {
     Number("Strength", effectStrength, strengthRange, "%"),
     Action("Stop screen effect", [] { chosenEffect = noEffect; }),
 };
+
 } // namespace
+
 bool aimNightVision;
+
 const Feature viewFeature = {.settings = settings, .frame = frame};
+
 const Page viewPage = {.title = "View & Camera", .items = viewItems};
 const Page effectsPage = {.title = "Screen Effects", .items = effectItems};
