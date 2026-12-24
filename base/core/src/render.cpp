@@ -221,6 +221,7 @@ class MenuObjects {
 
     void drawPanel(const Panel &panel) const;
     void updateTitle(const Panel &panel, const View &view) const;
+    void updateHints(const Panel &panel, const View &view) const;
     void drawBar(const gfx::Shape &shape, const Box &box) const;
     void drawBars(const Panel &panel, const View &view) const;
     void updateCard(const Panel &panel, const View &view) const;
@@ -242,6 +243,7 @@ class MenuObjects {
     gfx::Text version_;
     gfx::Text title_;
     gfx::Text position_;
+    gfx::Text hints_;
     RowObjects rows_[mostRows];
     gfx::MaskedLayer cardLayer_; /* the bars around the preview picture */
     gfx::Shape cardSheet_;       /* behind the texts, and behind a picture with holes */
@@ -328,7 +330,8 @@ bool MenuObjects::buildFront() {
         }
     }
     if (!marks_.create(menu_) || !gradient_.create() || !version_.create(menu_, textShadow_) ||
-        !title_.create(menu_, textShadow_) || !position_.create(menu_, textShadow_)) {
+        !title_.create(menu_, textShadow_) || !position_.create(menu_, textShadow_) ||
+        !hints_.create(menu_, textShadow_)) {
         return false;
     }
     for (RowObjects &row : rows_) {
@@ -384,6 +387,45 @@ void MenuObjects::updateTitle(const Panel &panel, const View &view) const {
     version_.place(Html(Align::Left, {.text = view.version, .size = size, .color = white}).text(), left);
     title_.place(Html(Align::Center, {.text = view.title, .size = size, .color = white}).text(), line);
     position_.place(Html(Align::Right, {.text = view.position, .size = size, .color = white}).text(), right);
+}
+
+/* One line on a strip of its own, which is as wide as the panel, or as the text at the bottom of the screen. */
+void MenuObjects::updateHints(const Panel &panel, const View &view) const {
+    constexpr float hintSize = 26.0F;
+    constexpr float padding = 20.0F;
+    constexpr uint32_t actionColor = 0xBEBEBE;
+    hints_.setVisible(view.hints.count > 0);
+    if (view.hints.count == 0) {
+        return;
+    }
+    const auto place = [&](int32_t size) {
+        char html[2 * htmlCapacity];
+        char buttons[Hints::most][32];
+        TextSpan spans[2 * Hints::most];
+        int32_t used = 0;
+        for (int32_t i = 0; i < view.hints.count; i++) {
+            const auto &[button, action] = view.hints.list[i];
+            TextWriter(buttons[i]).append(i > 0 ? "      " : "", button, "  ");
+            spans[used++] = {.text = buttons[i], .size = size, .color = white};
+            spans[used++] = {.text = action, .size = size, .color = actionColor};
+        }
+        TextWriter out(html);
+        writeHtmlLine(out, Align::Center, {spans, used});
+        hints_.place(html, textLine(panel.hints, size));
+        return hints_.textWidth();
+    };
+    const float room = panel.hints.width - (2.0F * panel.scale * padding);
+    const float size = panel.scale * hintSize;
+    float width = place(static_cast<int32_t>(size));
+    if (width > room) {
+        width = place(static_cast<int32_t>(size * room / width));
+    }
+    Box strip = panel.hints;
+    if (view.theme.hints == static_cast<int32_t>(HintPlace::ScreenBottom)) {
+        strip.width = width + (2.0F * panel.scale * padding);
+        strip.x += (panel.hints.width - strip.width) * 0.5F;
+    }
+    sheet_.drawRound(strip, clamp(panel.radius, 0.0F, strip.height * 0.5F), panelColor, 0.60);
 }
 
 void MenuObjects::drawBar(const gfx::Shape &shape, const Box &box) const {
@@ -444,8 +486,17 @@ void MenuObjects::updateCard(const Panel &panel, const View &view) const {
 void MenuObjects::updateMenu(const View &view) {
     const Panel panel(view.theme, view.rowCount);
     drawPanel(panel);
-    header_.place(panel.header);
-    footer_.place(panel.footer);
+    if (view.theme.showsHeader) {
+        header_.place(panel.header);
+    } else {
+        header_.hide();
+    }
+    if (view.theme.showsFooter) {
+        footer_.place(panel.footer);
+    } else {
+        footer_.hide();
+    }
+    updateHints(panel, view);
     updateTitle(panel, view);
     drawBars(panel, view);
     updateCard(panel, view);
@@ -454,7 +505,9 @@ void MenuObjects::updateMenu(const View &view) {
     gradient_.setColors(colors);
     const RowPainter painter(panel, marks_, gradient_, colors.left);
     marks_.clear();
-    painter.drawScrollbar(view.scroll, view.total);
+    if (view.theme.showsScrollbar) {
+        painter.drawScrollbar(view.scroll, view.total);
+    }
     for (int32_t i = 0; i < mostRows; i++) {
         const ViewRow &row = view.rows[i];
         if (i >= view.rowCount) {

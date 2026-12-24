@@ -92,3 +92,26 @@ TEST(offsetsStopAtTheEdge) {
     CHECK_EQUAL(config.theme.offsetX, 0);
     CHECK_EQUAL(config.theme.offsetY, 0);
 }
+
+TEST(partsThatAreSwitchedOffTakeNoRoom) {
+    test::startWithoutHud();
+    const Panel whole = panelWith(5);
+    config.theme.showsHeader = false;
+    config.theme.showsFooter = false;
+    const Panel panel = panelWith(5);
+    CHECK_EQUAL(panel.titleBar.y, panel.frame.y);
+    CHECK_EQUAL(panel.row(4).bottom(), panel.frame.bottom());
+    CHECK_EQUAL(panel.frame.height, whole.frame.height - whole.header.height - whole.footer.height);
+    CHECK_EQUAL(card().caption.height, 75.0F);
+}
+
+TEST(hintsStandOutsideThePanel) {
+    test::startWithoutHud();
+    const Panel panel = panelWith(19);
+    CHECK_EQUAL(panel.hints.width, panel.frame.width);
+    CHECK(panel.hints.y > panel.frame.bottom());
+    CHECK(panel.hints.bottom() < stageHeight);
+
+    config.theme.hints = static_cast<int32_t>(HintPlace::ScreenBottom);
+    CHECK_EQUAL(panelWith(1).hints.y, lowest);
+}

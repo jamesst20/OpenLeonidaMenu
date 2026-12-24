@@ -49,11 +49,52 @@ void fillControl(ViewRow &row, const Item &item) {
     }
 }
 
+void addHint(Hints &hints, const char *button, const char *action) {
+    hints.list[hints.count++] = {.button = button, .action = action};
+}
+
+/* What Cross does with an item, or nullptr. */
+const char *crossActionOf(const Item &item) {
+    if (item.confirmFunction()) {
+        return "Choose";
+    }
+    switch (item.kind()) {
+    case ItemKind::Action:
+        return "Choose";
+    case ItemKind::Submenu:
+        return "Open";
+    case ItemKind::Toggle:
+        return "Switch";
+    case ItemKind::Choice:
+        return "Next";
+    default:
+        return nullptr;
+    }
+}
+
+void fillHints(Hints &hints, const Navigation &navigation) {
+    const Navigation::Level &level = navigation.top();
+    const List<const Item> items = level.page->items;
+    if (items.contains(level.cursor) && items[level.cursor].isAvailable()) {
+        const Item &item = items[level.cursor];
+        const ItemKind kind = item.kind();
+        if (kind == ItemKind::Number || kind == ItemKind::Decimal || kind == ItemKind::Choice) {
+            addHint(hints, "Left / Right", "Change");
+        }
+        if (const char *action = crossActionOf(item)) {
+            addHint(hints, "Cross", action);
+        }
+    }
+    addHint(hints, "Circle", navigation.isOnFirstPage() ? "Close" : "Back");
+    if (navigation.searchButton() != 0) {
+        addHint(hints, "R3", "Search");
+    }
+}
+
 void fillRow(ViewRow &row, const Item &item, bool selected) {
     TextWriter value(row.value);
     TextWriter(row.label).append(item.label());
     writeItemValue(item, value);
-    row.icon = item.currentIcon();
     row.selected = selected;
     row.section = item.kind() == ItemKind::Section;
     row.disabled = !item.isAvailable();
@@ -78,6 +119,12 @@ void fillMenu(View &view, const Navigation &navigation) {
     for (int32_t i = 0; i < view.rowCount; i++) {
         const int32_t index = level.scroll + i;
         fillRow(view.rows[i], page.items[index], index == level.cursor);
+        if (view.theme.showsIcons) {
+            view.rows[i].icon = page.items[index].currentIcon();
+        }
+    }
+    if (view.theme.hints != static_cast<int32_t>(HintPlace::Off)) {
+        fillHints(view.hints, navigation);
     }
 }
 

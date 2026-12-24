@@ -141,3 +141,10 @@ TEST(noPicturesInAnUnknownGameVersion) {
     CHECK(!isPreviewVisible());
     CHECK_EQUAL(fake::textureRequests, 0);
 }
+
+TEST(picturesCanBeSwitchedOff) {
+    openPictures();
+    config.theme.showsPictures = false;
+    test::frame();
+    CHECK(!isPreviewVisible());
+}

@@ -10,6 +10,9 @@ namespace ol {
 /* The side of the screen the menu is on, in the order of anchorNames. */
 enum class Anchor : int32_t { Right, Centre, Left };
 
+/* Where the line is that tells what the buttons do, in the order of hintPlaceNames. */
+enum class HintPlace : int32_t { Off, UnderMenu, ScreenBottom };
+
 /* Sizes are on a stage of 3840 by 2160, at a scale of 100%. */
 struct Theme {
     int32_t scale; /* percent */
@@ -22,6 +25,12 @@ struct Theme {
     int32_t offsetX;
     int32_t offsetY;
     int32_t accent; /* index into accents */
+    int32_t hints;  /* index into hintPlaceNames */
+    bool showsHeader;
+    bool showsFooter;
+    bool showsScrollbar;
+    bool showsIcons;    /* on the rows */
+    bool showsPictures; /* beside the menu */
 };
 
 struct Config {
@@ -51,10 +60,11 @@ inline constexpr IntRange offsetY = {.min = -260, .max = 1200, .step = 10, .init
 
 /* For choice items. */
 extern const char *const anchorNames[];
+extern const char *const hintPlaceNames[];
 extern const char *const openLeftNames[];
 extern const char *const openRightNames[];
 
-/* Sizes and position, without the colors and buttons. */
+/* Sizes, position and what is shown, without the colors and buttons. */
 void resetLayout();
 
 /* Colors of the title and selection bars at their left and right edges (0xRRGGBB). */

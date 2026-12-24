@@ -77,4 +77,7 @@ adds one while it is open. That copy is stretched over the whole stage, cut to t
 mask, darkened to 45 % and covered with a `0A0A0A` sheet at 40 %. The shadow around it is a stack of
 translucent rounded rectangles.
 
+The coloured bars behind the title and the selected row are shapes in the same layer as the header and footer, so that
+the rounded corners cut them when those are switched off.
+
 Text uses `$font30`, the game's menu font.

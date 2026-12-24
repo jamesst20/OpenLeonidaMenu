@@ -42,6 +42,7 @@ const char *const openLeftNames[] = {
 };
 const char *const openRightNames[] = {"R3", "R1", "R2", "Square", "Triangle", nullptr};
 const char *const anchorNames[] = {"Right", "Centre", "Left", nullptr};
+const char *const hintPlaceNames[] = {"Off", "Under menu", "Bottom of screen", nullptr};
 
 static_assert(count(openLeftNames) == count(leftButtons) + 1, "every button needs a name");
 static_assert(count(openRightNames) == count(rightButtons) + 1, "every button needs a name");
@@ -62,6 +63,12 @@ constexpr Setting settings[] = {
     {"anchor", config.theme.anchor, anchorNames, static_cast<int32_t>(Anchor::Right)},
     {"offset_x", config.theme.offsetX, layout::offsetX},
     {"offset_y", config.theme.offsetY, layout::offsetY},
+    {"button_hints", config.theme.hints, hintPlaceNames, static_cast<int32_t>(HintPlace::UnderMenu)},
+    {"show_header", config.theme.showsHeader, true},
+    {"show_footer", config.theme.showsFooter, true},
+    {"show_scrollbar", config.theme.showsScrollbar, true},
+    {"show_icons", config.theme.showsIcons, true},
+    {"show_pictures", config.theme.showsPictures, true},
 };
 
 } // namespace
@@ -80,6 +87,12 @@ void resetLayout() {
         .offsetX = layout::offsetX.initial,
         .offsetY = layout::offsetY.initial,
         .accent = config.theme.accent,
+        .hints = static_cast<int32_t>(HintPlace::UnderMenu),
+        .showsHeader = true,
+        .showsFooter = true,
+        .showsScrollbar = true,
+        .showsIcons = true,
+        .showsPictures = true,
     };
 }
 

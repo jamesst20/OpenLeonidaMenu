@@ -230,7 +230,8 @@ For what has no function yet:
 
 - `overlay.hpp`: `showOverlayText` shows a line of text for one frame, so call it from `frame`. Positions are on a
   stage of 3840 by 2160. There is room for 16 lines.
-- `theme.hpp`: `config`, the look of the menu and the buttons that open it. Change it at any time.
+- `theme.hpp`: `config`, the look of the menu, which of its parts are shown, and the buttons that open it. Change it at
+  any time.
 
 ## Other
 

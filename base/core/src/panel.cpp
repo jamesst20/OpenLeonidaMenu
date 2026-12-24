@@ -16,6 +16,8 @@ constexpr int32_t anchorRight = 3609;
 constexpr int32_t anchorTop = 367;
 
 constexpr int32_t footerHeight = 65;
+constexpr float hintsHeight = 46.0F;
+constexpr float hintsGap = 8.0F;
 constexpr int32_t cardWidth = 520;
 constexpr int32_t cardGap = 42;
 constexpr int32_t fullRow = 56; /* lowest row that fits text and icons at full size */
@@ -25,9 +27,18 @@ int32_t scaled(const Theme &theme, int32_t size) {
     return ((size * theme.scale) + 49) / 100;
 }
 
+/* 0 for one that is switched off. */
+int32_t headerOf(const Theme &theme) {
+    return theme.showsHeader ? scaled(theme, theme.header) : 0;
+}
+
+int32_t footerOf(const Theme &theme) {
+    return theme.showsFooter ? scaled(theme, footerHeight) : 0;
+}
+
 /* The panel's height without its rows. */
 int32_t heightAroundRows(const Theme &theme) {
-    return scaled(theme, theme.header) + scaled(theme, theme.row) + scaled(theme, footerHeight);
+    return headerOf(theme) + scaled(theme, theme.row) + footerOf(theme);
 }
 
 int32_t anchorX(const Theme &theme, int32_t width) {
@@ -68,12 +79,23 @@ Panel::Panel(const Theme &theme, int32_t rowCount)
         .height = static_cast<float>(height),
     };
     header = frame;
-    header.height = static_cast<float>(scaled(theme, theme.header));
+    header.height = static_cast<float>(headerOf(theme));
     titleBar = below(header, rowHeight);
     firstRow = below(titleBar, rowHeight);
     footer = frame;
-    footer.height = static_cast<float>(scaled(theme, footerHeight));
+    footer.height = static_cast<float>(footerOf(theme));
     footer.y = frame.bottom() - footer.height;
+    hints = {
+        .x = frame.x,
+        .y = frame.bottom() + (scale * hintsGap),
+        .width = frame.width,
+        .height = scale * hintsHeight,
+    };
+    if (theme.hints == static_cast<int32_t>(HintPlace::ScreenBottom)) {
+        hints.x = static_cast<float>(safeLeft);
+        hints.y = static_cast<float>(safeBottom);
+        hints.width = static_cast<float>(safeRight - safeLeft);
+    }
     if (theme.row < fullRow) {
         content *= static_cast<float>(theme.row) / static_cast<float>(fullRow);
     }
@@ -83,7 +105,8 @@ Card::Card(const Theme &theme, const Panel &panel) {
     const auto gap = static_cast<float>(scaled(theme, cardGap));
     const auto width = static_cast<float>(scaled(theme, cardWidth));
     const float pictureHeight = width * 0.5F;
-    const float height = panel.titleBar.height + pictureHeight + panel.footer.height;
+    const auto captionHeight = static_cast<float>(scaled(theme, footerHeight));
+    const float height = panel.titleBar.height + pictureHeight + captionHeight;
     const float lowest = static_cast<float>(safeBottom) - height;
     frame = {
         .x = panel.frame.x - gap - width,
@@ -97,7 +120,7 @@ Card::Card(const Theme &theme, const Panel &panel) {
     title = frame;
     title.height = panel.titleBar.height;
     picture = below(title, pictureHeight);
-    caption = below(picture, panel.footer.height);
+    caption = below(picture, captionHeight);
 }
 
 void fitOffsets(Theme &theme) {

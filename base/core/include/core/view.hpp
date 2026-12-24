@@ -27,6 +27,19 @@ struct ViewRow {
     int32_t choices = 0;
 };
 
+/* What a button does right now. */
+struct Hint {
+    const char *button = nullptr;
+    const char *action = nullptr;
+};
+
+struct Hints {
+    static constexpr int32_t most = 4;
+
+    int32_t count = 0;
+    Hint list[most];
+};
+
 struct OverlayLine {
     TextBox box;
     char html[htmlCapacity];
@@ -46,6 +59,7 @@ struct View {
     int32_t scroll = 0; /* rows above the first one shown */
     int32_t total = 0;
     ViewRow rows[mostRows];
+    Hints hints;
     bool card = false; /* the picture of the selected row; see preview.hpp */
     bool hasPicture = false;
     Drawing picture = {};

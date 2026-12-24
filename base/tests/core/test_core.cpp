@@ -243,3 +243,24 @@ TEST(theGreetingNamesTheMenuAndItsVersion) {
     const std::string name = std::string(version::menuName) + "~s~ v" + version::menu + " loaded";
     CHECK(test::game.help.find(name) != std::string::npos);
 }
+
+TEST(tellsWhatTheButtonsDo) {
+    test::start("button_hints=1\n");
+    test::openMenu();
+    CHECK(test::shows(">Cross  <"));
+    CHECK(test::shows(">Open<"));
+    CHECK(test::shows(">Close<"));
+    CHECK(!test::shows(">Change<"));
+    CHECK(!test::shows(">Search<")); /* there is no keyboard */
+
+    CHECK(test::choose("Inner"));
+    CHECK(test::shows(">Switch<"));
+    CHECK(test::shows(">Back<"));
+    CHECK(test::select("Speed"));
+    CHECK(test::shows(">Change<"));
+    CHECK(!test::shows("Cross  <"));
+
+    config.theme.hints = static_cast<int32_t>(HintPlace::Off);
+    test::frames(2);
+    CHECK(!test::shows(">Back<"));
+}

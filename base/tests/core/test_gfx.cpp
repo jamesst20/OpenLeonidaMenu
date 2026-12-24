@@ -334,6 +334,24 @@ TEST(longPagesHaveAScrollbar) {
     CHECK_EQUAL(fakeGfx.gradients, gradients + 1);
 }
 
+TEST(theScrollbarAndIconsCanBeSwitchedOff) {
+    static constexpr Item items[] = {Info("A", nullptr).icon(1), Info("B", nullptr), Info("C", nullptr)};
+    static constexpr Page page = {.title = "Letters", .items = items};
+    test::startWithoutHud();
+    FakeMovie hud = makeHud();
+    show(page, 2);
+    hud.render(ready + 1);
+    const int32_t gradients = fakeGfx.gradients;
+    CHECK_EQUAL(shownRow(0).icon.texture, 1);
+
+    config.theme.showsScrollbar = false;
+    config.theme.showsIcons = false;
+    show(page, 2);
+    hud.render(1);
+    CHECK_EQUAL(fakeGfx.gradients, gradients - 1);
+    CHECK_EQUAL(shownRow(0).icon.texture, 0);
+}
+
 /* --- Images ---------------------------------------------------------------------------------- */
 
 namespace {

@@ -13,6 +13,7 @@ struct Panel {
     Box titleBar;
     Box firstRow;
     Box footer;
+    Box hints; /* what the buttons do, outside of the frame */
     float radius;
     float scale;   /* of paddings and lines */
     float content; /* of text and icons, which shrink to fit low rows */

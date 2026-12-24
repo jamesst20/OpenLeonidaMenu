@@ -63,6 +63,9 @@ class Navigation {
     [[nodiscard]] uint32_t openCombo() const { return openCombo_; }
     [[nodiscard]] int32_t visibleRows() const { return visibleRows_; }
 
+    [[nodiscard]] uint32_t searchButton() const { return searchButton_; }
+    [[nodiscard]] bool isOnFirstPage() const { return depth_ == 1; }
+
     /* The page that is shown. */
     [[nodiscard]] const Level &top() const { return levels_[depth_ - 1]; }
 
