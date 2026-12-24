@@ -39,77 +39,30 @@ constexpr Colours looks[] = {
 };
 static_assert(count(lookNames) == count(looks) + 1, "one name for each look");
 
-/* A change that the game never shows. It gets the numbers for the colours while there is something to change. */
-class ColourChange {
-  public:
-    /* It may still have them from when the menu was loaded before. */
-    void reset() {
-        change_.reset();
-        isBorrowed_ = true;
-    }
+/* A test of the game that is never shown. */
+BorrowedChange change(0xe475e852, 24);
 
-    void update(const Colours &wanted) {
-        const bool isOn = wanted != Colours{};
-        if (isOn) {
-            isBorrowed_ = borrow(wanted);
-        } else if (isBorrowed_) {
-            giveBack();
-        }
-        change_.update(isOn && isBorrowed_);
-        isBorrowed_ = isOn && isBorrowed_;
-    }
+constexpr auto colourNeeds = listOf<borrowedChangeNeeds, menu::values::pictureColors>;
 
-  private:
-    using Number = PictureChange::Number;
+PictureChange::Number numberAt(int32_t place, float value) {
+    return {
+        .id = static_cast<uint32_t>(menu::values::pictureColors.get() + place),
+        .value = value,
+        .unknown = place == 0 ? 1.0F : 0.0F,
+    };
+}
 
-    static constexpr uint32_t name = 0xf2bd9102;
-    static constexpr float ownValues[] = {1.0F, 0.0F, 0.0F, 0.0F, 0.032F, 0.0F, 1.0F, 0.0F, 0.0F};
-
-    static bool borrow(const Colours &wanted) {
-        const auto first = static_cast<uint32_t>(menu::values::pictureColors.get());
-        const Number numbers[] = {
-            {.id = first, .value = 1.0F, .unknown = 1.0F},
-            {.id = first + 0x10, .value = wanted.red, .unknown = 0.0F},
-            {.id = first + 0x11, .value = wanted.green, .unknown = 0.0F},
-            {.id = first + 0x12, .value = wanted.blue, .unknown = 0.0F},
-            {.id = first + 0x13, .value = wanted.saturation, .unknown = 0.0F},
-        };
-        /* The saturation comes last, and is left to the slider for it unless a look has its own. */
-        return write({numbers, count(numbers) - (wanted.saturation == 1.0F ? 1 : 0)});
-    }
-
-    static void giveBack() {
-        Number numbers[count(ownValues)];
-        for (int32_t i = 0; i < count(ownValues); i++) {
-            numbers[i] = {
-                .id = static_cast<uint32_t>(menu::values::pictureWarp.get() + i),
-                .value = ownValues[i],
-                .unknown = 1.0F,
-            };
-        }
-        write(numbers);
-    }
-
-    /* Returns false when the change is not the one it should be. */
-    static bool write(List<const Number> numbers) {
-        const PictureChange *const change = findPictureChange(name);
-        if (!change || change->capacity != count(ownValues)) {
-            return false;
-        }
-        for (int32_t i = 0; i < numbers.size(); i++) {
-            memory::write<Number>(reinterpret_cast<uintptr_t>(change->numbers + i), numbers[i]);
-        }
-        return memory::write<uint32_t>(reinterpret_cast<uintptr_t>(&change->count), numbers.size());
-    }
-
-    ShownChange change_ = ShownChange(name);
-    bool isBorrowed_ = false;
-};
-
-ColourChange change;
-
-constexpr auto colourNeeds =
-    listOf<shownChangeNeeds, menu::addresses::pictureChanges, menu::values::pictureColors, menu::values::pictureWarp>;
+void show(const Colours &colours) {
+    const PictureChange::Number isUsed = numberAt(0, 1.0F);
+    change.show({
+        isUsed,
+        numberAt(0x10, colours.red),
+        numberAt(0x11, colours.green),
+        numberAt(0x12, colours.blue),
+        /* This is left to its own slider unless a look changes it. */
+        colours.saturation == 1.0F ? isUsed : numberAt(0x13, colours.saturation),
+    });
+}
 
 float partOf(int32_t percent) {
     return static_cast<float>(percent) / 100.0F;
@@ -123,7 +76,11 @@ void frame() {
     wanted.red *= partOf(red);
     wanted.green *= partOf(green);
     wanted.blue *= partOf(blue);
-    change.update(wanted);
+    if (wanted != Colours{}) {
+        show(wanted);
+    } else {
+        change.hide(numberAt(0, 0.0F));
+    }
 }
 
 void reset() {
