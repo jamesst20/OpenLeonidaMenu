@@ -162,6 +162,7 @@ const Feature *const features[] = {
     &nightGogglesFeature,
     &wireframeFeature,
     &miscFeature,
+    &radioFeature,
     &overlayFeature,
     &mapFeature,
     &areaNamesFeature,
