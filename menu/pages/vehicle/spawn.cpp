@@ -28,14 +28,14 @@ bool startsInAir(VehicleModel model) {
     return spawnInAir && spawnInside && isAircraft(model);
 }
 
-/* Some metres ahead of the player. */
+/* Some metres ahead of the player, and a bit above the ground, which a slope would otherwise hide a part of. */
 VehicleRequest requestAhead(VehicleModel model, float distance) {
-    constexpr Vec3 toGround = {.z = -0.9F};
+    constexpr Vec3 above = {.z = 1.0F};
     const Player player = Player::current();
     const Vec3 forward = player.forward();
     return {
         .model = model,
-        .position = player.position() + (forward.horizontal() * distance) + toGround,
+        .position = alongGround(player.position(), forward.horizontal() * distance) + above,
         .forward = forward,
     };
 }
