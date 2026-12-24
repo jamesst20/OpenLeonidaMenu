@@ -21,6 +21,12 @@ ol::Person findTarget();
 extern const ol::Page otherPedsPage;
 extern const ol::Feature otherPedsFeature;
 
+/* One of the people chosen as attackers, but never a dog. */
+uint64_t attackerModel();
+
+/* Makes them an enemy with a weapon, who still needs an order to attack. */
+void addAttacker(const ol::Person &person);
+
 extern const ol::Page playerActionsPage;
 extern const ol::Feature playerActionsFeature;
 
