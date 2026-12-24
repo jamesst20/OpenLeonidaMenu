@@ -6,6 +6,10 @@
 extern ol::Page stationSongsPage;
 extern ol::Page allSongsPage;
 
+/* Room for the rows of a page with songs. Only one such page is open at a time. */
+inline constexpr int32_t mostSongRows = 160;
+extern ol::Item songRowItems[mostSongRows];
+
 /* Goes on with the next song of the station that is on. */
 void skipSong();
 
