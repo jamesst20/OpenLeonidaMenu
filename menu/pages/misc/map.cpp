@@ -1,7 +1,9 @@
 #include "misc/minimap_shape.hpp"
 #include "misc/misc.hpp"
 
+#include "common/map_mark.hpp"
 #include "common/second_press.hpp"
+#include "teleport/teleport.hpp"
 
 using namespace ol;
 
@@ -84,6 +86,12 @@ class MapRevealer {
 
 MapRevealer revealer;
 
+/* --- Marks of the menu ----------------------------------------------------------------------- */
+
+void removeMarks() {
+    showHelp(removeAllMapMarks() > 0 ? "The marks of the menu are gone." : "There are no marks of the menu.");
+}
+
 /* --- The page -------------------------------------------------------------------------------- */
 
 constexpr Setting settings[] = {
@@ -94,6 +102,8 @@ constexpr Item items[] = {
     minimapShapeItem,
     Choice("Minimap zoom", minimapZoom, minimapZoomNames).needs(needs<menu::natives::minimapZoom>),
     Action("Reveal the whole map (for good)", [] { revealer.press(); }).needs(needs<menu::natives::mapReveal>),
+    Toggle("Show the name of each area", showsAreaNames).needs(needs<areaNamesNeeds>),
+    Action("Remove marks left by the menu", removeMarks).needs(needs<mapMarkNeeds, menu::addresses::mapMarks>),
 };
 
 } // namespace
