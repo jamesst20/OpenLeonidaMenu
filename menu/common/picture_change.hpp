@@ -38,3 +38,36 @@ class ShownChange {
 
 inline constexpr auto shownChangeNeeds =
     ol::listOf<menu::addresses::pictureChangeAdd, menu::addresses::pictureChangesShown>;
+
+/* Shows numbers that none of the changes has. One that the game can spare gets them meanwhile. */
+class BorrowedChange {
+  public:
+    using Number = PictureChange::Number;
+
+    /* `size` is how many numbers it has. */
+    constexpr BorrowedChange(uint32_t name, uint32_t size) : shown_(name), name_(name), size_(size) {}
+
+    /* It may still be there from when the menu was loaded before. */
+    void reset();
+
+    /* Call one of the two in every frame. The first number tells that they are ours, so it always has the same id. */
+    template <uint32_t Count> void show(const Number (&numbers)[Count]) { show(numbers, Count); }
+    /* `normal` is the first number with a value that changes nothing. It gets that when its own numbers are not known,
+     * because they were lent before the menu was loaded again. */
+    void hide(Number normal);
+
+  private:
+    static constexpr uint32_t most = 16;
+
+    Number *find() const;
+    void show(const Number *numbers, uint32_t count);
+
+    ShownChange shown_;
+    uint32_t name_;
+    uint32_t size_;
+    Number kept_[most] = {};
+    bool isKept_ = false;
+    bool isLent_ = false;
+};
+
+inline constexpr auto borrowedChangeNeeds = ol::listOf<shownChangeNeeds, menu::addresses::pictureChanges>;
