@@ -1,0 +1,40 @@
+#pragma once
+
+#include "ol/ol.hpp"
+
+/* An animation file and one of the clips in it. */
+struct Clip {
+    uint32_t file = 0;
+    uint32_t name = 0;
+
+    static constexpr Clip of(const ol::CatalogEntry &entry) {
+        return {.file = static_cast<uint32_t>(entry.id >> 32U), .name = static_cast<uint32_t>(entry.id)};
+    }
+
+    explicit constexpr operator bool() const { return file != 0; }
+
+    /* The file must be loaded. */
+    void play(const ol::Person &person, float blendSeconds, bool loop = false) const;
+};
+
+/* Loads the file of a clip, which takes some frames. */
+class ClipLoader {
+  public:
+    using Ready = void (*)();
+
+    explicit constexpr ClipLoader(Ready ready) : ready_(ready) {}
+
+    void load(const Clip &clip);
+    void cancel() { wanted_ = {}; }
+
+    /* Call it in every frame. */
+    void update();
+
+  private:
+    Ready ready_;
+    Clip wanted_; /* the one that still loads, or none */
+    uint32_t askedAt_ = 0;
+};
+
+inline constexpr auto clipNeeds =
+    ol::listOf<menu::natives::animationLoaded, menu::natives::animationLoad, menu::natives::pedAnimate>;

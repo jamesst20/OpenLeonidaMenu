@@ -1,0 +1,99 @@
+#include "vehicle/ufo.hpp"
+
+using namespace ol;
+
+bool ufoOn;
+
+namespace {
+
+constexpr uint64_t saucerModel = 0x0fe0916fd0a26a71;
+
+/* The helicopter comes first, as the saucer is put around it. */
+enum class Step : uint8_t { None, Helicopter, Saucer, Flying };
+
+Step step;
+Vehicle helicopter;
+Shell saucer; /* around the helicopter */
+
+/* The helicopter stays when the player is in it, and looks like one again. */
+void end() {
+    saucer.takeOff();
+    helicopter.remove();
+    helicopter = {};
+    step = Step::None;
+    ufoOn = false;
+}
+
+void saucerCame(const Entity &prop) {
+    if (!prop) {
+        showHelp("The UFO did not load. Try again.");
+        end();
+    } else if (!ufoOn || !helicopter) {
+        prop.remove();
+        end();
+    } else {
+        const Bounds bounds = propBounds(prop);
+        saucer.put(prop, helicopter, {.offset = (bounds.min + bounds.max) * -0.5F});
+        step = Step::Flying;
+    }
+}
+
+void helicopterCame(const Vehicle &vehicle, VehicleResult /*result*/) {
+    helicopter = vehicle;
+    if (!vehicle) {
+        showHelp("The UFO did not load. Try again.");
+        end();
+    } else if (!ufoOn) {
+        end();
+    } else {
+        Player::current().enter(vehicle);
+        step = Step::Saucer;
+    }
+}
+
+void askForHelicopter() {
+    constexpr float distance = 8.0F; /* metres */
+    const Player player = Player::current();
+    const Vec3 forward = player.forward().horizontal();
+    const VehicleRequest request = {
+        .model = VehicleModel::Buzzard,
+        .position = player.position() + (forward * distance),
+        .forward = forward,
+    };
+    if (requestVehicle(request, helicopterCame)) {
+        step = Step::Helicopter;
+    }
+}
+
+/* Waits above, where it touches nothing. */
+void askForSaucer() {
+    constexpr Vec3 above = {.z = 30.0F}; /* metres */
+    requestProp({.model = saucerModel, .position = helicopter.position() + above, .forward = helicopter.forward()},
+                saucerCame);
+}
+
+void frame() {
+    if (ufoOn && step == Step::None) {
+        askForHelicopter();
+    } else if (step == Step::Saucer && helicopter) {
+        askForSaucer();
+    } else if ((step == Step::Saucer || step == Step::Flying) && !helicopter) {
+        end();
+    }
+}
+
+void reset() {
+    step = Step::None;
+    helicopter = {};
+    saucer.forget();
+}
+
+} // namespace
+
+void switchUfo(const Item & /*item*/) {
+    if (!ufoOn && step == Step::Flying) {
+        end();
+    }
+}
+
+const Feature ufoFeature = {.init = reset, .frame = frame};

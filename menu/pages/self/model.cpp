@@ -1,0 +1,377 @@
+#include "self/model.hpp"
+
+#include "common/people.hpp"
+#include "self/body_shape.hpp"
+#include "self/outfits.hpp"
+#include "self/wardrobe.hpp"
+#include "weapon/carried.hpp"
+#include "weapon/weapon.hpp"
+
+using namespace ol;
+
+namespace {
+
+/* The body of an animal does not fit the player. */
+constexpr int32_t modelGroups = peopleGroup::firstAnimals;
+
+bool keepWeapons;
+bool keepAfterDeath;
+
+/* --- Weapons --------------------------------------------------------------------------------- */
+
+/* Gives back what a new body does not have any more. */
+class WeaponKeeper {
+  public:
+    void remember() {
+        weapons_.clear();
+        const Weapon held = Player::current().inventory().currentWeapon();
+        for (const CarriedWeapon &carried : carriedWeapons()) {
+            if (carried.weapon != held) {
+                weapons_.add(carried.weapon);
+            }
+        }
+        if (roomOf(held) != Room::None) {
+            weapons_.add(held); /* the last one ends up in the hands */
+        }
+        changedAt_ = frameNumber();
+    }
+
+    void update() {
+        constexpr uint32_t settleFrames = 60;
+        if (weapons_.isEmpty() || frameNumber() - changedAt_ < settleFrames) {
+            return;
+        }
+        FixedList<Weapon, 64> missing;
+        for (const Weapon weapon : weapons_) {
+            if (!Player::current().inventory().hasWeapon(weapon)) {
+                missing.add(weapon);
+            }
+        }
+        if (!missing.isEmpty()) {
+            giveWeapons(missing);
+        }
+        weapons_.clear();
+    }
+
+    void forget() { weapons_.clear(); }
+
+  private:
+    FixedList<Weapon, 64> weapons_;
+    uint32_t changedAt_ = 0;
+};
+
+WeaponKeeper weaponKeeper;
+
+/* --- Changes --------------------------------------------------------------------------------- */
+
+Outfit loading; /* empty when nothing loads */
+uint32_t loadStart;
+uint64_t ownModel; /* before the first change */
+
+struct Look {
+    uint64_t model = 0;
+    uint32_t variant = 0;
+};
+
+Look wanted; /* what loads */
+Look worn;   /* the last change, for wearing it again after a death */
+
+/* Whether the player's own clothes go on again once their own body is back. */
+bool isReturning;
+uint32_t returnedAt; /* 0 when there is nothing to put on */
+
+/* The game goes on calling the player by their own model in most other bodies. */
+uint64_t visibleModel() {
+    const uint64_t model = Player::current().model();
+    return worn.model != 0 && model == ownModel ? worn.model : model;
+}
+
+/* Whoever is in neither of the two known bodies is the other character, in their own. */
+void noticeCharacter() {
+    const uint64_t model = Player::current().model();
+    if (worn.model == 0 || (model != ownModel && model != worn.model)) {
+        ownModel = model;
+        worn = {};
+    }
+}
+
+/* Returns false when it cannot start now. */
+bool wear(uint64_t model, uint32_t variant) {
+    if (loading) {
+        showHelp("Wait for the last one to load.");
+        return false;
+    }
+    wanted = {.model = model, .variant = variant};
+    isReturning = false;
+    noticeCharacter();
+    loading = Outfit::startLoading(model, variant);
+    loadStart = frameNumber();
+    if (!loading) {
+        showHelp("The game does not have this one.");
+        return false;
+    }
+    return true;
+}
+
+void wearLoaded() {
+    constexpr uint32_t mostLoadFrames = 300;
+    if (!loading) {
+        return;
+    }
+    if (loading.isLoaded()) {
+        const bool isNewBody = wanted.model != visibleModel();
+        if (keepWeapons) {
+            weaponKeeper.remember();
+        }
+        if (isNewBody && visibleModel() == ownModel) {
+            rememberClothes();
+        }
+        Player::current().wear(loading);
+        allowNewOutfit();
+        worn = isReturning ? Look() : wanted;
+        returnedAt = isReturning ? frameNumber() : 0;
+    } else if (frameNumber() - loadStart < mostLoadFrames) {
+        return;
+    } else {
+        showHelp("It did not load. Try again.");
+    }
+    loading.release();
+    loading = {};
+}
+
+void wearOwnClothes() {
+    constexpr uint32_t settleFrames = 30;
+    if (returnedAt != 0 && frameNumber() - returnedAt > settleFrames) {
+        returnedAt = 0;
+        wearRememberedClothes();
+    }
+}
+
+void restore() {
+    noticeCharacter();
+    if (worn.model == 0) {
+        showHelp("You are your own character.");
+    } else if (wear(ownModel, 0)) {
+        isReturning = worn.model != ownModel;
+    }
+}
+
+/* The game leaves the player in the other body, but may change how it looks. */
+void returnAfterDeath() {
+    constexpr uint32_t settleFrames = 120;
+    static bool hasDied;
+    static uint32_t backAt;
+    const Player player = Player::current();
+    if (worn.model == 0 || !player) {
+        hasDied = false;
+        return;
+    }
+    if (!player.isAlive()) {
+        hasDied = true;
+        backAt = frameNumber();
+    } else if (hasDied && frameNumber() - backAt > settleFrames && !loading) {
+        hasDied = false;
+        if (!keepAfterDeath) {
+            if (worn.model != ownModel) {
+                restore();
+            }
+        } else if (player.model() != worn.model) {
+            wear(worn.model, worn.variant);
+        }
+    }
+}
+
+void frame() {
+    wearLoaded();
+    wearOwnClothes();
+    weaponKeeper.update();
+    returnAfterDeath();
+}
+
+void reset() {
+    loading = {};
+    ownModel = 0;
+    worn = {};
+    returnedAt = 0;
+    weaponKeeper.forget();
+}
+
+void chooseRandom() {
+    wear(randomModel(peopleGroups[randomBelow(modelGroups)]), 0);
+}
+
+/* --- Model Changer --------------------------------------------------------------------------- */
+
+extern Page modelsPage;
+
+void openModels(const Page & /*page*/) {
+    static Catalog models;
+    models = {
+        .groups = {peopleGroups.begin(), modelGroups},
+        .choose = [](const CatalogEntry &entry) { wear(entry.id, 0); },
+    };
+    models.open(modelsPage);
+}
+
+Page modelsPage = {.title = "Model Changer", .opened = openModels};
+
+/* --- Favourites ------------------------------------------------------------------------------ */
+
+/* Models in the settings, each as the two halves of its hash. The free places are at the end. */
+namespace favourites {
+
+constexpr int32_t most = 24;
+
+uint32_t numbers[most * 2];
+
+uint64_t at(int32_t place) {
+    const List<const uint32_t> all = numbers;
+    return (static_cast<uint64_t>(all[place * 2]) << 32U) | all[(place * 2) + 1];
+}
+
+void put(int32_t place, uint64_t model) {
+    const List<uint32_t> all = numbers;
+    all[place * 2] = static_cast<uint32_t>(model >> 32U);
+    all[(place * 2) + 1] = static_cast<uint32_t>(model);
+}
+
+int32_t size() {
+    int32_t used = 0;
+    while (used < most && at(used) != 0) {
+        used++;
+    }
+    return used;
+}
+
+/* The place of a model, or the size when it is not there. */
+int32_t find(uint64_t model) {
+    int32_t place = 0;
+    while (place < size() && at(place) != model) {
+        place++;
+    }
+    return place;
+}
+
+/* Returns false when it is full. */
+bool add(uint64_t model) {
+    const int32_t place = size();
+    if (place == most) {
+        return false;
+    }
+    put(place, model);
+    return true;
+}
+
+void remove(int32_t place) {
+    const int32_t last = size() - 1;
+    for (int32_t i = place; i < last; i++) {
+        put(i, at(i + 1));
+    }
+    put(last, 0);
+}
+
+} // namespace favourites
+
+const char *nameOfModel(uint64_t model) {
+    for (const CatalogGroup &group : peopleGroups) {
+        for (const CatalogEntry &entry : group.entries) {
+            if (entry.id == model) {
+                return entry.name;
+            }
+        }
+    }
+    return "Without a name";
+}
+
+void changeFavourite() {
+    const uint64_t model = visibleModel();
+    const int32_t place = favourites::find(model);
+    if (place < favourites::size()) {
+        favourites::remove(place);
+        showHelp("It is not a favourite any more.");
+    } else {
+        showHelp(favourites::add(model) ? "It is a favourite now." : "There is no room for more favourites.");
+    }
+}
+
+extern Page favouritesPage;
+
+void openFavourites(const Page & /*page*/) {
+    static CatalogEntry entries[favourites::most];
+    static CatalogGroup group;
+    static Catalog catalog;
+    const int32_t size = favourites::size();
+    for (int32_t i = 0; i < size; i++) {
+        entries[i] = {.name = nameOfModel(favourites::at(i)), .id = favourites::at(i)};
+    }
+    group.entries = {entries, size};
+    catalog = {
+        .groups = {&group, 1},
+        .choose = [](const CatalogEntry &entry) { wear(entry.id, 0); },
+    };
+    catalog.openGroup(favouritesPage, 0);
+    if (size == 0) {
+        showHelp("You have no favourite models yet.");
+    }
+}
+
+Page favouritesPage = {.title = "Favourite models", .opened = openFavourites};
+
+/* --- Game Ready Outfits ---------------------------------------------------------------------- */
+
+extern Page outfitsPage;
+
+uint64_t dressedModel;
+
+/* The ones that the player's model has. */
+void openOutfits(const Page & /*page*/) {
+    static CatalogEntry variants[Catalog::mostEntries];
+    static CatalogGroup group;
+    static Catalog outfits;
+    int32_t size = 0;
+    dressedModel = visibleModel();
+    for (const OutfitName &outfit : outfitNames) {
+        if (size < count(variants) && Outfit::exists(dressedModel, outfit.variant)) {
+            variants[size++] = {.name = outfit.name, .id = outfit.variant};
+        }
+    }
+    group.entries = {variants, size};
+    outfits = {
+        .groups = {&group, 1},
+        .choose = [](const CatalogEntry &entry) { wear(dressedModel, static_cast<uint32_t>(entry.id)); },
+    };
+    outfits.openGroup(outfitsPage, 0);
+}
+
+Page outfitsPage = {.title = "Game Ready Outfits", .opened = openOutfits};
+
+/* --- The page -------------------------------------------------------------------------------- */
+
+const Setting settings[] = {
+    {"favourite_models", favourites::numbers},
+    {"keep_weapons", keepWeapons, true},
+    {"keep_model", keepAfterDeath, false},
+};
+
+constexpr const OffsetId *modelNeeds = needs<outfitNeeds>;
+
+constexpr Item items[] = {
+    Submenu("Wardrobe Menu", wardrobePage).icon(icons::people),
+    Submenu("Game Ready Outfits", outfitsPage).needs(modelNeeds),
+    Action("Reset my outfit", [] { wear(visibleModel(), 0); }).needs(modelNeeds),
+    Submenu("Body shape", bodyShapePage),
+    Section("Character"),
+    Submenu("Model Changer", modelsPage).needs(modelNeeds),
+    Submenu("Favourite models", favouritesPage).needs(modelNeeds),
+    Action("Add or remove my model as favourite", changeFavourite),
+    Action("Random model", chooseRandom).needs(modelNeeds),
+    Action("Back to my character", restore).needs(modelNeeds),
+    Toggle("Keep my weapons in a new body", keepWeapons).needs(needs<carriedNeeds, Inventory::weaponNeeds>),
+    Toggle("Keep my model after death", keepAfterDeath).needs(needs<outfitNeeds, natives::entityHealth>),
+};
+
+} // namespace
+
+const Feature modelFeature = {.settings = settings, .init = reset, .frame = frame};
+
+const Page modelPage = {.title = "Player Model Menu", .items = items};
