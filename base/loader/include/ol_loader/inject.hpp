@@ -22,6 +22,7 @@ struct LoadedCore {
     static constexpr size_t trampolinesSize = 0x400;
 
     uint64_t trampolines; /* room for them */
+    uint64_t codeHooks;   /* and for those of CodeHooks */
     uint64_t shared;      /* the SharedBlock */
     uint64_t tick;        /* the functions for the hooks */
     uint64_t pad;

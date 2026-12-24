@@ -6,6 +6,7 @@
 
 #include "core/host.hpp"
 #include "core_image.hpp"
+#include "ol_loader/code_hooks.hpp"
 #include "ol_loader/files.hpp"
 #include "ol_loader/log.hpp"
 #include "ol_loader/relocations.hpp"
@@ -52,6 +53,7 @@ struct Layout {
     size_t version;
     size_t title;
     size_t trampolines;
+    size_t codeHooks;
     size_t settings;
     size_t shared;
     size_t header;
@@ -65,6 +67,7 @@ struct Layout {
         at.version = plan.reserve(std::strlen(game.build->version) + 1);
         at.title = plan.reserve(game.title.size() + 1);
         at.trampolines = plan.reserve(LoadedCore::trampolinesSize);
+        at.codeHooks = plan.reserve(CodeHooks::roomSize);
         at.settings = plan.reserve(settingsSize);
         at.shared = plan.reserve(sizeof(SharedBlock));
         at.header = plan.reserve(sizeof artwork::headerPixels);
@@ -160,6 +163,7 @@ std::optional<LoadedCore> loadCore(const Game &game) {
     log("map: ", Hex{at.size}, " bytes at ", Hex{region});
     return LoadedCore{
         .trampolines = region + at.trampolines,
+        .codeHooks = region + at.codeHooks,
         .shared = region + at.shared,
         .tick = region + image::tick,
         .pad = region + image::pad,

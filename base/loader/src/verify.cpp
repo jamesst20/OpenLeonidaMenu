@@ -24,6 +24,13 @@ int64_t distanceOfCall(uint64_t from, uint64_t to) {
     return static_cast<int64_t>(to - (from + sizeof(CallCode)));
 }
 
+CallCode encode(uint8_t opcode, uint64_t from, uint64_t to) {
+    const auto distance = static_cast<int32_t>(distanceOfCall(from, to));
+    CallCode code = {opcode};
+    std::memcpy(&code[1], &distance, sizeof distance);
+    return code;
+}
+
 } // namespace
 
 bool isImportStub(const ImportStub &code, uint64_t address, uint64_t slot) {
@@ -62,10 +69,12 @@ bool isReachable(uint64_t from, uint64_t to) {
 }
 
 CallCode encodeCall(uint64_t from, uint64_t to) {
-    const auto distance = static_cast<int32_t>(distanceOfCall(from, to));
-    CallCode code = {callOpcode};
-    std::memcpy(&code[1], &distance, sizeof distance);
-    return code;
+    return encode(callOpcode, from, to);
+}
+
+CallCode encodeJump(uint64_t from, uint64_t to) {
+    constexpr uint8_t jumpOpcode = 0xe9;
+    return encode(jumpOpcode, from, to);
 }
 
 bool isCall(const CallCode &code, uint64_t from, uint64_t to) {

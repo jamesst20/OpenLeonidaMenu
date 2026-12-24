@@ -35,6 +35,7 @@ const Page dayPage = {.title = "My day", .items = items};
 - [New vehicles, people and objects](api/spawning.md)
 - [The camera and rays](api/camera.md): what the player looks at
 - [Particles](api/particles.md): sparks, smoke and fire
+- [Hooks in the game's code](api/code-hooks.md): a routine of yours at any place in it
 - [Music](api/music.md): songs from files, on a radio station
 
 ## Who and what is in it

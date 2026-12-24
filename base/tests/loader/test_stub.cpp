@@ -64,6 +64,20 @@ TEST(theSoundTrampoline) {
                                                      "ffd04c89e04883c408415c5bc3");
 }
 
+TEST(theCodeTrampoline) {
+    constexpr uint8_t replaced[] = {0x55, 0x48, 0x89, 0xe5, 0x41, 0x57};
+    const std::string restored = "415f415e415d415c415b415a415941585f5e5d5b5a59589d488da42480000000";
+    CHECK_EQUAL(hex(codeTrampoline(first, replaced, second)),
+                "488d6424809c50515253555657415041514152415341544155415641574889e34889e74883e4f04881ec00020000"
+                "480fae0424fc48b8"
+                "8877665544332211"
+                "ffd0480fae0c244889dc84c07521" +
+                    restored + "c3" + restored +
+                    "554889e54157"
+                    "ff2500000000"
+                    "00ffeeddccbbaa99");
+}
+
 TEST(theAllocationStub) {
     CHECK_EQUAL(hex(allocationStub(first, 0x10000000, 0x18a000, second)),
                 "5748bf000000100000000048be00a0180000000000ba07000000b90210000049c7c0ffffffff4531c948b8"

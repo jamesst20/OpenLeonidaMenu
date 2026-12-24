@@ -28,7 +28,7 @@ debugger with ptrace, because that breaks the game's pause menu.
 | Map memory | `alloc.cpp` | Close to the game's code, so a 5-byte call reaches it. The game's own thread runs `mmap` once, through a small stub that is removed again. |
 | Copy the core | `map.cpp` | Adjusts its addresses and fills in the `Host`: live offsets, images, settings. |
 | Place the hooks | `hooks.cpp`, `stub.cpp` | Reads every write back. If one fails, all are undone. |
-| Stay | `main.cpp`, `music_player.cpp` | Copies new log lines and saved settings to `/data/<id>/`, and plays songs from `/data/<id>/music/`. |
+| Stay | `main.cpp`, `music_player.cpp`, `code_hooks.cpp` | Copies new log lines and saved settings to `/data/<id>/`, plays songs from `/data/<id>/music/`, and places the hooks that a menu asks for. |
 
 ## Notifications
 
@@ -49,6 +49,10 @@ speaks up when it stops, with the reason. In story mode the menu itself shows wh
 The last four call what was in the slot before, so another tool's hook keeps working. The core starts
 by itself on the first hooked call after the loader has written the address of the table to
 `ol_boot_host`. Several calls can come per frame, so the tick compares the game's frame number.
+
+A menu can add hooks of its own while the game runs, with [`CodeHook`](api/code-hooks.md). The core leaves the request in
+the shared block, as only the loader can change the game's code. The loader compares the code, writes a trampoline, and
+puts a jump to it in place of the code. The trampoline keeps all registers.
 
 ## When the menu appears
 
@@ -99,4 +103,5 @@ the game version and each step.
 | `slot not ready` | the game is still starting |
 | `another tool reads the controller` | it was there first, and both work |
 | `natives 3/4` | an address is wrong for this version; the next lines say which |
+| `the code at … is not the expected one` | a hook of the menu does not fit this version, or another tool changed the same place; only that option does not work |
 | `another loader is already running` | it was sent twice; the first one goes on |

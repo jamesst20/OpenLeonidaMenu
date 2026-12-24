@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/code_hook_box.hpp"
 #include "core/music_box.hpp"
 #include "ol/text.hpp"
 #include "ol/types.hpp"
@@ -29,6 +30,7 @@ struct SharedBlock {
     volatile int32_t chipTemperature;
     volatile int32_t fanSpeed; /* in percent, 0 while not known */
     MusicBox music;
+    CodeHookBox codeHooks;
 
     void log(const char *message);
     /* `write` returns the length of what it wrote. */

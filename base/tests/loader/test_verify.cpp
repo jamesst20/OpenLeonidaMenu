@@ -53,6 +53,10 @@ TEST(findsAUid) {
     CHECK(!containsUid(std::span(code).first(4), uid));
 }
 
+TEST(encodesJumps) {
+    CHECK((encodeJump(0x2000, 0x1000) == CallCode{0xe9, 0xfb, 0xef, 0xff, 0xff}));
+}
+
 TEST(encodesCalls) {
     CHECK((encodeCall(0x1000, 0x1005) == CallCode{0xe8, 0, 0, 0, 0}));
     CHECK((encodeCall(0x2000, 0x1000) == CallCode{0xe8, 0xfb, 0xef, 0xff, 0xff}));

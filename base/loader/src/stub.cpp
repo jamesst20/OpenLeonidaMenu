@@ -20,6 +20,11 @@ class CodeWriter {
         return *this;
     }
 
+    CodeWriter &bytes(std::span<const uint8_t> bytes) {
+        code_.insert(code_.end(), bytes.begin(), bytes.end());
+        return *this;
+    }
+
     /* The bytes of an instruction, followed by a number in it. */
     CodeWriter &with32(std::initializer_list<uint8_t> instruction, uint32_t number) {
         return bytes(instruction).number(number);
@@ -160,6 +165,39 @@ MachineCode soundTrampoline(uint64_t previous, uint64_t coreSound) {
     code.bytes({0x41, 0x5c});             /* pop r12 */
     code.bytes({0x5b});                   /* pop rbx */
     code.bytes({0xc3});                   /* ret */
+    return code.take();
+}
+
+MachineCode codeTrampoline(uint64_t routine, std::span<const uint8_t> replaced, uint64_t next) {
+    const auto restoreRegisters = [](CodeWriter &code) {
+        code.bytes({0x41, 0x5f, 0x41, 0x5e, 0x41, 0x5d, 0x41, 0x5c}); /* pop r15, r14, r13, r12 */
+        code.bytes({0x41, 0x5b, 0x41, 0x5a, 0x41, 0x59, 0x41, 0x58}); /* pop r11, r10, r9, r8 */
+        code.bytes({0x5f, 0x5e, 0x5d, 0x5b, 0x5a, 0x59, 0x58, 0x9d}); /* pop rdi, rsi, rbp, rbx, rdx, rcx, rax, flags */
+        code.bytes({0x48, 0x8d, 0xa4, 0x24, 0x80, 0x00, 0x00, 0x00}); /* lea rsp, [rsp+0x80] */
+    };
+    CodeWriter code;
+    code.bytes({0x48, 0x8d, 0x64, 0x24, 0x80}); /* lea rsp, [rsp-0x80] (a function may use so much below its stack) */
+    code.bytes({0x9c, 0x50, 0x51, 0x52, 0x53, 0x55, 0x56, 0x57}); /* push flags, rax, rcx, rdx, rbx, rbp, rsi, rdi */
+    code.bytes({0x41, 0x50, 0x41, 0x51, 0x41, 0x52, 0x41, 0x53}); /* push r8, r9, r10, r11 */
+    code.bytes({0x41, 0x54, 0x41, 0x55, 0x41, 0x56, 0x41, 0x57}); /* push r12, r13, r14, r15 */
+    code.bytes({0x48, 0x89, 0xe3});                               /* mov rbx, rsp */
+    code.bytes({0x48, 0x89, 0xe7});                               /* mov rdi, rsp (the Registers) */
+    code.bytes({0x48, 0x83, 0xe4, 0xf0});                         /* and rsp, -16 */
+    code.with32({0x48, 0x81, 0xec}, 0x200);                       /* sub rsp, 0x200 */
+    code.bytes({0x48, 0x0f, 0xae, 0x04, 0x24});                   /* fxsave64 [rsp] */
+    code.bytes({0xfc});                                           /* cld */
+    code.call(routine);
+    code.bytes({0x48, 0x0f, 0xae, 0x0c, 0x24}); /* fxrstor64 [rsp] */
+    code.bytes({0x48, 0x89, 0xdc});             /* mov rsp, rbx */
+    code.bytes({0x84, 0xc0});                   /* test al, al */
+    const CodeWriter::Jump goesOn = code.jumpIfNotZero();
+    restoreRegisters(code);
+    code.bytes({0xc3}); /* ret */
+
+    code.land(goesOn);
+    restoreRegisters(code);
+    code.bytes(replaced);
+    code.with64({0xff, 0x25, 0x00, 0x00, 0x00, 0x00}, next); /* jmp to the address that follows */
     return code.take();
 }
 

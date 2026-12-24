@@ -14,7 +14,7 @@ namespace ol::loader {
 /* "jmp [rip + distance]": how the game calls a function of a system library, through a slot. */
 using ImportStub = std::array<uint8_t, 6>;
 
-/* "call" with a distance of 32 bits. */
+/* "call" or "jmp" with a distance of 32 bits. */
 using CallCode = std::array<uint8_t, 5>;
 
 /* Whether the code at `address` jumps to what is in `slot`. */
@@ -30,10 +30,11 @@ std::optional<size_t> findUnusedRoom(std::span<const uint8_t> code, size_t size)
 /* Whether the eight bytes of a native's uid are somewhere in its code. */
 bool containsUid(std::span<const uint8_t> code, uint64_t uid);
 
-/* Whether a call at `from` can reach `to`. */
+/* Whether a call or jump at `from` can reach `to`. */
 bool isReachable(uint64_t from, uint64_t to);
 
 CallCode encodeCall(uint64_t from, uint64_t to);
+CallCode encodeJump(uint64_t from, uint64_t to);
 bool isCall(const CallCode &code, uint64_t from, uint64_t to);
 
 /* Whether an address is within the game's own image. */
