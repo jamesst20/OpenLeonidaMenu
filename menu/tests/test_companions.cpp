@@ -4,6 +4,8 @@
 #include "common/fight.hpp"
 #include "common/parts.hpp"
 
+#include <map>
+
 /* Clones of the player, and people who ride along. */
 
 using namespace ol;
@@ -45,7 +47,7 @@ void openCompanions() {
     test::Recorded<natives::playerCrew>::use();
     test::Recorded<natives::playerCrew>::result = 1;
     test::putRest(needs<personNeeds, fightNeeds, Person::followNeeds, Person::enterNeeds, partListNeeds,
-                        Vehicle::seatNeeds, natives::pedAccuracy>);
+                        Vehicle::seatNeeds, Entity::moveNeeds, natives::pedStopTasks, natives::pedAccuracy>);
     Street::addCar();
     test::openMenu();
     CHECK(test::choose("Bodyguard Menu"));
@@ -108,6 +110,30 @@ TEST(passengersRideAlongUntilTheyAreLetOut) {
     CHECK(!Street::person(1).vehicle());
     CHECK_EQUAL(Wander::count, 3);
     CHECK(Street::isIn(Player::current(), car, seats::driver));
+}
+
+TEST(onlyTheOnesInsideLeaveByTheDoor) {
+    openCompanions();
+    const Vehicle car(Street::Entities::handle(0));
+    test::put(natives::vehicleInsideSeats, +[](NativeContext *context) { context->result[0].i = 2; });
+    Street::sit(Player::current(), car, seats::driver);
+    CHECK(test::choose("Also on the roof and hood"));
+    CHECK(test::choose("Passengers in my car"));
+    test::frames(60);
+
+    static std::map<uint64_t, int32_t> asked;
+    static std::map<uint64_t, int32_t> stopped;
+    asked.clear();
+    stopped.clear();
+    test::put(menu::natives::pedLeaveVehicle, +[](NativeContext *context) { asked[context->args[0].u]++; });
+    test::put(natives::pedStopTasks, +[](NativeContext *context) { stopped[context->args[0].u]++; });
+    CHECK(test::choose("Let them out"));
+    CHECK_EQUAL(asked.size(), 1);
+    CHECK_EQUAL(asked[Street::person(1).handle().lo], 1);
+    CHECK_EQUAL(stopped.size(), 2);
+    CHECK_EQUAL(stopped[Street::person(2).handle().lo], 1);
+    CHECK_EQUAL(stopped[Street::person(3).handle().lo], 1);
+    CHECK(test::choose("Also on the roof and hood"));
 }
 
 TEST(passengersLeaveACarThatThePlayerLeftBehind) {
