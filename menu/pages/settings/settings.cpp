@@ -6,8 +6,10 @@ namespace {
 
 constexpr Item items[] = {
     Choice("Theme", config.theme.accent, accentNames).icon(icons::brush),
+    Submenu("Colours & Fonts", colorsPage).icon(icons::brush),
     Submenu("Layout", layoutPage).icon(icons::laptop),
     Submenu("Hotkeys", hotkeysPage),
+    Toggle("Search a page with R3", config.search).needs(needs<typingNeeds>),
     Action("Disable all mods", switchAllOff),
     Section("Open menu"),
     Choice("Open menu: left button", config.openLeft, openLeftNames),
