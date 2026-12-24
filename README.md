@@ -1,30 +1,57 @@
-# OpenLeonidaMenu
+# OpenLeonidaMenu: the demo menu
 
-An open-source base for making your own in-game menu for **Miami Simulator 6** story mode on a jailbroken PS5.
-It loads into the running game, draws a menu with the game's own fonts and icons, and gives you a
-small C++ API for pages, game memory, natives, on-screen text and saved settings.
+A complete in-game menu for **Miami Simulator 6** story mode on a jailbroken PS5, and the demo of what the
+[OpenLeonidaMenu base](https://github.com/jamesst20/OpenLeonidaMenu) can do. It loads into the running game and
+draws its menu with the game's own fonts and icons.
 
-![The main menu, the settings and the layout page of the base](base/docs/images/menu.png)
+![The main menu, the vehicle page and the world page](menu/docs/menu.png)
 
 - **Supported:** `PPSA01547` and `PPSA38500`, game versions `01.002.001` and `01.003.001`.
 - **License:** MIT, see `LICENSE`.
 
-> For your own console and game, in single player only. Back up your story save first.
+> For your own console and game, in single player only. Back up your story save first: some options, such as cash and
+> stats, change things that the game saves.
 
-## Two parts
+## What is in it
+
+| Menu | What it does |
+|---|---|
+| Self | God mode, health, consumables, movement, flying, abilities, forcefield, body and face shape, outfits and other characters |
+| Stats | Cash, bank, relationship, and the profile and fitness of Jason and Lucia |
+| Wanted Level | Set, clear or freeze the wanted level, and what the police do |
+| Vehicle | Spawn vehicles, also with the game's ready-made looks; customize them like in a garage, with the parts that fit, and save them; paint, handling, driving, protection, towing |
+| Teleport | The waypoint, many places, hidden maps, and your own saved locations |
+| Weapon | Give weapons, ammo, aimbot, special bullets and fun guns |
+| World | Weather, time, gravity, traffic, chaos and zombies |
+| Object Spooner | Place objects, people and animals |
+| Bodyguard | Guards with formations and weapons, attackers and pets |
+| Animations, Particles | Play animations and effects |
+| Misc | HUD, camera and screen effects |
+| Settings | Themes, size and position of the menu, and the buttons that open it |
+
+Long lists such as vehicles and weapons show a picture of what you are about to choose.
+
+## Controls
+
+| Button | What it does |
+|---|---|
+| R3 + D-pad Right | Open or close the menu |
+| D-pad Up / Down | Move |
+| D-pad Left / Right | Change a value |
+| Cross | Choose |
+| Circle | Go back |
+
+The game keeps the sticks and all other buttons, so you can walk and drive while the menu is open.
+
+## Make your own
+
+The [`main`](https://github.com/jamesst20/OpenLeonidaMenu/tree/main) branch has the same base with only the few pages
+every menu needs. Start there, with [FORKING.md](base/docs/FORKING.md), and look here for examples:
 
 | Folder | What it is |
 |---|---|
-| `base/` | Loading, drawing, controls, the API, offsets and tests. A fork leaves this alone, so it can take updates without conflicts. |
-| `menu/` | The menu itself: name, version, pages, features, colors, images. A fork changes anything here. |
-
-To make your own menu, start with [base/docs/FORKING.md](base/docs/FORKING.md).
-
-## Demo
-
-This branch has only the few pages every menu needs. For a complete menu made with it, see the
-[`leonida-menu`](https://github.com/jamesst20/OpenLeonidaMenu/tree/leonida-menu) branch: vehicles, weapons,
-teleports, weather, bodyguards and much more. It is a good place to look for examples.
+| `base/` | Loading, drawing, controls, the API, offsets and tests. The same as on `main`. |
+| `menu/` | This menu: its pages, features, lists, images and tests |
 
 ## Build
 

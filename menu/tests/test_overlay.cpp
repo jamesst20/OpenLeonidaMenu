@@ -57,3 +57,31 @@ TEST(aPauseIsNotASlowFrame) {
     framesOf(33'333, 40);
     CHECK(test::shows(">30</font>"));
 }
+
+TEST(showsTheFanSpeed) {
+    test::start("fan_speed=1");
+    test::frame();
+    CHECK(test::shows("#B4B4B4\">--</font>"));
+    test::game.fanSpeed = 33;
+    test::frames(61);
+    CHECK(test::shows("#5CE07A\">33 %</font>"));
+    test::game.fanSpeed = 90;
+    test::frames(61);
+    CHECK(test::shows("#FF4B4B\">90 %</font>"));
+}
+
+TEST(showsTheTemperatures) {
+    test::start("cpu_temperature=1\ngpu_temperature=1");
+    test::game.cpuTemperature = 60;
+    test::game.chipTemperature = 0;
+    test::frames(61);
+    CHECK(test::shows("#5CE07A\">60 \u00b0C</font>"));
+    CHECK(test::shows("#B4B4B4\">--</font>"));
+    test::openMenu();
+    CHECK(test::choose("Misc Menu"));
+    CHECK(test::choose("Overlay Menu"));
+    CHECK(test::choose("Temperature unit"));
+    test::game.cpuTemperature = 95;
+    test::frames(61);
+    CHECK(test::shows("#FF4B4B\">203 \u00b0F</font>"));
+}
