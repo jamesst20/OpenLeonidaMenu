@@ -39,7 +39,7 @@ int32_t seat;
 /* A free one besides the driver's, or the driver's when there is none. */
 int32_t freeSeat(const Vehicle &vehicle) {
     const int32_t first = seats::passenger + seat;
-    const int32_t seatCount = vehicle.seatCount() + seats::driver;
+    const int32_t seatCount = vehicle.insideSeatCount() + seats::driver;
     for (int32_t i = first; i < seatCount; i++) {
         if (vehicle.isSeatFree(i)) {
             return i;
