@@ -375,11 +375,11 @@ TEST(aCategoryIsLeftFromAnyPageAndClosedFromItsOwn) {
     menu.step(0);
     menu.tap(buttons::r1);
     menu.tap(buttons::cross);
-    CHECK(menu.navigation.pageBefore() == &statsPage);
+    CHECK(!menu.navigation.isOnFirstPage());
     CHECK(&menu.navigation.searchedPage() == &innerPage);
     menu.tap(buttons::circle);
     CHECK(menu.navigation.top().page == &statsPage);
-    CHECK(!menu.navigation.pageBefore());
+    CHECK(menu.navigation.isOnFirstPage());
 
     menu.tap(buttons::cross);
     menu.tap(buttons::l1);

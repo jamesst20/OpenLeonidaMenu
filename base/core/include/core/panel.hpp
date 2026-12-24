@@ -15,7 +15,8 @@ struct Panel {
     Box footer;
     Box hints; /* what the buttons do, outside of the frame unless hintsInside */
     bool hintsInside = false;
-    float left; /* edge of the whole menu, with the categories */
+    float left; /* edges of the whole menu, with the categories */
+    float top;
     float radius;
     float scale;   /* of paddings and lines */
     float content; /* of text and icons, which shrink to fit low rows */
@@ -34,7 +35,7 @@ struct Panel {
     static int32_t fittingRows(const Theme &theme);
 
   private:
-    void divide(const Theme &theme, int32_t footerHeight);
+    void divide(const Theme &theme, int32_t headerHeight, int32_t footerHeight);
 };
 
 /* The card beside the menu: a title, a picture twice as wide as high, and a caption. */

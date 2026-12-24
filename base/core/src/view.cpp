@@ -49,8 +49,8 @@ void fillControl(ViewRow &row, const Item &item) {
     }
 }
 
-void addHint(Hints &hints, const char *button, const char *action) {
-    hints.list[hints.count++] = {.button = button, .action = action};
+void addHint(Hints &hints, gfx::ButtonPicture picture, const char *button, const char *action) {
+    hints.list[hints.count++] = {.picture = picture, .button = button, .action = action};
 }
 
 /* What Cross does with an item, or nullptr. */
@@ -79,15 +79,15 @@ void fillHints(Hints &hints, const Navigation &navigation) {
         const Item &item = items[level.cursor];
         const ItemKind kind = item.kind();
         if (kind == ItemKind::Number || kind == ItemKind::Decimal || kind == ItemKind::Choice) {
-            addHint(hints, "Left / Right", "Change");
+            addHint(hints, gfx::ButtonPicture::PadLeftRight, "Left / Right", "Change");
         }
         if (const char *action = crossActionOf(item)) {
-            addHint(hints, "Cross", action);
+            addHint(hints, gfx::ButtonPicture::Cross, "Cross", action);
         }
     }
-    addHint(hints, "Circle", navigation.isOnFirstPage() ? "Close" : "Back");
+    addHint(hints, gfx::ButtonPicture::Circle, "Circle", navigation.isOnFirstPage() ? "Close" : "Back");
     if (navigation.searchButton() != 0) {
-        addHint(hints, "R3", "Search");
+        addHint(hints, gfx::ButtonPicture::R3, "R3", "Search");
     }
 }
 
@@ -129,14 +129,19 @@ int32_t fillRows(ViewRow (&rows)[mostRows], const Navigation::Level &level, int3
 
 /* Only the names, as nothing but a page can be chosen there. */
 void fillCategories(View &view, const Navigation &navigation) {
-    view.categoryCount = fillRows(view.categories, *navigation.categories(), navigation.visibleRows(), view.theme);
-    for (ViewRow &row : view.categories) {
-        row.disabled = row.disabled || (!row.section && row.control != Control::Submenu);
+    const Navigation::Level &level = *navigation.categories();
+    view.categoryCount = fillRows(view.categories, level, navigation.visibleRows(), view.theme);
+    for (int32_t i = 0; i < view.categoryCount; i++) {
+        const Item &item = level.page->items[level.scroll + i];
+        const bool hasPage = item.kind() == ItemKind::Submenu;
+        ViewRow &row = view.categories[i];
+        row.disabled = row.disabled || (!row.section && !hasPage);
         row.control = Control::None;
         __builtin_memset(row.value, 0, sizeof row.value);
-    }
-    if (const Page *before = navigation.pageBefore()) {
-        TextWriter(view.titleBefore).append(before->title);
+        if (hasPage && item.page().note) {
+            TextWriter note(row.value);
+            item.page().note(note);
+        }
     }
 }
 

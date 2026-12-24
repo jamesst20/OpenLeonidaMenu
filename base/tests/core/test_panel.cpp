@@ -127,7 +127,9 @@ TEST(theCategoriesStandLeftOfThePage) {
     CHECK_EQUAL(page.frame.x, classic.frame.x);
     CHECK_EQUAL(categories.frame.x, page.left);
     CHECK(categories.frame.right() < page.frame.x);
-    CHECK_EQUAL(categories.titleBar.y, page.titleBar.y);
+    CHECK_EQUAL(page.titleBar.y, page.frame.y);
+    CHECK_EQUAL(page.titleBar.y, categories.titleBar.y);
+    CHECK_EQUAL(categories.frame.y, classic.frame.y);
     CHECK_EQUAL(categories.row(13).bottom(), categories.footer.y);
     CHECK_EQUAL(card().frame.right(), page.left - 48.0F);
 

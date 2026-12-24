@@ -245,6 +245,9 @@ struct Page {
     /* For a page that `opened` fills: its rows still work after another page was opened. A search on the page above it
      * then finds them too. */
     bool keepsRows = false;
+
+    /* Writes a short text beside its name in the list of categories. */
+    void (*note)(TextWriter &out) = nullptr;
 };
 
 bool isMenuOpen();

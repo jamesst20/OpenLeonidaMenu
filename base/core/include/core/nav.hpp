@@ -76,9 +76,6 @@ class Navigation {
     /* All that the game does not see while the menu is open. */
     [[nodiscard]] uint32_t usedButtons() const;
 
-    /* The page between the first one and the one that is shown, or nullptr. */
-    [[nodiscard]] const Page *pageBefore() const { return isOnFirstPage() ? nullptr : levels_[depth_ - 2].page; }
-
     /* Where a search starts: from the page of a category it goes through the whole menu. */
     [[nodiscard]] const Page &searchedPage() const { return isOnFirstPage() ? *levels_[0].page : *top().page; }
 

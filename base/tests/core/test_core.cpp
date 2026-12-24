@@ -247,7 +247,8 @@ TEST(theGreetingNamesTheMenuAndItsVersion) {
 TEST(tellsWhatTheButtonsDo) {
     test::start("button_hints=1\n");
     test::openMenu();
-    CHECK(test::shows(">Cross  <"));
+    CHECK(fakeGfx.buttonIcons == std::vector<int32_t>({30, 31})); /* Cross and Circle */
+    CHECK(!test::shows("Cross"));
     CHECK(test::shows(">Open<"));
     CHECK(test::shows(">Close<"));
     CHECK(!test::shows(">Change<"));
@@ -258,11 +259,20 @@ TEST(tellsWhatTheButtonsDo) {
     CHECK(test::shows(">Back<"));
     CHECK(test::select("Speed"));
     CHECK(test::shows(">Change<"));
-    CHECK(!test::shows("Cross  <"));
 
     config.theme.hints = static_cast<int32_t>(HintPlace::Off);
     test::frames(2);
     CHECK(!test::shows(">Back<"));
+}
+
+TEST(buttonsHaveNamesWithoutTheirPictures) {
+    test::start("button_hints=1\nmenu_style=1\n");
+    fakeGfx.hasButtonIcons = false;
+    test::openMenu();
+    CHECK(test::shows(">Cross<"));
+    CHECK(test::shows(">Circle<"));
+    CHECK(test::shows(">L1<"));
+    CHECK(test::shows(">R1<"));
 }
 
 TEST(textsHaveTheColorsAndFontsOfTheTheme) {
@@ -284,7 +294,7 @@ TEST(textsHaveTheColorsAndFontsOfTheTheme) {
 TEST(theFirstPageCanStayBesideTheOthers) {
     test::start("menu_style=1\n");
     test::openMenu();
-    CHECK(test::shows((std::string(">Categories  v") + version::menu + "<").c_str()));
+    CHECK(test::shows(">Categories<"));
     CHECK(test::shows(">Inner<"));
     CHECK(test::shows(">Speed<"));
 

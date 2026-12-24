@@ -83,6 +83,9 @@ int32_t countMovedValues() {
 
 uint8_t invoke(void *context, void *result, const char *name, const void * /*args*/, uint32_t /*count*/,
                uint64_t /*extra*/) {
+    if (!fakeGfx.hasButtonIcons && std::string_view(name).ends_with(".InputIconV2")) {
+        return 0;
+    }
     returnObject(result);
     if (std::string_view(name) == "flash.display.Loader") {
         loaders.insert(lastObject);
@@ -191,6 +194,9 @@ uint8_t invokeMember(void *context, uint64_t object, void *result, const char *m
     const bool isLoader = loaders.contains(object);
     fakeGfx.loads += isLoader && name == "load" ? 1 : 0;
     fakeGfx.unloads += isLoader && name == "unload" ? 1 : 0;
+    if (name == "initializePress") {
+        fakeGfx.buttonIcons.push_back(static_cast<int32_t>(readData<double>(args)));
+    }
     fakeGfx.gradients += name == "beginGradientFill" ? 1 : 0;
     fakeGfx.lastContext = context;
     return success;

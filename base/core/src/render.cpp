@@ -17,6 +17,7 @@ namespace {
 
 constexpr uint32_t white = 0xFFFFFF;
 constexpr uint32_t disabledColor = 0x8C8C8C;
+constexpr uint32_t noteColor = 0xA8A8A8;
 constexpr double backdropAlpha = 0.60; /* behind what stands outside of the panel */
 
 /* Panel layout in stage units at a scale of 100%. */
@@ -25,6 +26,7 @@ constexpr float headingSize = 32.0F;
 constexpr float paddingLeft = 13.7F;
 constexpr float paddingRight = 17.1F;
 constexpr float labelAfterIcon = 72.5F;
+constexpr float edgeThickness = 2.45F; /* of a bar */
 
 /* Text for one text field. */
 class Html {
@@ -285,6 +287,13 @@ struct PanelArt {
     }
 };
 
+/* What one button does. */
+struct HintObjects {
+    gfx::ButtonIcon icon;
+    gfx::Text text;
+    float width = 0.0F; /* of the text */
+};
+
 void showPart(const gfx::Image &image, const Box &box, bool visible) {
     if (visible) {
         image.place(box);
@@ -328,10 +337,13 @@ class MenuObjects {
     void clearPanels() const;
     void drawPanel(const Panel &panel, const PanelArt &art, const Theme &theme) const;
     void useColors(const Theme &theme, ColoredPart left, ColoredPart right, double alpha) const;
-    void updatePageHeader(const Panel &panel, const View &view) const;
     void updateCategories(const Panel &page, const View &view, const RowStyle &style);
-    void updateHints(const Panel &panel, const View &view) const;
+    void updateHints(const Panel &panel, const View &view);
+    float placeHints(const Box &line, const View &view, float size);
+    void updateCategoryButtons(const Panel &panel, const Theme &theme);
     void drawBar(const gfx::Shape &shape, const Box &box) const;
+    void drawEdges(const gfx::Shape &shape, const Box &box, float thickness) const;
+    void drawPageEdges(const Panel &panel, const Theme &theme) const;
     void drawBars(const gfx::Shape &shape, const Panel &panel, const Theme &theme, List<const ViewRow> rows) const;
     void updateCard(const Panel &panel, const View &view) const;
 
@@ -349,8 +361,8 @@ class MenuObjects {
     gfx::TextShadow textShadow_;
     TitleTexts title_;
     TitleTexts categoriesTitle_;
-    gfx::Text pageHeader_; /* in place of the picture, which the categories have */
-    gfx::Text hints_;
+    HintObjects hints_[Hints::most];
+    gfx::ButtonIcon categoryButtons_[2]; /* L1 and R1 */
     RowObjects rows_[mostRows];
     RowObjects categories_[mostRows];
     gfx::MaskedLayer cardLayer_; /* the bars around the preview picture */
@@ -432,9 +444,13 @@ bool MenuObjects::buildFront() {
         }
     }
     if (!marks_.create(menu_) || !gradient_.create() || !title_.create(menu_, textShadow_) ||
-        !categoriesTitle_.create(menu_, textShadow_) || !pageHeader_.create(menu_, textShadow_) ||
-        !hints_.create(menu_, textShadow_)) {
+        !categoriesTitle_.create(menu_, textShadow_)) {
         return false;
+    }
+    for (HintObjects &hint : hints_) {
+        if (!hint.text.create(menu_, textShadow_)) {
+            return false;
+        }
     }
     for (int32_t i = 0; i < mostRows; i++) {
         if (!rows_[i].createTexts(menu_, textShadow_) || !categories_[i].createTexts(menu_, textShadow_)) {
@@ -484,62 +500,63 @@ void MenuObjects::drawPanel(const Panel &panel, const PanelArt &art, const Theme
                      opacity(theme.backgroundOpacity));
 }
 
-/* The title in large letters where the picture is without the categories. */
-void MenuObjects::updatePageHeader(const Panel &panel, const View &view) const {
-    constexpr float largest = 76.0F;
-    constexpr float padding = 24.0F;
-    const bool isShown = view.categoryCount > 0 && view.theme.showsHeader;
-    pageHeader_.setVisible(isShown);
-    if (!isShown) {
-        return;
+/* All hints in the middle of a line. Returns how wide they are together. */
+float MenuObjects::placeHints(const Box &line, const View &view, float size) {
+    constexpr uint32_t actionColor = 0xD2D2D2;
+    const float iconSize = size * 1.5F;
+    const float iconGap = size * 0.35F;
+    const float hintGap = size * 1.1F;
+    const auto whole = static_cast<int32_t>(size);
+    const uint32_t buttonColor = colorOf(view.theme, ColoredPart::RowText);
+    const auto font = static_cast<TextFont>(view.theme.rowFont);
+    float width = -hintGap;
+    for (int32_t i = 0; i < view.hints.count; i++) {
+        width += iconSize + iconGap + hints_[i].width + hintGap;
     }
-    const auto place = [&](float size) {
-        const auto whole = static_cast<int32_t>(size);
-        pageHeader_.place(Html(Align::Center, titleSpan(view.theme, view.title, whole)).text(),
-                          textLine(panel.header, whole));
-        return pageHeader_.textWidth();
-    };
-    const float size = clamp(panel.header.height * 0.6F, 0.0F, panel.scale * largest);
-    const float room = panel.header.width - (2.0F * panel.scale * padding);
-    const float width = place(size);
-    if (width > room) {
-        place(size * room / width);
+    float x = line.x + ((line.width - width) * 0.5F);
+    for (int32_t i = 0; i < view.hints.count; i++) {
+        HintObjects &hint = hints_[i];
+        const auto &[picture, button, action] = view.hints.list[i];
+        const Box icon = {
+            .x = x, .y = line.y + ((line.height - iconSize) * 0.5F), .width = iconSize, .height = iconSize};
+        const bool hasIcon = hint.icon.show(menu_, picture, icon);
+        const TextSpan spans[] = {
+            {.text = hasIcon ? "" : button, .size = whole, .color = buttonColor, .font = font},
+            {.text = hasIcon ? "" : "  ", .size = whole, .color = buttonColor, .font = font},
+            {.text = action, .size = whole, .color = actionColor, .font = font},
+        };
+        char html[htmlCapacity];
+        TextWriter out(html);
+        writeHtmlLine(out, Align::Left, spans);
+        const float start = hasIcon ? iconSize + iconGap : 0.0F;
+        const Box text = {.x = x + start, .y = line.y, .width = line.width, .height = line.height};
+        hint.text.place(html, textLine(text, whole));
+        hint.width = hint.text.textWidth();
+        x += start + hint.width + hintGap;
     }
+    return width;
 }
 
 /* One line in the footer, or on a strip of its own. That is as wide as the panel, or as the text at the bottom of the
  * screen. */
-void MenuObjects::updateHints(const Panel &panel, const View &view) const {
-    constexpr float hintSize = 26.0F;
+void MenuObjects::updateHints(const Panel &panel, const View &view) {
+    constexpr float hintSize = 28.0F;
     constexpr float padding = 20.0F;
-    constexpr uint32_t actionColor = 0xBEBEBE;
-    hints_.setVisible(view.hints.count > 0);
+    for (int32_t i = view.hints.count; i < Hints::most; i++) {
+        hints_[i].icon.hide();
+        hints_[i].text.setVisible(false);
+    }
     if (view.hints.count == 0) {
         return;
     }
-    const uint32_t buttonColor = colorOf(view.theme, ColoredPart::RowText);
-    const auto font = static_cast<TextFont>(view.theme.rowFont);
-    const auto place = [&](int32_t size) {
-        char html[2 * htmlCapacity];
-        char buttons[Hints::most][32];
-        TextSpan spans[2 * Hints::most];
-        int32_t used = 0;
-        for (int32_t i = 0; i < view.hints.count; i++) {
-            const auto &[button, action] = view.hints.list[i];
-            TextWriter(buttons[i]).append(i > 0 ? "      " : "", button, "  ");
-            spans[used++] = {.text = buttons[i], .size = size, .color = buttonColor, .font = font};
-            spans[used++] = {.text = action, .size = size, .color = actionColor, .font = font};
-        }
-        TextWriter out(html);
-        writeHtmlLine(out, Align::Center, {spans, used});
-        hints_.place(html, textLine(panel.hints, size));
-        return hints_.textWidth();
-    };
+    /* The first time finds out how wide the texts are. */
     const float room = panel.hints.width - (2.0F * panel.scale * padding);
     const float size = panel.scale * hintSize;
-    float width = place(static_cast<int32_t>(size));
+    placeHints(panel.hints, view, size);
+    float width = placeHints(panel.hints, view, size);
     if (width > room) {
-        width = place(static_cast<int32_t>(size * room / width));
+        placeHints(panel.hints, view, size * room / width);
+        width = placeHints(panel.hints, view, size * room / width);
     }
     if (panel.hintsInside) {
         return;
@@ -553,9 +570,43 @@ void MenuObjects::updateHints(const Panel &panel, const View &view) const {
                      colorOf(view.theme, ColoredPart::Background), backdropAlpha);
 }
 
+/* The title bar of the categories, with the buttons that go through them at its ends. */
+void MenuObjects::updateCategoryButtons(const Panel &panel, const Theme &theme) {
+    const float size = panel.content * 46.0F;
+    const float padding = panel.scale * paddingLeft;
+    const Box &bar = panel.titleBar;
+    const Box left = {
+        .x = bar.x + padding,
+        .y = bar.y + ((bar.height - size) * 0.5F),
+        .width = size,
+        .height = size,
+    };
+    const Box right = left.moved(bar.width - size - (2.0F * padding), 0.0F);
+    const bool hasLeft = categoryButtons_[0].show(menu_, gfx::ButtonPicture::L1, left);
+    const bool hasRight = categoryButtons_[1].show(menu_, gfx::ButtonPicture::R1, right);
+    categoriesTitle_.place(panel, theme, hasLeft ? "" : "L1", "Categories", hasRight ? "" : "R1");
+}
+
 void MenuObjects::drawBar(const gfx::Shape &shape, const Box &box) const {
     gradient_.place(box);
     shape.drawRound(box, 0.0F, gradient_);
+}
+
+/* Along the top and the bottom of a bar. */
+void MenuObjects::drawEdges(const gfx::Shape &shape, const Box &box, float thickness) const {
+    Box edge = box;
+    edge.height = thickness;
+    drawBar(shape, edge);
+    drawBar(shape, edge.moved(0.0F, box.height - thickness));
+}
+
+/* Beside the categories, the footer has the hints and the title bar has bright edges. */
+void MenuObjects::drawPageEdges(const Panel &panel, const Theme &theme) const {
+    constexpr double edgeAlpha = 0.8;
+    useColors(theme, ColoredPart::TitleBarLeft, ColoredPart::TitleBarRight, opacity(theme.barOpacity) * 0.5);
+    drawBar(art_.bars, panel.footer);
+    useColors(theme, ColoredPart::TitleBarLeft, ColoredPart::TitleBarRight, edgeAlpha);
+    drawEdges(art_.bars, panel.titleBar, panel.scale * edgeThickness);
 }
 
 void MenuObjects::drawBars(const gfx::Shape &shape, const Panel &panel, const Theme &theme,
@@ -570,13 +621,10 @@ void MenuObjects::drawBars(const gfx::Shape &shape, const Panel &panel, const Th
             continue;
         }
         const Box row = panel.row(i);
-        Box edge = row;
-        edge.height = panel.scale * 2.45F;
         useColors(theme, ColoredPart::SelectionLeft, ColoredPart::SelectionRight, alpha);
         drawBar(shape, row);
         useColors(theme, ColoredPart::SelectionLeft, ColoredPart::SelectionRight, edgeAlpha);
-        drawBar(shape, edge);
-        drawBar(shape, edge.moved(0.0F, row.height - edge.height));
+        drawEdges(shape, row, panel.scale * edgeThickness);
     }
 }
 
@@ -634,15 +682,17 @@ void MenuObjects::updateCategories(const Panel &page, const View &view, const Ro
         showPart(categoriesArt_.header, filled(panel.header, 700.0F, 190.0F), view.theme.showsHeader);
         showPart(categoriesArt_.footer, filled(panel.footer, 700.0F, 65.0F), view.theme.showsFooter);
         drawBars(categoriesArt_.bars, panel, view.theme, rows);
-        char title[48];
-        TextWriter(title).append("Categories  ", view.version);
-        categoriesTitle_.place(panel, view.theme, "L1", title, "R1");
+        updateCategoryButtons(panel, view.theme);
     } else {
         categoriesTitle_.hide();
+        categoryButtons_[0].hide();
+        categoryButtons_[1].hide();
     }
     useColors(view.theme, ColoredPart::ControlsLeft, ColoredPart::ControlsRight, 1.0);
     const RowPainter painter(panel, marks_, gradient_, {.accent = style.value, .arrows = style.value});
-    updateRows(categories_, painter, style, rows);
+    RowStyle quiet = style;
+    quiet.value = noteColor;
+    updateRows(categories_, painter, quiet, rows);
 }
 
 void MenuObjects::updateMenu(const View &view) {
@@ -665,14 +715,9 @@ void MenuObjects::updateMenu(const View &view) {
     showPart(art_.header, panel.header, theme.showsHeader && !hasCategories);
     showPart(art_.footer, panel.footer, theme.showsFooter && !panel.hintsInside && panel.footer.height > 0.0F);
     if (hasCategories) {
-        useColors(theme, ColoredPart::TitleBarLeft, ColoredPart::TitleBarRight, opacity(theme.barOpacity));
-        drawBar(art_.bars, panel.header);
-        drawBar(art_.bars, panel.footer);
+        drawPageEdges(panel, theme);
     }
-    /* The categories have the version, and the header has the title. */
-    title_.place(panel, theme, hasCategories ? view.titleBefore : view.version,
-                 hasCategories && theme.showsHeader ? "" : view.title, view.position);
-    updatePageHeader(panel, view);
+    title_.place(panel, theme, hasCategories ? "" : view.version, view.title, view.position);
     updateHints(panel, view);
     updateCard(panel, view);
 

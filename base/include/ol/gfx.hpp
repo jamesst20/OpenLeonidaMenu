@@ -223,4 +223,40 @@ class Image {
     bool loaded_ = false;
 };
 
+/* What the game draws for a button of the controller, by its own numbers. */
+enum class ButtonPicture : uint8_t {
+    None = 0,
+    PadUp = 4,
+    PadDown = 5,
+    PadLeft = 6,
+    PadRight = 7,
+    PadLeftRight = 9,
+    PadUpDown = 10,
+    L3 = 16,
+    R3 = 25,
+    Cross = 30,
+    Circle = 31,
+    Square = 32,
+    Triangle = 33,
+    L1 = 34,
+    L2 = 35,
+    R1 = 36,
+    R2 = 37,
+};
+
+/* The picture of a button. It is made when it is shown for the first time. */
+class ButtonIcon {
+  public:
+    /* In the middle of the box. Returns false when the game has no such pictures. */
+    bool show(const Object &parent, ButtonPicture picture, const Box &box);
+    void hide() const;
+
+  private:
+    enum class State : uint8_t { New, Made, Failed };
+
+    Object icon_;
+    ButtonPicture picture_ = ButtonPicture::None;
+    State state_ = State::New;
+};
+
 } // namespace ol::gfx

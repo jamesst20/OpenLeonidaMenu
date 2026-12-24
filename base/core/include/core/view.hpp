@@ -3,6 +3,7 @@
 #include "core/html.hpp"
 #include "core/nav.hpp"
 #include "core/preview.hpp"
+#include "ol/gfx.hpp"
 #include "ol/overlay.hpp"
 #include "ol/theme.hpp"
 
@@ -29,7 +30,8 @@ struct ViewRow {
 
 /* What a button does right now. */
 struct Hint {
-    const char *button = nullptr;
+    gfx::ButtonPicture picture = gfx::ButtonPicture::None;
+    const char *button = nullptr; /* its name, for a game without the pictures */
     const char *action = nullptr;
 };
 
@@ -52,8 +54,7 @@ struct Overlay {
 
 struct View {
     bool menuOpen = false;
-    char title[136];      /* may be a text that was searched for */
-    char titleBefore[64]; /* of the page it was opened from, beside the categories */
+    char title[136]; /* may be a text that was searched for */
     char version[24];
     char position[32];
     int32_t rowCount = 0;

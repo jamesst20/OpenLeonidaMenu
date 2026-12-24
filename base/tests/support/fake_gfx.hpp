@@ -69,9 +69,11 @@ struct FakeGfxState {
     double imageWidth = 64.0; /* what every image reports; 0 while loading */
     double textWidth = 100.0; /* and every text */
     int32_t gradients = 0;    /* shapes filled with one by the last render */
-    double tint[3] = {};      /* the last color something was multiplied with */
-    std::string url;          /* the last one requested */
-    std::string text;         /* all htmlText set by the last render */
+    bool hasButtonIcons = true;
+    std::vector<int32_t> buttonIcons; /* each time one gets a picture */
+    double tint[3] = {};              /* the last color something was multiplied with */
+    std::string url;                  /* the last one requested */
+    std::string text;                 /* all htmlText set by the last render */
 };
 
 extern FakeGfxState fakeGfx;

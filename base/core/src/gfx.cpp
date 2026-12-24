@@ -321,4 +321,39 @@ void Image::place(const Box &box) const {
     loader_.setVisible(true);
 }
 
+/* The class that the game uses in its own help texts. It begins with the name of a company, which is spelled in
+ * character codes to keep it out of the sources. */
+constexpr const char *buttonIconClass = "\x72\x6f\x63\x6b\x73\x74\x61\x72"
+                                        ".input_icons.InputIconV2";
+
+bool ButtonIcon::show(const Object &parent, ButtonPicture picture, const Box &box) {
+    constexpr float pictureSize = 64.0F;
+    if (state_ == State::New) {
+        const bool isMade = icon_.create(buttonIconClass) && parent.addChild(icon_);
+        state_ = isMade ? State::Made : State::Failed;
+    }
+    if (state_ == State::Failed) {
+        return false;
+    }
+    if (picture_ != picture) {
+        constexpr uint32_t controller = 0;
+        constexpr uint32_t blinks = 0;
+        constexpr bool enabled = true;
+        picture_ = picture;
+        icon_.call("initializePress", static_cast<uint32_t>(picture), controller, enabled, blinks, false);
+    }
+    icon_.set("x", box.x + ((box.width - box.height) * 0.5F));
+    icon_.set("y", box.y);
+    icon_.set("scaleX", box.height / pictureSize);
+    icon_.set("scaleY", box.height / pictureSize);
+    icon_.setVisible(true);
+    return true;
+}
+
+void ButtonIcon::hide() const {
+    if (state_ == State::Made) {
+        icon_.setVisible(false);
+    }
+}
+
 } // namespace ol::gfx
