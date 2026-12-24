@@ -87,15 +87,18 @@ void switchOff() {
 /* --- What is playing ------------------------------------------------------------------------- */
 
 /* A text about the song that is on. Looking one up goes through all texts of the game, so that is only done for
- * another song. */
+ * another song, and once in a while. */
 template <NativeId find> void writeSong(TextWriter &out) {
+    constexpr uint32_t framesBetweenLooks = 60;
     static uint32_t shown;
+    static uint32_t lookedAt;
     static char text[64];
     const auto key = find.call<uint32_t>(radioOwner());
-    if (key != shown) {
+    if (key != shown || frameNumber() - lookedAt > framesBetweenLooks) {
         const char *const now = gameText(key);
         TextWriter(text).append(now ? now : "");
         shown = key;
+        lookedAt = frameNumber();
     }
     out.append(key != 0 && text[0] != '\0' ? text : "-");
 }
@@ -156,7 +159,7 @@ constexpr Item items[] = {
     Section("Songs"),
     Submenu("Songs of this station", stationSongsPage).needs(needs<radioNeeds, songNeeds>),
     Submenu("Songs of all stations", allSongsPage).needs(needs<radioNeeds, songNeeds>),
-    Submenu("My music", myMusicPage).needs(needs<radioNeeds, musicNeeds>),
+    Submenu("My music", myMusicPage).needs(needs<myMusicNeeds>),
     Section("Options"),
     Toggle("Radio on foot", radioOnFoot).needs(needs<onFootNeeds>),
     Choice("Station in every vehicle", everyCarStation, everyCarNames)

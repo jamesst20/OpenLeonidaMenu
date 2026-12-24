@@ -53,6 +53,48 @@ class PlayOrder {
     int32_t place_ = 0;
 };
 
+/* Shows the name of the song where the game names the one that the station really plays. */
+class SongTexts {
+  public:
+    /* Many files are called "Artist - Title". */
+    void set(const char *name) {
+        const char *title = name;
+        for (const char *rest = name; *rest != '\0'; rest++) {
+            if (rest[0] == ' ' && rest[1] == '-' && rest[2] == ' ') {
+                title = rest + 3;
+                break;
+            }
+        }
+        TextWriter(title_).append(title);
+        TextWriter artist(artist_);
+        for (const char *letter = name; letter + 3 < title; letter++) {
+            artist.append(*letter);
+        }
+    }
+
+    void update(bool isHeard) {
+        const Entity owner = isHeard ? radioOwner() : Entity();
+        const auto title = isHeard ? menu::natives::radioSongTitle.call<uint32_t>(owner) : 0;
+        const auto artist = isHeard ? menu::natives::radioSongArtist.call<uint32_t>(owner) : 0;
+        replace(shownTitle_, title, title_);
+        replace(shownArtist_, artist, artist_);
+    }
+
+  private:
+    static void replace(TextReplacement &shown, uint32_t key, const char *text) {
+        if (key != 0) {
+            shown.show(key, text);
+        } else {
+            shown.undo();
+        }
+    }
+
+    char title_[64] = {};
+    char artist_[64] = {};
+    TextReplacement shownTitle_;
+    TextReplacement shownArtist_;
+};
+
 class MyMusic {
   public:
     void update() {
@@ -60,6 +102,7 @@ class MyMusic {
             arrange();
         }
         wasReading_ = Music::isReadingFolder();
+        texts_.update(state_ == State::On && stationNow() == station);
         switch (state_) {
         case State::Off:
             break;
@@ -120,6 +163,9 @@ class MyMusic {
     }
 
     void choose(int32_t song) {
+        if (state_ == State::On && stationNow() != station) {
+            tuneRadio(station);
+        }
         order_.moveTo(song);
         play(song);
     }
@@ -189,6 +235,7 @@ class MyMusic {
         if (song >= 0) {
             song_ = song;
             TextWriter(name_).append(Music::songName(song));
+            texts_.set(name_);
             Music::play(song);
         }
     }
@@ -203,6 +250,7 @@ class MyMusic {
     }
 
     PlayOrder order_;
+    SongTexts texts_;
     char name_[64] = {};
     int32_t song_ = -1;
     int32_t failures_ = 0;
@@ -303,7 +351,7 @@ constexpr Item items[] = {
 const Page myMusicPage = {.title = "My music", .items = items};
 
 void updateMyMusic() {
-    if (areKnown(needs<radioNeeds, musicNeeds>)) {
+    if (areKnown(needs<myMusicNeeds>)) {
         music.update();
         isOn = music.isOn();
     }
