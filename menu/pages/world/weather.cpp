@@ -1,3 +1,4 @@
+#include "common/picture_change.hpp"
 #include "world/snow.hpp"
 #include "world/weather_table.hpp"
 #include "world/world.hpp"
@@ -135,12 +136,36 @@ constexpr uint32_t cloudSets[] = {
 };
 static_assert(count(cloudNames) == count(cloudSets) + 1, "one name for each");
 
+/* --- Fog and haze ---------------------------------------------------------------------------- */
+
+int32_t fog;
+
+constexpr const char *fogNames[] = {
+    "Off", "Dense fog", "Sea fog", "Mist", "Haze", "Heavy haze", "Dust", "Smog", "Pitch black", nullptr,
+};
+
+ShownChange fogChanges[] = {
+    ShownChange(0x97f0ee9f), ShownChange(0x4d71a6c0), ShownChange(0xddc4eb33), ShownChange(0x40e2b349),
+    ShownChange(0x5593fa80), ShownChange(0xacf74fc1), ShownChange(0x21b4a78a), ShownChange(0xb0ff784c),
+};
+static_assert(count(fogNames) == count(fogChanges) + 2, "one name for each, and Off");
+
+void keepFog() {
+    if (!areKnown(needs<shownChangeNeeds>)) {
+        return;
+    }
+    for (int32_t i = 0; i < count(fogChanges); i++) {
+        fogChanges[i].update(fog == i + 1);
+    }
+}
+
 /* --- The page -------------------------------------------------------------------------------- */
 
 constexpr Setting settings[] = {
     {"wet_ground", ground, groundNames, 0},
     {"wind", wind, windNames, 0},
     {"clouds", clouds, cloudNames, 0},
+    {"fog", fog, fogNames, 0},
 };
 
 constexpr Item items[] = {
@@ -151,6 +176,7 @@ constexpr Item items[] = {
     Choice("Snowfall", snowfall, snowfallNames).needs(needs<snowfallNeeds>),
     Choice("Wind", wind, windNames).needs(needs<menu::natives::windSet>),
     Choice("Clouds", clouds, cloudNames).needs(needs<weatherTable::offsets>),
+    Choice("Fog & haze", fog, fogNames).needs(needs<shownChangeNeeds>),
     Section("Weather"),
     pick<Weather::Sunny>("Sunny"),
     pick<Weather::Clear>("Clear"),
@@ -177,11 +203,15 @@ const Feature weatherFeature = {
             appliedGround = appliedWind = unknown;
             naturalWetness = unknownWetness;
             weatherTable::reset();
+            for (ShownChange &each : fogChanges) {
+                each.reset();
+            }
         },
     .frame =
         [] {
             keepGround();
             keepWind();
+            keepFog();
             weatherTable::keep({.clouds = cloudSets[clouds], .wind = winds[wind].name});
         },
 };
