@@ -64,15 +64,17 @@ class Announcer {
     void update() {
         constexpr float settleSeconds = 1.0F; /* or it flickers along a border */
         constexpr float shownSeconds = 4.0F;
-        const uint32_t name = findAreaName();
-        if (name != seen_) {
-            seen_ = name;
-            stayed_ = 0.0F;
+        constexpr uint32_t framesBetween = 15; /* the name is searched for in all texts of the game */
+        if (frameNumber() % framesBetween == 0) {
+            look();
         }
         stayed_ += frameSeconds();
         if (seen_ != 0 && seen_ != announced_ && stayed_ >= settleSeconds) {
             announced_ = seen_;
-            secondsLeft_ = shownSeconds;
+            if (const char *const text = gameText(announced_)) {
+                TextWriter(text_).append(text);
+                secondsLeft_ = shownSeconds;
+            }
         }
         if (secondsLeft_ > 0.0F) {
             secondsLeft_ -= frameSeconds();
@@ -81,19 +83,25 @@ class Announcer {
     }
 
   private:
+    void look() {
+        const uint32_t name = findAreaName();
+        if (name != seen_) {
+            seen_ = name;
+            stayed_ = 0.0F;
+        }
+    }
+
     void show() const {
         constexpr TextBox box = {.x = 920.0F, .y = 190.0F, .width = 2000.0F, .height = 130.0F, .align = Align::Center};
         constexpr int32_t size = 96;
         constexpr uint32_t white = 0xFFFFFF;
-        const char *const text = gameText(announced_);
-        if (text) {
-            const TextSpan spans[] = {{.text = text, .size = size, .color = white}};
-            showOverlayText(box, spans);
-        }
+        const TextSpan spans[] = {{.text = text_, .size = size, .color = white}};
+        showOverlayText(box, spans);
     }
 
     uint32_t seen_ = 0;
     uint32_t announced_ = 0;
+    char text_[96] = {};
     float stayed_ = 0.0F;
     float secondsLeft_ = 0.0F;
 };
