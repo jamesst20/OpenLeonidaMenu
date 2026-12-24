@@ -154,3 +154,29 @@ TEST(aSpawnedCarHasNoTracker) {
     CHECK(!FakeCar::wears(tracker));
     CHECK(FakeCar::wears(engine));
 }
+
+TEST(tellsWhetherATrailerIsOn) {
+    using LastVehicle = test::Recorded<natives::lastVehicle>;
+    using Attach = test::Recorded<menu::natives::vehicleAttachTrailer>;
+    using HasTrailer = test::Recorded<menu::natives::vehicleHasTrailer>;
+    openProtection();
+    LastVehicle::use();
+    LastVehicle::result = Vehicles::handle(1).lo;
+    Vehicles::set(1, kindField, EntityKind::Vehicle);
+    Attach::use();
+    HasTrailer::use();
+    test::put(
+        natives::entityPosition, +[](NativeContext *context) {
+            std::memcpy(context->result, &fake::playerPosition, sizeof fake::playerPosition);
+        });
+    test::press(buttons::circle);
+    CHECK(test::choose("Towing"));
+    CHECK(test::choose("Attach nearest trailer"));
+    CHECK_EQUAL(Attach::count, 1);
+    CHECK_EQUAL(Attach::args[2].u, Vehicles::handle(0).lo);
+    HasTrailer::result = 1;
+    test::frames(25);
+    CHECK(test::game.help != "The trailer is on.");
+    test::frames(10);
+    CHECK_EQUAL(test::game.help, "The trailer is on.");
+}

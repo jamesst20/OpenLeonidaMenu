@@ -65,9 +65,14 @@ class GameRelationship {
     uintptr_t object_ = memory::readPointer(menu::addresses::relationship.get());
 };
 
+void setTier() {
+    if (const GameRelationship game; game) {
+        game.setTier(relationship::tier);
+    }
+}
+
 /* The tier follows the points a moment later. */
-bool isSettling;
-uint32_t changedAt;
+Task settling;
 
 void setPoints() {
     const GameRelationship game;
@@ -76,19 +81,8 @@ void setPoints() {
         return;
     }
     game.setPoints(relationship::points);
-    isSettling = true;
-    changedAt = frameNumber();
-}
-
-void settle() {
-    constexpr uint32_t settleFrames = 10;
-    if (frameNumber() - changedAt < settleFrames) {
-        return;
-    }
-    isSettling = false;
-    if (const GameRelationship game; game) {
-        game.setTier(relationship::tier);
-    }
+    settling.cancel();
+    settling = Scheduler::later({.frames = 10}, setTier);
 }
 
 } // namespace
@@ -123,9 +117,8 @@ void changeTier() {
 
 void update() {
     constexpr uint32_t refreshFrames = 30;
-    if (isSettling) {
-        settle();
-    } else if (isMenuOpen() && frameNumber() % refreshFrames == 0 && menu::natives::relationshipPoints.isKnown()) {
+    if (!settling && isMenuOpen() && frameNumber() % refreshFrames == 0 &&
+        menu::natives::relationshipPoints.isKnown()) {
         points = static_cast<int32_t>(menu::natives::relationshipPoints.call<float>() + 0.5F);
         tier = tierOf(points);
     }
