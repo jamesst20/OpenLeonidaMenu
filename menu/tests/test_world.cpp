@@ -4,6 +4,7 @@
 
 #include "ol/ol.hpp"
 
+#include <cstring>
 #include <limits>
 #include <map>
 
@@ -496,6 +497,32 @@ TEST(raisesTheWaterAndLowersItAgain) {
     const int32_t count = WaterHeight::count;
     test::frames(100);
     CHECK_EQUAL(WaterHeight::count, count);
+}
+
+TEST(pushesTheWaterAwayInEveryFrame) {
+    static int32_t pushes;
+    static float spread;
+    static float strength;
+    pushes = 0;
+    openWorld("Water Menu");
+    test::put(
+        menu::addresses::waterPush, +[](const uint8_t *request) {
+            pushes++;
+            std::memcpy(&spread, request + 0x50, sizeof spread);
+            std::memcpy(&strength, request + 0x5c, sizeof strength);
+        });
+    test::frame();
+    CHECK_EQUAL(pushes, 0);
+    CHECK(test::choose("Water force field"));
+    pushes = 0;
+    test::frames(3);
+    CHECK_EQUAL(pushes, 3);
+    CHECK_EQUAL(spread, 5.0F);
+    CHECK(strength < 0.0F);
+    CHECK(test::choose("Water force field"));
+    pushes = 0;
+    test::frames(3);
+    CHECK_EQUAL(pushes, 0);
 }
 
 TEST(showsOneKindOfFogAtATime) {
