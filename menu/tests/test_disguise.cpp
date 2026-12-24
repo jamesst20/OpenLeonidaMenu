@@ -174,6 +174,24 @@ TEST(disguisesTheVehicle) {
     CHECK_EQUAL(made, 1);
 }
 
+TEST(turnsAWheelTheWayItRolls) {
+    constexpr int32_t giantTyre = 23;
+    constexpr uint64_t model = 0xeb20ccf9e20a45e8;
+    openVehicles();
+    for (int32_t i = 0; i < giantTyre; i++) {
+        test::press(buttons::padRight);
+    }
+    drive(driven);
+    CHECK_EQUAL(*reinterpret_cast<const uint64_t *>(archetypes[object] + modelField), model);
+    CHECK_EQUAL(turn().z, 90.0F);
+    CHECK_EQUAL(offset().x, -0.5F); /* its middle is half a metre to the right after the turn */
+    CHECK_EQUAL(offset().y, 0.0F);
+    for (int32_t i = 0; i < giantTyre; i++) {
+        test::press(buttons::padLeft);
+    }
+    test::frames(1);
+}
+
 TEST(movesTheDisguise) {
     openVehicles();
     test::press(buttons::padRight);
