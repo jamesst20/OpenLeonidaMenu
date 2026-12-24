@@ -8,7 +8,7 @@ GENERATED := $(BUILD)/generated
 PAYLOAD   := $(BUILD)/$(MENU_ID).elf
 
 # The version, and the commit that it was built from.
-COMMIT       = $(shell git rev-parse --short HEAD)$(if $(shell git status --porcelain),-changed)
+COMMIT       = $(or $(shell git rev-parse --short HEAD 2>/dev/null),unknown)$(if $(shell git status --porcelain 2>/dev/null),-changed)
 RELEASE_FILE = $(BUILD)/release/$(MENU_NAME)Menu-v$(shell cat menu/VERSION)-$(COMMIT).elf
 
 PY       ?= python3
@@ -34,7 +34,8 @@ MENU_SRC      := $(filter-out menu/tests/%,$(call find,menu,*.cpp))
 HEADERS       := $(call find,base menu,*.hpp)
 IDS_HDR       := $(GENERATED)/ol_ids.hpp
 VERSION_HDR   := $(GENERATED)/ol_version.hpp
-GENERATED_HDR := $(IDS_HDR) $(VERSION_HDR)
+BUILD_HDR     := $(GENERATED)/ol_build.hpp
+GENERATED_HDR := $(IDS_HDR) $(VERSION_HDR) $(BUILD_HDR)
 
 # Menu code sees the public headers only.
 PUBLIC_INC  := -Ibase/include -I$(GENERATED) -iquote menu -iquote menu/pages
@@ -68,6 +69,10 @@ $(VERSION_HDR): base/VERSION menu/VERSION menu/config.mk base/tools/gen_version.
 	$(call say,GEN   version)
 	$(Q)$(PY) base/tools/gen_version.py --base base/VERSION --menu menu/VERSION \
 	    --name '$(MENU_NAME)' --id '$(MENU_ID)' --out $@
+
+# Apart from the version, as few files should build again after a commit.
+$(BUILD_HDR): base/tools/gen_build.py FORCE
+	$(Q)$(PY) base/tools/gen_build.py --commit '$(COMMIT)' --out $@
 
 # --- The part that runs inside the game ----------------------------------------------------------
 
@@ -150,7 +155,7 @@ SUPPORT     := $(filter-out %/menu.cpp,$(wildcard base/tests/support/*.cpp))
 define TEST_BINARY
 $(call source_list,$(BUILD)/tests/$(1).sources,$(2))
 
-$(BUILD)/tests/$(1): $(2) $(HEADERS) $(GENERATED_HDR) $(BUILD)/tests/$(1).sources
+$(BUILD)/tests/$(1): $(2) $(HEADERS) $(IDS_HDR) $(VERSION_HDR) $(BUILD)/tests/$(1).sources | $(BUILD_HDR)
 	@mkdir -p $$(dir $$@)
 	$$(call say,TEST  $(1))
 	$$(Q)$(CXX_TEST) $(TEST_FLAGS) $(3) $(2) -o $$@
