@@ -1,9 +1,10 @@
+#include "common/fixed_list.hpp"
 #include "common/natural_order.hpp"
 #include "weapon/weapon.hpp"
 
 using namespace ol;
 
-/* The gun in the player's hands: what is attached to it, and how it looks. */
+/* The gun in somebody's hands: what is attached to it, and how it looks. */
 
 namespace {
 
@@ -93,15 +94,32 @@ bool isLook(const WeaponPart &part) {
 /* The game needs some frames for each change, so what the player picks in the meantime is put together. */
 class Workbench {
   public:
-    /* Takes the gun that the player holds. */
+    /* Finds the gun in the player's hands. */
+    static int32_t heldGun(List<OwnedGun> room) {
+        const Player player = Player::current();
+        room[0] = {.owner = player, .weapon = player.inventory().currentWeapon()};
+        return 1;
+    }
+
+    void use(GunSource source) { source_ = source; }
+
+    /* Takes the guns there are now. */
     void enter() {
-        const Inventory inventory = Player::current().inventory();
-        const Weapon held = inventory.currentWeapon();
-        if (held != gun_.weapon()) {
+        OwnedGun found[mostGuns] = {};
+        const int32_t foundCount = source_(found);
+        const OwnedGun &first = found[0];
+        if (first.weapon != gun_.weapon() || first.owner != owner_) {
             wantedCount_ = 0;
             fitting_ = {};
         }
-        gun_ = inventory.gun(held);
+        owner_ = first.owner;
+        gun_ = owner_.inventory().gun(first.weapon);
+        others_.clear();
+        for (int32_t i = 1; i < foundCount; i++) {
+            if (found[i].weapon == first.weapon) {
+                others_.add(found[i].owner);
+            }
+        }
         isReady_ = static_cast<bool>(gun_);
         if (isReady_ && fitting_.size() == 0) {
             fitting_ = gun_.fittingParts(room_);
@@ -161,6 +179,9 @@ class Workbench {
     void frame() {
         if (frameNumber() - lastChange_ < framesUntilThere) {
             gun_.useParts();
+            for (const Person &other : others_) {
+                gunOf(other).useParts();
+            }
         }
         if (wantedCount_ == 0 || frameNumber() - lastChange_ < framesBetween) {
             return;
@@ -180,14 +201,26 @@ class Workbench {
         if (!isEmptied || !isFitted) {
             showHelp("The game did not accept this change.");
         }
+        for (const Person &other : others_) {
+            const Gun gun = gunOf(other);
+            if (gun && emptiedCount > 0) {
+                gun.takeOff({emptied, emptiedCount});
+            }
+            if (gun && fittedCount > 0) {
+                gun.fit({wanted_, fittedCount});
+            }
+        }
         wantedCount_ = 0;
         lastChange_ = frameNumber();
     }
 
   private:
+    static constexpr int32_t mostGuns = 16;
     static constexpr int32_t mostWanted = 48;
     static constexpr uint32_t framesBetween = 10;
     static constexpr uint32_t framesUntilThere = 60; /* new parts */
+
+    [[nodiscard]] Gun gunOf(const Person &other) const { return other.inventory().gun(gun_.weapon()); }
 
     /* The last wish for a slot counts. */
     void want(const WeaponPart &part) {
@@ -202,7 +235,10 @@ class Workbench {
         }
     }
 
+    GunSource source_ = heldGun;
+    Person owner_;
     Gun gun_{Entity(), Weapon::None};
+    FixedList<Person, mostGuns> others_; /* with the same gun */
     bool isReady_ = false;
     WeaponPart room_[mostGunParts] = {};
     List<WeaponPart> fitting_;
@@ -572,6 +608,8 @@ Page finishesPage = {
 
 /* --- The editor ------------------------------------------------------------------------------ */
 
+Page *shownEditor = &editorPage;
+
 void openEditor();
 
 void equipFully() {
@@ -641,7 +679,7 @@ List<const Item> writeEditor() {
 
 void openEditor() {
     bench.enter();
-    editorPage.items = bench.isReady() ? writeEditor() : List<const Item>(noGun);
+    shownEditor->items = bench.isReady() ? writeEditor() : List<const Item>(noGun);
 }
 
 } // namespace
@@ -649,7 +687,13 @@ void openEditor() {
 Page editorPage = {
     .title = "Weapon Editor",
     .items = noGun,
-    .opened = [](const Page & /*page*/) { openEditor(); },
+    .opened = [](const Page & /*page*/) { editGuns(editorPage, Workbench::heldGun); },
 };
+
+void editGuns(Page &page, GunSource source) {
+    shownEditor = &page;
+    bench.use(source);
+    openEditor();
+}
 
 const Feature editorFeature = {.frame = [] { bench.frame(); }};
