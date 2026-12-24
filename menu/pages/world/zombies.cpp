@@ -1,5 +1,6 @@
 #include "world/zombies.hpp"
 
+#include "common/open_place.hpp"
 #include "common/spawned.hpp"
 
 using namespace ol;
@@ -54,7 +55,7 @@ void spawn() {
     constexpr Vec3 searchDown = {.z = -30.0F};
     constexpr Vec3 middle = {.z = 1.0F}; /* of a person, above the ground */
     const Player player = Player::current();
-    const Vec3 place = randomAround(player.position(), nearest, farthest);
+    const Vec3 place = openPlaceAround(player, nearest, farthest);
     RayEnd ground;
     if (!castRay(place + searchUp, place + searchDown, RayKind::World, player, ground) || !ground.hit) {
         return;
