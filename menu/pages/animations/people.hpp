@@ -26,6 +26,9 @@ ol::List<const ol::Person> choosePeople();
 /* The player, and then whoever is nearest. Empty unless both are on foot. */
 ol::List<const ol::Person> choosePair();
 
+/* The first of those who were chosen, or empty. */
+ol::Person firstOfPeople();
+
 void stopPeople();
 void forgetPeople();
 
