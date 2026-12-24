@@ -1,0 +1,109 @@
+#include "spooner/spooner.hpp"
+
+#include "common/spawned.hpp"
+#include "spooner/around.hpp"
+#include "spooner/objects.hpp"
+#include "spooner/peds.hpp"
+
+using namespace ol;
+
+namespace {
+
+bool isHeld; /* whether they stay in place when something hits them */
+Spawned<Entity, 64> placed;
+
+void hold(const Entity &prop) {
+    menu::natives::entityHold.call(prop, isHeld);
+}
+
+void appeared(const Entity &prop) {
+    if (!prop) {
+        showHelp("The object did not load. Try again.");
+        return;
+    }
+    natives::entityKeep.call(prop, true, 0);
+    hold(prop);
+    placed.add(prop);
+}
+
+void deleteLastObject() {
+    if (!placed.removeLast()) {
+        showHelp("Nothing to delete.");
+    }
+}
+
+void deleteLastSpawned() {
+    if (!deleteLastPed()) {
+        showHelp("Nobody to delete.");
+    }
+}
+
+void deleteSpawnedPeds() {
+    if (!deleteAllPeds()) {
+        showHelp("Nobody to delete.");
+    }
+}
+
+void deleteEverything() {
+    placed.removeAll();
+    deleteAllPeds();
+}
+
+void changeHold() {
+    placed.forgetGone();
+    for (const Entity &prop : placed) {
+        hold(prop);
+    }
+}
+
+extern Page objectsPage;
+
+void openGroups(const Page & /*page*/) {
+    static Catalog objects;
+    objects = {
+        .groups = objectGroups,
+        .choose = [](const CatalogEntry &entry) { spawnObject(entry.id); },
+        .needs = needs<propNeeds>,
+    };
+    objects.open(objectsPage);
+}
+
+Page objectsPage = {.title = "Spawn objects", .opened = openGroups};
+
+constexpr Setting settings[] = {
+    {"freeze_objects", isHeld, false},
+};
+
+constexpr const OffsetId *removeNeeds = needs<Entity::removeNeeds>;
+
+constexpr Item items[] = {
+    Submenu("Spawn objects", objectsPage),
+    Submenu("Spawn peds & animals", pedsPage),
+    Submenu("Animals", animalsPage),
+    Submenu("Objects around me", aroundPage),
+    Section("Remove Entities"),
+    Action("Delete last object", deleteLastObject).needs(removeNeeds),
+    Action("Delete all objects", [] { placed.removeAll(); }).needs(removeNeeds),
+    Action("Delete last ped", deleteLastSpawned).needs(removeNeeds),
+    Action("Delete spawned peds & animals", deleteSpawnedPeds).needs(removeNeeds),
+    Action("Delete everything spawned", deleteEverything).needs(removeNeeds),
+    Section("Settings"),
+    Toggle("Freeze spawned objects", isHeld).onChange(changeHold).needs(needs<menu::natives::entityHold>),
+};
+
+} // namespace
+
+void spawnObject(uint64_t model) {
+    constexpr float distance = 4.0F; /* metres */
+    constexpr float below = 0.8F;
+    const Player player = Player::current();
+    const Vec3 forward = player.forward();
+    const Vec3 step = {.x = forward.x * distance, .y = forward.y * distance, .z = -below};
+    if (!requestProp({.model = model, .position = player.position() + step, .forward = forward}, appeared)) {
+        showHelp("Wait for the last object to appear.");
+    }
+}
+
+const Feature spoonerFeature = {.settings = settings};
+
+const Page spoonerPage = {.title = "Object Spooner Menu", .items = items};
