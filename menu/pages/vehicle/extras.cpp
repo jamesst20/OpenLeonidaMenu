@@ -1,3 +1,4 @@
+#include "vehicle/car_weapons.hpp"
 #include "vehicle/carry.hpp"
 #include "vehicle/crowd.hpp"
 #include "vehicle/devices.hpp"
@@ -78,6 +79,7 @@ void frame() {
     SeatHold::update(Player::current());
     stunts::update();
     gadgets::update();
+    carWeapons::update();
     carry::update();
     isSeeThrough = transparency != 0;
     for (EntitySwitch &each : switches) {
@@ -187,8 +189,7 @@ constexpr Item items[] = {
     Toggle("Drift mode (low tyre grip)", driftMode).needs(needs<handlingNeeds, menu::addresses::handlingWheels>),
     Section("Driving"),
     Toggle("Instant stop (L2+X)", stunts::instantStop).needs(moveNeeds),
-    Choice("Car weapons (hold R3)", gadgets::weapon, gadgets::weaponNames)
-        .needs(needs<rayNeeds, natives::pedExplosion>),
+    Choice("Car weapons (hold R3)", carWeapons::weapon, carWeapons::weaponNames).needs(needs<carWeapons::needed>),
     Toggle("Hydraulics (L1 + stick)", gadgets::hydraulics).needs(moveNeeds),
     Toggle("Collision bomb", crowd::collisionBomb).needs(needs<crowdNeeds, natives::pedExplosion>),
     Choice("Trick (in a car, X runs it)", stunts::trick, stunts::trickNames)
