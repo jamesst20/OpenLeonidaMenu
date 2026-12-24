@@ -37,11 +37,14 @@ constexpr size_t modelField = 0x60;
 alignas(8) uint8_t archetype[0x80];
 int32_t requests;
 uint64_t requested;
+Vec3 requestedPlace;
 uintptr_t deleted;
 
 int32_t create(const void *options, const void * /*extras*/, int32_t *answer) {
     requests++;
+    constexpr size_t placeField = 0x20;
     std::memcpy(&requested, options, sizeof requested);
+    std::memcpy(&requestedPlace, static_cast<const uint8_t *>(options) + placeField, sizeof requestedPlace);
     std::memcpy(archetype + modelField, options, sizeof requested);
     *answer = queued;
     return 9;
@@ -182,4 +185,18 @@ TEST(needsAVehicleToTow) {
     CHECK(test::choose("Attach nearest trailer"));
     CHECK_EQUAL(Attach::count, 0);
     CHECK_EQUAL(test::game.help, "Get into a vehicle first.");
+}
+
+TEST(spawnsAboveTheGround) {
+    openVehicles();
+    test::put(
+        natives::surfaceHeight, +[](NativeContext *context) {
+            constexpr float ground = 28.5F;
+            std::memcpy(context->args[3].p, &ground, sizeof ground);
+            context->result[0].u = 1;
+        });
+    CHECK(test::choose("Spawn Vehicle"));
+    spawnFirst(VehicleKind::Coupe);
+    waitForVehicle(101);
+    CHECK_EQUAL(requestedPlace.z, 29.5F);
 }
