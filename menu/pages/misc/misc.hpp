@@ -36,6 +36,7 @@ extern const ol::Feature espFeature;
 /* Inspector Menu: what something in the world is */
 extern const ol::Page inspectorPage;
 extern const ol::Feature inspectorFeature;
+ol::Entity inspectedEntity(); /* or an empty one */
 
 /* Camera: other views on the player */
 extern const ol::Page cameraPage;
