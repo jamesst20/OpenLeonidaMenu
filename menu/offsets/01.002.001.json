@@ -196,6 +196,7 @@
     "entity_detach": { "uid": "0x4071352c9b321629", "address": "0x6f5b310", "note": "from what it is attached to: 1, 1" },
     "ped_shift_seat": { "uid": "0x4259bc148557fdf6", "address": "0x71425b0", "note": "climbs over to a seat: vehicle, seat" },
     "entity_attached": { "uid": "0x40a63f48119529c5", "address": "0x6f5f230", "note": "whether it is attached to something" },
+    "entity_attached_to": { "uid": "0x75a99b7ea928ec77", "address": "0x6f63010", "note": "what it is attached to" },
     "mission_script_switch": { "uid": "0x7467dc6ef5a16c74", "address": "0x71cc990", "note": "the id of a script, on: whether the game may offer it" },
     "mission_flag_set": { "uid": "0xf7049fb4ce6ea969", "address": "0x6f36ea0", "note": "record, bit from 7 on; 7 is done" },
     "mission_flag_clear": { "uid": "0xc663ae0d5d968a80", "address": "0x6f378f0" },
