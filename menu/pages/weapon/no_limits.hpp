@@ -1,0 +1,16 @@
+#pragma once
+
+#include "ol/ol.hpp"
+
+/* Guns that work where the game does not want them to, and on whom it protects. */
+extern bool shootAnywhere;
+extern bool hurtProtected;
+extern const ol::Feature noLimitsFeature;
+
+inline constexpr auto shootAnywhereNeeds =
+    ol::listOf<menu::natives::pedFlag, ol::natives::pedSetFlag, menu::natives::pedWeaponsForbidden,
+               menu::natives::pedAllowWeapons, menu::natives::pedForbidWeapons, menu::natives::interiorAt,
+               menu::natives::playerHasControl>;
+inline constexpr auto hurtProtectedNeeds =
+    ol::listOf<ol::cameraRayNeeds, menu::natives::pedShooting, menu::natives::entityVulnerable,
+               menu::natives::entitySetVulnerable, menu::natives::entityProofs, menu::natives::entitySetProofs>;
