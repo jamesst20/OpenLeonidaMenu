@@ -1,5 +1,7 @@
 #include "self/self.hpp"
 
+#include "self/laid_items.hpp"
+
 using namespace ol;
 
 namespace {
@@ -95,21 +97,43 @@ constexpr CatalogGroup groups[] = {
 
 int32_t amount;
 constexpr IntRange amountRange = {.min = 1, .max = 10, .step = 1, .initial = 1};
-constexpr Item amountItem = Number("Amount", amount, amountRange);
+
+int32_t place;
+constexpr const char *placeNames[] = {"In my inventory", "On the ground", nullptr};
+constexpr int32_t onGround = 1;
+
+constexpr Item options[] = {
+    Number("Amount", amount, amountRange),
+    Choice("Put it", place, placeNames).needs(needs<laidItemNeeds>),
+};
 
 void give(const CatalogEntry &entry) {
+    if (place == onGround) {
+        laidItems::put(static_cast<ItemId>(entry.id), amount);
+        return;
+    }
     const bool isGiven = Player::current().inventory().giveItem(static_cast<ItemId>(entry.id), amount);
     showHelp(isGiven ? "It is in your inventory." : "The game did not accept it.");
 }
 
 void openGroups(const Page & /*page*/) {
     static Catalog consumables;
-    consumables = {.groups = groups, .choose = give, .needs = needs<Inventory::itemNeeds>, .above = &amountItem};
+    consumables = {.groups = groups, .choose = give, .needs = needs<Inventory::itemNeeds>};
     consumables.open(consumablesPage);
+    static Item rows[count(options) + Catalog::mostGroups];
+    int32_t used = 0;
+    for (const Item &option : options) {
+        rows[used++] = option;
+    }
+    for (const Item &group : consumablesPage.items) {
+        rows[used++] = group;
+    }
+    consumablesPage.items = {rows, used};
 }
 
 constexpr Setting settings[] = {
     {"consumables_amount", amount, amountRange},
+    {"consumables_place", place, placeNames, 0},
 };
 
 } // namespace
@@ -117,6 +141,6 @@ constexpr Setting settings[] = {
 const List<const CatalogEntry> foodItems = food;
 const List<const CatalogEntry> drinkItems = drinks;
 
-const Feature consumablesFeature = {.settings = settings};
+const Feature consumablesFeature = {.settings = settings, .init = laidItems::reset, .frame = laidItems::update};
 
 Page consumablesPage = {.title = "Consumables Menu", .opened = openGroups};
