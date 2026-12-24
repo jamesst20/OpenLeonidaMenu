@@ -2,6 +2,7 @@
 #include "animations/animations.hpp"
 #include "animations/behaviour.hpp"
 #include "animations/paired.hpp"
+#include "animations/tennis.hpp"
 #include "bodyguard/bodyguard.hpp"
 #include "misc/colours.hpp"
 #include "misc/crash_camera.hpp"
@@ -177,6 +178,7 @@ const Feature *const features[] = {
     &pedsFeature,
     &particlesFeature,
     &animationsFeature,
+    &tennisFeature,
     &behaviourFeature,
     &pairedFeature,
     &zombiesFeature,
