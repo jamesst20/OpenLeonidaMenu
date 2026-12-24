@@ -1,7 +1,9 @@
 #include "bodyguard/bodyguard.hpp"
 
+#include "bodyguard/parked_car.hpp"
 #include "bodyguard/trail.hpp"
 #include "ol/angle.hpp"
+#include "vehicle/garage.hpp"
 
 using namespace ol;
 
@@ -11,17 +13,20 @@ constexpr int32_t mostCars = 4;
 constexpr int32_t mostRiders = 4;
 constexpr float carLength = 12.0F; /* metres, with some room */
 
-/* Like the player's own one for the first name. */
+/* Like the player's own one for the first name, and for the last one from the garage. */
 constexpr VehicleModel models[] = {
     VehicleModel::None,          VehicleModel::Granger,   VehicleModel::Baller,       VehicleModel::CavalcadeXL,
-    VehicleModel::LandstalkerXL, VehicleModel::Buffalo19, VehicleModel::StreetBlazer,
+    VehicleModel::LandstalkerXL, VehicleModel::Buffalo19, VehicleModel::StreetBlazer, VehicleModel::None,
 };
 constexpr const char *modelNames[] = {
-    "Same as mine", "Granger", "Baller", "Cavalcade XL", "Landstalker XL", "Buffalo 19", "Street Blazer", nullptr,
+    "Same as mine", "Granger",       "Baller",         "Cavalcade XL", "Landstalker XL",
+    "Buffalo 19",   "Street Blazer", "From my garage", nullptr,
 };
 static_assert(count(modelNames) == count(models) + 1, "one name for each model");
+constexpr int32_t fromGarage = count(models) - 1;
 
 bool isOn;
+bool catchesUp;
 int32_t model;
 int32_t ridersPerCar;
 int32_t spacing; /* metres */
@@ -42,12 +47,16 @@ void put(const Vehicle &vehicle, const Trail::Point &point) {
 class ConvoyCar {
   public:
     ConvoyCar() = default;
-    explicit ConvoyCar(const Vehicle &vehicle) : vehicle_(vehicle), since_(frameNumber()) {
+    ConvoyCar(const Vehicle &vehicle, bool isBorrowed)
+        : vehicle_(vehicle), isBorrowed_(isBorrowed), since_(frameNumber()) {
         vehicle.setInvincible(true);
     }
 
     [[nodiscard]] const Vehicle &vehicle() const { return vehicle_; }
     [[nodiscard]] bool isDriver(const Person &guard) const { return riders_[0] == guard; }
+    /* From the street, where it stays afterwards. */
+    [[nodiscard]] bool isBorrowed() const { return isBorrowed_; }
+    [[nodiscard]] bool isGivenUp() const { return step_ == Step::GivenUp; }
     [[nodiscard]] bool isUsed() const { return step_ == Step::Boarding || step_ == Step::Driving; }
 
     [[nodiscard]] bool has(const Person &guard) const {
@@ -109,6 +118,7 @@ class ConvoyCar {
     void catchUp(const Vehicle &target, int32_t place);
 
     Vehicle vehicle_;
+    bool isBorrowed_ = false;
     Person riders_[mostRiders]; /* empty for a free seat */
     Step step_ = Step::Parked;
     uint32_t since_ = 0;
@@ -221,7 +231,7 @@ void ConvoyCar::catchUp(const Vehicle &target, int32_t place) {
     constexpr float lost = 150.0F; /* metres */
     constexpr float nearest = 40.0F;
     constexpr uint32_t framesBetween = 300;
-    if (vehicle_.distanceTo(target) < lost || frameNumber() - movedAt_ < framesBetween) {
+    if (!catchesUp || vehicle_.distanceTo(target) < lost || frameNumber() - movedAt_ < framesBetween) {
         return;
     }
     const float distance = nearest + (carLength * static_cast<float>(place));
@@ -259,6 +269,10 @@ void ConvoyCar::stopNear(const Player &player) {
 FixedList<ConvoyCar, mostCars> cars;
 bool isWaiting; /* for a new car */
 
+/* What the car that loads will wear. */
+VehiclePart newParts[mostWornParts];
+int32_t newPartCount;
+
 /* --- New cars -------------------------------------------------------------------------------- */
 
 void appeared(const Vehicle &vehicle, VehicleResult /*result*/) {
@@ -266,8 +280,10 @@ void appeared(const Vehicle &vehicle, VehicleResult /*result*/) {
     if (!vehicle) {
         isOn = false;
         showHelp("The car for your bodyguards did not load. Try another one.");
-    } else if (!isOn || !cars.add(ConvoyCar(vehicle))) {
+    } else if (!isOn || !cars.add(ConvoyCar(vehicle, false))) {
         vehicle.remove();
+    } else if (newPartCount > 0) {
+        vehicle.wear({newParts, newPartCount});
     }
 }
 
@@ -284,14 +300,28 @@ VehicleModel modelLike(const Vehicle &target) {
     return models[model] == VehicleModel::None ? VehicleModel::Granger : models[model];
 }
 
+/* Each car is the next one from the garage. */
+VehicleModel takeFromGarage(const Vehicle &target) {
+    const GarageVehicle saved = garageVehicle(cars.size());
+    const VehicleInfo *const info = infoOf(saved.model);
+    if (!info || !isForRoads(info->kind)) {
+        return modelLike(target);
+    }
+    for (const VehiclePart &part : saved.parts) {
+        newParts[newPartCount++] = part;
+    }
+    return saved.model;
+}
+
 void requestCar(const Vehicle &target) {
     const float distance = carLength * static_cast<float>(cars.size() + 1);
     const Vec3 forward = target.forward().horizontal();
     const Trail::Point *const onRoad = trail.behind(target.position(), distance);
     const Trail::Point start =
         onRoad ? *onRoad : Trail::Point{.position = target.position() - (forward * distance), .forward = forward};
-    isWaiting =
-        requestVehicle({.model = modelLike(target), .position = start.position, .forward = start.forward}, appeared);
+    newPartCount = 0;
+    const VehicleModel wanted = model == fromGarage ? takeFromGarage(target) : modelLike(target);
+    isWaiting = requestVehicle({.model = wanted, .position = start.position, .forward = start.forward}, appeared);
 }
 
 /* --- Everybody ------------------------------------------------------------------------------- */
@@ -340,7 +370,9 @@ void clean(const Vehicle &ofPlayer) {
             car.giveUp();
             cars.remove(i);
         } else if (car.isDone()) {
-            car.vehicle().remove();
+            if (!car.isBorrowed()) {
+                car.vehicle().remove();
+            }
             cars.remove(i);
         }
     }
@@ -353,6 +385,58 @@ void change() {
             car.giveUp();
         }
     }
+}
+
+/* --- Cars from the street ---------------------------------------------------------------------- */
+
+/* The last one that was made for them, whose guards can take another car. */
+ConvoyCar *carToReplace() {
+    for (int32_t i = cars.size() - 1; i >= 0; i--) {
+        if (!cars[i].isBorrowed() && !cars[i].isGivenUp()) {
+            return &cars[i];
+        }
+    }
+    return nullptr;
+}
+
+bool hasGuardWithoutCar() {
+    static bool found;
+    found = false;
+    eachGuard([](const Person &guard) { found = found || !carOf(guard); });
+    return found;
+}
+
+bool isFreeForConvoy(const Vehicle &vehicle) {
+    for (const ConvoyCar &car : cars) {
+        if (car.vehicle() == vehicle) {
+            return false;
+        }
+    }
+    return vehicle != Player::current().lastVehicle();
+}
+
+void addNearestCar() {
+    constexpr float nearest = 1.0F; /* metres */
+    ConvoyCar *const old = carToReplace();
+    if (cars.isFull()) {
+        showHelp("The convoy has no room for another car.");
+        return;
+    }
+    if (!old && !hasGuardWithoutCar()) {
+        showHelp("You need another bodyguard for another car.");
+        return;
+    }
+    const Vehicle vehicle = findParkedCar(nearest, isFreeForConvoy);
+    if (!vehicle) {
+        showHelp("There is no empty car near.");
+        return;
+    }
+    if (old) {
+        old->giveUp();
+    }
+    cars.add(ConvoyCar(vehicle, true));
+    isOn = true;
+    showHelp("Your bodyguards take this car when you drive.");
 }
 
 void think(const Player &player, const Vehicle &vehicle) {
@@ -403,17 +487,23 @@ constexpr Setting settings[] = {
     {"convoy_model", model, modelNames, 0},
     {"convoy_riders", ridersPerCar, ridersRange},
     {"convoy_spacing", spacing, spacingRange},
+    {"convoy_catch_up", catchesUp, true},
 };
 
+constexpr auto convoyNeeds =
+    listOf<vehicleNeeds, Person::enterNeeds, Person::followNeeds, Entity::removeNeeds, Vehicle::seatNeeds,
+           natives::entitySetPosition, menu::natives::pedSeat, menu::natives::pedEnterVehicle,
+           menu::natives::pedLeaveVehicle, menu::natives::pedFollowVehicle, menu::natives::pedDriverSkill>;
+
 constexpr Item items[] = {
-    Toggle("Follow my car in their own", isOn)
-        .onChange(change)
-        .needs(needs<vehicleNeeds, Person::enterNeeds, Person::followNeeds, Entity::removeNeeds, Vehicle::seatNeeds,
-                     natives::entitySetPosition, menu::natives::pedSeat, menu::natives::pedEnterVehicle,
-                     menu::natives::pedLeaveVehicle, menu::natives::pedFollowVehicle, menu::natives::pedDriverSkill>),
+    Toggle("Follow my car in their own", isOn).onChange(change).needs(needs<convoyNeeds>),
     Choice("Car", model, modelNames),
+    Info("In my garage", writeGarageSlot),
+    Submenu("Choose from my garage", garagePage),
+    Action("Take the nearest empty car", addNearestCar).needs(needs<convoyNeeds, nearbyNeeds, Entity::moveNeeds>),
     Number("Guards per car", ridersPerCar, ridersRange),
     Number("Distance between cars (m)", spacing, spacingRange),
+    Toggle("Catch up when they fall behind", catchesUp),
 };
 
 } // namespace
