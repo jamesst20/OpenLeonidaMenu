@@ -145,12 +145,17 @@ constexpr const char *impactNames[] = {
     "Blood burst", "Glass",    "Dust",      "Sand",      "Water",  nullptr,
 };
 constexpr Particle impacts[] = {
-    {.effect = 0x52c2791f, .file = 0x4f527c3c}, {.effect = 0x11326bbc, .file = 0x4f527c3c},
-    {.effect = 0xd5929c8d, .file = 0x4f527c3c}, {.effect = 0xa0dba305, .file = 0x48f634ad},
-    {.effect = 0xce43d22e, .file = 0x48f634ad}, {.effect = 0xacc42462, .file = 0xb6383a18},
-    {.effect = 0x638405bf, .file = 0xc27bfea1}, {.effect = 0x2a14da01, .file = 0xc0fe6b9a},
-    {.effect = 0x186898dc, .file = 0xc27bfea1}, {.effect = 0x4b3fe1c7, .file = 0xc27bfea1},
-    {.effect = 0x03d2c5f7, .file = 0xc0fe6b9a},
+    Particle::named("exp_grd_firework", "exp_core"),
+    Particle::named("exp_grd_flashbang", "exp_core"),
+    Particle::named("exp_air_rpg", "exp_core"),
+    Particle::named("ent_sht_sparks", "ent_core"),
+    Particle::named("ent_sht_electric_sparks", "ent_core"),
+    Particle::named("weap_bul_entry_embers", "weap_core"),
+    Particle::named("blood_explosion", "core"),
+    Particle::named("glass_smash", "code_core"),
+    Particle::named("col_bang_generic_dust", "core"),
+    Particle::named("col_bang_sand", "core"),
+    Particle::named("water_splash_obj_in", "code_core"),
 };
 static_assert(count(impactNames) == count(impacts) + 2, "one name for each effect");
 constexpr const Particle &fireworkEffect = impacts[0];
