@@ -169,3 +169,16 @@ TEST(thirstHasItsOwnTimeAndWarns) {
     CHECK_EQUAL(SetHealth::args[2].i, 80);
     CHECK(test::choose("Hunger and thirst"));
 }
+
+TEST(hungerAloneDoesNotKill) {
+    openPage("Hunger and thirst", "hunger_minutes=10\nthirst_minutes=10\nhunger_harm=20\n");
+    test::put(addresses::inventoryOf, +[](uint32_t /*number*/) { return reinterpret_cast<uintptr_t>(&component); });
+    test::put(addresses::inventoryAmount, +[](const void * /*inventory*/, uint32_t /*item*/) { return 0; });
+    test::putRest(needs<Inventory::itemNeeds>);
+    Health::result = 30;
+    CHECK(test::choose("Hunger and thirst"));
+    test::frames(6100);
+    CHECK(SetHealth::count > 0);
+    CHECK_EQUAL(SetHealth::args[2].i, 20);
+    CHECK(test::choose("Hunger and thirst"));
+}
