@@ -4,60 +4,66 @@ using namespace ol;
 
 namespace {
 
+constexpr CatalogEntry object(const char *name, const char *model) {
+    return {.name = name, .id = hashOf(model)};
+}
+
 /* Name and model of objects to place. */
 
 constexpr CatalogEntry ramps[] = {
-    {.name = "Bike ramp", .id = 0x54fb846b4b7d7821},
-    {.name = "Bowling ramp", .id = 0x5bf44c7b7cc9fe4f},
-    {.name = "Shipping container", .id = 0x37dc370ee2ede8fc},
+    object("Bike ramp", "prop_am_bike_ramp_01a"),
+    object("Bowling ramp", "prop_am_bowling_ramp_01a"),
+    object("Shipping container", "prop_am_container_01a"),
 };
 
 constexpr CatalogEntry explosives[] = {
-    {.name = "Explosive barrel", .id = 0xfb6b3117c230e686},  {.name = "Explosive jerry can", .id = 0x5d78aec35ae39b98},
-    {.name = "Explosive pumpkin", .id = 0xe76284a5dea5c857}, {.name = "Exploding watermelon", .id = 0x87b6f2ea54816d80},
+    object("Explosive barrel", "prop_am_barrel_exp_01a"),
+    object("Explosive jerry can", "prop_am_jerrycan_exp_01a"),
+    {.name = "Explosive pumpkin", .id = 0xe76284a5dea5c857},
+    object("Exploding watermelon", "prop_am_watermelon_exp_01a"),
     {.name = "Biohazard barrel", .id = 0xa547d832edf2e103},
 };
 
 constexpr CatalogEntry fun[] = {
-    {.name = "Lawn flamingo", .id = 0xe1145537e1fb77c},
-    {.name = "Inflatable flamingo", .id = 0x992c7f4de2e27e16},
-    {.name = "Inflatable alligator", .id = 0x68c16b76d9bed91},
+    object("Lawn flamingo", "prop_am_garden_ornament_flamingo_01a"),
+    object("Inflatable flamingo", "prop_am_inflatable_flamingo_01a"),
+    object("Inflatable alligator", "prop_am_inflatable_alligator_01a"),
     {.name = "Stuffed alligator", .id = 0xa771f05517cd6fe8},
-    {.name = "Inflatable ice cube", .id = 0x3cd0fb9012983d63},
-    {.name = "Dinghy", .id = 0xb76fdf33b290c7ea},
-    {.name = "Beach ball", .id = 0xe5f2391d468c4722},
-    {.name = "Bowling ball", .id = 0x2a416caecdfe9ac9},
-    {.name = "Cannon ball", .id = 0xa7106ed7d653ac1e},
-    {.name = "Surfboard", .id = 0xc1114394a87fb245},
-    {.name = "Donut", .id = 0x725c3915dd86a26c},
-    {.name = "Skull", .id = 0xcc9bee44b7cb88a4},
-    {.name = "Giant skull", .id = 0xced5a017fa6a2c9f},
-    {.name = "Shark jaw", .id = 0x66f8cac5c977f896},
-    {.name = "Giant tyre", .id = 0xeb20ccf9e20a45e8},
-    {.name = "Coffin", .id = 0xbfbe1f3f93a833ce},
-    {.name = "Garden gnome", .id = 0xa60020e0c5a8d3b3},
-    {.name = "Tiki statue", .id = 0x290e06789ac035a1},
+    object("Inflatable ice cube", "prop_am_excon_inflatable_icecube_01a"),
+    object("Dinghy", "prop_am_inflatable_dinghy_01a"),
+    object("Beach ball", "prop_am_beachball_01a"),
+    object("Bowling ball", "prop_am_bowling_ball_01a"),
+    object("Cannon ball", "prop_am_cannon_ball_01a"),
+    object("Surfboard", "prop_am_surfboard_01a"),
+    object("Donut", "prop_am_donut_01a"),
+    object("Skull", "prop_am_halloween_skull_01a"),
+    object("Giant skull", "prop_am_excon_halloween_skull_xl_01a"),
+    object("Shark jaw", "prop_am_shark_jaw_01a"),
+    object("Giant tyre", "prop_am_excon_oversizedtire_01a"),
+    object("Coffin", "prop_am_excon_coffin_01a"),
+    object("Garden gnome", "prop_am_gnome_01a"),
+    object("Tiki statue", "prop_am_tikiman_01a"),
 };
 
 constexpr CatalogEntry street[] = {
-    {.name = "Traffic cone", .id = 0x3505fbfe0f42198f}, {.name = "Portable toilet", .id = 0xf58da3b9f8cc282e},
-    {.name = "Dumpster", .id = 0x562d22a2b2a59d6a},     {.name = "Shopping cart", .id = 0xcf1460d522d05a67},
-    {.name = "Hay bale", .id = 0x94a3f84147ae8483},     {.name = "Soda machine", .id = 0x8fe45c3c4de4d871},
-    {.name = "ATM", .id = 0x8f05406f0830a899},          {.name = "Fire hydrant", .id = 0x8a71eb2c1c204212},
-    {.name = "Mailbox", .id = 0x339846d537db3765},      {.name = "Bench", .id = 0x4492d5e6432e8193},
-    {.name = "Street light", .id = 0x6ef495cae5017fd8},
+    object("Traffic cone", "prop_am_roadcone_01a"),    object("Portable toilet", "prop_am_toilet_portable_01a"),
+    object("Dumpster", "prop_am_dumpster_01a"),        object("Shopping cart", "prop_am_cart_shopping_01a"),
+    object("Hay bale", "prop_am_haybale_01a"),         object("Soda machine", "prop_am_vending_soda_01a"),
+    object("ATM", "prop_am_atm_fleeca_01a"),           object("Fire hydrant", "prop_am_firehydrant_01a"),
+    object("Mailbox", "prop_am_mailbox_01a"),          object("Bench", "prop_am_bench_01a"),
+    object("Street light", "prop_am_streetlight_01a"),
 };
 
 constexpr CatalogEntry home[] = {
-    {.name = "Toilet", .id = 0x32486c93e6f55d94},    {.name = "Jukebox", .id = 0xc6bd7f71eabb3f0a},
-    {.name = "Piano", .id = 0xe59f5e488a5ed79f},     {.name = "Drum kit", .id = 0x21d04418acc5300d},
-    {.name = "Sofa", .id = 0x2c89e0d0dc2be180},      {.name = "TV", .id = 0x7b6178e02aee5083},
-    {.name = "BBQ grill", .id = 0x58fd5140111d2e7c}, {.name = "Wheelchair", .id = 0x8015f102ccd47040},
+    object("Toilet", "prop_am_toilet_01c"), object("Jukebox", "prop_am_jukebox_01a"),
+    object("Piano", "prop_am_piano_01a"),   object("Drum kit", "prop_am_drum_kit_01a"),
+    object("Sofa", "prop_am_sofa_01a_3s"),  object("TV", "prop_am_tv_01a"),
+    object("BBQ grill", "prop_am_bbq_01a"), object("Wheelchair", "prop_am_wheelchair_folded_01a"),
 };
 
 constexpr CatalogEntry valuables[] = {
-    {.name = "Gold bar", .id = 0xac1e7338ab198c8e},
-    {.name = "Cash trolley", .id = 0x43ad0f7814c886a6},
+    object("Gold bar", "prop_am_excon_gold_bar_01a"),
+    object("Cash trolley", "prop_am_com_cash_trolley_01a"),
     {.name = "Cash bin bag", .id = 0xd0eb066852f87a30},
     {.name = "Duffel bag", .id = 0xcc8b2ec5037e818d},
 };
