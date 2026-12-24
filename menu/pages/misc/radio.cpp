@@ -1,84 +1,227 @@
+#include "misc/radio.hpp"
+
 #include "misc/misc.hpp"
+#include "misc/radio_options.hpp"
+#include "misc/radio_songs.hpp"
 
 using namespace ol;
 
 namespace {
 
-/* The keys of their names, which are also what the game calls them. In the order of the game. */
-constexpr uint32_t stations[] = {
-    0xf3992334, 0xf2082835, 0x5869fb39, 0xe3d4f136, 0xa9a65866, 0xcbc02b72, 0x6c585bec, 0x89290e4e,
-    0xbd3ee99f, 0xbd4f1e73, 0xef31c3e4, 0x0d1d1def, 0x1e46dd6f, 0x2d31ab60, 0xcbecb4f9, 0x52d5c2c4,
-    0xcbca9aa8, 0xa7e557a1, 0xf7aa5da0, 0xc93a6878, 0x8aa15692, 0xacbc6409,
-};
+constexpr uintptr_t stationsAt = 0x40;
+constexpr uintptr_t stationCountAt = 0x840;
+constexpr int32_t mostInGame = 255;
 
-/* What a radio should do, as the scripts of the game ask for it. */
-struct Request {
-    enum class Power : uint32_t { On = 1, Off = 2 };
+/* What the game says about a station. */
+struct StationSettings {
+    uint8_t kind;
+    uint8_t flags[4]; /* two bits for each, of which 1 is yes */
+    uint8_t unknown[3];
+    StationId name;
 
-    uint64_t scriptHeader = 0;
-    uint32_t priority = 4; /* the same as a choice on the radio wheel, so that the wheel still works */
-    uint32_t station = 0;  /* 0 for the one that was on last */
-    uint32_t tracks = 0;
-    uint32_t source = 0;
-    uint32_t track = 0;
-    Power power = Power::On;
-    Power sound = Power::On;
-    int32_t unknown1 = -1;
-    int32_t unknown2 = -1;
-    bool flags[6] = {true, false, false, true, true, false}; /* as the game sets them */
-    uint8_t unknown3[2] = {};
-};
+    /* The one for a place of its own and the one that a mission unlocks are not on the radio wheel. */
+    [[nodiscard]] bool isOnTheWheel() const { return !isSet(1) && !isSet(2); }
 
-static_assert(offsetof(Request, flags) == 0x2c, "it must match the game");
-
-int32_t stationChoice;
-const char *stationNames[count(stations) + 1] = {"-", nullptr};
-
-void ask(Request request) {
-    const bool isDriving = static_cast<bool>(Player::current().vehicle());
-    const bool isDone = isDriving ? menu::natives::radioRequest.call<bool>(&request)
-                                  : menu::natives::headphonesRequest.call<bool>(&request);
-    if (!isDone) {
-        showHelp("There is no radio to use now.");
+  private:
+    [[nodiscard]] bool isSet(uint32_t flag) const {
+        return ((static_cast<uint32_t>(flags[0]) >> (flag * 2U)) & 3U) == 1;
     }
+};
+
+static_assert(offsetof(StationSettings, name) == 8, "it must match the game");
+
+uintptr_t dataAt(int32_t place) {
+    const uintptr_t all = memory::readPointer(menu::addresses::radioStations.get());
+    const auto size = all ? memory::read<int32_t>(all + stationCountAt) : 0;
+    const bool isIn = place >= 0 && place < size && place < mostInGame;
+    return isIn ? memory::readPointer(all + stationsAt + (static_cast<uintptr_t>(place) * sizeof(uintptr_t))) : 0;
+}
+
+StationSettings settingsAt(int32_t place) {
+    const uintptr_t data = dataAt(place);
+    const uintptr_t settings = data ? memory::readPointer(data + menu::values::stationSettings.get()) : 0;
+    return settings ? memory::read<StationSettings>(settings) : StationSettings{};
+}
+
+FixedList<StationId, mostStations> ids;
+char nameTexts[mostStations][32];
+const char *names[mostStations + 1] = {"-", nullptr};
+const char *everyCarNames[mostStations + 2] = {"Off", nullptr};
+int32_t stationChoice;
+
+int32_t placeOf(StationId station) {
+    for (int32_t i = 0; i < ids.size(); i++) {
+        if (ids[i] == station) {
+            return i;
+        }
+    }
+    return -1;
 }
 
 void tune() {
-    ask({.station = stations[stationChoice]});
+    if (stations().contains(stationChoice)) {
+        tuneRadio(ids[stationChoice]);
+    }
 }
 
 /* From the one that is on, so that it also follows the radio wheel. */
 void tuneBeside(int32_t step) {
-    const auto now = menu::natives::radioStation.call<int32_t>();
-    const int32_t from = now >= 0 && now < count(stations) ? now : stationChoice;
-    stationChoice = (from + step + count(stations)) % count(stations);
-    tune();
+    const int32_t size = ids.size();
+    if (size > 0) {
+        const int32_t now = placeOf(stationNow());
+        stationChoice = ((now >= 0 ? now : stationChoice) + step + size) % size;
+        tune();
+    }
 }
 
 void switchOff() {
-    ask({.power = Request::Power::Off, .sound = Request::Power::Off});
+    using Power = RadioRequest::Power;
+    radioOnFoot = false;
+    if (!askRadio({.power = Power::Off, .sound = Power::Off})) {
+        showHelp("There is no radio to use now.");
+    }
+}
+
+/* --- What is playing ------------------------------------------------------------------------- */
+
+/* A text about the song that is on. Looking one up goes through all texts of the game, so that is only done for
+ * another song. */
+template <NativeId find> void writeSong(TextWriter &out) {
+    static uint32_t shown;
+    static char text[64];
+    const auto key = find.call<uint32_t>(radioOwner());
+    if (key != shown) {
+        const char *const now = gameText(key);
+        TextWriter(text).append(now ? now : "");
+        shown = key;
+    }
+    out.append(key != 0 && text[0] != '\0' ? text : "-");
+}
+
+void writeMinutes(TextWriter &out, float time) {
+    constexpr int32_t minute = 60;
+    const auto seconds = static_cast<int32_t>(time);
+    out.append(seconds / minute, seconds % minute < 10 ? ":0" : ":", seconds % minute);
+}
+
+void writeTime(TextWriter &out) {
+    const StationId station = stationNow();
+    const auto length = station != 0 ? menu::natives::radioSongLength.call<float>(station) : 0.0F;
+    if (!(length > 0.0F)) {
+        out.append("-");
+        return;
+    }
+    writeMinutes(out, clamp(menu::natives::radioSongTime.call<float>(station), 0.0F, length));
+    out.append(" / ");
+    writeMinutes(out, length);
 }
 
 void readStations() {
-    for (int32_t i = 0; i < count(stations); i++) {
-        const char *name = gameText(stations[i]);
-        stationNames[i] = name ? name : "-";
+    ids.clear();
+    const TextFile texts = TextFile::with(settingsAt(0).name);
+    for (int32_t i = 0; i < mostInGame && !ids.isFull(); i++) {
+        const StationSettings settings = settingsAt(i);
+        const char *const name = settings.name != 0 ? texts.text(settings.name) : nullptr;
+        if (name && settings.isOnTheWheel()) {
+            const int32_t place = ids.size();
+            TextWriter(nameTexts[place]).append(name);
+            names[place] = nameTexts[place];
+            everyCarNames[place + 1] = nameTexts[place];
+            ids.add(settings.name);
+        }
     }
-    const auto now = menu::natives::radioStation.call<int32_t>();
-    stationChoice = now >= 0 && now < count(stations) ? now : stationChoice;
+    if (ids.isEmpty()) {
+        names[0] = "-";
+    }
+    names[ids.isEmpty() ? 1 : ids.size()] = nullptr;
+    everyCarNames[ids.size() + 1] = nullptr;
+    const int32_t now = placeOf(stationNow());
+    stationChoice = clamp(now >= 0 ? now : stationChoice, 0, ids.isEmpty() ? 0 : ids.size() - 1);
 }
 
-constexpr const OffsetId *radioNeeds = needs<menu::natives::radioRequest, menu::natives::headphonesRequest,
-                                             menu::natives::radioStation, natives::pedVehicle>;
+constexpr const OffsetId *tuneNeeds = needs<radioNeeds>;
 
 constexpr Item items[] = {
-    Choice("Station", stationChoice, stationNames).onChange(tune).onConfirm(tune).needs(radioNeeds),
-    Action("Next station", [] { tuneBeside(1); }).needs(radioNeeds),
-    Action("Previous station", [] { tuneBeside(-1); }).needs(radioNeeds),
-    Action("Radio off", switchOff).needs(radioNeeds),
+    Section("Now playing"),
+    Choice("Station", stationChoice, names).onChange(tune).onConfirm(tune).needs(tuneNeeds),
+    Info("Song", writeSong<menu::natives::radioSongTitle>).needs(needs<radioNeeds, menu::natives::radioSongTitle>),
+    Info("Artist", writeSong<menu::natives::radioSongArtist>).needs(needs<radioNeeds, menu::natives::radioSongArtist>),
+    Info("Time", writeTime).needs(needs<radioNeeds, menu::natives::radioSongTime, menu::natives::radioSongLength>),
+    Action("Next song", skipSong).needs(needs<radioNeeds, skipNeeds>),
+    Action("Next station", [] { tuneBeside(1); }).needs(tuneNeeds),
+    Action("Previous station", [] { tuneBeside(-1); }).needs(tuneNeeds),
+    Action("Radio off", switchOff).needs(tuneNeeds),
+    Section("Songs"),
+    Submenu("Songs of this station", stationSongsPage).needs(needs<radioNeeds, songNeeds>),
+    Submenu("Songs of all stations", allSongsPage).needs(needs<radioNeeds, songNeeds>),
+    Section("Options"),
+    Toggle("Radio on foot", radioOnFoot).needs(needs<onFootNeeds>),
+    Choice("Station in every vehicle", everyCarStation, everyCarNames)
+        .onChange(changeEveryCar)
+        .needs(needs<everyCarNeeds>),
+    Number("Radio volume", radioVolume, radioVolumeRange, "%").needs(needs<volumeNeeds>),
+};
+
+constexpr Setting settings[] = {
+    {"radio_on_foot", radioOnFoot, false},
+    {"radio_volume", radioVolume, radioVolumeRange},
 };
 
 } // namespace
+
+List<const StationId> stations() {
+    return ids;
+}
+
+uintptr_t stationData(StationId station) {
+    for (int32_t i = 0; station != 0 && i < mostInGame; i++) {
+        if (settingsAt(i).name == station) {
+            return dataAt(i);
+        }
+    }
+    return 0;
+}
+
+StationId stationNow() {
+    return settingsAt(menu::natives::radioStation.call<int32_t>()).name;
+}
+
+Entity radioOwner() {
+    const Player player = Player::current();
+    const Vehicle vehicle = player.vehicle();
+    return vehicle ? static_cast<Entity>(vehicle) : static_cast<Entity>(player);
+}
+
+bool askHeadphones(RadioRequest request) {
+    return menu::natives::headphonesRequest.call<bool>(&request);
+}
+
+bool askRadio(RadioRequest request) {
+    const bool isDriving = static_cast<bool>(Player::current().vehicle());
+    return isDriving ? menu::natives::radioRequest.call<bool>(&request) : askHeadphones(request);
+}
+
+bool tuneRadio(StationId station) {
+    const bool isDone = askRadio({.station = station});
+    if (!isDone) {
+        showHelp("There is no radio to use now.");
+    }
+    return isDone;
+}
+
+const Feature radioFeature = {
+    .settings = settings,
+    .background =
+        [] {
+            updateSongRequest();
+            updateRadioVolume();
+        },
+    .frame =
+        [] {
+            updateRadioOnFoot();
+            updateEveryCar();
+        },
+};
 
 const Page radioPage = {
     .title = "Radio Menu",
