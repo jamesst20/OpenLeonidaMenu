@@ -39,7 +39,9 @@ GENERATED_HDR := $(IDS_HDR) $(VERSION_HDR)
 # Menu code sees the public headers only.
 PUBLIC_INC  := -Ibase/include -I$(GENERATED) -iquote menu -iquote menu/pages
 PRIVATE_INC := -Ibase/core/include
-WARNINGS    := -std=c++20 -Wall -Wextra -Wno-missing-field-initializers -Werror
+# The long lists of the menu have the game's names in them, which are hashed while compiling.
+LANGUAGE    := -std=c++20 -fconstexpr-steps=8000000
+WARNINGS    := -Wall -Wextra -Wno-missing-field-initializers -Werror
 
 .PHONY: payload debug release image test test-base test-menu check format format-check tidy lint deploy natives \
         native-shapes clean help
@@ -72,7 +74,7 @@ $(VERSION_HDR): base/VERSION menu/VERSION menu/config.mk base/tools/gen_version.
 CORE_FLAGS := --target=x86_64-unknown-none-elf -ffreestanding -nostdinc++ -fno-builtin -fno-math-errno \
                -fno-stack-protector -fno-jump-tables -fno-exceptions -fno-rtti -fno-threadsafe-statics -Wglobal-constructors \
                -fPIE -fvisibility=hidden -ffunction-sections -fdata-sections -Os \
-               $(WARNINGS) $(PUBLIC_INC)
+               $(LANGUAGE) $(WARNINGS) $(PUBLIC_INC)
 
 # A file with the list of sources, so that removing one builds again: $(call source_list,file,list).
 define source_list
@@ -140,7 +142,7 @@ deploy: payload
 # They run on the computer, against a fake game (base/tests/support). mem.cpp would clash with the C
 # library there. The base is tested with a small menu of its own, never with the pages in menu/.
 
-TEST_FLAGS := $(WARNINGS) -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all \
+TEST_FLAGS := $(LANGUAGE) $(WARNINGS) -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all \
                $(PUBLIC_INC) $(PRIVATE_INC) -Ibase/tests/support
 TEST_CORE   := $(filter-out %/mem.cpp,$(CORE_SRC))
 SUPPORT     := $(filter-out %/menu.cpp,$(wildcard base/tests/support/*.cpp))
