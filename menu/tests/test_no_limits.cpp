@@ -29,6 +29,7 @@ bool hasControl;
 uint32_t proofs;
 bool isVulnerable;
 bool seesSomebody;
+uint8_t places[2]; /* in the code of the game */
 
 void openFunGuns() {
     test::start();
@@ -79,6 +80,8 @@ void openFunGuns() {
             std::memcpy(context->args[4].p, &somebody, sizeof somebody);
             context->result[0].u = 2;
         });
+    test::put(menu::addresses::placeRules, &places[0]);
+    test::put(menu::addresses::aimRules, &places[1]);
     test::openMenu();
     CHECK(test::choose("Weapon Menu"));
     CHECK(test::choose("Fun guns"));
@@ -103,6 +106,54 @@ TEST(shootsWhereGunsAreForbidden) {
     test::frame();
     CHECK(isForbidden);
     CHECK(!flags[0xd6] && flags[0x21] && flags[0xc5]);
+}
+
+/* What the game does in a place with rules, for the player or for somebody else. */
+TEST(liftsTheRulesOfAPlaceForThePlayerOnly) {
+    struct Rules {
+        const void *person;
+        uint64_t unknown = 0;
+        uint32_t forbidden[3] = {0x82c0ef77, 0x6f864145, 0x40e78};
+    };
+    struct Aim {
+        uint64_t unknown = 0;
+        const void *person;
+    };
+    openFunGuns();
+    const auto &hooks = test::game.host.shared->codeHooks.requests;
+    CHECK(hooks[0].state == CodeHookBox::State::Free);
+
+    CHECK(test::choose(anywhere));
+    test::frame();
+    CHECK(hooks[1].state == CodeHookBox::State::Asked);
+    auto *const onRules = reinterpret_cast<CodeHook::Routine *>(hooks[0].routine);
+    auto *const onAim = reinterpret_cast<CodeHook::Routine *>(hooks[1].routine);
+    const auto lift = [&](Rules &rules) {
+        Registers registers = {.r12 = reinterpret_cast<uint64_t>(rules.forbidden)};
+        CHECK(onRules(registers) == CodeHook::Next::GoOn);
+    };
+    const auto mayAim = [&](const void *person) {
+        const Aim aim = {.person = person};
+        Registers registers = {.rdi = reinterpret_cast<uint64_t>(&aim)};
+        return onAim(registers) == CodeHook::Next::Return;
+    };
+
+    Rules somebody = {.person = &places};
+    lift(somebody);
+    CHECK_EQUAL(somebody.forbidden[1], 0x6f864145U);
+    CHECK(!mayAim(&places));
+    Rules player = {.person = test::game.player};
+    lift(player);
+    CHECK_EQUAL(player.forbidden[0], 0x80000004U);
+    CHECK_EQUAL(player.forbidden[1], 0U);
+    CHECK_EQUAL(player.forbidden[2], 0U);
+    CHECK(mayAim(test::game.player));
+
+    CHECK(test::choose(anywhere));
+    Rules again = {.person = test::game.player};
+    lift(again);
+    CHECK_EQUAL(again.forbidden[2], 0x40e78U);
+    CHECK(!mayAim(test::game.player));
 }
 
 TEST(leavesTheRulesOfAPlaceBehind) {
