@@ -1,0 +1,121 @@
+#include "check.hpp"
+#include "fake_natives.hpp"
+#include "recorded.hpp"
+
+#include "ol/ol.hpp"
+
+#include <cstring>
+
+using namespace ol;
+
+namespace {
+
+using Freeze = test::Recorded<natives::entityFreeze>;
+using Move = test::Recorded<natives::entityMove>;
+using RayStart = test::Recorded<natives::rayStart>;
+using Velocity = test::Recorded<natives::entityVelocity>;
+
+constexpr const char *noClip = "No clip (L1/R1 down/up, L3 fast)";
+constexpr Vec3 cameraForward = {.y = 1.0F};
+
+bool isJumping;
+bool isBlocked;
+
+Vec3 movedTo() {
+    return Move::argument<Vec3>(2);
+}
+
+void openMovement() {
+    test::start();
+    Freeze::use();
+    Move::use();
+    RayStart::use();
+    Velocity::use();
+    test::put(menu::natives::pedJumping, +[](NativeContext *context) { context->result[0].u = isJumping ? 1 : 0; });
+    test::put(natives::frameTime, +[](NativeContext *context) { context->result[0].f = 0.05F; });
+    test::put(
+        natives::rayResult, +[](NativeContext *context) {
+            const int32_t hit = isBlocked ? 1 : 0;
+            std::memcpy(context->args[1].p, &hit, sizeof hit);
+            context->result[0].u = 2;
+        });
+    test::put(addresses::cameraForward, &cameraForward);
+    isJumping = false;
+    isBlocked = false;
+    test::openMenu();
+    CHECK(test::choose("Self Menu"));
+    CHECK(test::choose("Movement"));
+}
+
+} // namespace
+
+TEST(superJumpCarriesThePlayerUp) {
+    openMovement();
+    CHECK(test::choose("Super jump"));
+    test::frame();
+    CHECK_EQUAL(Move::count, 0);
+
+    isJumping = true;
+    test::frame();
+    CHECK_EQUAL(Move::count, 1);
+    CHECK(movedTo().z > fake::playerPosition.z + 0.3F);
+    isJumping = false;
+    test::frames(60);
+    /* 3 m at 7.7 m/s take 0.78 s, which is 16 frames. */
+    CHECK_EQUAL(Move::count, 16);
+    CHECK(test::choose("Super jump"));
+}
+
+TEST(superJumpStopsAtACeiling) {
+    openMovement();
+    CHECK(test::choose("Super jump"));
+    isBlocked = true;
+    isJumping = true;
+    test::frame();
+    isBlocked = false;
+    test::frame();
+    CHECK_EQUAL(Move::count, 0);
+    CHECK(test::choose("Super jump"));
+}
+
+TEST(noClipHoldsAndLetsGo) {
+    openMovement();
+    CHECK(test::choose(noClip));
+    CHECK_EQUAL(Freeze::args[2].u, 1);
+    const float height = movedTo().z;
+    test::frame(buttons::r1);
+    CHECK_EQUAL(movedTo().z, height + 0.4F);
+    test::frame(buttons::r1 | buttons::l3);
+    CHECK_EQUAL(movedTo().z, height + 1.6F);
+
+    CHECK(test::choose(noClip));
+    CHECK_EQUAL(Freeze::args[2].u, 0);
+    const int32_t count = Move::count;
+    test::frame(buttons::r1);
+    CHECK_EQUAL(Move::count, count);
+}
+
+TEST(theJetpackFliesFromR1UntilTheGround) {
+    static float height;
+    openMovement();
+    test::put(natives::entityHeight, +[](NativeContext *context) { context->result[0].f = height; });
+    test::putRest(needs<particleNeeds>);
+    test::press(buttons::circle);
+    CHECK(test::choose("Abilities"));
+    CHECK(test::choose("Jetpack (R1 up, L1 down, L3 fast)"));
+    height = 1.0F;
+    test::frames(5);
+    CHECK_EQUAL(Move::count, 0);
+    test::frame(buttons::r1);
+    CHECK_EQUAL(Freeze::args[2].u, 1);
+    CHECK(movedTo().z > fake::playerPosition.z);
+    height = 20.0F;
+    const int32_t moves = Move::count;
+    test::frames(5);
+    CHECK_EQUAL(Move::count, moves + 5);
+    height = 1.0F;
+    test::frame();
+    CHECK_EQUAL(Freeze::args[2].u, 0);
+    CHECK_EQUAL(Move::count, moves + 5);
+    CHECK(test::choose("Jetpack (R1 up, L1 down, L3 fast)"));
+}

@@ -1,0 +1,63 @@
+#pragma once
+
+#include "ol/ol.hpp"
+
+enum class Character : uint8_t { Lucia, Jason };
+inline constexpr Character allCharacters[] = {Character::Lucia, Character::Jason};
+inline constexpr int32_t characterCount = ol::count(allCharacters);
+
+enum class Skill : uint8_t { Strength, Cardio, Focus };
+inline constexpr Skill allSkills[] = {Skill::Strength, Skill::Cardio, Skill::Focus};
+
+/* Strength and cardio get worse after some time without training. */
+constexpr bool hasWindow(Skill skill) {
+    return skill != Skill::Focus;
+}
+
+struct SkillState {
+    int32_t level = 0;    /* from 1 to mostLevel */
+    int32_t progress = 0; /* to the next level, in percent */
+    int32_t window = 0;   /* time left to train, in percent */
+
+    static constexpr int32_t mostLevel = 4;
+};
+
+/* The fitness that the game keeps for one character. Get it anew in every frame. */
+class Fitness {
+  public:
+    /* Searches a part of the game's memory, until the fitness of both characters is found. Call it every frame before
+     * using of(). */
+    static void search();
+
+    /* Empty before it is found. */
+    static Fitness of(Character who);
+
+    explicit operator bool() const { return data_ != 0; }
+
+    [[nodiscard]] SkillState read(Skill skill) const;
+    void setLevel(Skill skill, int32_t level) const;
+    void setProgress(Skill skill, int32_t percent) const;
+    void setWindow(Skill skill, int32_t percent) const;
+
+    void setCondition(bool isTired, bool isHungry) const;
+    void skipTrainingCooldown() const;
+
+  private:
+    constexpr Fitness(Character who, uintptr_t object, uintptr_t data) : object_(object), data_(data), who_(who) {}
+
+    [[nodiscard]] uint32_t now() const;
+    [[nodiscard]] int32_t levelOf(Skill skill) const;
+    [[nodiscard]] int32_t pointsForLevel(Skill skill, int32_t level) const;
+    [[nodiscard]] int32_t windowSeconds(Skill skill) const;
+    [[nodiscard]] int32_t readProgress(Skill skill) const;
+    [[nodiscard]] int32_t readWindow(Skill skill) const;
+    void logTraining(Skill skill, int32_t points) const;
+    void setTimer(uint32_t timer, uint32_t time) const;
+
+    uintptr_t object_;
+    uintptr_t data_;
+    Character who_;
+};
+
+inline constexpr auto fitnessNeeds =
+    ol::listOf<menu::addresses::fitnessMemory, menu::natives::fitnessLevel, menu::natives::fitnessLevelChanged>;
