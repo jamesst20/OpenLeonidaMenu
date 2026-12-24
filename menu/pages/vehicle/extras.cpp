@@ -159,7 +159,7 @@ void bringVehicle() {
         showHelp("Get out of a vehicle first.");
         return;
     }
-    vehicle.setPosition(player.position() + (player.forward().horizontal() * distance) + above);
+    vehicle.setPosition(alongGround(player.position(), player.forward().horizontal() * distance) + above);
     vehicle.putOnGround();
 }
 
