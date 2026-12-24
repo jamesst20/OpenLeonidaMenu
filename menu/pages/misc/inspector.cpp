@@ -1,9 +1,7 @@
 #include "misc/misc.hpp"
 
-#include "common/catalog_name.hpp"
-#include "common/model_name.hpp"
-#include "common/people.hpp"
-#include "spooner/objects.hpp"
+#include "common/entity_name.hpp"
+#include "misc/nearby_pages.hpp"
 #include "spooner/peds.hpp"
 #include "spooner/spooner.hpp"
 #include "vehicle/vehicle.hpp"
@@ -73,32 +71,6 @@ void look() {
 
 /* --- What it is ------------------------------------------------------------------------------ */
 
-/* Or nullptr when it is not in any of the lists. */
-const char *nameOf(const Entity &entity) {
-    const uint64_t model = entity.model();
-    switch (entity.kind()) {
-    case EntityKind::Vehicle: {
-        const VehicleInfo *const info = infoOf(static_cast<VehicleModel>(model));
-        return info ? ol::nameOf(*info) : nullptr;
-    }
-    case EntityKind::Person:
-        return nameIn(peopleGroups, model);
-    default:
-        return nameIn(objectGroups, model);
-    }
-}
-
-const char *kindOf(const Entity &entity) {
-    switch (entity.kind()) {
-    case EntityKind::Vehicle:
-        return "Vehicle";
-    case EntityKind::Person:
-        return entity.asPerson().isAnimal() ? "Animal" : "Person";
-    default:
-        return "Object";
-    }
-}
-
 uint32_t shownFrame; /* when the page was last on the screen */
 
 /* A row about the target, or a line when there is none. */
@@ -118,7 +90,7 @@ void writeKind(TextWriter &out) {
 }
 
 void writeName(TextWriter &out) {
-    const char *const name = nameOf(target);
+    const char *const name = listedName(target);
     if (name) {
         out.append(name);
     } else if (target.kind() != EntityKind::Object || !writeModelName(out, target)) {
@@ -149,7 +121,7 @@ void showOnScreen() {
     constexpr TextBox moreBox = {.x = 1220.0F, .y = 1290.0F, .width = 1400.0F, .height = 50.0F, .align = Align::Center};
     constexpr uint32_t white = 0xFFFFFF;
     constexpr uint32_t grey = 0xC8C8C8;
-    const char *const name = nameOf(target);
+    const char *const name = listedName(target);
     const TextSpan nameSpans[] = {{.text = name ? name : kindOf(target), .size = 40, .color = white}};
     showOverlayText(nameBox, nameSpans);
 
@@ -240,6 +212,10 @@ constexpr Item items[] = {
     about<writeHealth>("Health").needs(needs<findNeeds>),
     about<writeDistance>("Distance").needs(needs<findNeeds>),
     about<writeSpeed>("Speed").needs(needs<findNeeds>),
+    Section("Everything around me"),
+    Submenu("People nearby", nearbyPeoplePage).icon(icons::people),
+    Submenu("Vehicles nearby", nearbyVehiclesPage).icon(icons::car),
+    Submenu("Objects nearby", nearbyObjectsPage),
     Section("What to do with it"),
     Action("Make a copy", withTarget<copy>).needs(needs<findNeeds, vehicleNeeds, personNeeds, propNeeds>),
     Action("Freeze", withTarget<[] { hold(true); }>)
@@ -251,6 +227,10 @@ constexpr Item items[] = {
 };
 
 } // namespace
+
+Entity inspectedEntity() {
+    return target;
+}
 
 const Feature inspectorFeature = {.settings = settings, .init = [] { target = {}; }, .frame = frame};
 
