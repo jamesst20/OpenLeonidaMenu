@@ -267,6 +267,7 @@ void startCore(const Host *host) {
     resetPlay();
     resetHelp();
     resetKeyboard();
+    forgetMade();
     resetPersonSpawning();
     resetClothes();
     resetPropSpawning();

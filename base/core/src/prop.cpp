@@ -109,6 +109,7 @@ class PropSpawner {
     void finish(const Entity &prop) {
         releaseModel(request_.model);
         step_ = Step::Idle;
+        rememberMade(prop);
         ready_(prop);
     }
 

@@ -206,7 +206,8 @@ answers with zeros. `if (vehicle)` tells whether it is still there.
 - `motion.hpp`: gravity, and how high the ground or water below a place is.
 - `requestVehicle` in `vehicle.hpp`, `requestPerson` in `person.hpp` and `requestProp` in `prop.hpp`: put something new
   in the world. This takes some frames, so they call you back. `vehicle_model.hpp` has the names of all vehicles.
-  A `VehicleVariant` gives a vehicle one of the game's ready-made looks instead of a random one.
+  A `VehicleVariant` gives a vehicle one of the game's ready-made looks instead of a random one. `madeEntities()` in
+  `made.hpp` lists all that they have made.
 - `model.hpp` and `outfit.hpp`: load what those are made from. `Person::wear` puts an outfit on somebody.
 - `explosion.hpp` and `particles.hpp`: explosions, and effects at a place or on an entity.
 - `angle.hpp` and `random.hpp`: headings, sine and cosine, random numbers and places.

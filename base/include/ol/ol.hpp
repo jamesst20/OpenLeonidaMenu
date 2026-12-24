@@ -17,6 +17,7 @@
 #include "ol/inventory.hpp"
 #include "ol/keyboard.hpp"
 #include "ol/log.hpp"
+#include "ol/made.hpp"
 #include "ol/memory.hpp"
 #include "ol/menu.hpp"
 #include "ol/model.hpp"

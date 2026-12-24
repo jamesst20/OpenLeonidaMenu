@@ -147,6 +147,7 @@ class PersonSpawner {
         }
         releaseModel(request_.model);
         step_ = Step::Idle;
+        rememberMade(person);
         ready_(person);
     }
 

@@ -176,6 +176,21 @@ TEST(makesAPersonOnceEverythingIsLoaded) {
     CHECK_EQUAL(ModelRelease::count, 1);
     test::frame();
     CHECK_EQUAL(made.answers, 1);
+    CHECK_EQUAL(madeEntities().size(), 1);
+    CHECK(madeEntities()[0] == Entities::entity(1));
+}
+
+TEST(forgetsWhatIsGone) {
+    start();
+    CHECK_EQUAL(madeEntities().size(), 0);
+    CHECK(requestProp({.model = model, .position = {}, .forward = {0.0F, 2.0F, 0.0F}}, ready));
+    ModelLoaded::result = 1;
+    test::frames(2);
+    CHECK_EQUAL(madeEntities().size(), 1);
+    CHECK(madeEntities()[0] == Entities::entity(1));
+    Entities::use(EntityKind::Object);
+    test::put(addresses::entityObject, +[](const Handle * /*entity*/) { return uintptr_t{0}; });
+    CHECK_EQUAL(madeEntities().size(), 0);
 }
 
 TEST(givesUpOnAPersonThatDoesNotLoad) {
@@ -185,6 +200,7 @@ TEST(givesUpOnAPersonThatDoesNotLoad) {
     test::frames(310);
     CHECK_EQUAL(made.answers, 1);
     CHECK(!made.entity.handle());
+    CHECK_EQUAL(madeEntities().size(), 0);
     CHECK_EQUAL(ModelRelease::count, 1);
     CHECK(requestPerson(request, ready));
 }

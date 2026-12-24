@@ -94,6 +94,7 @@ class VehicleSpawner {
     void finish(const Vehicle &vehicle, VehicleResult result) {
         releaseModel(model());
         step_ = Step::Idle;
+        rememberMade(vehicle);
         ready_(vehicle, result);
     }
 
