@@ -1,4 +1,5 @@
 #include "vehicle/crowd.hpp"
+#include "vehicle/devices.hpp"
 #include "vehicle/gadgets.hpp"
 #include "vehicle/handling.hpp"
 #include "vehicle/stunts.hpp"
@@ -216,8 +217,10 @@ constexpr Item items[] = {
     Section("Destruction"),
     Action("Kill engine", killEngine).needs(needs<natives::vehicleSetEngineHealth>),
     Action("Empty fuel", [] { Player::current().lastVehicle().setFuel(0.0F); }).needs(needs<natives::vehicleSetFuel>),
-    Action("Burst tyres", gadgets::burstTyres).needs(needs<menu::natives::vehicleBreak>),
-    Action("Destroy body", gadgets::destroyBody).needs(needs<menu::natives::vehicleBreak>),
+    Action("Burst tyres", [] { devices::burstTyres(Player::current().lastVehicle()); })
+        .needs(needs<menu::natives::vehicleBreak>),
+    Action("Destroy body", [] { devices::wreckBody(Player::current().lastVehicle()); })
+        .needs(needs<menu::natives::vehicleBreak>),
     Action("Explode vehicle", [] { Player::current().lastVehicle().explode(); }).needs(needs<natives::vehicleExplode>),
 };
 

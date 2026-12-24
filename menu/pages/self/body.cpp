@@ -15,6 +15,10 @@ bool lockSweat;
 int32_t sweat;       /* percent */
 int32_t health = 50; /* percent */
 
+bool isBraced;
+uint32_t bracedAt; /* the frame, while it lasts */
+bool isSteady;
+
 /* --- Switches -------------------------------------------------------------------------------- */
 
 void blockDamage(const Entity &player, bool on) {
@@ -51,7 +55,7 @@ void setSweat(const Entity &player, bool on) {
 
 EntitySwitch switches[] = {
     {infiniteHealth, blockDamage},
-    {noRagdoll, [](const Entity &player, bool on) { menu::natives::pedCanRagdoll.call(player, !on); }},
+    {isSteady, [](const Entity &player, bool on) { menu::natives::pedCanRagdoll.call(player, !on); }},
     {infiniteBreath, extendBreath},
     {infiniteStamina, refillStamina},
     {lockSweat, setSweat},
@@ -98,7 +102,10 @@ void clean(const Player &player) {
 
 void frame() {
     constexpr uint32_t cleanFrames = 60;
+    constexpr uint32_t bracedFrames = 20;
     const Player player = Player::current();
+    isBraced = isBraced && frameNumber() - bracedAt < bracedFrames;
+    isSteady = noRagdoll || isBraced;
     for (EntitySwitch &each : switches) {
         each.update(player);
     }
@@ -162,6 +169,12 @@ constexpr Item items[] = {
 } // namespace
 
 bool noRagdoll;
+
+void bracePlayer() {
+    isBraced = true;
+    bracedAt = frameNumber();
+    menu::natives::pedCanRagdoll.call(Player::current(), false);
+}
 
 void cleanPlayer() {
     clean(Player::current());
