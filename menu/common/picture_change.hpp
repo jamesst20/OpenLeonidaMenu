@@ -13,7 +13,11 @@ struct PictureChange {
     uint32_t capacity;
     uint32_t count;
     Number *numbers;
+    uint8_t unknown[0x40];
+    int32_t priority; /* of the changes that are shown, the one with the highest sets a number */
 };
+
+static_assert(offsetof(PictureChange, priority) == 0x50);
 
 /* The one with this name, or nullptr. */
 const PictureChange *findPictureChange(uint32_t name);
