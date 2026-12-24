@@ -1,3 +1,4 @@
+#include "misc/colours.hpp"
 #include "misc/misc.hpp"
 
 using namespace ol;
@@ -130,6 +131,7 @@ constexpr Item slider(const char *label, PictureEffect &effect, const IntRange &
 }
 
 constexpr Item items[] = {
+    Submenu("Colours", coloursPage),
     Action("Reset defaults", reset).needs(pictureNeeds),
     slider("Exposure", exposure, fromMiddle),
     slider("Contrast", contrast, fromMiddle),
