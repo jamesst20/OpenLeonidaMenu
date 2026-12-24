@@ -42,6 +42,7 @@ const char *const openLeftNames[] = {
     "D-pad Right", "D-pad Left", "D-pad Up", "D-pad Down", "L1", "L2", "L3", nullptr,
 };
 const char *const openRightNames[] = {"R3", "R1", "R2", "Square", "Triangle", nullptr};
+const char *const menuStyleNames[] = {"Classic", "Categories", nullptr};
 const char *const anchorNames[] = {"Right", "Centre", "Left", nullptr};
 const char *const hintPlaceNames[] = {"Off", "Under menu", "Bottom of screen", nullptr};
 const char *const coloredPartNames[] = {
@@ -75,6 +76,7 @@ constexpr Setting settings[] = {
     {"open_right", config.openRight, openRightNames, 0},
     {"search_r3", config.search, true},
     {"accent", config.theme.accent, accentNames, 0},
+    {"menu_style", config.theme.style, menuStyleNames, 0},
     {"menu_scale", config.theme.scale, layout::scale},
     {"menu_width", config.theme.width, layout::width},
     {"max_options", config.theme.rows, layout::rows},
@@ -114,6 +116,7 @@ const List<const Setting> baseSettings = settings;
 
 void resetLayout() {
     Theme &theme = config.theme;
+    theme.style = static_cast<int32_t>(MenuStyle::Classic);
     theme.scale = layout::scale.initial;
     theme.width = layout::width.initial;
     theme.rows = layout::rows.initial;

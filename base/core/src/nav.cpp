@@ -11,6 +11,10 @@ bool isSection(const Page &page, int32_t index) {
     return page.items[index].kind() == ItemKind::Section;
 }
 
+bool isCategory(const Item &item) {
+    return item.kind() == ItemKind::Submenu && item.isAvailable();
+}
+
 /* Goes on at the other end. */
 constexpr int32_t wrap(int32_t index, int32_t count) {
     return ((index % count) + count) % count;
@@ -163,6 +167,45 @@ void Navigation::enter(const Page &page) {
     refreshPage();
 }
 
+/* Shows the category in a row of the first page, or the next one in a direction. Returns false when there is none. */
+bool Navigation::enterCategory(int32_t row, int32_t direction) {
+    Level &first = levels_[0];
+    const List<const Item> items = first.page->items;
+    for (int32_t i = 0; i < items.size(); i++) {
+        const int32_t index = wrap(row + (i * direction), items.size());
+        if (isCategory(items[index])) {
+            first.cursor = index;
+            keepVisible(first, visibleRows_);
+            depth_ = 1;
+            enter(items[index].page());
+            finishFrame();
+            return true;
+        }
+    }
+    return false;
+}
+
+bool Navigation::changesCategory(const Input &input) {
+    if (!wantsCategories_) {
+        return false;
+    }
+    const int32_t row = levels_[0].cursor;
+    if (depth_ == 1) {
+        return enterCategory(row, 1);
+    }
+    const bool back = input.isPressed(buttons::l1);
+    const bool forward = input.isPressed(buttons::r1);
+    if (back == forward) {
+        return false;
+    }
+    const int32_t direction = forward ? 1 : -1;
+    return enterCategory(row + direction, direction);
+}
+
+uint32_t Navigation::usedButtons() const {
+    return navigationButtons | searchButton_ | (categories() ? buttons::l1 | buttons::r1 : 0);
+}
+
 void Navigation::show(const Page &page) {
     if (top().page != &page) {
         if (depth_ == mostLevels) {
@@ -243,7 +286,7 @@ NavigationEvents Navigation::update(const Input &input) {
         isOpen_ = !isOpen_;
         tapFrames_ = 0;
         releaseDirections();
-        if (isOpen_) {
+        if (isOpen_ && !(wantsCategories_ && depth_ == 1 && enterCategory(levels_[0].cursor, 1))) {
             refreshPage();
             finishFrame();
         }
@@ -254,6 +297,12 @@ NavigationEvents Navigation::update(const Input &input) {
     if (!isOpen_) {
         return events;
     }
+    if (changesCategory(input)) {
+        releaseDirections();
+        tapFrames_ = 0;
+        events.moved = true;
+        return events;
+    }
     if (!input.isPressed(buttons::circle)) {
         handlePage(input, events);
         finishFrame();
@@ -262,7 +311,7 @@ NavigationEvents Navigation::update(const Input &input) {
     }
 
     releaseDirections();
-    if (depth_ > 1) {
+    if (!isOnFirstPage()) {
         depth_--;
         refreshPage();
         finishFrame();

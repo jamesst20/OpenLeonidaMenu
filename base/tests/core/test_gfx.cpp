@@ -183,7 +183,7 @@ TEST(showsTheMenuOnlyWithItsImages) {
     fakeGfx.imageWidth = 0.0;
     FakeMovie hud = makeHud();
     hud.render(settle + 40);
-    CHECK_EQUAL(fakeGfx.loaders, 3 + (2 * mostRows));
+    CHECK_EQUAL(fakeGfx.loaders, 5 + (4 * mostRows));
     CHECK(fakeGfx.loads >= 3);
     CHECK(!isRenderReady());
     test::frame();
@@ -215,13 +215,13 @@ TEST(reloadsAnIconOnlyWhenItChanges) {
     FakeMovie hud = makeHud();
     hud.render(ready + 15);
     CHECK_EQUAL(fakeGfx.url, "img://7862371198674901435/50730424");
-    CHECK_EQUAL(fakeGfx.loads, 4); /* the header, the footer, the scene and the icon */
+    CHECK_EQUAL(fakeGfx.loads, 6); /* the headers and footers of both panels, the scene and the icon */
     CHECK_EQUAL(fakeGfx.unloads, 0);
 
     show(secondPage);
     hud.render(20);
     CHECK_EQUAL(fakeGfx.url, "img://7862371198674901435/-751319898");
-    CHECK_EQUAL(fakeGfx.loads, 5);
+    CHECK_EQUAL(fakeGfx.loads, 7);
     CHECK_EQUAL(fakeGfx.unloads, 1);
 }
 
@@ -251,7 +251,7 @@ TEST(anIconCanHaveAnotherBehindIt) {
     show(page);
     FakeMovie hud = makeHud();
     hud.render(ready + 15);
-    CHECK_EQUAL(fakeGfx.loads, 5); /* the header, the footer, the scene and both icons */
+    CHECK_EQUAL(fakeGfx.loads, 7); /* the headers and footers of both panels, the scene and both icons */
 }
 
 TEST(aChoiceCanHaveAnIconForEachName) {

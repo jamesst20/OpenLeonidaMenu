@@ -147,7 +147,8 @@ bool isHeldByKeyboard(bool canShow) {
     if (!waitsForRelease) {
         return false;
     }
-    waitsForRelease = (input.held & (navigationButtons | combo)) != 0 || (!canShow && frames - typedAt < hudReturns);
+    waitsForRelease =
+        (input.held & (navigation.usedButtons() | combo)) != 0 || (!canShow && frames - typedAt < hudReturns);
     return true;
 }
 
@@ -155,6 +156,7 @@ bool isHeldByKeyboard(bool canShow) {
 bool updateNavigation(bool canShow) {
     navigation.setOpenCombo(openComboButtons());
     navigation.setSearchButton(searchButton());
+    navigation.setCategories(config.theme.style == static_cast<int32_t>(MenuStyle::Categories));
     if (navigation.isOpen() && isHeldByKeyboard(canShow)) {
         return false;
     }
@@ -162,7 +164,7 @@ bool updateNavigation(bool canShow) {
         const NavigationEvents events = navigation.update(input);
         if (events.searched) {
             typeText("Search", lastSearch(),
-                     [](const char *text) { navigation.show(search(*navigation.top().page, text)); });
+                     [](const char *text) { navigation.show(search(navigation.searchedPage(), text)); });
         }
         return events.closed;
     }
@@ -186,7 +188,7 @@ void runFrame() {
     }
     openCombo.store(canShow ? navigation.openCombo() : 0);
     menuOpen.store(navigation.isOpen());
-    menuButtons.store(navigationButtons | searchButton());
+    menuButtons.store(navigation.usedButtons());
 
     fitOffsets(config.theme);
     if (closed) {

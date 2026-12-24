@@ -32,6 +32,9 @@ struct NavigationEvents {
  *
  * Going back into the submenu that was left last finds the cursor where it was, at every level.
  * Choosing another submenu forgets that.
+ *
+ * With categories, the first page is a list that stays beside the menu. The menu shows the page of one of its submenus,
+ * and L1 and R1 go to the page before and after it. Circle closes the menu from there.
  */
 class Navigation {
   public:
@@ -56,6 +59,7 @@ class Navigation {
 
     /* 0 for none. */
     void setSearchButton(uint32_t button) { searchButton_ = button; }
+    void setCategories(bool shown) { wantsCategories_ = shown; }
     void setOpenCombo(uint32_t buttons) { openCombo_ = buttons; }
     void setVisibleRows(int32_t rows) { visibleRows_ = rows; }
 
@@ -64,7 +68,19 @@ class Navigation {
     [[nodiscard]] int32_t visibleRows() const { return visibleRows_; }
 
     [[nodiscard]] uint32_t searchButton() const { return searchButton_; }
-    [[nodiscard]] bool isOnFirstPage() const { return depth_ == 1; }
+    [[nodiscard]] bool isOnFirstPage() const { return depth_ == (categories() ? 2 : 1); }
+
+    /* The first page while it is beside the menu, with the cursor on the category that is shown, or nullptr. */
+    [[nodiscard]] const Level *categories() const { return wantsCategories_ && depth_ > 1 ? levels_ : nullptr; }
+
+    /* All that the game does not see while the menu is open. */
+    [[nodiscard]] uint32_t usedButtons() const;
+
+    /* The page between the first one and the one that is shown, or nullptr. */
+    [[nodiscard]] const Page *pageBefore() const { return isOnFirstPage() ? nullptr : levels_[depth_ - 2].page; }
+
+    /* Where a search starts: from the page of a category it goes through the whole menu. */
+    [[nodiscard]] const Page &searchedPage() const { return isOnFirstPage() ? *levels_[0].page : *top().page; }
 
     /* The page that is shown. */
     [[nodiscard]] const Level &top() const { return levels_[depth_ - 1]; }
@@ -84,8 +100,11 @@ class Navigation {
     void handlePage(const Input &input, NavigationEvents &events);
     void activate(const Item &item, NavigationEvents &events);
     void enter(const Page &page);
+    bool enterCategory(int32_t row, int32_t direction);
+    bool changesCategory(const Input &input);
 
     bool isOpen_ = false;
+    bool wantsCategories_ = false;
     uint32_t openCombo_ = 0;
     int32_t visibleRows_ = 1;
     int32_t depth_ = 1;

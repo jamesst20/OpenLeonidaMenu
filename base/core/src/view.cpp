@@ -112,6 +112,34 @@ void colorIcon(Icon &icon, const Theme &theme) {
     }
 }
 
+/* The part of a page that is in sight. Returns how many rows that is. */
+int32_t fillRows(ViewRow (&rows)[mostRows], const Navigation::Level &level, int32_t visibleRows, const Theme &theme) {
+    const List<const Item> items = level.page->items;
+    const int32_t rowCount = clamp(items.size() - level.scroll, 0, clamp(visibleRows, 0, mostRows));
+    for (int32_t i = 0; i < rowCount; i++) {
+        const int32_t index = level.scroll + i;
+        fillRow(rows[i], items[index], index == level.cursor);
+        if (theme.showsIcons) {
+            rows[i].icon = items[index].currentIcon();
+            colorIcon(rows[i].icon, theme);
+        }
+    }
+    return rowCount;
+}
+
+/* Only the names, as nothing but a page can be chosen there. */
+void fillCategories(View &view, const Navigation &navigation) {
+    view.categoryCount = fillRows(view.categories, *navigation.categories(), navigation.visibleRows(), view.theme);
+    for (ViewRow &row : view.categories) {
+        row.disabled = row.disabled || (!row.section && row.control != Control::Submenu);
+        row.control = Control::None;
+        __builtin_memset(row.value, 0, sizeof row.value);
+    }
+    if (const Page *before = navigation.pageBefore()) {
+        TextWriter(view.titleBefore).append(before->title);
+    }
+}
+
 void fillMenu(View &view, const Navigation &navigation) {
     const Navigation::Level &level = navigation.top();
     const Page &page = *level.page;
@@ -124,14 +152,9 @@ void fillMenu(View &view, const Navigation &navigation) {
 
     view.scroll = level.scroll;
     view.total = page.items.size();
-    view.rowCount = clamp(view.total - level.scroll, 0, clamp(navigation.visibleRows(), 0, mostRows));
-    for (int32_t i = 0; i < view.rowCount; i++) {
-        const int32_t index = level.scroll + i;
-        fillRow(view.rows[i], page.items[index], index == level.cursor);
-        if (view.theme.showsIcons) {
-            view.rows[i].icon = page.items[index].currentIcon();
-            colorIcon(view.rows[i].icon, view.theme);
-        }
+    view.rowCount = fillRows(view.rows, level, navigation.visibleRows(), view.theme);
+    if (navigation.categories()) {
+        fillCategories(view, navigation);
     }
     if (view.theme.hints != static_cast<int32_t>(HintPlace::Off)) {
         fillHints(view.hints, navigation);

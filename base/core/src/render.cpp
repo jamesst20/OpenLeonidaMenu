@@ -226,6 +226,82 @@ void RowObjects::update(const RowPainter &painter, const RowStyle &style, int32_
     updateValue(painter, style, index, row, text.x + label.textWidth());
 }
 
+/* The three texts of a title bar. */
+struct TitleTexts {
+    gfx::Text left;
+    gfx::Text middle;
+    gfx::Text right;
+
+    bool create(const gfx::Object &menu, const gfx::TextShadow &shadow) {
+        return left.create(menu, shadow) && middle.create(menu, shadow) && right.create(menu, shadow);
+    }
+
+    void hide() const {
+        left.setVisible(false);
+        middle.setVisible(false);
+        right.setVisible(false);
+    }
+
+    void place(const Panel &panel, const Theme &theme, const char *leftText, const char *middleText,
+               const char *rightText) const;
+};
+
+void TitleTexts::place(const Panel &panel, const Theme &theme, const char *leftText, const char *middleText,
+                       const char *rightText) const {
+    const int32_t size = fontSize(panel, textSize);
+    const Box line = textLine(panel.titleBar, size);
+    Box leftBox = line;
+    leftBox.x += panel.scale * paddingLeft;
+    leftBox.width *= 0.4F;
+    Box rightBox = line;
+    rightBox.x += line.width * 0.6F;
+    rightBox.width = (line.width * 0.4F) - (panel.scale * paddingRight);
+    const auto html = [&](Align align, const char *text) { return Html(align, titleSpan(theme, text, size)); };
+    left.place(html(Align::Left, leftText).text(), leftBox);
+    middle.place(html(Align::Center, middleText).text(), line, middleText[0] != '\0');
+    right.place(html(Align::Right, rightText).text(), rightBox);
+}
+
+/* What is cut to the shape of a panel. */
+struct PanelArt {
+    gfx::MaskedLayer layer;
+    gfx::Shape bars; /* behind the title and the selected row */
+    gfx::Image header;
+    gfx::Image footer;
+
+    bool create(const gfx::Object &menu) {
+        if (!layer.create(menu) || !bars.create(layer) || !header.create(layer) || !footer.create(layer)) {
+            return false;
+        }
+        header.show(urls::header);
+        footer.show(urls::footer);
+        return true;
+    }
+
+    bool load() {
+        header.poll();
+        footer.poll();
+        return header.isLoaded() && footer.isLoaded();
+    }
+};
+
+void showPart(const gfx::Image &image, const Box &box, bool visible) {
+    if (visible) {
+        image.place(box);
+    } else {
+        image.hide();
+    }
+}
+
+/* Where an image goes that keeps its shape. The panel cuts off what is too wide. */
+Box filled(const Box &box, float imageWidth, float imageHeight) {
+    const float width = box.height * imageWidth / imageHeight;
+    if (width <= box.width) {
+        return box;
+    }
+    return {.x = box.x - ((width - box.width) * 0.5F), .y = box.y, .width = width, .height = box.height};
+}
+
 /* Everything the menu has in the movie. The game destroys it together with the movie. */
 class MenuObjects {
   public:
@@ -249,12 +325,14 @@ class MenuObjects {
     bool buildFront();
     bool buildCard();
 
-    void drawPanel(const Panel &panel, const Theme &theme) const;
+    void clearPanels() const;
+    void drawPanel(const Panel &panel, const PanelArt &art, const Theme &theme) const;
     void useColors(const Theme &theme, ColoredPart left, ColoredPart right, double alpha) const;
-    void updateTitle(const Panel &panel, const View &view) const;
+    void updatePageHeader(const Panel &panel, const View &view) const;
+    void updateCategories(const Panel &page, const View &view, const RowStyle &style);
     void updateHints(const Panel &panel, const View &view) const;
     void drawBar(const gfx::Shape &shape, const Box &box) const;
-    void drawBars(const Panel &panel, const View &view) const;
+    void drawBars(const gfx::Shape &shape, const Panel &panel, const Theme &theme, List<const ViewRow> rows) const;
     void updateCard(const Panel &panel, const View &view) const;
 
     gfx::Object root_;
@@ -263,19 +341,18 @@ class MenuObjects {
     gfx::MaskedLayer blurLayer_; /* the blurred scene, cut to the panel */
     gfx::Image blur_;
     gfx::Tint blurTint_;
-    gfx::Shape sheet_;          /* over the blurred scene */
-    gfx::MaskedLayer artLayer_; /* what is cut to the panel */
-    gfx::Shape bars_;           /* behind the title and the selected row */
-    gfx::Image header_;
-    gfx::Image footer_;
+    gfx::Shape sheet_; /* over the blurred scene */
+    PanelArt art_;
+    PanelArt categoriesArt_;
     gfx::Shape marks_; /* the controls on the rows; see widget.hpp */
     gfx::Gradient gradient_;
     gfx::TextShadow textShadow_;
-    gfx::Text version_;
-    gfx::Text title_;
-    gfx::Text position_;
+    TitleTexts title_;
+    TitleTexts categoriesTitle_;
+    gfx::Text pageHeader_; /* in place of the picture, which the categories have */
     gfx::Text hints_;
     RowObjects rows_[mostRows];
+    RowObjects categories_[mostRows];
     gfx::MaskedLayer cardLayer_; /* the bars around the preview picture */
     gfx::Shape cardSheet_;       /* behind the texts, and behind a picture with holes */
     gfx::Text cardTexts_[2];     /* title and caption */
@@ -345,28 +422,22 @@ bool MenuObjects::buildBackground() {
     blurTint_.set(blurBrightness, blurBrightness, blurBrightness);
     blur_.show(urls::blur);
 
-    if (!artLayer_.create(menu_) || !bars_.create(artLayer_) || !header_.create(artLayer_) ||
-        !footer_.create(artLayer_)) {
-        return false;
-    }
-    header_.show(urls::header);
-    footer_.show(urls::footer);
-    return true;
+    return categoriesArt_.create(menu_) && art_.create(menu_);
 }
 
 bool MenuObjects::buildFront() {
-    for (RowObjects &row : rows_) {
-        if (!row.createIcons(menu_)) {
+    for (int32_t i = 0; i < mostRows; i++) {
+        if (!rows_[i].createIcons(menu_) || !categories_[i].createIcons(menu_)) {
             return false;
         }
     }
-    if (!marks_.create(menu_) || !gradient_.create() || !version_.create(menu_, textShadow_) ||
-        !title_.create(menu_, textShadow_) || !position_.create(menu_, textShadow_) ||
+    if (!marks_.create(menu_) || !gradient_.create() || !title_.create(menu_, textShadow_) ||
+        !categoriesTitle_.create(menu_, textShadow_) || !pageHeader_.create(menu_, textShadow_) ||
         !hints_.create(menu_, textShadow_)) {
         return false;
     }
-    for (RowObjects &row : rows_) {
-        if (!row.createTexts(menu_, textShadow_)) {
+    for (int32_t i = 0; i < mostRows; i++) {
+        if (!rows_[i].createTexts(menu_, textShadow_) || !categories_[i].createTexts(menu_, textShadow_)) {
             return false;
         }
     }
@@ -379,55 +450,65 @@ bool MenuObjects::buildCard() {
 }
 
 bool MenuObjects::loadImages() {
-    header_.poll();
-    footer_.poll();
+    const bool hasArt = art_.load();
+    const bool hasCategoriesArt = categoriesArt_.load();
     blur_.poll();
-    return header_.isLoaded() && footer_.isLoaded() && blur_.isLoaded();
+    return hasArt && hasCategoriesArt && blur_.isLoaded();
 }
 
-/* A tinted sheet over the blurred scene, on a soft black shadow that falls slightly downwards. */
 /* For what is drawn with the gradient from now on. */
 void MenuObjects::useColors(const Theme &theme, ColoredPart left, ColoredPart right, double alpha) const {
     gradient_.setColors({.left = colorOf(theme, left), .right = colorOf(theme, right)}, alpha);
 }
 
-void MenuObjects::drawPanel(const Panel &panel, const Theme &theme) const {
+void MenuObjects::clearPanels() const {
+    shadowShape_.clear();
+    blurLayer_.mask().clear();
+    sheet_.clear();
+    blur_.place({.x = 0.0F, .y = 0.0F, .width = stageWidth, .height = stageHeight});
+}
+
+/* A tinted sheet over the blurred scene, on a soft black shadow that falls slightly downwards. */
+void MenuObjects::drawPanel(const Panel &panel, const PanelArt &art, const Theme &theme) const {
     constexpr double alphas[] = {0.07, 0.08, 0.09, 0.10, 0.11, 0.12, 0.13, 0.15};
     const float size = panel.scale * 31.5F;
     const float drop = panel.scale * 3.5F;
-    shadowShape_.clear();
     for (int32_t i = 0; i < count(alphas); i++) {
         const float grow = size * (1.0F - (static_cast<float>(i) / static_cast<float>(count(alphas))));
         shadowShape_.drawRound(panel.frame.grown(grow).moved(0.0F, drop), panel.radius + grow, 0, alphas[i]);
     }
-
-    blur_.place({.x = 0.0F, .y = 0.0F, .width = stageWidth, .height = stageHeight});
-    const gfx::MaskedLayer *const layers[] = {&blurLayer_, &artLayer_};
-    for (const gfx::MaskedLayer *layer : layers) {
-        layer->mask().clear();
-        layer->mask().drawRound(panel.frame, panel.radius, white);
-    }
-    sheet_.clear();
+    blurLayer_.mask().drawRound(panel.frame, panel.radius, white);
+    art.layer.mask().clear();
+    art.layer.mask().drawRound(panel.frame, panel.radius, white);
     sheet_.drawRound(panel.frame, panel.radius, colorOf(theme, ColoredPart::Background),
                      opacity(theme.backgroundOpacity));
 }
 
-void MenuObjects::updateTitle(const Panel &panel, const View &view) const {
-    const int32_t size = fontSize(panel, textSize);
-    const Box line = textLine(panel.titleBar, size);
-    Box left = line;
-    left.x += panel.scale * paddingLeft;
-    left.width *= 0.4F;
-    Box right = line;
-    right.x += line.width * 0.6F;
-    right.width = (line.width * 0.4F) - (panel.scale * paddingRight);
-    const auto html = [&](Align align, const char *text) { return Html(align, titleSpan(view.theme, text, size)); };
-    version_.place(html(Align::Left, view.version).text(), left);
-    title_.place(html(Align::Center, view.title).text(), line);
-    position_.place(html(Align::Right, view.position).text(), right);
+/* The title in large letters where the picture is without the categories. */
+void MenuObjects::updatePageHeader(const Panel &panel, const View &view) const {
+    constexpr float largest = 76.0F;
+    constexpr float padding = 24.0F;
+    const bool isShown = view.categoryCount > 0 && view.theme.showsHeader;
+    pageHeader_.setVisible(isShown);
+    if (!isShown) {
+        return;
+    }
+    const auto place = [&](float size) {
+        const auto whole = static_cast<int32_t>(size);
+        pageHeader_.place(Html(Align::Center, titleSpan(view.theme, view.title, whole)).text(),
+                          textLine(panel.header, whole));
+        return pageHeader_.textWidth();
+    };
+    const float size = clamp(panel.header.height * 0.6F, 0.0F, panel.scale * largest);
+    const float room = panel.header.width - (2.0F * panel.scale * padding);
+    const float width = place(size);
+    if (width > room) {
+        place(size * room / width);
+    }
 }
 
-/* One line on a strip of its own, which is as wide as the panel, or as the text at the bottom of the screen. */
+/* One line in the footer, or on a strip of its own. That is as wide as the panel, or as the text at the bottom of the
+ * screen. */
 void MenuObjects::updateHints(const Panel &panel, const View &view) const {
     constexpr float hintSize = 26.0F;
     constexpr float padding = 20.0F;
@@ -460,6 +541,9 @@ void MenuObjects::updateHints(const Panel &panel, const View &view) const {
     if (width > room) {
         width = place(static_cast<int32_t>(size * room / width));
     }
+    if (panel.hintsInside) {
+        return;
+    }
     Box strip = panel.hints;
     if (view.theme.hints == static_cast<int32_t>(HintPlace::ScreenBottom)) {
         strip.width = width + (2.0F * panel.scale * padding);
@@ -474,24 +558,25 @@ void MenuObjects::drawBar(const gfx::Shape &shape, const Box &box) const {
     shape.drawRound(box, 0.0F, gradient_);
 }
 
-void MenuObjects::drawBars(const Panel &panel, const View &view) const {
+void MenuObjects::drawBars(const gfx::Shape &shape, const Panel &panel, const Theme &theme,
+                           List<const ViewRow> rows) const {
     constexpr double edgeAlpha = 0.6;
-    const double alpha = opacity(view.theme.barOpacity);
-    bars_.clear();
-    useColors(view.theme, ColoredPart::TitleBarLeft, ColoredPart::TitleBarRight, alpha);
-    drawBar(bars_, panel.titleBar);
-    for (int32_t i = 0; i < view.rowCount; i++) {
-        if (!view.rows[i].selected) {
+    const double alpha = opacity(theme.barOpacity);
+    shape.clear();
+    useColors(theme, ColoredPart::TitleBarLeft, ColoredPart::TitleBarRight, alpha);
+    drawBar(shape, panel.titleBar);
+    for (int32_t i = 0; i < rows.size(); i++) {
+        if (!rows[i].selected) {
             continue;
         }
         const Box row = panel.row(i);
         Box edge = row;
         edge.height = panel.scale * 2.45F;
-        useColors(view.theme, ColoredPart::SelectionLeft, ColoredPart::SelectionRight, alpha);
-        drawBar(bars_, row);
-        useColors(view.theme, ColoredPart::SelectionLeft, ColoredPart::SelectionRight, edgeAlpha);
-        drawBar(bars_, edge);
-        drawBar(bars_, edge.moved(0.0F, row.height - edge.height));
+        useColors(theme, ColoredPart::SelectionLeft, ColoredPart::SelectionRight, alpha);
+        drawBar(shape, row);
+        useColors(theme, ColoredPart::SelectionLeft, ColoredPart::SelectionRight, edgeAlpha);
+        drawBar(shape, edge);
+        drawBar(shape, edge.moved(0.0F, row.height - edge.height));
     }
 }
 
@@ -525,47 +610,79 @@ void MenuObjects::updateCard(const Panel &panel, const View &view) const {
     }
 }
 
-void MenuObjects::updateMenu(const View &view) {
-    const Panel panel(view.theme, view.rowCount);
-    drawPanel(panel, view.theme);
-    if (view.theme.showsHeader) {
-        header_.place(panel.header);
-    } else {
-        header_.hide();
-    }
-    if (view.theme.showsFooter) {
-        footer_.place(panel.footer);
-    } else {
-        footer_.hide();
-    }
-    updateHints(panel, view);
-    updateTitle(panel, view);
-    drawBars(panel, view);
-    updateCard(panel, view);
-
-    const RowStyle style = {
-        .heading = colorOf(view.theme, ColoredPart::HeadingText),
-        .label = colorOf(view.theme, ColoredPart::RowText),
-        .value = colorOf(view.theme, ColoredPart::ValueText),
-        .font = static_cast<TextFont>(view.theme.rowFont),
-    };
-    useColors(view.theme, ColoredPart::ControlsLeft, ColoredPart::ControlsRight, 1.0);
-    const RowPainter painter(panel, marks_, gradient_,
-                             {.accent = colorOf(view.theme, ColoredPart::ControlsLeft), .arrows = style.value});
-    marks_.clear();
-    if (view.theme.showsScrollbar) {
-        painter.drawScrollbar(view.scroll, view.total);
-    }
+void updateRows(RowObjects (&objects)[mostRows], const RowPainter &painter, const RowStyle &style,
+                List<const ViewRow> rows) {
     for (int32_t i = 0; i < mostRows; i++) {
-        const ViewRow &row = view.rows[i];
-        if (i >= view.rowCount) {
-            rows_[i].hide();
-        } else if (row.section) {
-            rows_[i].updateHeading(painter, style, i, row);
+        if (i >= rows.size()) {
+            objects[i].hide();
+        } else if (rows[i].section) {
+            objects[i].updateHeading(painter, style, i, rows[i]);
         } else {
-            rows_[i].update(painter, style, i, row);
+            objects[i].update(painter, style, i, rows[i]);
         }
     }
+}
+
+/* The panel with the first page. Its shapes for the rows join those of the menu. */
+void MenuObjects::updateCategories(const Panel &page, const View &view, const RowStyle &style) {
+    const List<const ViewRow> rows = {view.categories, view.categoryCount};
+    const Panel panel = Panel::ofCategories(view.theme, page, rows.size());
+    const bool isShown = rows.size() > 0;
+    categoriesArt_.layer.setVisible(isShown);
+    if (isShown) {
+        drawPanel(panel, categoriesArt_, view.theme);
+        showPart(categoriesArt_.header, filled(panel.header, 700.0F, 190.0F), view.theme.showsHeader);
+        showPart(categoriesArt_.footer, filled(panel.footer, 700.0F, 65.0F), view.theme.showsFooter);
+        drawBars(categoriesArt_.bars, panel, view.theme, rows);
+        char title[48];
+        TextWriter(title).append("Categories  ", view.version);
+        categoriesTitle_.place(panel, view.theme, "L1", title, "R1");
+    } else {
+        categoriesTitle_.hide();
+    }
+    useColors(view.theme, ColoredPart::ControlsLeft, ColoredPart::ControlsRight, 1.0);
+    const RowPainter painter(panel, marks_, gradient_, {.accent = style.value, .arrows = style.value});
+    updateRows(categories_, painter, style, rows);
+}
+
+void MenuObjects::updateMenu(const View &view) {
+    const Theme &theme = view.theme;
+    const List<const ViewRow> rows = {view.rows, view.rowCount};
+    const Panel panel(theme, rows.size());
+    const RowStyle style = {
+        .heading = colorOf(theme, ColoredPart::HeadingText),
+        .label = colorOf(theme, ColoredPart::RowText),
+        .value = colorOf(theme, ColoredPart::ValueText),
+        .font = static_cast<TextFont>(theme.rowFont),
+    };
+    const bool hasCategories = view.categoryCount > 0;
+    clearPanels();
+    marks_.clear();
+    updateCategories(panel, view, style);
+
+    drawPanel(panel, art_, theme);
+    drawBars(art_.bars, panel, theme, rows);
+    showPart(art_.header, panel.header, theme.showsHeader && !hasCategories);
+    showPart(art_.footer, panel.footer, theme.showsFooter && !panel.hintsInside && panel.footer.height > 0.0F);
+    if (hasCategories) {
+        useColors(theme, ColoredPart::TitleBarLeft, ColoredPart::TitleBarRight, opacity(theme.barOpacity));
+        drawBar(art_.bars, panel.header);
+        drawBar(art_.bars, panel.footer);
+    }
+    /* The categories have the version, and the header has the title. */
+    title_.place(panel, theme, hasCategories ? view.titleBefore : view.version,
+                 hasCategories && theme.showsHeader ? "" : view.title, view.position);
+    updatePageHeader(panel, view);
+    updateHints(panel, view);
+    updateCard(panel, view);
+
+    useColors(theme, ColoredPart::ControlsLeft, ColoredPart::ControlsRight, 1.0);
+    const RowPainter painter(panel, marks_, gradient_,
+                             {.accent = colorOf(theme, ColoredPart::ControlsLeft), .arrows = style.value});
+    if (theme.showsScrollbar) {
+        painter.drawScrollbar(view.scroll, view.total);
+    }
+    updateRows(rows_, painter, style, rows);
     menu_.setVisible(true);
 }
 

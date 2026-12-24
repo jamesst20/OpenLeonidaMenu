@@ -115,3 +115,41 @@ TEST(hintsStandOutsideThePanel) {
     config.theme.hints = static_cast<int32_t>(HintPlace::ScreenBottom);
     CHECK_EQUAL(panelWith(1).hints.y, lowest);
 }
+
+TEST(theCategoriesStandLeftOfThePage) {
+    test::startWithoutHud();
+    const Panel classic = panelWith(5);
+    CHECK_EQUAL(classic.left, classic.frame.x);
+
+    config.theme.style = static_cast<int32_t>(MenuStyle::Categories);
+    const Panel page = panelWith(5);
+    const Panel categories = Panel::ofCategories(config.theme, page, 14);
+    CHECK_EQUAL(page.frame.x, classic.frame.x);
+    CHECK_EQUAL(categories.frame.x, page.left);
+    CHECK(categories.frame.right() < page.frame.x);
+    CHECK_EQUAL(categories.titleBar.y, page.titleBar.y);
+    CHECK_EQUAL(categories.row(13).bottom(), categories.footer.y);
+    CHECK_EQUAL(card().frame.right(), page.left - 48.0F);
+
+    config.theme.anchor = static_cast<int32_t>(Anchor::Left);
+    CHECK_EQUAL(panelWith(5).left, 231.0F);
+    CHECK_EQUAL(card().frame.x, panelWith(5).frame.right() + 48.0F);
+
+    config.theme.scale = 150;
+    config.theme.width = 1000;
+    config.theme.offsetX = 1600;
+    fitOffsets(config.theme);
+    CHECK_EQUAL(panelWith(5).frame.right(), 3648.0F);
+}
+
+TEST(hintsAreInTheFooterBesideTheCategories) {
+    test::startWithoutHud();
+    config.theme.style = static_cast<int32_t>(MenuStyle::Categories);
+    CHECK(panelWith(5).hintsInside);
+    CHECK_EQUAL(panelWith(5).hints.y, panelWith(5).footer.y);
+    CHECK_EQUAL(panelWith(5).hints.bottom(), panelWith(5).frame.bottom());
+
+    config.theme.hints = static_cast<int32_t>(HintPlace::Off);
+    CHECK(!panelWith(5).hintsInside);
+    CHECK_EQUAL(panelWith(5).row(4).bottom(), panelWith(5).frame.bottom());
+}

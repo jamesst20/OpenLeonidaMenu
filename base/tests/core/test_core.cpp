@@ -280,3 +280,16 @@ TEST(textsHaveTheColorsAndFontsOfTheTheme) {
     CHECK(test::shows(R"(face="$font21")"));
     CHECK(test::shows(R"(color="#123456")"));
 }
+
+TEST(theFirstPageCanStayBesideTheOthers) {
+    test::start("menu_style=1\n");
+    test::openMenu();
+    CHECK(test::shows((std::string(">Categories  v") + version::menu + "<").c_str()));
+    CHECK(test::shows(">Inner<"));
+    CHECK(test::shows(">Speed<"));
+
+    config.theme.style = static_cast<int32_t>(MenuStyle::Classic);
+    test::frames(2);
+    CHECK(!test::shows(">Categories"));
+    CHECK(test::shows(">Speed<"));
+}

@@ -3,7 +3,7 @@
 #include "ol/box.hpp"
 #include "ol/theme.hpp"
 
-/* Where the menu panel and its parts go on the stage. */
+/* Where the menu panel, the one with the categories and its parts go on the stage. */
 
 namespace ol {
 
@@ -13,7 +13,9 @@ struct Panel {
     Box titleBar;
     Box firstRow;
     Box footer;
-    Box hints; /* what the buttons do, outside of the frame */
+    Box hints; /* what the buttons do, outside of the frame unless hintsInside */
+    bool hintsInside = false;
+    float left; /* edge of the whole menu, with the categories */
     float radius;
     float scale;   /* of paddings and lines */
     float content; /* of text and icons, which shrink to fit low rows */
@@ -21,12 +23,18 @@ struct Panel {
 
     Panel(const Theme &theme, int32_t rowCount);
 
+    /* The panel with the categories, left of the one with the page. */
+    static Panel ofCategories(const Theme &theme, const Panel &page, int32_t rowCount);
+
     [[nodiscard]] Box row(int32_t index) const {
         return firstRow.moved(0.0F, static_cast<float>(index) * firstRow.height);
     }
 
     /* How many rows fit on the screen, up to the user's limit. */
     static int32_t fittingRows(const Theme &theme);
+
+  private:
+    void divide(const Theme &theme, int32_t footerHeight);
 };
 
 /* The card beside the menu: a title, a picture twice as wide as high, and a caption. */

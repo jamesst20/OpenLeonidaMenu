@@ -10,6 +10,12 @@ namespace ol {
 /* The side of the screen the menu is on, in the order of anchorNames. */
 enum class Anchor : int32_t { Right, Centre, Left };
 
+/* How the menu is arranged, in the order of menuStyleNames. */
+enum class MenuStyle : int32_t {
+    Classic,    /* one panel, which starts with the first page */
+    Categories, /* the first page stays beside the others, and L1 and R1 choose from it */
+};
+
 /* Where the line is that tells what the buttons do, in the order of hintPlaceNames. */
 enum class HintPlace : int32_t { Off, UnderMenu, ScreenBottom };
 
@@ -33,6 +39,7 @@ inline constexpr int32_t coloredPartCount = static_cast<int32_t>(ColoredPart::Ic
 
 /* Sizes are on a stage of 3840 by 2160, at a scale of 100%. */
 struct Theme {
+    int32_t style; /* index into menuStyleNames */
     int32_t scale; /* percent */
     int32_t width;
     int32_t rows; /* most rows shown at once */
@@ -84,6 +91,7 @@ inline constexpr IntRange backgroundOpacity = {.min = 0, .max = 100, .step = 5, 
 } // namespace layout
 
 /* For choice items. */
+extern const char *const menuStyleNames[];
 extern const char *const anchorNames[];
 extern const char *const hintPlaceNames[];
 extern const char *const coloredPartNames[];

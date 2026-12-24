@@ -348,3 +348,66 @@ TEST(itemsNeedTheirOffsets) {
     CHECK_EQUAL(actions, 0);
     CHECK_EQUAL(valueOf(items[1]), "Unavailable");
 }
+
+TEST(categoriesStayBesideTheMenu) {
+    Menu menu(nestedPage);
+    CHECK(!menu.navigation.categories());
+    menu.navigation.setCategories(true);
+    menu.step(0);
+    CHECK(menu.navigation.categories());
+    CHECK_EQUAL(menu.navigation.categories()->cursor, 0);
+    CHECK(menu.navigation.top().page == &innerPage);
+    CHECK(menu.navigation.isOnFirstPage());
+    CHECK(&menu.navigation.searchedPage() == &nestedPage);
+
+    CHECK(menu.tap(buttons::r1).moved);
+    CHECK_EQUAL(menu.navigation.categories()->cursor, 1);
+    CHECK(menu.navigation.top().page == &statsPage);
+    menu.tap(buttons::r1);
+    CHECK_EQUAL(menu.navigation.categories()->cursor, 0);
+    menu.tap(buttons::l1);
+    CHECK(menu.navigation.top().page == &statsPage);
+}
+
+TEST(aCategoryIsLeftFromAnyPageAndClosedFromItsOwn) {
+    Menu menu(nestedPage);
+    menu.navigation.setCategories(true);
+    menu.step(0);
+    menu.tap(buttons::r1);
+    menu.tap(buttons::cross);
+    CHECK(menu.navigation.pageBefore() == &statsPage);
+    CHECK(&menu.navigation.searchedPage() == &innerPage);
+    menu.tap(buttons::circle);
+    CHECK(menu.navigation.top().page == &statsPage);
+    CHECK(!menu.navigation.pageBefore());
+
+    menu.tap(buttons::cross);
+    menu.tap(buttons::l1);
+    CHECK_EQUAL(menu.navigation.categories()->cursor, 0);
+    CHECK(menu.navigation.isOnFirstPage());
+    CHECK(menu.tap(buttons::circle).closed);
+    menu.tap(test::openCombo);
+    CHECK(menu.navigation.top().page == &innerPage);
+
+    menu.navigation.setCategories(false);
+    menu.tap(buttons::circle);
+    CHECK(menu.navigation.isOpen());
+    CHECK(menu.navigation.top().page == &nestedPage);
+}
+
+TEST(theCategoriesUseTwoMoreButtons) {
+    Menu menu(nestedPage);
+    CHECK_EQUAL(menu.navigation.usedButtons(), navigationButtons);
+    menu.navigation.setCategories(true);
+    menu.step(0);
+    CHECK_EQUAL(menu.navigation.usedButtons(), navigationButtons | buttons::l1 | buttons::r1);
+}
+
+TEST(aFirstPageWithoutSubmenusHasNoCategories) {
+    Menu menu(longPage);
+    menu.navigation.setCategories(true);
+    menu.tap(buttons::r1);
+    CHECK(!menu.navigation.categories());
+    CHECK(menu.navigation.top().page == &longPage);
+    CHECK(menu.tap(buttons::circle).closed);
+}

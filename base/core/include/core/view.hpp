@@ -52,13 +52,16 @@ struct Overlay {
 
 struct View {
     bool menuOpen = false;
-    char title[136]; /* may be a text that was searched for */
+    char title[136];      /* may be a text that was searched for */
+    char titleBefore[64]; /* of the page it was opened from, beside the categories */
     char version[24];
     char position[32];
     int32_t rowCount = 0;
     int32_t scroll = 0; /* rows above the first one shown */
     int32_t total = 0;
     ViewRow rows[mostRows];
+    int32_t categoryCount = 0; /* 0 without the panel for them */
+    ViewRow categories[mostRows];
     Hints hints;
     bool card = false; /* the picture of the selected row; see preview.hpp */
     bool hasPicture = false;
