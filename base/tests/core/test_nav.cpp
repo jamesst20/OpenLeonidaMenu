@@ -1,0 +1,350 @@
+#include "check.hpp"
+#include "game.hpp"
+
+#include "core/nav.hpp"
+
+using namespace ol;
+
+namespace {
+
+bool toggle;
+int32_t number;
+int32_t choice;
+int32_t actions;
+int32_t changes;
+
+void act() {
+    actions++;
+}
+
+void change() {
+    changes++;
+}
+
+const char *const options[] = {"A", "B", "C", nullptr};
+constexpr IntRange range = {.min = 0, .max = 3, .step = 1, .initial = 0};
+
+constexpr Item innerItems[] = {
+    Action("Run", act),
+    Action("Run again", act),
+};
+constexpr Page innerPage = {.title = "Inner", .items = innerItems};
+
+constexpr Item rootItems[] = {
+    Toggle("Toggle", toggle).onChange(change),
+    Number("Number", number, range, "%").onChange(change),
+    Choice("Choice", choice, options).onChange(change),
+    Submenu("Inner", innerPage),
+};
+constexpr Page rootPage = {.title = "Root", .items = rootItems};
+
+/* Both characters share a page. */
+constexpr Item statsItems[] = {
+    Submenu("First character", innerPage),
+    Submenu("Second character", innerPage),
+};
+constexpr Page statsPage = {.title = "Stats", .items = statsItems};
+
+constexpr Item nestedItems[] = {
+    Submenu("Self", innerPage),
+    Submenu("Stats", statsPage),
+};
+constexpr Page nestedPage = {.title = "Nested", .items = nestedItems};
+
+constexpr Item longItems[] = {
+    Info("0", nullptr), Info("1", nullptr), Info("2", nullptr), Info("3", nullptr), Info("4", nullptr),
+    Info("5", nullptr), Info("6", nullptr), Info("7", nullptr), Info("8", nullptr), Info("9", nullptr),
+};
+constexpr Page longPage = {.title = "Long", .items = longItems};
+
+constexpr Item sectionItems[] = {
+    Section("First"), Info("0", nullptr), Info("1", nullptr), Section("Second"), Info("2", nullptr), Info("3", nullptr),
+};
+constexpr Page sectionPage = {.title = "Sections", .items = sectionItems};
+
+/* An open menu, with a controller to move through it. */
+class Menu {
+  public:
+    explicit Menu(const Page &page, int32_t visibleRows = 4) : navigation(page, visibleRows, test::openCombo) {
+        toggle = false;
+        number = 0;
+        choice = 0;
+        actions = 0;
+        changes = 0;
+        tap(test::openCombo);
+    }
+
+    NavigationEvents step(uint32_t held, uint32_t pressed = 0) {
+        input_ = nextInput(input_, held, pressed, {}, {});
+        return navigation.update(input_);
+    }
+
+    NavigationEvents tap(uint32_t button, int32_t times = 1) {
+        NavigationEvents events;
+        for (int32_t i = 0; i < times; i++) {
+            events = step(button, button);
+            step(0);
+        }
+        return events;
+    }
+
+    [[nodiscard]] int32_t cursor() const { return navigation.top().cursor; }
+    [[nodiscard]] int32_t scroll() const { return navigation.top().scroll; }
+
+    Navigation navigation;
+
+  private:
+    Input input_;
+};
+
+std::string valueOf(const Item &item) {
+    char text[32];
+    TextWriter out(text);
+    writeItemValue(item, out);
+    return text;
+}
+
+} // namespace
+
+TEST(aClosedMenuDoesNotMove) {
+    Menu menu(rootPage);
+    CHECK(menu.navigation.isOpen());
+    CHECK(menu.tap(test::openCombo).closed);
+    CHECK(!menu.navigation.isOpen());
+    CHECK(!menu.tap(buttons::padDown).moved);
+    CHECK_EQUAL(menu.cursor(), 0);
+    CHECK(menu.tap(test::openCombo).opened);
+}
+
+TEST(changesValues) {
+    Menu menu(rootPage);
+    CHECK(menu.tap(buttons::cross).changed);
+    CHECK(toggle);
+    CHECK_EQUAL(changes, 1);
+
+    menu.tap(buttons::padDown);
+    menu.tap(buttons::padRight, 5);
+    CHECK_EQUAL(number, 3);
+    CHECK_EQUAL(changes, 4);
+    menu.tap(buttons::padLeft);
+    CHECK_EQUAL(number, 2);
+
+    menu.tap(buttons::padDown);
+    menu.tap(buttons::padLeft);
+    CHECK_EQUAL(choice, 2);
+    menu.tap(buttons::cross);
+    CHECK_EQUAL(choice, 0);
+}
+
+TEST(goesToASubmenuAndBack) {
+    Menu menu(rootPage);
+    menu.tap(buttons::padUp);
+    CHECK_EQUAL(menu.cursor(), 3);
+    CHECK(menu.tap(buttons::cross).moved);
+    CHECK(menu.navigation.top().page == &innerPage);
+
+    CHECK(menu.tap(buttons::cross).acted);
+    CHECK_EQUAL(actions, 1);
+
+    CHECK(menu.tap(buttons::circle).moved);
+    CHECK(menu.navigation.top().page == &rootPage);
+    CHECK_EQUAL(menu.cursor(), 3);
+
+    CHECK(menu.tap(buttons::circle).closed);
+    CHECK(!menu.navigation.isOpen());
+}
+
+/* To the second item of the second character. */
+void goDeep(Menu &menu) {
+    for (int32_t i = 0; i < 2; i++) {
+        menu.tap(buttons::padDown);
+        menu.tap(buttons::cross);
+    }
+    menu.tap(buttons::padDown);
+}
+
+TEST(remembersThePlaceInSubmenus) {
+    Menu menu(nestedPage);
+    goDeep(menu);
+    CHECK(menu.tap(buttons::circle, 3).closed);
+
+    menu.tap(test::openCombo);
+    CHECK_EQUAL(menu.cursor(), 1);
+    menu.tap(buttons::cross);
+    CHECK(menu.navigation.top().page == &statsPage);
+    CHECK_EQUAL(menu.cursor(), 1);
+    menu.tap(buttons::cross);
+    CHECK(menu.navigation.top().page == &innerPage);
+    CHECK_EQUAL(menu.cursor(), 1);
+}
+
+TEST(anotherSubmenuForgetsThePlace) {
+    Menu menu(nestedPage);
+    goDeep(menu);
+    menu.tap(buttons::circle, 2);
+    menu.tap(buttons::padUp);
+    menu.tap(buttons::cross);
+    CHECK(menu.navigation.top().page == &innerPage);
+    CHECK_EQUAL(menu.cursor(), 0);
+
+    menu.tap(buttons::circle);
+    menu.tap(buttons::padDown);
+    menu.tap(buttons::cross);
+    CHECK(menu.navigation.top().page == &statsPage);
+    CHECK_EQUAL(menu.cursor(), 0);
+}
+
+TEST(aSharedPageStartsAgainFromAnotherRow) {
+    Menu menu(nestedPage);
+    goDeep(menu);
+    menu.tap(buttons::circle);
+    menu.tap(buttons::padUp);
+    menu.tap(buttons::cross);
+    CHECK(menu.navigation.top().page == &innerPage);
+    CHECK_EQUAL(menu.cursor(), 0);
+}
+
+TEST(theComboClosesWithoutSideEffects) {
+    Menu menu(rootPage);
+    menu.tap(buttons::padDown);
+    menu.step(buttons::r3, buttons::r3);
+    CHECK(menu.step(test::openCombo, buttons::padRight).closed);
+    CHECK_EQUAL(number, 0);
+    CHECK_EQUAL(changes, 0);
+}
+
+TEST(aHeldDirectionRepeats) {
+    Menu menu(longPage);
+    menu.step(buttons::padDown, buttons::padDown);
+    CHECK_EQUAL(menu.cursor(), 1);
+    for (int32_t i = 0; i < 20; i++) {
+        menu.step(buttons::padDown);
+    }
+    /* After 12, 15 and 18 frames. */
+    CHECK_EQUAL(menu.cursor(), 4);
+}
+
+TEST(theViewFollowsTheCursor) {
+    Menu menu(longPage);
+    menu.tap(buttons::padDown, 5);
+    CHECK_EQUAL(menu.cursor(), 5);
+    CHECK_EQUAL(menu.scroll(), 2);
+    menu.tap(buttons::padUp, 5);
+    CHECK_EQUAL(menu.scroll(), 0);
+    menu.tap(buttons::padUp);
+    CHECK_EQUAL(menu.cursor(), 9);
+    CHECK_EQUAL(menu.scroll(), 6);
+
+    menu.navigation.setVisibleRows(20);
+    menu.tap(buttons::padUp);
+    CHECK_EQUAL(menu.scroll(), 0);
+}
+
+TEST(theCursorSkipsHeadings) {
+    Menu menu(sectionPage, 3);
+    CHECK_EQUAL(menu.cursor(), 1);
+    menu.tap(buttons::padDown, 2);
+    CHECK_EQUAL(menu.cursor(), 4);
+    CHECK_EQUAL(pagePosition(sectionPage, 4), 3);
+    CHECK_EQUAL(pagePosition(sectionPage, 5), 4);
+    menu.tap(buttons::padDown, 2);
+    CHECK_EQUAL(menu.cursor(), 1);
+    CHECK_EQUAL(menu.scroll(), 0); /* its heading is in view again */
+    menu.tap(buttons::padUp);
+    CHECK_EQUAL(menu.cursor(), 5);
+}
+
+TEST(writesTheValuesOfItems) {
+    toggle = true;
+    number = 2;
+    choice = 1;
+    CHECK_EQUAL(valueOf(rootItems[0]), ""); /* the renderer draws the switch */
+    CHECK_EQUAL(valueOf(rootItems[1]), "2%");
+    CHECK_EQUAL(valueOf(rootItems[2]), "B");
+    CHECK_EQUAL(valueOf(rootItems[3]), ""); /* and the arrow */
+    CHECK_EQUAL(valueOf(longItems[0]), "");
+}
+
+TEST(aFunctionCanAskForItsItem) {
+    static int32_t received;
+    static constexpr int32_t amount = 500;
+    static constexpr Item items[] = {
+        Action("Give", [](const Item &item) { received = item.context<int32_t>(); }).with(&amount),
+    };
+    static constexpr Page page = {.title = "Page", .items = items};
+    Menu menu(page);
+    menu.tap(buttons::cross);
+    CHECK_EQUAL(received, 500);
+}
+
+TEST(crossConfirmsAValue) {
+    static constexpr Item items[] = {
+        Choice("Give", choice, options).onChange(change).onConfirm(act),
+        Number("Boost", number, range).onConfirm(act),
+    };
+    static constexpr Page page = {.title = "Page", .items = items};
+    Menu menu(page);
+    CHECK(menu.tap(buttons::padRight).changed);
+    CHECK(menu.tap(buttons::cross).acted);
+    CHECK_EQUAL(choice, 1);
+    CHECK_EQUAL(changes, 1);
+    CHECK_EQUAL(actions, 1);
+    menu.tap(buttons::padDown);
+    menu.tap(buttons::cross);
+    CHECK_EQUAL(actions, 2);
+    CHECK_EQUAL(number, 0);
+}
+
+TEST(aPageCanChangeItsItems) {
+    static constexpr Item entries[] = {Info("a", nullptr), Info("b", nullptr), Info("c", nullptr), Info("d", nullptr)};
+    static Page list;
+    static int32_t entryCount;
+    static int32_t opened;
+    static constexpr Item items[] = {Submenu("List", list)};
+    static constexpr Page root = {.title = "Root", .items = items};
+    list = {
+        .title = "List",
+        .items = entries,
+        .opened =
+            [](const Page &page) {
+                CHECK(&page == &list);
+                list.items = {entries, entryCount};
+                opened++;
+            },
+    };
+    entryCount = 4;
+    opened = 0;
+    Menu menu(root);
+    CHECK_EQUAL(opened, 0);
+    menu.tap(buttons::cross);
+    CHECK_EQUAL(opened, 1);
+    menu.tap(buttons::padUp);
+    CHECK_EQUAL(menu.cursor(), 3);
+
+    list.items = {entries, 2};
+    menu.step(0);
+    CHECK_EQUAL(menu.cursor(), 1);
+
+    entryCount = 0;
+    menu.tap(test::openCombo, 2);
+    CHECK_EQUAL(opened, 2);
+    CHECK_EQUAL(menu.cursor(), 0);
+    CHECK(!menu.tap(buttons::cross).acted);
+    CHECK(menu.tap(buttons::circle).moved);
+}
+
+TEST(itemsNeedTheirOffsets) {
+    static constexpr Item items[] = {
+        Toggle("Known", toggle).needs(needs<addresses::playerPed>),
+        Action("Unknown", act).needs(needs<addresses::playerPed, addresses::warp>),
+    };
+    static constexpr Page page = {.title = "Page", .items = items};
+    test::startWithoutHud();
+    test::remove(addresses::warp);
+    Menu menu(page);
+    CHECK(menu.tap(buttons::cross).changed);
+    menu.tap(buttons::padDown);
+    CHECK(!menu.tap(buttons::cross).acted);
+    CHECK_EQUAL(actions, 0);
+    CHECK_EQUAL(valueOf(items[1]), "Unavailable");
+}

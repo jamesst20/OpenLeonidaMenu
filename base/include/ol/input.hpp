@@ -1,0 +1,56 @@
+#pragma once
+
+#include "ol/types.hpp"
+
+namespace ol {
+
+/* Controller buttons, as the console reports them. Add them up with | for more than one. The pad ones are
+ * the direction buttons; l3 and r3 are the sticks when pressed. */
+namespace buttons {
+
+inline constexpr uint32_t l3 = 0x00000002;
+inline constexpr uint32_t r3 = 0x00000004;
+inline constexpr uint32_t options = 0x00000008;
+inline constexpr uint32_t padUp = 0x00000010;
+inline constexpr uint32_t padRight = 0x00000020;
+inline constexpr uint32_t padDown = 0x00000040;
+inline constexpr uint32_t padLeft = 0x00000080;
+inline constexpr uint32_t l2 = 0x00000100;
+inline constexpr uint32_t r2 = 0x00000200;
+inline constexpr uint32_t l1 = 0x00000400;
+inline constexpr uint32_t r1 = 0x00000800;
+inline constexpr uint32_t triangle = 0x00001000;
+inline constexpr uint32_t circle = 0x00002000;
+inline constexpr uint32_t cross = 0x00004000;
+inline constexpr uint32_t square = 0x00008000;
+inline constexpr uint32_t touchpad = 0x00100000;
+
+} // namespace buttons
+
+/* How far a stick is moved, from -128 to 127. Up and left are negative. */
+struct Stick {
+    int8_t x = 0;
+    int8_t y = 0;
+};
+
+/* The controller in one frame. */
+struct Input {
+    uint32_t held = 0;
+    uint32_t pressed = 0;  /* went down since the previous frame */
+    uint32_t released = 0; /* went up since the previous frame */
+    Stick leftStick;
+    Stick rightStick;
+
+    /* Whether any of the buttons is down now, or went down in this frame. */
+    [[nodiscard]] constexpr bool isHeld(uint32_t buttons) const { return (held & buttons) != 0; }
+    [[nodiscard]] constexpr bool isPressed(uint32_t buttons) const { return (pressed & buttons) != 0; }
+};
+
+/* The controller in this frame. The menu reads the same input while it is open. */
+const Input &padInput();
+
+/* While `holder` is down, the game does not see `hidden`. For buttons that do something of yours together: the game
+ * would do its own thing with them too. There is one such rule at a time; hideWhileHeld(0, 0) ends it. */
+void hideWhileHeld(uint32_t holder, uint32_t hidden);
+
+} // namespace ol

@@ -1,0 +1,298 @@
+#include "core/nav.hpp"
+
+namespace ol {
+
+namespace {
+
+constexpr int32_t repeatDelay = 12; /* frames a direction is held before it repeats */
+constexpr int32_t repeatRate = 3;   /* frames between repeats */
+
+bool isSection(const Page &page, int32_t index) {
+    return page.items[index].kind() == ItemKind::Section;
+}
+
+/* Goes on at the other end. */
+constexpr int32_t wrap(int32_t index, int32_t count) {
+    return ((index % count) + count) % count;
+}
+
+void moveCursor(Navigation::Level &level, int32_t step) {
+    const int32_t count = level.page->items.size();
+    for (int32_t i = 0; i < count; i++) {
+        level.cursor = wrap(level.cursor + step, count);
+        if (!isSection(*level.page, level.cursor)) {
+            return;
+        }
+    }
+}
+
+void keepVisible(Navigation::Level &level, int32_t visible) {
+    if (visible < 1) {
+        visible = 1;
+    }
+    /* The headings right above the cursor come into view with it. */
+    int32_t first = level.cursor;
+    while (first > 0 && isSection(*level.page, first - 1)) {
+        first--;
+    }
+    if (first < level.scroll) {
+        level.scroll = first;
+    }
+    if (level.cursor >= level.scroll + visible) {
+        level.scroll = level.cursor - visible + 1;
+    }
+    const int32_t mostScroll = level.page->items.size() - visible;
+    level.scroll = clamp(level.scroll, 0, mostScroll > 0 ? mostScroll : 0);
+}
+
+/* A page may have lost items since the last frame. */
+void keepOnPage(Navigation::Level &level) {
+    const int32_t count = level.page->items.size();
+    if (level.cursor >= count) {
+        level.cursor = count > 0 ? count - 1 : 0;
+    }
+    if (count > 0 && isSection(*level.page, level.cursor)) {
+        moveCursor(level, 1);
+    }
+}
+
+/* Changes a value by one step to the left (-1) or right (+1). Returns false when it stays the same. */
+bool adjust(const Item &item, int32_t direction) {
+    switch (item.kind()) {
+    case ItemKind::Toggle:
+        item.toggle() = !item.toggle();
+        return true;
+    case ItemKind::Number: {
+        const auto &[value, range, unit] = item.number();
+        const int32_t old = *value;
+        *value = clamp(old + (direction * range->step), range->min, range->max);
+        return *value != old;
+    }
+    case ItemKind::Decimal: {
+        const auto &[value, range, unit] = item.decimal();
+        const float old = *value;
+        *value = clamp(old + (static_cast<float>(direction) * range->step), range->min, range->max);
+        return *value != old;
+    }
+    case ItemKind::Choice: {
+        const auto &[index, names] = item.choice();
+        const int32_t count = names.size();
+        if (count == 0) {
+            return false;
+        }
+        *index = wrap(*index + direction, count);
+        return true;
+    }
+    default:
+        return false;
+    }
+}
+
+} // namespace
+
+Navigation::Navigation(const Page &firstPage, int32_t visibleRows, uint32_t openCombo)
+    : openCombo_(openCombo), visibleRows_(visibleRows) {
+    levels_[0] = {.page = &firstPage};
+}
+
+void Navigation::releaseDirections() {
+    for (uint16_t &frames : heldFrames_) {
+        frames = 0;
+    }
+}
+
+/* A direction fires when pressed, then repeats while held. */
+bool Navigation::fires(const Input &input, Direction direction) {
+    constexpr uint32_t directionButtons[DirectionCount] = {
+        buttons::padUp,
+        buttons::padDown,
+        buttons::padLeft,
+        buttons::padRight,
+    };
+    const uint32_t button = directionButtons[direction];
+    uint16_t &frames = heldFrames_[direction];
+    if (input.isPressed(button) || !input.isHeld(button)) {
+        frames = 0;
+        return input.isPressed(button);
+    }
+    if (frames < UINT16_MAX) {
+        frames++;
+    }
+    return frames >= repeatDelay && (frames - repeatDelay) % repeatRate == 0;
+}
+
+/* The page on top came into view and may change its items. */
+void Navigation::refreshPage() const {
+    const Page &page = *top().page;
+    if (page.opened) {
+        page.opened(page);
+    }
+}
+
+void Navigation::finishFrame() {
+    keepOnPage(current());
+    keepVisible(current(), visibleRows_);
+}
+
+/* The levels that were left stay in place, so entering the same page from the same row goes on where it was. */
+void Navigation::enter(const Page &page) {
+    const int32_t row = current().cursor;
+    Level &next = levels_[depth_++];
+    if (next.page != &page || next.openedFrom != row) {
+        next = {.page = &page, .openedFrom = row};
+        if (depth_ < mostLevels) {
+            levels_[depth_] = {};
+        }
+    }
+    refreshPage();
+}
+
+void Navigation::activate(const Item &item, NavigationEvents &events) {
+    if (item.confirmFunction()) {
+        item.confirmFunction()(item);
+        events.acted = true;
+        return;
+    }
+    switch (item.kind()) {
+    case ItemKind::Action:
+        item.action()(item);
+        events.acted = true;
+        break;
+    case ItemKind::Toggle:
+    case ItemKind::Choice:
+        if (adjust(item, 1)) {
+            item.changeFunction()(item);
+            events.changed = true;
+        }
+        break;
+    case ItemKind::Submenu:
+        if (depth_ < mostLevels) {
+            enter(item.page());
+            events.moved = true;
+        }
+        break;
+    default:
+        break;
+    }
+}
+
+void Navigation::handlePage(const Input &input, NavigationEvents &events) {
+    Level &level = current();
+    keepOnPage(level);
+    if (level.page->items.size() == 0) {
+        return;
+    }
+    if (fires(input, Up)) {
+        moveCursor(level, -1);
+        events.moved = true;
+    }
+    if (fires(input, Down)) {
+        moveCursor(level, 1);
+        events.moved = true;
+    }
+
+    const Item &item = level.page->items[level.cursor];
+    const bool left = fires(input, Left);
+    const bool right = fires(input, Right);
+    if (!item.isAvailable()) {
+        return;
+    }
+    if (left != right && adjust(item, right ? 1 : -1)) {
+        item.changeFunction()(item);
+        events.changed = true;
+    }
+    if (input.isPressed(buttons::cross)) {
+        activate(item, events);
+    }
+}
+
+NavigationEvents Navigation::update(const Input &input) {
+    NavigationEvents events;
+    if (openCombo_ != 0 && (input.held & openCombo_) == openCombo_ && input.isPressed(openCombo_)) {
+        isOpen_ = !isOpen_;
+        releaseDirections();
+        if (isOpen_) {
+            refreshPage();
+            finishFrame();
+        }
+        events.opened = isOpen_;
+        events.closed = !isOpen_;
+        return events;
+    }
+    if (!isOpen_) {
+        return events;
+    }
+    if (!input.isPressed(buttons::circle)) {
+        handlePage(input, events);
+        finishFrame();
+        return events;
+    }
+
+    releaseDirections();
+    if (depth_ > 1) {
+        depth_--;
+        refreshPage();
+        finishFrame();
+        events.moved = true;
+    } else {
+        isOpen_ = false;
+        events.closed = true;
+    }
+    return events;
+}
+
+int32_t pagePosition(const Page &page, int32_t index) {
+    int32_t position = 0;
+    for (int32_t i = 0; i <= index && i < page.items.size(); i++) {
+        position += isSection(page, i) ? 0 : 1;
+    }
+    return position;
+}
+
+void writeItemValue(const Item &item, TextWriter &out) {
+    if (!item.isAvailable()) {
+        out.append("Unavailable");
+        return;
+    }
+    switch (item.kind()) {
+    case ItemKind::Number:
+        out.append(*item.number().value, item.number().unit);
+        break;
+    case ItemKind::Decimal:
+        out.appendFixed(*item.decimal().value, item.decimal().range->decimals).append(item.decimal().unit);
+        break;
+    case ItemKind::Choice: {
+        const auto &[index, names] = item.choice();
+        if (names.contains(*index)) {
+            out.append(names[*index]);
+        }
+        break;
+    }
+    case ItemKind::Info:
+        if (item.text()) {
+            item.text()(out);
+        }
+        break;
+    default:
+        break;
+    }
+}
+
+Icon Item::currentIcon() const {
+    if (kind_ == ItemKind::Choice && icons_ && choice_.names.contains(*choice_.index)) {
+        return icons_[*choice_.index];
+    }
+    return icon_;
+}
+
+Input nextInput(const Input &previous, uint32_t held, uint32_t pressed, Stick leftStick, Stick rightStick) {
+    return {
+        .held = held,
+        .pressed = pressed,
+        .released = previous.held & ~held,
+        .leftStick = leftStick,
+        .rightStick = rightStick,
+    };
+}
+
+} // namespace ol

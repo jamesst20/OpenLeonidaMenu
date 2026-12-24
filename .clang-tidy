@@ -1,0 +1,48 @@
+Checks: >
+  bugprone-*,
+  clang-analyzer-*,
+  misc-*,
+  modernize-*,
+  google-readability-casting,
+  cppcoreguidelines-pro-type-member-init,
+  performance-*,
+  readability-*,
+  -readability-magic-numbers,
+  -readability-identifier-length,
+  -misc-no-recursion,
+  -misc-include-cleaner,
+  -misc-use-internal-linkage,
+  -modernize-use-trailing-return-type,
+  -modernize-avoid-c-arrays,
+  -modernize-use-nodiscard,
+  -modernize-use-std-numbers,
+  -performance-enum-size,
+  -bugprone-dynamic-static-initializers,
+  -bugprone-incorrect-roundings,
+  -readability-use-std-min-max,
+  -performance-no-int-to-ptr,
+  -bugprone-easily-swappable-parameters,
+  -clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling,
+  -readability-implicit-bool-conversion
+WarningsAsErrors: ''
+CheckOptions:
+  misc-const-correctness.WarnPointersAsPointers: false
+  misc-non-private-member-variables-in-classes.IgnoreClassesWithAllMemberVariablesBeingPublic: true
+  cppcoreguidelines-pro-type-member-init.IgnoreArrays: true
+  readability-identifier-naming.VariableIgnoredRegexp: 'ol_boot_host'
+  readability-identifier-naming.PublicMemberIgnoredRegexp: '.*_' # in an anonymous union of private ones
+  readability-identifier-naming.NamespaceCase: camelBack
+  readability-identifier-naming.TypeCase: CamelCase
+  readability-identifier-naming.EnumConstantCase: CamelCase
+  readability-identifier-naming.FunctionCase: camelBack
+  readability-identifier-naming.FunctionIgnoredRegexp: '(ol_core_.*|mem(cpy|set|move|cmp))'
+  readability-identifier-naming.VariableCase: camelBack
+  readability-identifier-naming.ParameterCase: camelBack
+  readability-identifier-naming.PublicMemberCase: camelBack
+  readability-identifier-naming.PrivateMemberCase: camelBack
+  readability-identifier-naming.PrivateMemberSuffix: _
+  readability-identifier-naming.ClassConstantCase: camelBack
+  readability-identifier-naming.ClassMemberCase: camelBack
+  readability-identifier-naming.ClassMemberSuffix: _
+HeaderFilterRegex: '(base/include|base/core|menu)/.*'
+FormatStyle: file

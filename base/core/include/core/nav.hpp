@@ -1,0 +1,97 @@
+#pragma once
+
+#include "ol/input.hpp"
+#include "ol/menu.hpp"
+
+namespace ol {
+
+/* The buttons that control the menu. The game does not see them while the menu is open; it keeps all others, so that
+ * the player can walk and drive. */
+inline constexpr uint32_t navigationButtons =
+    buttons::padUp | buttons::padDown | buttons::padLeft | buttons::padRight | buttons::cross | buttons::circle;
+
+/* What happened in one frame. */
+struct NavigationEvents {
+    bool opened = false;
+    bool closed = false;
+    bool moved = false;   /* the cursor, or to another page */
+    bool changed = false; /* a value */
+    bool acted = false;
+};
+
+/*
+ * Moving through the pages.
+ *
+ * Up/Down move the cursor (wrapping, past headings), Left/Right change a value, Cross activates,
+ * Circle goes back and closes the menu from the first page. The open combo toggles the menu; while
+ * it fires, no other control is applied in the same frame. Held directions repeat after a short
+ * delay.
+ *
+ * Going back into the submenu that was left last finds the cursor where it was, at every level.
+ * Choosing another submenu forgets that.
+ */
+class Navigation {
+  public:
+    /* A page on the way to the one that is shown. */
+    struct Level {
+        const Page *page = nullptr;
+        int32_t cursor = 0;
+        int32_t scroll = 0;
+        int32_t openedFrom = 0; /* the row on the page before it */
+    };
+
+    constexpr Navigation() = default;
+    Navigation(const Page &firstPage, int32_t visibleRows, uint32_t openCombo);
+
+    /* Applies one frame of input. */
+    NavigationEvents update(const Input &input);
+
+    void close() { isOpen_ = false; }
+
+    void setOpenCombo(uint32_t buttons) { openCombo_ = buttons; }
+    void setVisibleRows(int32_t rows) { visibleRows_ = rows; }
+
+    [[nodiscard]] bool isOpen() const { return isOpen_; }
+    [[nodiscard]] uint32_t openCombo() const { return openCombo_; }
+    [[nodiscard]] int32_t visibleRows() const { return visibleRows_; }
+
+    /* The page that is shown. */
+    [[nodiscard]] const Level &top() const { return levels_[depth_ - 1]; }
+
+  private:
+    enum Direction : uint8_t { Up, Down, Left, Right, DirectionCount };
+
+    static constexpr int32_t mostLevels = 8;
+
+    [[nodiscard]] Level &current() { return levels_[depth_ - 1]; }
+
+    bool fires(const Input &input, Direction direction);
+    void releaseDirections();
+    void refreshPage() const;
+    void finishFrame();
+    void handlePage(const Input &input, NavigationEvents &events);
+    void activate(const Item &item, NavigationEvents &events);
+    void enter(const Page &page);
+
+    bool isOpen_ = false;
+    uint32_t openCombo_ = 0;
+    int32_t visibleRows_ = 1;
+    int32_t depth_ = 1;
+    Level levels_[mostLevels];
+    uint16_t heldFrames_[DirectionCount] = {};
+};
+
+/* The place of an item among the page's items, from 1 and without the headings. With the last index
+ * this is their number. */
+int32_t pagePosition(const Page &page, int32_t index);
+
+/* The text on the right of an item's row: its value, or nothing. */
+void writeItemValue(const Item &item, TextWriter &out);
+
+/*
+ * The next frame of the controller. `pressed` holds every button that went down since the
+ * previous frame, including taps that were released again before this frame was sampled.
+ */
+Input nextInput(const Input &previous, uint32_t held, uint32_t pressed, Stick leftStick, Stick rightStick);
+
+} // namespace ol

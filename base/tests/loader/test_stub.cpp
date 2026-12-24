@@ -1,0 +1,66 @@
+#include "check.hpp"
+
+#include "ol_loader/stub.hpp"
+
+/* The trampolines, byte for byte as they are known to work in the game. The two addresses are easy to find in them. */
+
+using namespace ol::loader;
+
+namespace {
+
+constexpr uint64_t first = 0x1122334455667788;
+constexpr uint64_t second = 0x99aabbccddeeff00;
+
+std::string hex(const MachineCode &code) {
+    std::string text;
+    for (const uint8_t byte : code) {
+        text += "0123456789abcdef"[byte >> 4];
+        text += "0123456789abcdef"[byte & 0xf];
+    }
+    return text;
+}
+
+} // namespace
+
+TEST(theFrameTrampoline) {
+    CHECK_EQUAL(hex(frameTrampoline(first, second)), "4883ec0848b8"
+                                                     "8877665544332211"
+                                                     "ffd048b8"
+                                                     "00ffeeddccbbaa99"
+                                                     "ffd04883c408c3");
+}
+
+TEST(thePadTrampoline) {
+    CHECK_EQUAL(hex(padTrampoline(first, second)),
+                "53415441554889f348b8"
+                "8877665544332211"
+                "ffd04189c585c075328b3b0fb6730483ee800fb6530583ea800fb64b0683e980440fb643074183e88048b8"
+                "00ffeeddccbbaa99"
+                "ffd089c1f7d1210b4489e8415d415c5bc3");
+}
+
+TEST(theRenderTrampoline) {
+    CHECK_EQUAL(hex(renderTrampoline(first, second)), "5341544883ec084889fb48b8"
+                                                      "8877665544332211"
+                                                      "ffd04989c44889df48b8"
+                                                      "00ffeeddccbbaa99"
+                                                      "ffd04c89e04883c408415c5bc3");
+}
+
+TEST(theImageTrampoline) {
+    CHECK_EQUAL(hex(imageTrampoline(first, second)),
+                "4883ec3848893c244889742408488954241048894c24184c894424204c894c242848b8"
+                "00ffeeddccbbaa99"
+                "ffd04885c07529488b3c24488b742408488b542410488b4c24184c8b4424204c8b4c242848b8"
+                "8877665544332211"
+                "ffd04883c438c3");
+}
+
+TEST(theAllocationStub) {
+    CHECK_EQUAL(hex(allocationStub(first, 0x10000000, 0x18a000, second)),
+                "5748bf000000100000000048be00a0180000000000ba07000000b90210000049c7c0ffffffff4531c948b8"
+                "8877665544332211"
+                "ffd0483d00f0ffff73034889005f48b8"
+                "00ffeeddccbbaa99"
+                "ffe0");
+}

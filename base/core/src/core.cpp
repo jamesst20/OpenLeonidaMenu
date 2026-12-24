@@ -1,0 +1,299 @@
+#include "core/atomic.hpp"
+#include "core/controls.hpp"
+#include "core/host.hpp"
+#include "core/images.hpp"
+#include "core/nav.hpp"
+#include "core/panel.hpp"
+#include "core/play.hpp"
+#include "core/preview.hpp"
+#include "core/render.hpp"
+#include "core/spawn.hpp"
+#include "core/store.hpp"
+#include "core/teleport.hpp"
+#include "core/view.hpp"
+#include "ol/feature.hpp"
+#include "ol/game.hpp"
+#include "ol/log.hpp"
+#include "ol_version.hpp"
+
+namespace ol {
+
+namespace {
+
+struct Sticks {
+    Stick left;
+    Stick right;
+};
+
+struct HideRule {
+    uint32_t holder = 0;
+    uint32_t hidden = 0;
+};
+
+/* The controller as its hook saw it, possibly on another thread than the tick. */
+struct PadState {
+    Atomic<uint32_t> held;
+    Atomic<uint32_t> pressed; /* since the last tick */
+    Atomic<Sticks> sticks;
+    Atomic<uint32_t> hidden; /* from the game */
+    Atomic<HideRule> hideRule;
+};
+
+enum class Startup : uint8_t { Waiting, Running, Done };
+
+/* Shared by the hooks. */
+Atomic<Startup> startup;
+PadState pad;
+Atomic<bool> menuOpen;
+Atomic<uint32_t> openCombo; /* 0 while the menu cannot be opened */
+Gate tickGate;
+Gate renderGate;
+Atomic<bool> renderSeen;
+
+const Host *activeHost;
+int32_t lastFrameCount;
+uint32_t frames;
+bool greeted;
+bool featuresReady;
+Input input;
+Navigation navigation;
+
+/* Not every frame has a tick, so this takes a number that goes on rising rather than one that only changes. */
+bool hasFrameAdvanced() {
+    const auto count = natives::frameCount.call<int32_t>();
+    if (count == lastFrameCount) {
+        return false;
+    }
+    lastFrameCount = count;
+    return true;
+}
+
+void saveSettings() {
+    size_t length = 0;
+    if (const char *text = changedSettings(length)) {
+        activeHost->shared->saveSettings(text, length);
+    }
+}
+
+/* Not part of startCore, which may run on the render thread. */
+void initFeatures() {
+    for (const Feature *feature : menuDefinition.features) {
+        if (feature->init) {
+            feature->init();
+        }
+    }
+    featuresReady = true;
+}
+
+void runFeatures() {
+    if (!featuresReady) {
+        initFeatures();
+    }
+    clearOverlay();
+    if (isInPlay()) {
+        updatePersonSpawning();
+        updateClothes();
+        updatePropSpawning();
+        updateVehicleSpawning();
+        updateTeleport();
+    }
+    for (const Feature *feature : menuDefinition.features) {
+        if (feature->background) {
+            feature->background();
+        }
+        if (feature->frame && isInPlay()) {
+            feature->frame();
+        }
+    }
+}
+
+void readInput() {
+    const Sticks sticks = pad.sticks.load();
+    input = nextInput(input, pad.held.load(), pad.pressed.exchange(0), sticks.left, sticks.right);
+}
+
+void greet() {
+    char text[160];
+    TextWriter out(text);
+    out.append("~b~", version::menuName, "~s~ v", version::menu, " loaded~n~Press ");
+    writeOpenComboHelp(out);
+    out.append(" to open");
+    if (showHelp(text)) {
+        log("[ol] ready to play, help text shown");
+        greeted = true;
+    }
+}
+
+/* Returns whether the menu was closed. */
+bool updateNavigation(bool canShow) {
+    navigation.setOpenCombo(openComboButtons());
+    if (canShow) {
+        return navigation.update(input).closed;
+    }
+    const bool closed = navigation.isOpen();
+    navigation.close();
+    return closed;
+}
+
+void runFrame() {
+    frames++;
+    readInput();
+    updatePlay();
+    runFeatures();
+
+    /* The open menu takes over the controller, so it may only be open while it is on screen. */
+    const bool canShow = isInPlay() && isRenderReady();
+    const bool closed = updateNavigation(canShow);
+    if (canShow && !greeted) {
+        greet();
+    }
+    openCombo.store(canShow ? navigation.openCombo() : 0);
+    menuOpen.store(navigation.isOpen());
+
+    fitOffsets(config.theme);
+    if (closed) {
+        saveSettings();
+    }
+
+    navigation.setVisibleRows(Panel::fittingRows(config.theme));
+    updatePreview(navigation, config.theme);
+    publishView(navigation, config.theme);
+    setSceneBlur(navigation.isOpen());
+}
+
+/* The tick and the render hook run on different threads and may both get here first. The one that
+ * wins starts the core; the other skips its frames until that is done. */
+bool ensureStarted() {
+    if (startup.load() == Startup::Done) {
+        return true;
+    }
+    const Host *boot = __atomic_load_n(&ol_boot_host, __ATOMIC_ACQUIRE);
+    if (!boot || !startup.replace(Startup::Waiting, Startup::Running)) {
+        return false;
+    }
+    startCore(boot);
+    return true;
+}
+
+} // namespace
+
+const Host *host() {
+    return activeHost;
+}
+
+uint32_t frameNumber() {
+    return frames;
+}
+
+bool isMenuOpen() {
+    return menuOpen.load();
+}
+
+const Item *selectedItem() {
+    const Navigation::Level &level = navigation.top();
+    const List<const Item> items = level.page->items;
+    return isMenuOpen() && items.contains(level.cursor) ? &items[level.cursor] : nullptr;
+}
+
+const Input &padInput() {
+    return input;
+}
+
+void hideWhileHeld(uint32_t holder, uint32_t hidden) {
+    pad.hideRule.store({.holder = holder, .hidden = hidden});
+}
+
+void startCore(const Host *host) {
+    activeHost = host;
+    lastFrameCount = -1;
+    frames = 0;
+    tickGate.reset();
+    pad.held.store(0);
+    pad.pressed.store(0);
+    pad.sticks.store({});
+    pad.hidden.store(0);
+    pad.hideRule.store({});
+    menuOpen.store(false);
+    renderSeen.store(false);
+    input = {};
+
+    loadSettings(host->settings, host->settingsLength);
+    fitOffsets(config.theme);
+    resetView();
+    resetRendering();
+    resetSceneBlur();
+    resetPreview();
+    resetPlay();
+    resetHelp();
+    resetPersonSpawning();
+    resetClothes();
+    resetPropSpawning();
+    resetVehicleSpawning();
+    resetTeleport();
+    greeted = false;
+    featuresReady = false;
+    navigation = Navigation(menuDefinition.firstPage, Panel::fittingRows(config.theme), openComboButtons());
+    openCombo.store(navigation.openCombo());
+    log("[ol] core init");
+    startup.store(Startup::Done);
+}
+
+extern "C" {
+
+const Host *ol_boot_host;
+
+void ol_core_tick() {
+    if (!ensureStarted()) {
+        return;
+    }
+    /* The per-frame hook sits inside a native the core itself calls; the gate turns that
+     * re-entry, and any concurrent tick, into a no-op. */
+    const Gate::Pass pass = tickGate.enter();
+    if (pass && hasFrameAdvanced()) {
+        runFrame();
+    }
+}
+
+void ol_core_render(void *holder) {
+    if (!ensureStarted()) {
+        return;
+    }
+    if (!renderSeen.exchange(true)) {
+        log("[ol] render hook");
+    }
+    /* Our own GFx calls can re-enter the hooked Acquire routine on this thread. Without the gate
+     * that would build the menu again in the middle of building it, leaving a null object for the
+     * engine to use. */
+    if (const Gate::Pass pass = renderGate.enter()) {
+        renderMenu(holder);
+    }
+}
+
+void *ol_core_image(void *creator, void *args, void *url) {
+    return ensureStarted() ? createImage(creator, args, url) : nullptr;
+}
+
+uint32_t ol_core_pad(uint32_t held, int8_t leftX, int8_t leftY, int8_t rightX, int8_t rightY) {
+    const uint32_t previous = pad.held.exchange(held);
+    pad.pressed.fetchOr(held & ~previous);
+    pad.sticks.store({.left = {.x = leftX, .y = leftY}, .right = {.x = rightX, .y = rightY}});
+
+    const uint32_t combo = openCombo.load();
+    uint32_t hidden = pad.hidden.load();
+    if (menuOpen.load()) {
+        hidden |= navigationButtons;
+    }
+    if (combo != 0 && (held & combo) == combo) {
+        hidden |= combo;
+    }
+    if (const HideRule rule = pad.hideRule.load(); (held & rule.holder) != 0) {
+        hidden |= rule.hidden;
+    }
+    /* A hidden button stays hidden until it is released, so that the game does not see the press that
+     * closes the menu. */
+    pad.hidden.store(hidden & held);
+    return hidden;
+}
+}
+
+} // namespace ol

@@ -1,0 +1,226 @@
+#pragma once
+
+#include "ol/box.hpp"
+#include "ol/theme.hpp"
+#include "ol/types.hpp"
+
+/* The game's GFx (Scaleform) value API, and the objects the menu builds with it. Everything here
+ * runs on the render thread, so a menu uses it from the `render` hook of a feature. See base/docs/RENDERING.md. */
+
+namespace ol::gfx {
+
+/* A value as the engine keeps it. */
+struct Value {
+    enum class Type : uint32_t { Undefined = 0, Bool = 2, Int = 3, UInt = 4, Number = 5, String = 6 };
+
+    /* Set in the type of what the engine counts the uses of, such as an object. */
+    static constexpr uint32_t counted = 0x40;
+
+    uint64_t links[3] = {UINT64_MAX, UINT64_MAX, 0};
+    Type type = Type::Undefined;
+    uint32_t flags = 0;
+    uint64_t data = 0;
+    uint64_t extra = 0;
+
+    Value() = default;
+    explicit Value(bool value) : type(Type::Bool), data(value ? 1U : 0U) {}
+    explicit Value(double value) : type(Type::Number), data(__builtin_bit_cast(uint64_t, value)) {}
+    explicit Value(float value) : Value(static_cast<double>(value)) {}
+    explicit Value(uint32_t value) : Value(static_cast<double>(value)) {}
+    explicit Value(const char *text) : type(Type::String), data(reinterpret_cast<uintptr_t>(text)) {}
+
+    [[nodiscard]] bool isCounted() const { return (static_cast<uint32_t>(type) & counted) != 0 && data != 0; }
+
+    /* Gives it back to the engine. */
+    void release();
+};
+
+static_assert(sizeof(Value) == 0x30, "values must match the engine");
+
+/* Looks up the engine's functions. */
+void init();
+
+/* The movie that everything below works in. nullptr for none. */
+void setMovie(void *context);
+
+/*
+ * An object in the movie.
+ *
+ * The engine links the objects it returns into a list by the address they are written to, so an
+ * Object must stay where it is for as long as the movie lives: in the UI state, never in a local
+ * variable. That is also why it cannot be copied. When the movie is gone, so is the object.
+ *
+ * An object that is opened again while the movie lives has to be released first.
+ */
+class Object {
+  public:
+    Object() = default;
+    Object(const Object &) = delete;
+    Object &operator=(const Object &) = delete;
+
+    /* The movie's own root. */
+    bool openRoot();
+
+    /* Makes an object of a class: create("Array") */
+    template <typename... Args> bool create(const char *className, const Args &...args) {
+        const Value values[] = {asValue(args)..., Value()};
+        return construct(className, values, sizeof...(args));
+    }
+
+    /* The object another one has under this name. */
+    bool openMember(const Object &owner, const char *name);
+
+    /* What another one shows, counted from the back. */
+    bool openChild(const Object &parent, uint32_t index);
+
+    void release() { value_.release(); }
+
+    /* For when the movie is gone. */
+    void forget() { value_ = Value(); }
+
+    template <typename T> void set(const char *name, const T &value) const { setValue(name, asValue(value)); }
+
+    /* 0 when it is not a number. */
+    [[nodiscard]] double number(const char *name) const;
+
+    /* Empty when it is not a text, and cut when it is too long. */
+    template <size_t N> void readText(const char *name, char (&out)[N]) const { copyText(name, out, N); }
+
+    template <typename... Args> bool call(const char *name, const Args &...args) const {
+        Value values[] = {asValue(args)..., Value()};
+        return invoke(name, values, sizeof...(args));
+    }
+
+    [[nodiscard]] bool addChild(const Object &child) const { return call("addChild", child); }
+    void setVisible(bool visible) const { set("visible", visible); }
+
+  private:
+    template <typename T> static Value asValue(const T &value) { return Value(value); }
+    static Value asValue(const Object &object) { return object.value_; }
+
+    bool construct(const char *className, const Value *args, uint32_t count);
+    void setValue(const char *name, Value value) const;
+    bool invoke(const char *name, Value *args, uint32_t count, Value *result = nullptr) const;
+    void copyText(const char *name, char *out, size_t size) const;
+
+    Value value_;
+};
+
+/* From one color to another, across a box. */
+class Gradient {
+  public:
+    bool create();
+    void setColors(const Accent &accent) const;
+
+    /* Runs from left to right, turned clockwise by `turn` radians. */
+    void place(const Box &box, float turn = 0.0F) const;
+
+  private:
+    friend class Shape;
+
+    static bool createPair(Object &out, double first, double second);
+
+    Object colors_;
+    Object alphas_;
+    Object ratios_;
+    Object matrix_;
+};
+
+class Shape : public Object {
+  public:
+    bool create(const Object &parent);
+
+    /* The same as for any object, for a shape of the game. */
+    bool openShape(const Object &parent, uint32_t index);
+    void releaseShape();
+    void forgetShape();
+
+    void clear() const { graphics_.call("clear"); }
+
+    void drawRound(const Box &box, float radius, uint32_t color, double alpha = 1.0) const;
+    void drawEllipse(const Box &box, uint32_t color, double alpha = 1.0) const;
+
+    /* The gradient runs over the box it was placed at. */
+    void drawRound(const Box &box, float radius, const Gradient &gradient) const;
+
+    /* A ">" whose tip is at (x, y), or a "<" when the width and thickness are negative. */
+    void drawArrow(float x, float y, float width, float height, float thickness, uint32_t color, double alpha) const;
+
+  private:
+    void finishRound(const Box &box, float radius) const;
+
+    Object graphics_;
+};
+
+/* A layer that only shows inside the shape drawn in its mask. */
+class MaskedLayer : public Object {
+  public:
+    bool create(const Object &parent);
+
+    [[nodiscard]] const Shape &mask() const { return mask_; }
+
+  private:
+    Shape mask_;
+};
+
+/* Lets the colors of everything in an object be multiplied. */
+class Tint {
+  public:
+    bool create(const Object &object);
+    void set(double red, double green, double blue) const;
+    void set(uint32_t color) const;
+
+  private:
+    Object transform_;
+    Object owner_;
+};
+
+/* One soft drop shadow, for text fields only: on any other object the engine fills the bounds with black. */
+class TextShadow {
+  public:
+    bool create();
+
+  private:
+    friend class Text;
+
+    Object filters_;
+    Object shadow_;
+};
+
+class Text : public Object {
+  public:
+    bool create(const Object &parent, const TextShadow &shadow);
+    void place(const char *html, const Box &box, bool visible = true) const;
+
+    /* Of the text itself, not of its box. */
+    [[nodiscard]] float textWidth() const { return static_cast<float>(number("textWidth")); }
+};
+
+/* An image shown through a flash.display.Loader, which fills in asynchronously. */
+class Image {
+  public:
+    bool create(const Object &parent);
+
+    /* Points it at a URL, unless it already shows the content identified by the key. */
+    void show(const char *url, uint32_t key = 0);
+
+    /* Requests the image until it has a size. Call once per render. */
+    void poll();
+
+    /* Does nothing before it is loaded. */
+    void place(const Box &box) const;
+    void hide() const { loader_.setVisible(false); }
+
+    [[nodiscard]] bool isLoaded() const { return loaded_; }
+    [[nodiscard]] const Object &object() const { return loader_; }
+
+  private:
+    Object loader_;
+    Object request_;
+    uint32_t key_ = 0;
+    uint32_t renders_ = 0;
+    bool requested_ = false;
+    bool loaded_ = false;
+};
+
+} // namespace ol::gfx

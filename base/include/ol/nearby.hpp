@@ -1,0 +1,66 @@
+#pragma once
+
+#include "ol/entity.hpp"
+
+/* Everything that is in the world right now. */
+
+namespace ol {
+
+inline constexpr int32_t mostVehicles = 1024;
+
+/* The game's objects of one kind: for (const uintptr_t object : EntityList(EntityKind::Vehicle)) */
+class EntityList {
+  public:
+    explicit EntityList(EntityKind kind);
+
+    /* Slots, which may be free. 0 when there is no list. */
+    [[nodiscard]] uint32_t size() const { return size_; }
+
+    /* The object in a slot, or 0 when the slot is free. */
+    [[nodiscard]] uintptr_t at(uint32_t slot) const;
+
+    /* Steps over the free slots. */
+    class Iterator {
+      public:
+        Iterator(const EntityList &list, uint32_t slot) : list_(list), slot_(slot) { skipFree(); }
+
+        uintptr_t operator*() const { return list_.at(slot_); }
+        bool operator!=(const Iterator &other) const { return slot_ != other.slot_; }
+
+        Iterator &operator++() {
+            slot_++;
+            skipFree();
+            return *this;
+        }
+
+      private:
+        void skipFree() {
+            while (slot_ < list_.size() && list_.at(slot_) == 0) {
+                slot_++;
+            }
+        }
+
+        const EntityList &list_;
+        uint32_t slot_;
+    };
+
+    [[nodiscard]] Iterator begin() const { return {*this, 0}; }
+    [[nodiscard]] Iterator end() const { return {*this, size_}; }
+
+  private:
+    uintptr_t items_ = 0;
+    uintptr_t flags_ = 0;
+    uint32_t stride_ = 0;
+    uint32_t size_ = 0;
+};
+
+/* Like Entity::position, but much faster for going through a list. */
+Vec3 objectPosition(uintptr_t object);
+
+/* Calls `visit` for each one within some metres of the player, without the player and their vehicle. */
+void eachNear(EntityKind kind, float radius, void (*visit)(const Entity &entity));
+
+/* What an item that uses eachNear needs. */
+inline constexpr auto nearbyNeeds = listOf<addresses::entityLists, addresses::entityObject, addresses::entityHandle>;
+
+} // namespace ol

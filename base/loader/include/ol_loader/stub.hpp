@@ -1,0 +1,27 @@
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+#include <vector>
+
+/* The machine code that the loader puts into the game, between the game's own calls and the core. */
+
+namespace ol::loader {
+
+using MachineCode = std::vector<uint8_t>;
+
+/* Each calls the routine that the game had there, and the core. */
+MachineCode frameTrampoline(uint64_t lockAcquire, uint64_t tick);
+MachineCode padTrampoline(uint64_t previous, uint64_t corePad);
+MachineCode renderTrampoline(uint64_t previous, uint64_t coreRender);
+MachineCode imageTrampoline(uint64_t previous, uint64_t coreImage);
+
+/*
+ * Runs in the game on the frame hook's call. It runs
+ * mmap(hint, size, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANON, -1, 0) and stores the
+ * address of the new memory at its start, the only place the game's thread knows it can write to.
+ * Then it goes on to lockAcquire with the original argument, so the call behaves as before.
+ */
+MachineCode allocationStub(uint64_t mmap, uint64_t hint, size_t size, uint64_t lockAcquire);
+
+} // namespace ol::loader

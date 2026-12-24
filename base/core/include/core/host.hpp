@@ -1,0 +1,73 @@
+#pragma once
+
+#include "core/shared.hpp"
+#include "ol/input.hpp"
+#include "ol/native.hpp"
+#include "ol/types.hpp"
+
+/*
+ * What the loader hands to the core, and the functions its hooks call. The loader fills the table
+ * for the running game, so the core never depends on a game version or on where the game is mapped.
+ */
+
+namespace ol {
+
+/* Stands for an entry the running game version does not have. */
+inline constexpr uint64_t unknownOffset = UINT64_MAX;
+
+/* Rows of RGB pixels. */
+struct Picture {
+    const uint8_t *rgb;
+    int32_t width;
+    int32_t height;
+};
+
+struct Host {
+    uint64_t offsets[offsetCount]; /* live addresses and plain values, by OffsetId::index */
+    uint64_t imageBase;
+
+    uint64_t (*clock)(); /* microseconds; may be nullptr */
+
+    Picture header;
+    Picture footer;
+
+    const char *gameVersion;
+    const char *gameTitle;
+
+    const char *settings; /* the saved text, or nullptr */
+    size_t settingsLength;
+
+    SharedBlock *shared;
+};
+
+/* The table given to startCore, or nullptr before it. */
+const Host *host();
+
+void startCore(const Host *host);
+
+/* Forgets the last help text. */
+void resetHelp();
+
+/* The loader finds these by name. */
+extern "C" {
+
+/* From the per-frame hook. Does its work once per game frame. */
+void ol_core_tick();
+
+/* From the controller hook, possibly on another thread. Sticks are signed and centered at 0. Returns
+ * the buttons to hide from the game. */
+uint32_t ol_core_pad(uint32_t held, int8_t leftX, int8_t leftY, int8_t rightX, int8_t rightY);
+
+/* From the render thread's Acquire hook, with the render holder. */
+void ol_core_render(void *holder);
+
+/* From the ImageCreator hook. Returns a GFx image for one of the menu's own URLs, or nullptr to let
+ * the game handle it. */
+void *ol_core_image(void *creator, void *args, void *url);
+
+/* The loader writes the address of the host table here once everything is in place, and the first hook that runs
+ * starts the core. */
+extern const Host *ol_boot_host;
+}
+
+} // namespace ol

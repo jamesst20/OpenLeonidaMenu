@@ -1,0 +1,245 @@
+#include "check.hpp"
+#include "fake_gfx.hpp"
+#include "fake_natives.hpp"
+#include "game.hpp"
+#include "menu.hpp"
+
+using namespace ol;
+
+TEST(loadsSavedSettings) {
+    test::start("max_options=6\naccent=2\n");
+    CHECK_EQUAL(config.theme.rows, 6);
+    CHECK_EQUAL(config.theme.accent, 2);
+}
+
+TEST(theTickRunsOncePerFrame) {
+    test::start();
+    ol_core_tick();
+    ol_core_tick();
+    CHECK_EQUAL(frameNumber(), 1);
+    test::game.frameIndex++;
+    ol_core_tick();
+    CHECK_EQUAL(frameNumber(), 2);
+}
+
+TEST(seesTheFrameAfterOneWithoutATick) {
+    test::start();
+    ol_core_tick();
+    test::game.frameIndex += 2;
+    ol_core_tick();
+    CHECK_EQUAL(frameNumber(), 2);
+}
+
+TEST(opensAndCloses) {
+    test::start();
+    test::frame();
+    CHECK_EQUAL(test::frame(test::openCombo), test::openCombo);
+    CHECK(isMenuOpen());
+    test::frame();
+    CHECK(test::shows("Main Page"));
+
+    test::frame(buttons::circle);
+    CHECK(!isMenuOpen());
+    CHECK_EQUAL(test::game.saves, 0);
+}
+
+TEST(tellsWhichRowIsSelected) {
+    test::start();
+    test::frame();
+    CHECK(selectedItem() == nullptr);
+    test::openMenu();
+    const Item *const first = selectedItem();
+    CHECK(first != nullptr);
+    test::frame(buttons::padDown);
+    CHECK(selectedItem() != nullptr);
+    CHECK(selectedItem() != first);
+    test::frame();
+    test::frame(buttons::circle);
+    CHECK(selectedItem() == nullptr);
+}
+
+TEST(hidesOnlyTheButtonsItUses) {
+    constexpr uint32_t driving =
+        buttons::r2 | buttons::l2 | buttons::square | buttons::triangle | buttons::l1 | buttons::r1 | buttons::l3;
+    test::start();
+    CHECK_EQUAL(test::frame(driving | buttons::cross), 0);
+
+    test::openMenu();
+    const uint32_t hidden = test::frame(driving);
+    CHECK_EQUAL(hidden & driving, 0);
+    CHECK((hidden & buttons::cross) != 0);
+    CHECK((hidden & buttons::circle) != 0);
+    CHECK((hidden & buttons::padUp) != 0);
+}
+
+TEST(hidesTheClosingPressUntilRelease) {
+    test::start();
+    test::openMenu();
+    test::frame(buttons::circle);
+    CHECK(!isMenuOpen());
+    CHECK_EQUAL(test::frame(buttons::circle | buttons::r2), buttons::circle);
+    test::frame();
+    CHECK_EQUAL(test::frame(buttons::circle), 0);
+}
+
+TEST(hidesAButtonWhileAnotherIsHeld) {
+    test::start();
+    test::frame();
+    hideWhileHeld(buttons::r3, buttons::padUp);
+    CHECK_EQUAL(test::frame(buttons::padUp), 0);
+    test::frame();
+    CHECK_EQUAL(test::frame(buttons::r3 | buttons::padUp), buttons::padUp);
+    CHECK(padInput().isPressed(buttons::padUp));
+    CHECK_EQUAL(test::frame(buttons::padUp), buttons::padUp); /* until it is released */
+    test::frame();
+    CHECK_EQUAL(test::frame(buttons::padUp), 0);
+
+    hideWhileHeld(0, 0);
+    test::frame();
+    CHECK_EQUAL(test::frame(buttons::r3 | buttons::padUp), 0);
+}
+
+TEST(savesChangesOnClose) {
+    test::start("max_options=6\n");
+    test::openMenu();
+    test::press(buttons::cross);
+    test::press(buttons::padDown);
+    test::press(buttons::padRight);
+    CHECK_EQUAL(test::game.saves, 0);
+    test::press(test::openCombo);
+    CHECK_EQUAL(test::game.saves, 1);
+    CHECK(test::game.saved.find("max_options=6\n") != std::string::npos);
+    CHECK(test::game.saved.find("speed=4\n") != std::string::npos);
+
+    test::press(test::openCombo);
+    test::press(test::openCombo);
+    CHECK_EQUAL(test::game.saves, 1);
+}
+
+TEST(rowsCanBeChosenByLabel) {
+    test::start();
+    CHECK(!test::select("Scale"));
+    test::openMenu();
+    CHECK(!test::select("Nothing"));
+    CHECK(test::choose("Inner"));
+    CHECK(test::select("Speed"));
+    CHECK(test::shows(">2/2<"));
+}
+
+TEST(aTapBetweenFramesCounts) {
+    test::start();
+    test::openMenu();
+    ol_core_pad(buttons::cross, 0, 0, 0, 0);
+    ol_core_pad(0, 0, 0, 0, 0);
+    test::game.frameIndex++;
+    ol_core_tick();
+    test::frame();
+    CHECK(test::shows("Inner Page"));
+}
+
+TEST(theSticksReachTheMenu) {
+    test::start();
+    ol_core_pad(0, 1, -2, 127, -128);
+    test::game.frameIndex++;
+    ol_core_tick();
+    CHECK_EQUAL(padInput().leftStick.x, 1);
+    CHECK_EQUAL(padInput().leftStick.y, -2);
+    CHECK_EQUAL(padInput().rightStick.x, 127);
+    CHECK_EQUAL(padInput().rightStick.y, -128);
+}
+
+TEST(aTickInsideATickIsIgnored) {
+    static uint32_t framesInside;
+    test::start();
+    test::game.onHelp = [] {
+        test::game.frameIndex++;
+        ol_core_tick();
+        framesInside = frameNumber();
+    };
+    test::frame();
+    CHECK_EQUAL(test::game.helpCalls, 1);
+    CHECK_EQUAL(frameNumber(), 1);
+    CHECK_EQUAL(framesInside, 1);
+}
+
+TEST(callsANative) {
+    test::start();
+    const auto player = natives::playerHandle.call<Entity>(7, 1.5F);
+    CHECK_EQUAL(fake::playerHandleCalls.size(), 1);
+    const fake::Call &call = fake::playerHandleCalls.at(0);
+    CHECK_EQUAL(call.args.size(), 2);
+    CHECK_EQUAL(call.args[0].i, 7);
+    CHECK_EQUAL(call.args[1].f, 1.5F);
+    CHECK(call.hadEmptyResult);
+    CHECK(player == Entity(fake::player));
+}
+
+TEST(anUnknownNativeIsNotCalled) {
+    test::start();
+    test::remove(natives::playerHandle);
+    CHECK(!natives::playerHandle.call<Handle>());
+    CHECK(!NativeId{}.call<bool>());
+    CHECK(fake::playerHandleCalls.empty());
+}
+
+TEST(dropsArgumentsPastTheLimit) {
+    test::start();
+    NativeCall call;
+    for (int32_t i = 0; i < NativeCall::maxArguments; i++) {
+        call.push(Handle{.lo = 1, .hi = 2});
+    }
+    call.run(natives::playerHandle.handler());
+    CHECK_EQUAL(fake::playerHandleCalls.at(0).args.size(), NativeCall::maxArguments);
+}
+
+TEST(findsThePlayer) {
+    test::start();
+    const Vec3 position = Player::current().position();
+    CHECK_EQUAL(position.x, fake::playerPosition.x);
+    CHECK_EQUAL(position.z, fake::playerPosition.z);
+}
+
+TEST(changedValuesShowAtOnce) {
+    test::start();
+    test::openMenu();
+    test::press(buttons::padDown);
+    test::press(buttons::padRight);
+    CHECK_EQUAL(config.theme.scale, 120);
+    CHECK(test::shows(">120%<"));
+    CHECK(test::shows(">2/3<"));
+}
+
+TEST(theLayoutStaysOnTheScreen) {
+    test::start();
+    config.theme.offsetX = 1600;
+    test::frame();
+    CHECK_EQUAL(config.theme.offsetX, 39);
+}
+
+TEST(theMenuNeedsTheHud) {
+    test::start("max_options=6\n");
+    test::openMenu();
+    CHECK(test::shows("Main Page"));
+    config.theme.rows = 7;
+
+    test::game.isHudVisible = false;
+    test::frames(40);
+    CHECK_EQUAL(test::game.saves, 1);
+
+    /* The combo does nothing while the menu could not be seen, and the game keeps its input. */
+    CHECK_EQUAL(test::frame(test::openCombo), 0);
+    CHECK_EQUAL(test::frame(buttons::cross), 0);
+
+    test::game.isHudVisible = true;
+    test::frame();
+    CHECK_EQUAL(fakeGfx.text, "");
+    test::openMenu();
+    CHECK(test::shows("Main Page"));
+}
+
+TEST(theGreetingNamesTheMenuAndItsVersion) {
+    test::start();
+    test::frame();
+    const std::string name = std::string(version::menuName) + "~s~ v" + version::menu + " loaded";
+    CHECK(test::game.help.find(name) != std::string::npos);
+}

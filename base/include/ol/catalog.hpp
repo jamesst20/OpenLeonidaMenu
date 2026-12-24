@@ -1,0 +1,38 @@
+#pragma once
+
+#include "ol/menu.hpp"
+
+/* Pages for a long list in groups, such as the vehicles: one page with the groups, and one for each
+ * group with its entries and their pictures. */
+
+namespace ol {
+
+struct CatalogEntry {
+    const char *name = "";
+    uint64_t id = 0;
+    Texture picture;
+};
+
+struct CatalogGroup {
+    const char *name = "";
+    uint32_t icon = 0;
+    List<const CatalogEntry> entries;
+};
+
+struct Catalog {
+    static constexpr int32_t mostGroups = 51;
+    static constexpr int32_t mostEntries = 400; /* in one group */
+
+    List<const CatalogGroup> groups;
+    void (*choose)(const CatalogEntry &entry) = nullptr;
+    const OffsetId *needs = nullptr;
+    const Item *above = nullptr; /* one more item, above the groups */
+
+    /* Fills the page with the groups. Call it from the page's `opened`. */
+    void open(Page &page) const;
+
+    /* Fills the page with the entries of one group. */
+    void openGroup(Page &page, int32_t group) const;
+};
+
+} // namespace ol

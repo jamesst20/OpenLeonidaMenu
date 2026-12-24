@@ -1,0 +1,271 @@
+#include "core/store.hpp"
+
+#include "core/controls.hpp"
+#include "core/shared.hpp"
+#include "ol/feature.hpp"
+#include "ol/log.hpp"
+#include "ol/text.hpp"
+
+namespace ol {
+
+namespace {
+
+/* A part of the file. */
+struct Span {
+    const char *text;
+    size_t length;
+
+    static constexpr bool isBlank(char character) { return character == ' ' || character == '\t' || character == '\r'; }
+
+    [[nodiscard]] Span trimmed() const {
+        Span span = *this;
+        while (span.length > 0 && isBlank(span.text[0])) {
+            span.text++;
+            span.length--;
+        }
+        while (span.length > 0 && isBlank(span.text[span.length - 1])) {
+            span.length--;
+        }
+        return span;
+    }
+
+    /* The part up to a character, or all of it. */
+    [[nodiscard]] Span until(char character) const {
+        size_t end = 0;
+        while (end < length && text[end] != character) {
+            end++;
+        }
+        return {.text = text, .length = end};
+    }
+
+    /* What is left after a part and the character behind it. */
+    [[nodiscard]] Span after(const Span &part) const {
+        const size_t start = part.length + 1;
+        return start < length ? Span{.text = text + start, .length = length - start} : Span{.text = text, .length = 0};
+    }
+};
+
+/* The whole file. */
+char fileText[SharedBlock::settingsCapacity];
+uint64_t savedHash; /* of the text as last loaded or saved */
+
+/* FNV-1a */
+uint64_t hashOfText(const char *text, size_t length) {
+    uint64_t hash = 0xcbf29ce484222325;
+    for (size_t i = 0; i < length; i++) {
+        hash = (hash ^ static_cast<uint8_t>(text[i])) * 0x100000001b3;
+    }
+    return hash;
+}
+
+/* Calls `visit` for the settings of the base and all features, until it returns false. */
+template <typename Visit> void eachSetting(Visit visit) {
+    for (const Setting &setting : baseSettings) {
+        if (!visit(setting)) {
+            return;
+        }
+    }
+    for (const Feature *feature : menuDefinition.features) {
+        for (const Setting &setting : feature->settings) {
+            if (!visit(setting)) {
+                return;
+            }
+        }
+    }
+}
+
+const Setting *findSetting(const Span &key) {
+    const Setting *found = nullptr;
+    eachSetting([&](const Setting &setting) {
+        if (textLength(setting.key()) == key.length && sameBytes(setting.key(), key.text, key.length)) {
+            found = &setting;
+        }
+        return !found;
+    });
+    return found;
+}
+
+/* Returns the length of the text. */
+size_t writeAll() {
+    TextWriter writer(fileText);
+    size_t length = 0;
+    eachSetting([&](const Setting &setting) {
+        writer.append(setting.key(), '=');
+        setting.write(writer);
+        writer.append('\n');
+        if (writer.isFull()) {
+            log("[ol] too many settings, the last ones are not saved");
+            return false;
+        }
+        length = writer.length();
+        return true;
+    });
+    return length;
+}
+
+void readLine(const Span &line) {
+    const Span key = line.until('=');
+    if (line.length == 0 || line.text[0] == '#' || key.length == line.length) {
+        return;
+    }
+    const Span value = line.after(key).trimmed();
+    if (const Setting *setting = findSetting(key.trimmed())) {
+        setting->read(value.text, value.length);
+    }
+}
+
+void readAll(Span text) {
+    while (text.length > 0) {
+        const Span line = text.until('\n');
+        readLine(line.trimmed());
+        text = text.after(line);
+    }
+}
+
+void checkKeys() {
+    eachSetting([](const Setting &setting) {
+        if (findSetting({.text = setting.key(), .length = textLength(setting.key())}) != &setting) {
+            char line[96];
+            TextWriter(line).append("[ol] two settings are called ", setting.key());
+            log(line);
+        }
+        return true;
+    });
+}
+
+/* Numbers are written as 6 of these characters each, without anything in between. */
+constexpr char digits[] = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_";
+constexpr int32_t digitsOfNumber = 6;
+constexpr uint32_t bitsOfDigit = 6;
+
+void writeNumber(TextWriter &out, uint32_t number) {
+    for (int32_t digit = digitsOfNumber - 1; digit >= 0; digit--) {
+        out.append(digits[(number >> (static_cast<uint32_t>(digit) * bitsOfDigit)) & 0x3fU]);
+    }
+}
+
+/* False when they are not all digits. */
+bool readNumber(const char *text, uint32_t &out) {
+    out = 0;
+    for (int32_t i = 0; i < digitsOfNumber; i++) {
+        uint32_t digit = 0;
+        while (digits[digit] != text[i]) {
+            if (digits[digit++] == '\0') {
+                return false;
+            }
+        }
+        out = (out << bitsOfDigit) | digit;
+    }
+    return true;
+}
+
+/* Up to the first that is not a number. The rest becomes 0. */
+void readNumbers(Span text, List<uint32_t> out) {
+    for (uint32_t &number : out) {
+        if (text.length < digitsOfNumber || !readNumber(text.text, number)) {
+            number = 0;
+            text.length = 0;
+        } else {
+            text = {.text = text.text + digitsOfNumber, .length = text.length - digitsOfNumber};
+        }
+    }
+}
+
+} // namespace
+
+void Setting::reset() const {
+    switch (kind_) {
+    case Kind::Toggle:
+        *toggle_ = initial_ != 0;
+        break;
+    case Kind::Number:
+        *number_.value = number_.range->initial;
+        break;
+    case Kind::Decimal:
+        *decimal_.value = decimal_.range->initial;
+        break;
+    case Kind::Choice:
+        *choice_.index = initial_;
+        break;
+    case Kind::Numbers:
+        readNumbers({.text = "", .length = 0}, {numbers_.first, numbers_.size});
+        break;
+    }
+}
+
+void Setting::write(TextWriter &out) const {
+    switch (kind_) {
+    case Kind::Toggle:
+        out.append(*toggle_ ? '1' : '0');
+        break;
+    case Kind::Number:
+        out.append(*number_.value);
+        break;
+    case Kind::Decimal:
+        out.appendFixed(*decimal_.value, 4);
+        break;
+    case Kind::Choice:
+        out.append(*choice_.index);
+        break;
+    case Kind::Numbers: {
+        List<const uint32_t> used(numbers_.first, numbers_.size);
+        while (used.size() > 0 && used[used.size() - 1] == 0) {
+            used = {used.begin(), used.size() - 1};
+        }
+        for (const uint32_t number : used) {
+            writeNumber(out, number);
+        }
+        break;
+    }
+    }
+}
+
+void Setting::read(const char *text, size_t length) const {
+    if (kind_ == Kind::Numbers) {
+        readNumbers({.text = text, .length = length}, {numbers_.first, numbers_.size});
+        return;
+    }
+    if (kind_ == Kind::Decimal) {
+        float number = 0.0F;
+        if (parseFloat(text, length, number)) {
+            *decimal_.value = clamp(number, decimal_.range->min, decimal_.range->max);
+        }
+        return;
+    }
+    int64_t number = 0;
+    if (!parseInteger(text, length, number)) {
+        return;
+    }
+    if (kind_ == Kind::Toggle) {
+        *toggle_ = number != 0;
+    } else if (kind_ == Kind::Number) {
+        const auto &[value, range] = number_;
+        *value = static_cast<int32_t>(clamp<int64_t>(number, range->min, range->max));
+    } else if (number >= 0 && number < choice_.names.size()) {
+        *choice_.index = static_cast<int32_t>(number);
+    }
+}
+
+void loadSettings(const char *text, size_t length) {
+    eachSetting([](const Setting &setting) {
+        setting.reset();
+        return true;
+    });
+    checkKeys();
+    if (text) {
+        readAll({.text = text, .length = length});
+    }
+    savedHash = hashOfText(fileText, writeAll());
+}
+
+const char *changedSettings(size_t &length) {
+    length = writeAll();
+    const uint64_t hash = hashOfText(fileText, length);
+    if (hash == savedHash) {
+        return nullptr;
+    }
+    savedHash = hash;
+    return fileText;
+}
+
+} // namespace ol
