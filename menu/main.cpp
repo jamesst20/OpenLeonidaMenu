@@ -4,6 +4,7 @@
 #include "animations/paired.hpp"
 #include "bodyguard/bodyguard.hpp"
 #include "misc/colours.hpp"
+#include "misc/crash_camera.hpp"
 #include "misc/minimap_shape.hpp"
 #include "misc/misc.hpp"
 #include "misc/nearby_pages.hpp"
@@ -48,15 +49,10 @@
 #include "world/snow.hpp"
 #include "world/world.hpp"
 #include "world/zombies.hpp"
-
 #include "ol/ol.hpp"
-
 /* The first page and the features in use. To add or remove a menu, edit the two lists below. */
-
 using namespace ol;
-
 namespace {
-
 constexpr Item items[] = {
     Submenu("Self Menu", selfPage).icon(icons::heart),
     Submenu("Stats Menu", statsPage).icon(icons::weights),
@@ -73,9 +69,7 @@ constexpr Item items[] = {
     Submenu("Settings Menu", settingsPage).icon(icons::toolbox),
     Submenu("About", aboutPage).icon(icons::starWrench),
 };
-
 constexpr Page mainPage = {.title = "Main Menu", .items = items};
-
 /* clang-format off */
 const Feature *const features[] = {
     &selfFeature,
@@ -154,6 +148,7 @@ const Feature *const features[] = {
     &effectsFeature,
     &cleanPictureFeature,
     &coloursFeature,
+    &crashCameraFeature,
     &nightGogglesFeature,
     &wireframeFeature,
     &miscFeature,
@@ -189,7 +184,5 @@ const Feature *const features[] = {
     &garageFeature, /* last, as its settings take the most room */
 };
 /* clang-format on */
-
 } // namespace
-
 const MenuDefinition ol::menuDefinition = {.firstPage = mainPage, .features = features};
