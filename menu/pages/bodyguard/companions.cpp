@@ -24,7 +24,7 @@ void cloneAppeared(const Person &clone) {
         return;
     }
     clones.add(clone);
-    lookalike.dress(clone);
+    dressLikePlayer(clone);
     switch (static_cast<Role>(role)) {
     case Role::Friend:
         addGuard(clone);
@@ -232,6 +232,10 @@ constexpr Item items[] = {
 };
 
 } // namespace
+
+void dressLikePlayer(const Person &person) {
+    lookalike.dress(person);
+}
 
 const Feature companionsFeature = {
     .settings = settings,
