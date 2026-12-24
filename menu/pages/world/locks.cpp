@@ -199,6 +199,12 @@ constexpr Item items[] = {
 
 } // namespace
 
+bool isDoor(const Entity &object) {
+    auto *const find = menu::addresses::doorFind.function<uintptr_t(DoorId door)>();
+    const DoorId id = doorIdOf(object);
+    return find && id != 0 && find(id) != 0;
+}
+
 const Feature locksFeature = {
     .settings = settings,
     .frame =
