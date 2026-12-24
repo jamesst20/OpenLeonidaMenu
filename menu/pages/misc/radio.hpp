@@ -15,6 +15,13 @@ ol::List<const StationId> stations();
 /* The game's data about a station, or 0. Use it within the same frame only. */
 uintptr_t stationData(StationId station);
 
+/* Puts a station that the game keeps for itself on the radio wheel, or takes it off again. The player can only tune to
+ * one that is on it. */
+bool setOnTheWheel(StationId station, bool isShown);
+
+/* The number that the sounds of a station have, or 0. */
+uint16_t soundNumberOf(StationId station);
+
 /* What the player hears, or 0. */
 StationId stationNow();
 
