@@ -56,3 +56,21 @@ TEST(aCatalogGroupListsItsEntries) {
     boat.action()(boat);
     CHECK_EQUAL(chosen, 0x33);
 }
+
+TEST(aCatalogPrefersTheGamesNames) {
+    static constexpr CatalogEntry boats[] = {
+        {.name = "Boat", .id = 1}, {.name = "Boat (old)", .id = 2}, {.name = "Raft"}};
+    static constexpr CatalogGroup group = {.name = "Boats", .entries = boats};
+    static char fromTheGame[] = "Bateau";
+    constexpr Catalog all = {
+        .groups = {&group, 1},
+        .choose = choose,
+        .gameNameOf = [](const CatalogEntry &entry) -> const char * { return entry.id != 0 ? fromTheGame : nullptr; },
+    };
+    Page page = {.title = "Boats"};
+    all.openGroup(page, 0);
+    fromTheGame[0] = 'X';
+    CHECK_EQUAL(page.items[0].label(), "Bateau");
+    CHECK_EQUAL(page.items[1].label(), "Bateau (old)");
+    CHECK_EQUAL(page.items[2].label(), "Raft");
+}

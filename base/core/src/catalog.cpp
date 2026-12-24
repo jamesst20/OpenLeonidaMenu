@@ -10,6 +10,8 @@ Item groupItems[Catalog::mostGroups + 1]; /* with the item above them */
 char groupLabels[Catalog::mostGroups][64];
 Page groupPages[Catalog::mostGroups];
 Item entryItems[Catalog::mostEntries];
+char gameNames[4096]; /* one after the other */
+size_t gameNamesLength;
 
 Texture pictureOf(const Item &item) {
     return item.context<CatalogEntry>().picture;
@@ -24,10 +26,32 @@ List<const Item> itemsOf(const CatalogGroup &group) {
     return {entryItems, clamp(group.entries.size(), 0, Catalog::mostEntries)};
 }
 
+/* What stands in brackets at the end of a name, with the space before it. */
+const char *noteOf(const char *name) {
+    while (*name != '\0' && (name[0] != ' ' || name[1] != '(')) {
+        name++;
+    }
+    return name;
+}
+
+/* Copied when it comes from the game, which may move its texts. */
+const char *nameOf(const CatalogEntry &entry) {
+    const char *const name = current->gameNameOf ? current->gameNameOf(entry) : nullptr;
+    constexpr size_t longest = 64;
+    if (!name || gameNamesLength + longest > sizeof gameNames) {
+        return entry.name;
+    }
+    TextWriter copy(&gameNames[gameNamesLength], longest);
+    copy.append(name, noteOf(entry.name));
+    gameNamesLength += copy.length() + 1;
+    return copy.text();
+}
+
 void writeEntries(const CatalogGroup &group) {
+    gameNamesLength = 0;
     for (int32_t i = 0; i < itemsOf(group).size(); i++) {
         const CatalogEntry &entry = group.entries[i];
-        entryItems[i] = Action(entry.name, choose).with(&entry).needs(current->needs);
+        entryItems[i] = Action(nameOf(entry), choose).with(&entry).needs(current->needs);
     }
 }
 

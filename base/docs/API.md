@@ -66,7 +66,8 @@ being on the screen. The pages of a `Catalog` do.
 to show in the world what the row stands for.
 
 For a long list in groups, such as all cars, a `Catalog` from `catalog.hpp` makes the pages: one with the groups, and
-one for each group with its entries and their pictures.
+one for each group with its entries and their pictures. With `gameNameOf` it shows the game's own names in the player's
+language.
 
 The names in `icons` say what they show. The game has many more for its map, which work by their name:
 `icons::named("blip_store_tattoo")`.
