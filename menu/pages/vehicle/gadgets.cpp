@@ -8,39 +8,6 @@ namespace gadgets {
 
 namespace {
 
-/* --- Weapons --------------------------------------------------------------------------------- */
-
-struct CarWeapon {
-    ExplosionKind kind;
-    uint32_t framesBetween;
-};
-
-constexpr CarWeapon weapons[] = {
-    {.kind = ExplosionKind::Grenade, .framesBetween = 20},
-    {.kind = ExplosionKind::Rocket, .framesBetween = 30},
-    {.kind = ExplosionKind::Molotov, .framesBetween = 30},
-};
-
-/* At what is in front, as holding R3 turns the camera around. */
-void shoot(const Vehicle &vehicle) {
-    constexpr float nearest = 10.0F; /* metres */
-    constexpr float reach = 60.0F;
-    constexpr Vec3 above = {.z = 1.0F};
-    constexpr Vec3 drop = {.z = -5.0F}; /* at the end of its reach, to meet the road */
-    static uint32_t last;
-    const CarWeapon &chosen = weapons[weapon - 1];
-    if (frameNumber() - last < chosen.framesBetween) {
-        return;
-    }
-    const Vec3 forward = vehicle.forward();
-    const Vec3 from = vehicle.position() + (forward.horizontal() * nearest) + above;
-    RayEnd aim;
-    if (castRay(from, from + (forward * reach) + drop, RayKind::Everything, vehicle, aim)) {
-        last = frameNumber();
-        explodeAt(aim.position, chosen.kind, 1.0F);
-    }
-}
-
 /* --- Hydraulics ------------------------------------------------------------------------------ */
 
 /* Kicks the vehicle up on the side away from where the stick points. */
@@ -105,10 +72,6 @@ AutoDriver driver;
 
 } // namespace
 
-int32_t weapon;
-const char *const weaponNames[] = {"Off", "Grenade", "Rocket", "Molotov", nullptr};
-static_assert(count(weaponNames) == count(weapons) + 2, "one name for each weapon");
-
 bool hydraulics;
 bool autoDrive;
 
@@ -138,9 +101,6 @@ void update() {
     }
     if (!vehicle) {
         return;
-    }
-    if (weapon != 0 && padInput().isHeld(buttons::r3)) {
-        shoot(vehicle);
     }
     if (hydraulics && padInput().isPressed(buttons::l1) && vehicle.height() < onGround) {
         hop(vehicle);
