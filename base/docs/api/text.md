@@ -22,6 +22,8 @@ void tellPosition() {
 `gameText(key)` gives a text of the game in the player's language, or `nullptr` when it has not loaded it. For hundreds
 of texts at once, `TextFile` is much faster. The game can unload its texts, so ask again instead of keeping one.
 
+A `TextReplacement` makes the game show a text of yours for one of its own: `show(key, text)` until `undo()`.
+
 ## Hashes
 
 The game mostly knows things by a hash of their name.

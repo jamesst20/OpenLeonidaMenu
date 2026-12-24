@@ -64,35 +64,41 @@ Table tableOf(uintptr_t file) {
     return isTable ? table : Table{};
 }
 
-const char *read(uintptr_t address) {
+/* Where the pointer to its characters is. */
+uintptr_t charactersOf(uintptr_t address) {
     const auto text = memory::read<Text>(address);
     if (text.kind == addresses::textPlain.get()) {
-        return reinterpret_cast<const char *>(memory::readPointer(address + offsetof(Text, textOrCount)));
+        return address + offsetof(Text, textOrCount);
     }
     if (text.kind == addresses::textForms.get() && text.textOrCount != 0) {
-        return reinterpret_cast<const char *>(memory::readPointer(text.forms));
+        return text.forms;
     }
-    return nullptr;
+    return 0;
 }
 
 } // namespace
 
-const char *TextFile::text(uint32_t key) const {
+uintptr_t TextFile::placeOf(uint32_t key) const {
     for (uint32_t i = 0; i < groups_; i++) {
         const uint32_t index = ((key >> 7U) + i) & (groups_ - 1);
         const auto group = memory::read<Group>(first_ + (index * sizeof(Group)));
         bool isFull = true;
         for (uint32_t slot = 0; slot < slotsPerGroup; slot++) {
             if (group.tags[slot] == (key & 0x7fU) && group.slots[slot].key == key) {
-                return read(group.slots[slot].text);
+                return charactersOf(group.slots[slot].text);
             }
             isFull = isFull && group.tags[slot] != Group::empty;
         }
         if (!isFull) {
-            return nullptr;
+            return 0;
         }
     }
-    return nullptr;
+    return 0;
+}
+
+const char *TextFile::text(uint32_t key) const {
+    const uintptr_t place = placeOf(key);
+    return place != 0 ? reinterpret_cast<const char *>(memory::readPointer(place)) : nullptr;
 }
 
 TextFile TextFile::with(uint32_t key) {
@@ -116,6 +122,31 @@ TextFile TextFile::with(uint32_t key) {
 
 const char *gameText(uint32_t key) {
     return TextFile::with(key).text(key);
+}
+
+void TextReplacement::show(uint32_t key, const char *text) {
+    if (key == key_ && text == text_) {
+        return;
+    }
+    undo();
+    const uintptr_t place = TextFile::with(key).placeOf(key);
+    const uintptr_t before = place != 0 ? memory::readPointer(place) : 0;
+    if (before != 0 && memory::write<uintptr_t>(place, reinterpret_cast<uintptr_t>(text))) {
+        before_ = before;
+    }
+    key_ = key;
+    text_ = text;
+}
+
+/* The game may have loaded its texts again since, and then there is nothing to undo. */
+void TextReplacement::undo() {
+    if (before_ != 0) {
+        const uintptr_t place = TextFile::with(key_).placeOf(key_);
+        if (place != 0 && memory::readPointer(place) == reinterpret_cast<uintptr_t>(text_)) {
+            memory::write<uintptr_t>(place, before_);
+        }
+    }
+    *this = {};
 }
 
 } // namespace ol

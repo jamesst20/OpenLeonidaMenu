@@ -30,10 +30,30 @@ class TextFile {
     [[nodiscard]] const char *text(uint32_t key) const;
 
   private:
+    friend class TextReplacement;
+
+    /* Where the game keeps the pointer to the characters, or 0. */
+    [[nodiscard]] uintptr_t placeOf(uint32_t key) const;
+
     constexpr TextFile(uintptr_t first, uint32_t groups) : first_(first), groups_(groups) {}
 
     uintptr_t first_ = 0;
     uint32_t groups_ = 0;
+};
+
+/* Lets the game show another text for one of its own, until undo(). */
+class TextReplacement {
+  public:
+    constexpr TextReplacement() = default;
+
+    /* The new text must stay where it is, and may change there. Another key undoes the last one. */
+    void show(uint32_t key, const char *text);
+    void undo();
+
+  private:
+    uint32_t key_ = 0;
+    const char *text_ = nullptr;
+    uintptr_t before_ = 0;
 };
 
 } // namespace ol
