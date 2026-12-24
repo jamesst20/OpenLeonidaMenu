@@ -9,6 +9,7 @@
 #include <array>
 #include <cstring>
 #include <map>
+#include <vector>
 
 /*
  * A pretend street on which the menu can make people and cars, and people can sit in cars:
@@ -36,6 +37,7 @@ class FakeStreet {
         using ol::test::put;
         constexpr uint32_t human = 0xf6a70676;
         next = 0;
+        carModels.clear();
         std::memcpy(archetype, &human, sizeof human);
         positions.clear();
         seated.clear();
@@ -89,6 +91,14 @@ class FakeStreet {
         return ol::Vehicle(Entities::handle(slot));
     }
 
+    /* A car that belongs to the street, like the parked ones. */
+    static ol::Vehicle addParkedCar(const ol::Vec3 &position) {
+        constexpr uint32_t ofStreet = 1U << 18U;
+        const ol::Vehicle car = addCar(position);
+        Entities::set(next - 1, originField, ofStreet);
+        return car;
+    }
+
     static ol::Person addPerson(const ol::Vec3 &position = ol::fake::playerPosition) {
         constexpr uint32_t outInWorld = 0x4;
         const int32_t slot = add(ol::EntityKind::Person);
@@ -119,6 +129,9 @@ class FakeStreet {
 
     /* How many the street has had. */
     static inline int32_t next;
+
+    /* Of the cars that the menu made, in turn. */
+    static inline std::vector<uint64_t> carModels;
 
   private:
     static constexpr size_t archetypeField = 0x20;
@@ -185,6 +198,7 @@ class FakeStreet {
         constexpr int32_t queued = 5;
         ol::Vec3 position;
         std::memcpy(archetype + modelField, options, sizeof(uint64_t));
+        std::memcpy(&carModels.emplace_back(), options, sizeof(uint64_t));
         std::memcpy(&position, static_cast<const uint8_t *>(options) + 0x20, 3 * sizeof(float));
         addCar(position);
         *answer = queued;
