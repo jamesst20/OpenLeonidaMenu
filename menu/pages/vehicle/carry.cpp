@@ -24,7 +24,7 @@ bool isAttached(const Entity &vehicle) {
 
 /* What an entity is attached to, or an empty one. */
 Entity holderOf(const Entity &entity) {
-    return isAttached(entity) ? Entity(menu::natives::entityAttachedTo.call<Handle>(entity)) : Entity();
+    return entity && isAttached(entity) ? Entity(menu::natives::entityAttachedTo.call<Handle>(entity)) : Entity();
 }
 
 /* Not the one that carries the player's vehicle itself: two vehicles must not hold each other. */
