@@ -24,5 +24,9 @@ using CarriedWeapons = FixedList<CarriedWeapon, 64>;
 /* Without tools such as binoculars. */
 CarriedWeapons carriedWeapons(const ol::Person &owner = ol::Player::current());
 
+/* To give the same ones back later with giveMissingWeapons. The one in the hands is the last. */
+using Loadout = FixedList<ol::Weapon, 64>;
+Loadout playerLoadout();
+
 inline constexpr auto carriedNeeds =
     ol::listOf<ol::addresses::inventoryOf, menu::addresses::weaponItem, ol::addresses::entityObject>;
