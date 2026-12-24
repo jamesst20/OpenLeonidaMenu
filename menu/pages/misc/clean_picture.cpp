@@ -17,6 +17,10 @@ bool noDepthOfField;
 /* None of the changes takes away only the vignette, so one that sets a single number to 0 gets the number of the
  * vignette meanwhile. */
 constexpr uint32_t borrowedChange = 0x3a41c0b1;
+constexpr int32_t borrowedPriority = 12000;
+
+/* Many screen effects bring a vignette of their own, with up to 13100. The game shows nothing from 14000 on. */
+constexpr int32_t overEffects = 13500;
 
 void aimAtVignette(bool on) {
     const auto vignette = static_cast<uint32_t>(menu::values::pictureVignette.get());
@@ -29,6 +33,7 @@ void aimAtVignette(bool on) {
     const auto now = memory::read<uint32_t>(id);
     if (now == vignette || now == normal) {
         memory::write<uint32_t>(id, on ? vignette : normal);
+        memory::write<int32_t>(reinterpret_cast<uintptr_t>(&change->priority), on ? overEffects : borrowedPriority);
     }
 }
 
