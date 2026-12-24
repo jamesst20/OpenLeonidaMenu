@@ -68,3 +68,16 @@ TEST(nobodyGetsInAfterTheAttackersAreDeleted) {
     test::frames(60);
     CHECK_EQUAL(Street::next, made);
 }
+
+TEST(theLastHelicopterStaysWhenAnotherDoesNotLoad) {
+    openOtherPeds();
+    CHECK(test::choose("Attackers in a helicopter"));
+    test::frames(600);
+    const Vehicle helicopter(Street::Entities::handle(1));
+    test::Recorded<natives::modelLoaded>::result = 0;
+    CHECK(test::choose("Attackers in a helicopter"));
+    test::frames(600);
+    CHECK_EQUAL(test::game.help, "The helicopter did not load. Try again.");
+    CHECK(!Street::isGone(helicopter));
+    CHECK(test::choose("Delete attackers"));
+}
