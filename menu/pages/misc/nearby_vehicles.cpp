@@ -95,8 +95,53 @@ bool isDriver(const Person &person) {
     return menu::natives::pedSeat.call<int32_t>(person) == seats::driver;
 }
 
-void getOut(const Person &person, const Vehicle & /*vehicle*/) {
-    menu::natives::pedLeaveVehicle.call(person, 0, 0);
+/* Those in the traffic often go on as if nothing was said. Who still sits there after a while is put beside it. */
+class GettingOut {
+  public:
+    void start(const Person &person, const Vehicle &vehicle) {
+        constexpr int32_t atOnce = 16;
+        vehicle.setVelocity({});
+        menu::natives::pedLeaveVehicle.call(person, 0, atOnce);
+        since_ = frameNumber();
+        if (!people_.has(person)) {
+            people_.add(person);
+        }
+    }
+
+    /* Every frame. */
+    void update() {
+        constexpr uint32_t patience = 60;
+        if (people_.isEmpty() || frameNumber() - since_ < patience) {
+            return;
+        }
+        for (const Person &person : people_) {
+            if (const Vehicle vehicle = person.vehicle()) {
+                person.stop();
+                person.setPosition(placeBeside(person, vehicle));
+            }
+        }
+        forget();
+    }
+
+    void forget() { people_.clear(); }
+
+  private:
+    static Vec3 placeBeside(const Person &person, const Vehicle &vehicle) {
+        constexpr float step = 1.8F; /* metres */
+        const Vec3 position = person.position();
+        const Vec3 right = vehicle.right();
+        const bool isOnTheRight = (position - vehicle.position()).dot(right) > 0.0F;
+        return position + (right * (isOnTheRight ? step : -step));
+    }
+
+    FixedList<Person, 32> people_;
+    uint32_t since_ = 0;
+};
+
+GettingOut gettingOut;
+
+void getOut(const Person &person, const Vehicle &vehicle) {
+    gettingOut.start(person, vehicle);
 }
 
 void ejectDriver(const Person &person, const Vehicle &vehicle) {
@@ -231,7 +276,9 @@ template <void (*use)(const Vehicle &vehicle)> constexpr Item act(const char *la
 
 constexpr const OffsetId *moveNeeds = needs<nearbyActs::moveNeeds>;
 constexpr const OffsetId *partNeeds = needs<needed, Vehicle::partNeeds>;
-constexpr auto riderNeeds = listOf<needed, menu::natives::pedSeat, menu::natives::pedLeaveVehicle>;
+constexpr auto riderNeeds = listOf<needed, menu::natives::pedSeat>;
+constexpr auto getOutNeeds = listOf<riderNeeds, menu::natives::pedLeaveVehicle, natives::pedStopTasks,
+                                    natives::entityMove, Entity::velocityNeeds>;
 constexpr auto driverNeeds =
     listOf<needed, menu::natives::pedSeat, menu::natives::pedDriveTo, menu::natives::pedDriveAround>;
 
@@ -243,8 +290,8 @@ constexpr Item items[] = {
     Section("Driving"),
     Action("Drive to me", withRiders<driveToPlayer>).needs(needs<driverNeeds>),
     Action("Drive away", withRiders<driveAway>).needs(needs<driverNeeds>),
-    Action("Driver out", withRiders<ejectDriver>).needs(needs<riderNeeds>),
-    Action("Everyone out", withRiders<getOut>).needs(needs<riderNeeds>),
+    Action("Driver out", withRiders<ejectDriver>).needs(needs<getOutNeeds>),
+    Action("Everyone out", withRiders<getOut>).needs(needs<getOutNeeds>),
     act<speedUp>("Speed up", moveNeeds),
     act<stopAtOnce>("Stop at once", moveNeeds),
     Choice("Trick", trick, stunts::trickNames).onConfirm([] { pick.each(withVehicle<doTrick>); }).needs(moveNeeds),
@@ -299,11 +346,13 @@ constexpr Item items[] = {
 
 void frame() {
     pick.update(items);
+    gettingOut.update();
     NearbySwitch::updateAll(switches);
 }
 
 void init() {
     pick.forget();
+    gettingOut.forget();
     NearbySwitch::forgetAll(switches);
 }
 
