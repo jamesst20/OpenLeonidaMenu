@@ -88,3 +88,17 @@ CarriedWeapons carriedWeapons(const Person &owner) {
     }
     return carried;
 }
+
+Loadout playerLoadout() {
+    Loadout loadout;
+    const Weapon held = Player::current().inventory().currentWeapon();
+    for (const CarriedWeapon &carried : carriedWeapons()) {
+        if (carried.weapon != held) {
+            loadout.add(carried.weapon);
+        }
+    }
+    if (roomOf(held) != Room::None) {
+        loadout.add(held);
+    }
+    return loadout;
+}

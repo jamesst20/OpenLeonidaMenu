@@ -206,6 +206,22 @@ void giveWeapons(List<const Weapon> weapons) {
     giver.start(weapons);
 }
 
+void giveMissingWeapons(List<const Weapon> weapons) {
+    const CarriedWeapons carried = carriedWeapons();
+    FixedList<Weapon, 64> missing;
+    for (int32_t i = 0; i < weapons.size(); i++) {
+        bool isThere = false;
+        for (const CarriedWeapon &one : carried) {
+            isThere = isThere || one.weapon == weapons[i];
+        }
+        const bool isLast = i == weapons.size() - 1;
+        if (!isThere || (isLast && roomOf(weapons[i]) != Room::Thrown)) { /* thrown ones would become more */
+            missing.add(weapons[i]);
+        }
+    }
+    giver.start(missing);
+}
+
 void giveWeapon(const WeaponVariant &variant) {
     giver.start(variant);
 }
