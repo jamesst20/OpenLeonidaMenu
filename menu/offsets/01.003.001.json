@@ -214,7 +214,8 @@
     "entity_vulnerable": { "uid": "0xd0ffa028a20618c", "address": "0x6e86bb0" },
     "entity_set_vulnerable": { "uid": "0x46f179e0f2f92add", "address": "0x6e87420" },
     "entity_proofs": { "uid": "0x5ef7715930f2528", "address": "0x6e7f770", "note": "a bit for each kind of harm that does nothing" },
-    "entity_set_proofs": { "uid": "0x9076f4470511f663", "address": "0x6e802d0", "note": "entity, bits, 0" }
+    "entity_set_proofs": { "uid": "0x9076f4470511f663", "address": "0x6e802d0", "note": "entity, bits, 0" },
+    "ped_drop_weapon": { "uid": "0x1afd2c98310b39a2", "address": "0x7096e70", "note": "ped, 1, which hand as 0, 0, 0; gives the object" }
   },
 
   "addresses": {
