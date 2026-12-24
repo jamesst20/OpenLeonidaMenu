@@ -28,7 +28,6 @@ extern const ol::Page looksPage;
 
 extern const ol::Page controlsPage;
 extern const ol::Feature controlsFeature;
-void openDoors(const ol::Vehicle &vehicle);
 
 extern const ol::Page drivingPage;
 extern const ol::Feature drivingFeature;
