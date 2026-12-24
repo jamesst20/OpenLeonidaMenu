@@ -16,6 +16,8 @@
     "people_ignore": { "uid": "0x76da47adcb9cf589", "address": "0x6eddbd0", "note": "like police_ignore, for everybody" },
     "map_mark_add": { "uid": "0x9692ffdaab262ac", "address": "0x702d6a0" },
     "map_mark_move": { "uid": "0x1dc2b631b0098b0a", "address": "0x702f040", "note": "whether it is still there" },
+    "police_active": { "uid": "0xea75345552bfe39c", "address": "0x6edd0c0", "note": "whether they are after the player: 0, 1" },
+    "police_hidden_time": { "uid": "0xe206f7aa8e825dd7", "address": "0x6ee3340", "note": "seconds since they lost sight of the player: 0, 1" },
     "police_ignore": { "uid": "0x3cdc5451252f7504", "address": "0x6edc8c0" },
     "camera_aim": { "uid": "0x19a22eb794602c16", "address": "0x6e3ead0", "note": "turns the camera behind the player, against what they are or drive" },
     "bullet": { "uid": "0x389f90d37989ab34", "address": "0x6eea3a0" },
