@@ -182,10 +182,10 @@ TEST(fillsEveryPlateOfArmour) {
     start();
     MaxArmour::use();
     SetArmour::use();
-    person().refillArmour();
+    CHECK(!person().refillArmour());
     CHECK_EQUAL(SetArmour::count, 0); /* wears none */
     MaxArmour::result = 0x42480000;   /* 50.0 */
-    person().refillArmour();
+    CHECK(person().refillArmour());
     CHECK_EQUAL(SetArmour::count, 6);
     CHECK_EQUAL(SetArmour::args[2].f, 50.0F);
     CHECK_EQUAL(SetArmour::args[3].i, 5);

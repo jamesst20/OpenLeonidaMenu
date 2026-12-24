@@ -33,7 +33,8 @@ constexpr Item items[] = {
 | | |
 |---|---|
 | `isAlive()`, `isAnimal()`, `isOut()` | `isOut` is false for people whom the game still prepares |
-| `maxHealth()`, `setHealth(points)`, `heal()`, `refillArmour()` | |
+| `maxHealth()`, `setHealth(points)`, `heal()` | |
+| `refillArmour()` | false when they wear none |
 | `kill()`, `revive()` | |
 | `inventory()` | weapons and items: see [inventory.md](inventory.md) |
 | `clothes()`, `wear(outfit)` | see [clothes.md](clothes.md) |

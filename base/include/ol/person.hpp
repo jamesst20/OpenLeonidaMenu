@@ -36,7 +36,8 @@ class Person : public Entity {
     void setHealth(int32_t points) const;
 
     void heal() const { setHealth(maxHealth()); }
-    void refillArmour() const;
+    /* Returns false when they wear none. */
+    bool refillArmour() const;
 
     /* Also when nothing else can hurt them. */
     void kill() const;

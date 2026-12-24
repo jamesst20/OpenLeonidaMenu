@@ -38,13 +38,16 @@ void Person::setHealth(int32_t points) const {
     }
 }
 
-void Person::refillArmour() const {
+bool Person::refillArmour() const {
+    bool hasArmour = false;
     for (int32_t plate = 0; plate < armourPlates; plate++) {
         const auto most = natives::pedMaxArmour.call<float>(handle(), plate);
         if (most > 0.0F) {
             natives::pedSetArmour.call(handle(), most, plate);
+            hasArmour = true;
         }
     }
+    return hasArmour;
 }
 
 void Person::kill() const {
