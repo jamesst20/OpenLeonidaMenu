@@ -302,7 +302,8 @@
     "person_area_place": { "address": "0x972920", "note": "from an entity id to its place in the next list; false when it has none" },
     "person_areas": { "address": "0xc754858", "note": "pointer to the list of where the player is, and maybe others" },
     "raster_states": { "address": "0xe784990", "note": "the ways to draw triangles: pointers at 0x10, what they were made from at 0x36c" },
-    "world_raster_state": { "address": "0xc36dbd4", "note": "the number of the one for the world, a byte" }
+    "world_raster_state": { "address": "0xc36dbd4", "note": "the number of the one for the world, a byte" },
+    "camera_data": { "address": "0xdc27360", "note": "a hash table with pointers to how cameras behave" }
   },
 
   "values": {
