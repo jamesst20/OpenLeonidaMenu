@@ -3,6 +3,8 @@
 #include "fake_natives.hpp"
 #include "recorded.hpp"
 
+#include "common/fight.hpp"
+#include "common/screen_box.hpp"
 #include "ol/ol.hpp"
 
 #include <algorithm>
@@ -294,4 +296,74 @@ TEST(protectsOnlyFriendsFromMissions) {
     CHECK_EQUAL(Invincible::args[0].u, Entities::handle(0).lo);
     CHECK_EQUAL(Invincible::args[2].u, 1);
     CHECK(test::choose("Partner & mission allies"));
+}
+
+TEST(protectsThePeopleThatThePlayerPicks) {
+    using Invincible = test::Recorded<natives::entityInvincible>;
+    using Health = test::Recorded<natives::entityHealth>;
+    constexpr uint32_t outInWorld = 0x4;
+    openPage(EntityKind::Person, "World Menu", "Ped god mode");
+    Invincible::use();
+    Health::use();
+    Health::result = 100;
+    test::Recorded<natives::pedKeepSeat>::use();
+    test::putRest(needs<screenBoxNeeds, friendNeeds>);
+    put(0, 20.0F, street);
+    put(1, 10.0F, street);
+    for (int32_t slot = 0; slot < 2; slot++) {
+        Entities::set(slot, originField, (street << 18U) | outInWorld);
+    }
+    CHECK(test::choose("Pick nearby peds"));
+    CHECK(test::choose("Person (10 m)"));
+    CHECK_EQUAL(Invincible::args[0].u, Entities::handle(1).lo);
+    CHECK_EQUAL(Invincible::args[2].u, 1);
+    Invincible::count = 0;
+    test::frames(40); /* the game forgets it now and then */
+    CHECK(Invincible::count >= 1);
+    CHECK_EQUAL(Invincible::args[0].u, Entities::handle(1).lo);
+
+    CHECK(test::choose("Person (10 m)"));
+    CHECK_EQUAL(Invincible::args[2].u, 0);
+    Invincible::count = 0;
+    test::frames(40);
+    CHECK_EQUAL(Invincible::count, 0);
+}
+
+TEST(clearsObjectsButNotDoors) {
+    static constexpr uint64_t doorSlot = 1;
+    struct MapName {
+        uint64_t halves[2];
+    };
+    openPage(EntityKind::Object, "World Menu", "Clear area");
+    test::put(
+        addresses::entityDelete, +[](uintptr_t object) {
+            for (int32_t slot = 0; slot < count(deleted); slot++) {
+                deleted[slot] += Entities::object(slot) == object ? 1 : 0;
+            }
+        });
+    test::putRest(needs<Entity::removeNeeds>);
+    test::put(menu::natives::entityAttached, +[](NativeContext *context) { context->result[0].u = 0; });
+    test::put(
+        menu::addresses::objectMapName, +[](uintptr_t object) {
+            const uint64_t slot = object == Entities::object(static_cast<int32_t>(doorSlot)) ? doorSlot : 0;
+            return MapName{.halves = {slot, 0}};
+        });
+    test::put(menu::addresses::doorNumber, +[](const MapName *name) { return name->halves[0] + 1; });
+    test::put(
+        menu::addresses::doorFind,
+        +[](uint64_t door) { return door == doorSlot + 1 ? uintptr_t{0x1000} : uintptr_t{0}; });
+    put(0, 20.0F, 0);
+    put(1, 20.0F, 0);
+    put(2, 20.0F, mission);
+    put(3, 90.0F, 0);
+    CHECK(test::choose("Clear area"));
+    test::frame();
+    CHECK_EQUAL(deleted[0], 0);
+    CHECK(test::choose("Objects"));
+    CHECK(test::choose("Clear area"));
+    test::frame();
+    CHECK(deleted[0] > 0);
+    CHECK_EQUAL(deleted[1], 0);
+    CHECK_EQUAL(deleted[2], 0);
+    CHECK_EQUAL(deleted[3], 0);
 }
