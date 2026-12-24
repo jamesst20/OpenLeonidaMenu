@@ -1,0 +1,137 @@
+#include "vehicle/engine_sound.hpp"
+
+#include "common/entity_data.hpp"
+#include "common/game_lists.hpp"
+
+using namespace ol;
+
+namespace {
+
+enum class DataKind : uint32_t {
+    Vehicle = 9,
+    EngineSound = 139,
+    SoundList = 168,
+};
+
+enum class SoundSlot : uint32_t {
+    Engine = 0x1324c9da,
+};
+
+/* One of the sounds that a model has. */
+struct ModelSound {
+    SoundSlot slot;
+    uint32_t link;
+};
+
+/* One of the sounds that a vehicle in the world has. */
+struct VehicleSound {
+    uintptr_t voice; /* or 0 while it is silent */
+    uintptr_t unknown;
+    uintptr_t sound;
+};
+
+/* A sound and where it comes from, the way the game wants it. */
+struct SoundSource {
+    uintptr_t sound = 0;
+    uintptr_t store = 0;
+};
+
+/* What the game knows about its models. */
+class ModelStore {
+  public:
+    ModelStore() : store_(memory::readPointer(menu::addresses::modelData.get())) {}
+
+    /* Empty for a model without an engine. */
+    [[nodiscard]] SoundSource engineOf(VehicleModel model) const {
+        constexpr uint32_t mostSounds = 256;
+        constexpr uintptr_t countAt = 4;
+        constexpr uintptr_t soundsAt = 8;
+        auto *const find = menu::addresses::modelDataFind.function<uintptr_t(uintptr_t, VehicleModel, DataKind)>();
+        const uintptr_t data = store_ && find ? find(store_, model, DataKind::Vehicle) : 0;
+        const uintptr_t list = data ? follow(data + menu::values::modelSounds.get(), DataKind::SoundList) : 0;
+        const uint32_t count = list ? memory::read<uint32_t>(list + countAt) : 0;
+        for (uint32_t i = 0; i < count && i < mostSounds; i++) {
+            const uintptr_t place = list + soundsAt + (i * sizeof(ModelSound));
+            if (memory::read<ModelSound>(place).slot == SoundSlot::Engine) {
+                return {.sound = follow(place + offsetof(ModelSound, link), DataKind::EngineSound), .store = store_};
+            }
+        }
+        return {};
+    }
+
+  private:
+    [[nodiscard]] uintptr_t follow(uintptr_t link, DataKind kind) const {
+        auto *const latest = menu::addresses::modelDataLatest.function<uint32_t(uint32_t)>();
+        auto *const at = menu::addresses::modelDataAt.function<uintptr_t(uintptr_t, uint32_t, DataKind)>();
+        return latest && at ? at(store_, latest(memory::read<uint32_t>(link)), kind) : 0;
+    }
+
+    uintptr_t store_;
+};
+
+/* What a vehicle plays, or 0. */
+uintptr_t soundsOf(const Vehicle &vehicle) {
+    const uintptr_t data = dataOf(vehicle, menu::addresses::vehicleData);
+    const uintptr_t audio = data ? memory::readPointer(data + menu::values::vehicleAudio.get()) : 0;
+    const bool isIts = audio && memory::readPointer(audio + menu::values::audioOwner.get()) == vehicle.object();
+    return isIts ? audio + menu::values::audioSounds.get() : 0;
+}
+
+/* The game replaces the sound of the same kind, so there must be one, and it must not be about to start or stop. */
+bool isReplaceable(uintptr_t sounds) {
+    constexpr uintptr_t stateAt = 0x78;
+    constexpr uint32_t isPlaying = 1;
+    auto *const find = menu::addresses::vehicleSoundFind.function<uintptr_t(uintptr_t, SoundSlot)>();
+    const uintptr_t place = find ? find(sounds, SoundSlot::Engine) : 0;
+    const auto now = memory::read<VehicleSound>(place);
+    if (place == 0 || now.sound == 0 || memory::read<DataKind>(now.sound) != DataKind::EngineSound) {
+        return false;
+    }
+    return now.voice == 0 || memory::read<uint32_t>(now.voice + stateAt) == isPlaying;
+}
+
+void useEngineOf(const Vehicle &vehicle, VehicleModel model) {
+    auto *const set =
+        menu::addresses::vehicleSoundSet.function<void(uintptr_t, SoundSource *, bool, uint32_t, void *)>();
+    if (!vehicle) {
+        showHelp("Get in a vehicle first.");
+        return;
+    }
+    SoundSource engine = ModelStore().engineOf(model);
+    const uintptr_t sounds = soundsOf(vehicle);
+    if (engine.sound == 0) {
+        showHelp("That vehicle has no engine sound.");
+    } else if (sounds == 0 || !set || !isReplaceable(sounds)) {
+        showHelp("The sound of this vehicle cannot be changed now.");
+    } else {
+        set(sounds, &engine, false, 0, nullptr);
+    }
+}
+
+constexpr auto soundNeeds =
+    listOf<menu::addresses::vehicleData, menu::addresses::modelData, menu::addresses::modelDataFind,
+           menu::addresses::modelDataLatest, menu::addresses::modelDataAt, menu::addresses::vehicleSoundFind,
+           menu::addresses::vehicleSoundSet, menu::values::vehicleAudio, menu::values::audioOwner,
+           menu::values::audioSounds, menu::values::modelSounds>;
+
+void useOwn() {
+    const Vehicle vehicle = Player::current().vehicle();
+    useEngineOf(vehicle, static_cast<VehicleModel>(vehicle.model()));
+}
+
+constexpr Item ownItem = Action("Its own sound", useOwn).needs(needs<soundNeeds>);
+
+void openGroups(const Page & /*page*/) {
+    static Catalog vehicles;
+    vehicles = {
+        .groups = vehicleGroups(),
+        .choose = [](const CatalogEntry &entry) { useEngineOf(Player::current().vehicle(), vehicleOf(entry)); },
+        .needs = needs<soundNeeds>,
+        .above = &ownItem,
+    };
+    vehicles.open(engineSoundPage);
+}
+
+} // namespace
+
+Page engineSoundPage = {.title = "Engine sound", .opened = openGroups};

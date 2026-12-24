@@ -1,0 +1,228 @@
+#include "vehicle/crowd.hpp"
+#include "vehicle/gadgets.hpp"
+#include "vehicle/handling.hpp"
+#include "vehicle/stunts.hpp"
+#include "vehicle/tyre_smoke.hpp"
+#include "vehicle/vehicle.hpp"
+
+using namespace ol;
+
+namespace {
+
+bool frozen;
+bool burning;
+int32_t transparency;
+
+void applyFreeze(const Entity &vehicle, bool on) {
+    if (on) {
+        vehicle.setVelocity({});
+    }
+    vehicle.setFrozen(on);
+}
+
+void applyFire(const Entity &vehicle, bool on) {
+    if (!on) {
+        menu::natives::entityStopBurning.call(vehicle, 0.0F, 0, 0);
+    } else if (!menu::natives::entityBurning.call<bool>(vehicle)) {
+        menu::natives::entityBurn.call(vehicle, 1.0F, 0, 0);
+    }
+}
+
+/* The game moves a passenger to the wheel after a while. The player stays until they get out or take the wheel. */
+class SeatHold {
+  public:
+    /* The player may still be held from when the menu was loaded before. */
+    static void reset() { isOn_ = true; }
+
+    static void set(const Player &player, int32_t seat) {
+        isOn_ = seat != seats::driver;
+        player.setStaysInSeat(isOn_);
+    }
+
+    /* Else they would also stay a passenger of the next car that they get in on that side. */
+    static void update(const Player &player) {
+        if (isOn_ && natives::pedSetFlag.isKnown() && !player.vehicle()) {
+            isOn_ = false;
+            player.setStaysInSeat(false);
+        }
+    }
+
+  private:
+    static inline bool isOn_ = false;
+};
+
+constexpr const char *transparencyNames[] = {"Off", "25 %", "50 %", "75 %", "Invisible", nullptr};
+
+void applyTransparency(const Entity &vehicle, bool on) {
+    constexpr int32_t opacities[] = {255, 90, 75, 40, 0}; /* vehicles stay solid above 100 */
+    static_assert(count(transparencyNames) == count(opacities) + 1, "one name for each opacity");
+    if (on) {
+        menu::natives::entitySetAlpha.call(vehicle, opacities[transparency], 0);
+    } else {
+        menu::natives::entityResetAlpha.call(vehicle);
+    }
+}
+
+bool isSeeThrough;
+
+EntitySwitch switches[] = {
+    {frozen, applyFreeze},
+    {burning, applyFire},
+    {isSeeThrough, applyTransparency},
+};
+
+void frame() {
+    const Vehicle vehicle = Player::current().lastVehicle();
+    SeatHold::update(Player::current());
+    stunts::update();
+    gadgets::update();
+    isSeeThrough = transparency != 0;
+    for (EntitySwitch &each : switches) {
+        each.update(vehicle);
+    }
+}
+
+void changeTransparency() {
+    if (transparency != 0) {
+        applyTransparency(Player::current().lastVehicle(), true);
+    }
+}
+
+/* Counted from the driver, who has 0. The vehicle is empty when the player is in none. */
+struct Seating {
+    Player player = Player::current();
+    Vehicle vehicle = player.vehicle();
+    int32_t count = vehicle.seatCount();
+    int32_t current = menu::natives::pedSeat.call<int32_t>(player) - seats::driver;
+
+    [[nodiscard]] bool isFree(int32_t seat) const { return seat < count && vehicle.isSeatFree(seat + seats::driver); }
+
+    void take(int32_t seat) const {
+        SeatHold::set(player, seat + seats::driver);
+        player.enter(vehicle, seat + seats::driver);
+    }
+};
+
+/* Says so when the player is in no vehicle, or when it has no free seat to move to. */
+template <bool (*move)(const Seating &seating)> void changeSeat() {
+    const Seating seating;
+    if (!seating.vehicle) {
+        showHelp("Get in a vehicle first.");
+    } else if (!move(seating)) {
+        showHelp("There is no free seat.");
+    }
+}
+
+bool takeNextSeat(const Seating &seating) {
+    for (int32_t i = 1; i < seating.count; i++) {
+        const int32_t seat = (seating.current + i) % seating.count;
+        if (seating.isFree(seat)) {
+            seating.take(seat);
+            return true;
+        }
+    }
+    return false;
+}
+
+/* The seats lie in pairs, side by side. */
+bool climbOver(const Seating &seating) {
+    const int32_t beside = seating.current % 2 == 0 ? seating.current + 1 : seating.current - 1;
+    if (!seating.isFree(beside)) {
+        return false;
+    }
+    SeatHold::set(seating.player, beside + seats::driver);
+    menu::natives::pedShiftSeat.call(seating.player, seating.vehicle, beside + seats::driver);
+    return true;
+}
+
+bool sitInTheBack(const Seating &seating) {
+    constexpr int32_t firstBehind = 2;
+    if (seating.current >= firstBehind) {
+        return true;
+    }
+    for (int32_t seat = firstBehind; seat < seating.count; seat++) {
+        if (seating.isFree(seat)) {
+            seating.take(seat);
+            return true;
+        }
+    }
+    return false;
+}
+
+void bringVehicle() {
+    constexpr float distance = 5.0F; /* metres */
+    constexpr Vec3 above = {.z = 1.0F};
+    const Player player = Player::current();
+    const Vehicle vehicle = player.lastVehicle();
+    if (!vehicle || player.vehicle()) {
+        showHelp("Get out of a vehicle first.");
+        return;
+    }
+    vehicle.setPosition(player.position() + (player.forward().horizontal() * distance) + above);
+    vehicle.putOnGround();
+}
+
+void clone() {
+    if (const Vehicle vehicle = Player::current().lastVehicle()) {
+        spawnVehicle(static_cast<VehicleModel>(vehicle.model()));
+    } else {
+        showHelp("You have not used a vehicle yet.");
+    }
+}
+
+void killEngine() {
+    natives::vehicleSetEngineHealth.call(Player::current().lastVehicle(), 0.0F);
+}
+
+constexpr const OffsetId *moveNeeds = needs<stuntNeeds>;
+constexpr auto seatNeeds = listOf<menu::natives::pedSeat, Vehicle::seatNeeds>;
+
+constexpr Item items[] = {
+    Section("Car"),
+    Toggle("Freeze vehicle", frozen).needs(needs<natives::entityFreeze>),
+    Toggle("Car on fire", burning).needs(needs<menu::natives::entityBurn, menu::natives::entityStopBurning>),
+    Toggle("Drift mode (low tyre grip)", driftMode).needs(needs<handlingNeeds, menu::addresses::handlingWheels>),
+    Section("Driving"),
+    Toggle("Instant stop (L2+X)", stunts::instantStop).needs(moveNeeds),
+    Choice("Car weapons (hold R3)", gadgets::weapon, gadgets::weaponNames)
+        .needs(needs<rayNeeds, natives::pedExplosion>),
+    Toggle("Hydraulics (L1 + stick)", gadgets::hydraulics).needs(moveNeeds),
+    Toggle("Collision bomb", crowd::collisionBomb).needs(needs<crowdNeeds, natives::pedExplosion>),
+    Choice("Trick (in a car, X runs it)", stunts::trick, stunts::trickNames)
+        .onConfirm(stunts::runTrick)
+        .needs(moveNeeds),
+    Choice("Speed limiter (my car)", stunts::speedLimit, stunts::speedLimitNames).needs(moveNeeds),
+    Toggle("Auto-drive to waypoint (driver)", gadgets::autoDrive)
+        .onChange(gadgets::changeAutoDrive)
+        .needs(
+            needs<menu::natives::pedDriveTo, natives::pedStopTasks, menu::natives::pedSeat, menu::addresses::waypoint>),
+    Choice("R1 stunt (hold R1)", stunts::balance, stunts::balanceNames).needs(moveNeeds),
+    Toggle("Spin", stunts::spin).needs(moveNeeds),
+    Section("Look"),
+    Choice("See-through", transparency, transparencyNames)
+        .onChange(changeTransparency)
+        .needs(needs<menu::natives::entitySetAlpha, menu::natives::entityResetAlpha>),
+    Choice("Tyre smoke colour", tyreSmoke::color, tyreSmoke::colorNames).needs(needs<tyreSmoke::needed>),
+    Section("Seats"),
+    Action("Next seat", changeSeat<takeNextSeat>).needs(needs<seatNeeds, Person::enterNeeds>),
+    Action("Climb over to the seat beside me", changeSeat<climbOver>)
+        .needs(needs<seatNeeds, menu::natives::pedShiftSeat, natives::pedSetFlag>),
+    Action("Sit in the back", changeSeat<sitInTheBack>).needs(needs<seatNeeds, Person::enterNeeds>),
+    Section("Last car"),
+    Toggle("Carry nearest car", crowd::carrying).needs(needs<crowdNeeds>),
+    Action("Last car: come to me", bringVehicle)
+        .needs(needs<natives::entityMove, natives::vehicleOnGround, addresses::entityObject>),
+    Action("Clone last car (model)", clone).needs(needs<vehicleNeeds>),
+    Section("Destruction"),
+    Action("Kill engine", killEngine).needs(needs<natives::vehicleSetEngineHealth>),
+    Action("Empty fuel", [] { Player::current().lastVehicle().setFuel(0.0F); }).needs(needs<natives::vehicleSetFuel>),
+    Action("Burst tyres", gadgets::burstTyres).needs(needs<menu::natives::vehicleBreak>),
+    Action("Destroy body", gadgets::destroyBody).needs(needs<menu::natives::vehicleBreak>),
+    Action("Explode vehicle", [] { Player::current().lastVehicle().explode(); }).needs(needs<natives::vehicleExplode>),
+};
+
+} // namespace
+
+const Feature extrasFeature = {.init = SeatHold::reset, .frame = frame};
+
+const Page extrasPage = {.title = "Extras", .items = items};

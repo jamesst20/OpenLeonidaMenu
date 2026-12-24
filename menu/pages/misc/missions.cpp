@@ -1,0 +1,222 @@
+#include "misc/misc.hpp"
+
+#include "common/map_mark.hpp"
+#include "common/second_press.hpp"
+#include "misc/mission_list.hpp"
+#include "misc/mission_replay.hpp"
+#include "teleport/teleport.hpp"
+
+using namespace ol;
+
+namespace {
+
+struct StateInfo {
+    const char *name = "";
+    Icon icon;
+    MissionState state = MissionState::Unknown;
+};
+
+/* In the order of the page. */
+constexpr StateInfo states[] = {
+    {.name = "Running", .icon = {.texture = icons::clock, .color = 0x4da6ff}, .state = MissionState::Running},
+    {.name = "Available", .icon = {.texture = icons::star, .color = 0xffd24d}, .state = MissionState::Available},
+    {.name = "Not offered now", .icon = {.texture = icons::starOutline}, .state = MissionState::Paused},
+    {.name = "Done", .icon = {.texture = icons::check, .color = 0x5fd35f}, .state = MissionState::Done},
+    {.name = "Locked", .icon = {.texture = icons::lock, .color = 0x9a9a9a}, .state = MissionState::Locked},
+    {.name = "Not known", .icon = {.texture = icons::eye, .color = 0x9a9a9a}, .state = MissionState::Unknown},
+};
+
+const char *nameOf(MissionState state) {
+    for (const StateInfo &info : states) {
+        if (info.state == state) {
+            return info.name;
+        }
+    }
+    return "";
+}
+
+MissionList list; /* of the group that is open */
+Mission chosen;
+MapMark startMark;
+MissionReplay replay;
+
+void startReplay() {
+    static SecondPress press;
+    if (replay.isPending()) {
+        showHelp("Put back the mission that is replayed now first.");
+    } else if (press.confirms(
+                   "It counts as not done until you finish it. Make a save of your own first, then press again.")) {
+        replay.start(chosen.part);
+    }
+}
+
+/* On foot, because many missions start inside a building. */
+class WayToStart {
+  public:
+    void begin(const Vec3 &start) {
+        constexpr int32_t atOnce = 16;
+        start_ = start;
+        frames_ = 0;
+        isGoing_ = true;
+        const Player player = Player::current();
+        if (player.vehicle()) {
+            menu::natives::pedLeaveVehicle.call(player, 0, atOnce);
+        }
+    }
+
+    void update() {
+        constexpr int32_t mostFrames = 60; /* to get out */
+        if (isGoing_ && (!Player::current().vehicle() || ++frames_ > mostFrames)) {
+            isGoing_ = false;
+            teleportToMark(start_);
+        }
+    }
+
+    void reset() { isGoing_ = false; }
+
+  private:
+    Vec3 start_;
+    int32_t frames_ = 0;
+    bool isGoing_ = false;
+};
+
+WayToStart wayToStart;
+
+void goToStart() {
+    Vec3 start;
+    if (findStart(chosen.part, start)) {
+        wayToStart.begin(start);
+    } else {
+        showHelp("The game has no place for the start of this mission.");
+    }
+}
+
+void markStart() {
+    Vec3 start;
+    if (findStart(chosen.part, start)) {
+        startMark.show(start);
+        showHelp("Its start is on your map.");
+    } else {
+        showHelp("The game has no place for the start of this mission.");
+    }
+}
+
+void putBack() {
+    static SecondPress press;
+    if (!replay.isUndone() ||
+        press.confirms("This marks it as done. Press again if this is the save you replay it in.")) {
+        replay.putBack();
+    }
+}
+
+constexpr Item missionItems[] = {
+    Info("Status", [](TextWriter &out) { out.append(nameOf(readAgain(chosen.part).state())); })
+        .needs(needs<missionNeeds>),
+    Info("Number in the story",
+         [](TextWriter &out) {
+             if (chosen.number > 0) {
+                 out.append(chosen.number);
+             } else {
+                 out.append("none");
+             }
+         }),
+    Section("Its start"),
+    Action("Go to its start", goToStart)
+        .icon(icons::pin)
+        .needs(needs<missionNeeds, Player::teleportNeeds, menu::natives::pedLeaveVehicle>),
+    Action("Mark its start on the map", markStart).needs(needs<missionNeeds, mapMarkNeeds>),
+    Action("Remove the mark", [] { startMark.hide(); }).needs(needs<mapMarkNeeds>),
+    Section("Replay (test)"),
+    Action("Offer it again", startReplay).icon(icons::clock).needs(needs<replayNeeds>),
+};
+
+constexpr Item replayItems[] = {
+    Section("Replay (test)"),
+    Info("Replayed mission", [](TextWriter &out) { replay.writeStatus(out); }).needs(needs<replayNeeds>),
+    Action("Put it back as it was", putBack).needs(needs<replayNeeds>),
+};
+
+Page missionPages[MissionList::most];
+Item rows[MissionList::most + count(states)];
+char headings[count(states)][32];
+
+void openMission(const Page &page) {
+    chosen = list.missions()[static_cast<int32_t>(&page - missionPages)];
+}
+
+/* One heading for each state, with its missions below it. */
+List<const Item> writeRows() {
+    const List<const Mission> missions = list.missions();
+    int32_t used = 0;
+    for (int32_t i = 0; i < count(states); i++) {
+        const int32_t heading = used++;
+        for (int32_t mission = 0; mission < missions.size(); mission++) {
+            if (missions[mission].part.state() == states[i].state) {
+                Page &page = missionPages[mission];
+                page = {.title = missions[mission].title, .items = missionItems, .opened = openMission};
+                rows[used++] = Submenu(page.title, page).icon(states[i].icon.texture, states[i].icon.color);
+            }
+        }
+        const int32_t size = used - heading - 1;
+        if (size == 0) {
+            used--;
+            continue;
+        }
+        TextWriter(headings[i]).append(states[i].name, " (", size, ")");
+        rows[heading] = Section(headings[i]);
+    }
+    return {rows, used};
+}
+
+constexpr Item nothing[] = {Info("Nothing", [](TextWriter &out) { out.append("known by the game"); })};
+
+struct Group {
+    const char *name;
+    MissionKind kind;
+    uint32_t icon;
+};
+
+constexpr Group groups[] = {
+    {.name = "Story", .kind = MissionKind::Story, .icon = icons::star},
+    {.name = "Contacts & strangers", .kind = MissionKind::Contacts, .icon = icons::people},
+    {.name = "Races & challenges", .kind = MissionKind::Races, .icon = icons::raceFlag},
+    {.name = "Activities", .kind = MissionKind::Activities, .icon = icons::golf},
+};
+
+Page groupPages[count(groups)];
+Item groupItems[count(groups) + count(replayItems)];
+
+void openGroup(const Page &page) {
+    const auto index = static_cast<int32_t>(&page - groupPages);
+    list.read(groups[index].kind);
+    const List<const Item> items = writeRows();
+    groupPages[index].items = items.size() > 0 ? items : List<const Item>(nothing);
+}
+
+void openGroups(const Page & /*page*/) {
+    for (int32_t i = 0; i < count(groups); i++) {
+        const Group &group = groups[i];
+        groupPages[i] = {.title = group.name, .items = nothing, .opened = openGroup};
+        groupItems[i] = Submenu(group.name, groupPages[i]).icon(group.icon).needs(needs<missionNeeds>);
+    }
+    for (int32_t i = 0; i < count(replayItems); i++) {
+        groupItems[count(groups) + i] = replayItems[i];
+    }
+}
+
+constexpr Setting settings[] = {
+    {"mission_replay", replay.saved()},
+};
+
+void frame() {
+    wayToStart.update();
+    if (areKnown(needs<replayNeeds>)) {
+        replay.update();
+    }
+}
+
+} // namespace
+
+const Feature missionsFeature = {.settings = settings, .init = [] { wayToStart.reset(); }, .frame = frame};
+
+const Page missionsPage = {.title = "Missions", .items = groupItems, .opened = openGroups};
