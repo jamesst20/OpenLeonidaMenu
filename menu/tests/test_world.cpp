@@ -12,11 +12,11 @@ using namespace ol;
 
 namespace {
 
-using TimeSet = test::Recorded<menu::natives::timeSet>;
-using TimeAdd = test::Recorded<menu::natives::timeAdd>;
-using TimeSpeed = test::Recorded<menu::natives::timeSpeed>;
-using WeatherSet = test::Recorded<menu::natives::weatherSet>;
-using WeatherClear = test::Recorded<menu::natives::weatherClear>;
+using TimeSet = test::Recorded<natives::timeSet>;
+using TimeAdd = test::Recorded<natives::timeAdd>;
+using TimeSpeed = test::Recorded<natives::timeSpeed>;
+using WeatherSet = test::Recorded<natives::weatherSet>;
+using WeatherClear = test::Recorded<natives::weatherClear>;
 using TrafficDensity = test::Recorded<menu::natives::trafficDensity>;
 
 constexpr int32_t halfPastTwo[3] = {14, 30, 0};
@@ -29,7 +29,7 @@ void openWorld(const char *page) {
     WeatherSet::use();
     WeatherClear::use();
     TrafficDensity::use();
-    test::put(menu::addresses::clock, halfPastTwo);
+    test::put(addresses::clock, halfPastTwo);
     test::openMenu();
     CHECK(test::choose("World Menu"));
     CHECK(test::choose(page));
@@ -174,7 +174,7 @@ TEST(followsTheRealTime) {
     TimeSet::use();
     TimeSpeed::use();
     test::put(menu::natives::realTime, lateEvening);
-    test::put(menu::addresses::clock, clock);
+    test::put(addresses::clock, clock);
     test::frames(aCheck);
     CHECK_EQUAL(TimeSet::args[0].i, 1);
     CHECK_EQUAL(TimeSet::args[1].i, 30);
@@ -194,9 +194,10 @@ TEST(stopsFollowingWhenThePlayerPicksATime) {
     static int32_t clock[3];
     test::start("real_time=1");
     TimeSet::use();
+    TimeAdd::use();
     TimeSpeed::use();
     test::put(menu::natives::realTime, lateEvening);
-    test::put(menu::addresses::clock, clock);
+    test::put(addresses::clock, clock);
     test::openMenu();
     CHECK(test::choose("World Menu"));
     CHECK(test::choose("Time Menu"));
