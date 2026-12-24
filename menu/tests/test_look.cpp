@@ -157,6 +157,71 @@ TEST(drawsTheWorldAsLines) {
     CHECK_EQUAL(selected, 0);
 }
 
+/* --- The camera of crashes ------------------------------------------------------------------- */
+
+namespace {
+
+constexpr uint32_t sceneCameras = 0xbf3144a0;
+
+/* The table with how cameras behave, which only has those of scenes. */
+struct FakeCameras {
+    struct Slot {
+        uint32_t key;
+        const void *data;
+    };
+    struct Group {
+        uint8_t tags[16];
+        Slot slots[16];
+    };
+
+    static inline Group group;
+    static inline struct {
+        uint32_t groups;
+        uint32_t slots;
+        Group *first;
+    } table;
+    alignas(8) static inline uint8_t cameras[0xf0];
+
+    static uint8_t &flagsOf(size_t index) { return cameras[0x3c + (index * 0x40)]; }
+
+    static void use() {
+        const uint32_t names[] = {0xbaee1cd8, 0x8edaeadb, 0xce4830cb};
+        for (size_t i = 0; i < std::size(names); i++) {
+            std::memcpy(cameras + 0x30 + (i * 0x40), &names[i], sizeof names[i]);
+            flagsOf(i) = 0x10;
+        }
+        std::ranges::fill(group.tags, uint8_t{0x80});
+        group.tags[2] = sceneCameras & 0x7fU;
+        group.slots[2] = {.key = sceneCameras, .data = cameras};
+        table = {.groups = 1, .slots = 1, .first = &group};
+        test::put(menu::addresses::cameraData, &table);
+    }
+};
+
+} // namespace
+
+TEST(leavesOutTheCameraOfCrashes) {
+    constexpr int32_t enough = 40;
+    test::start("no_crash_camera=1");
+    FakeCameras::use();
+    test::frames(enough);
+    CHECK_EQUAL(FakeCameras::flagsOf(0), 0x10);
+    CHECK_EQUAL(FakeCameras::flagsOf(1), 0x14);
+    CHECK_EQUAL(FakeCameras::flagsOf(2), 0x10);
+
+    test::openMenu();
+    CHECK(test::choose("Misc Menu"));
+    CHECK(test::choose("View & Camera"));
+    CHECK(test::choose("Player Camera"));
+    CHECK(test::choose("No slow-motion camera in crashes"));
+    test::frames(enough);
+    CHECK_EQUAL(FakeCameras::flagsOf(1), 0x10);
+
+    FakeCameras::flagsOf(1) = 0x14; /* a mission does the same */
+    test::frames(enough);
+    CHECK_EQUAL(FakeCameras::flagsOf(1), 0x14);
+}
+
 /* --- Night vision goggles -------------------------------------------------------------------- */
 
 namespace {
