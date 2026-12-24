@@ -13,8 +13,8 @@ extern const char *const trickNames[];
 void runTrick();
 void doTrick(const ol::Vehicle &vehicle, int32_t number);
 
-extern int32_t speedLimit;
-extern const char *const speedLimitNames[];
+extern int32_t speedLimit; /* km/h, or 0 */
+inline constexpr ol::IntRange speedLimits = {.min = 0, .max = 300, .step = 10, .initial = 0};
 
 extern int32_t balance;
 extern const char *const balanceNames[];
