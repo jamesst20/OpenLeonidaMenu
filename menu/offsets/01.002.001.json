@@ -6,6 +6,7 @@
     "picture_effect_strength": { "uid": "0xa4d48db9354b22d2", "address": "0x6f8acb0" },
     "picture_effect_side": { "uid": "0xe923ad9f068d0f54", "address": "0x6f8b510", "note": "down is 0, up is 1" },
     "ped_can_ragdoll": { "uid": "0xa95ab1d54ed7c88f", "address": "0x703ed40" },
+    "ped_is_down": { "uid": "0xa7e3a4aab81b1688", "address": "0x70374d0", "note": "falls or lies on the ground" },
     "ped_max_breath": { "uid": "0xd7261add945bd73a", "address": "0x70534c0", "note": "seconds under water, -1 for the normal time" },
     "ped_restore_stamina": { "uid": "0x76405de098a97f2f", "address": "0x7041890" },
     "ped_clean_blood": { "uid": "0x5a5ba7e8701dd98a", "address": "0x7043c40" },
