@@ -121,7 +121,7 @@ bool ConvoyCar::add(const Person &guard, int32_t mostSeats) {
     if (step_ == Step::GivenUp) {
         return false;
     }
-    const int32_t seatCount = vehicle_.seatCount();
+    const int32_t seatCount = vehicle_.insideSeatCount();
     for (int32_t i = 0; i < mostSeats && i < seatCount; i++) {
         if (!riders_[i] && vehicle_.isSeatFree(seatOf(i))) {
             guard.stopFollowing();

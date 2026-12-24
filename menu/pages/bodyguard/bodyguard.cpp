@@ -308,7 +308,7 @@ void takeAlong() {
         return;
     }
     eachGuard([](const Person &guard) {
-        const int32_t seatCount = vehicle.seatCount() + seats::driver;
+        const int32_t seatCount = vehicle.insideSeatCount() + seats::driver;
         for (int32_t seat = seats::passenger; seat < seatCount && guard.vehicle() != vehicle; seat++) {
             if (vehicle.isSeatFree(seat)) {
                 guard.enter(vehicle, seat);
