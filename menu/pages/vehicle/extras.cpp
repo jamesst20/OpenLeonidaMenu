@@ -1,3 +1,4 @@
+#include "vehicle/carry.hpp"
 #include "vehicle/crowd.hpp"
 #include "vehicle/devices.hpp"
 #include "vehicle/gadgets.hpp"
@@ -77,6 +78,7 @@ void frame() {
     SeatHold::update(Player::current());
     stunts::update();
     gadgets::update();
+    carry::update();
     isSeeThrough = transparency != 0;
     for (EntitySwitch &each : switches) {
         each.update(vehicle);
@@ -210,7 +212,7 @@ constexpr Item items[] = {
         .needs(needs<seatNeeds, menu::natives::pedShiftSeat, natives::pedSetFlag>),
     Action("Sit in the back", changeSeat<sitInTheBack>).needs(needs<seatNeeds, Person::enterNeeds>),
     Section("Last car"),
-    Toggle("Carry nearest car", crowd::carrying).needs(needs<crowdNeeds>),
+    Choice("Carry nearest car", carry::mode, carry::modeNames).needs(needs<carry::needed>),
     Action("Last car: come to me", bringVehicle)
         .needs(needs<natives::entityMove, natives::vehicleOnGround, addresses::entityObject>),
     Action("Clone last car (model)", clone).needs(needs<vehicleNeeds>),
@@ -224,8 +226,13 @@ constexpr Item items[] = {
     Action("Explode vehicle", [] { Player::current().lastVehicle().explode(); }).needs(needs<natives::vehicleExplode>),
 };
 
+void init() {
+    SeatHold::reset();
+    carry::reset();
+}
+
 } // namespace
 
-const Feature extrasFeature = {.init = SeatHold::reset, .frame = frame};
+const Feature extrasFeature = {.init = init, .frame = frame};
 
 const Page extrasPage = {.title = "Extras", .items = items};

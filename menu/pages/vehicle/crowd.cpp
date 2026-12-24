@@ -51,41 +51,6 @@ void blowUpOnCrash(float speed) {
     before = speed;
 }
 
-Vehicle nearestVehicle() {
-    constexpr float radius = 25.0F; /* metres */
-    static Vehicle nearest;
-    static float best;
-    nearest = {};
-    best = radius * 2.0F;
-    eachNear(EntityKind::Vehicle, radius, [](const Entity &entity) {
-        const float distance = entity.distanceTo(center);
-        if (distance < best) {
-            nearest = entity.asVehicle();
-            best = distance;
-        }
-    });
-    return nearest;
-}
-
-Vehicle carried;
-
-/* It follows above the player's vehicle, or above the player. */
-void carry(const Vec3 &velocity) {
-    constexpr Vec3 above = {.z = 3.5F};
-    constexpr float followSpeed = 8.0F; /* for each metre it is off */
-    if (!crowd::carrying) {
-        carried = {};
-    } else if (carried) {
-        carried.setVelocity(velocity + ((center + above - carried.position()) * followSpeed));
-    } else {
-        carried = nearestVehicle();
-        if (!carried) {
-            crowd::carrying = false;
-            showHelp("There is no vehicle near you.");
-        }
-    }
-}
-
 Vehicle passing; /* the one that drives through others */
 bool mayBeLeft;  /* from an earlier start of the menu, since the game keeps it until it is ended */
 
@@ -127,7 +92,6 @@ bool magnet;
 bool pinball;
 bool forcefield;
 bool collisionBomb;
-bool carrying;
 bool noContact;
 
 void reset() {
@@ -140,7 +104,7 @@ void update() {
     constexpr float touchSpeed = 5.0F;
     endEarlierPassing();
     passThrough(noContact ? Player::current().vehicle() : Vehicle());
-    if (!magnet && !pinball && !forcefield && !collisionBomb && !carrying && !carried.handle()) {
+    if (!magnet && !pinball && !forcefield && !collisionBomb) {
         return;
     }
     const Player player = Player::current();
@@ -150,7 +114,6 @@ void update() {
     const float speed = velocity.horizontalLength();
     center = moved.position();
     ahead = moved.forward();
-    carry(velocity);
     if (!own) {
         return;
     }
