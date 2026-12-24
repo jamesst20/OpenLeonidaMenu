@@ -20,7 +20,6 @@ using namespace ol;
 namespace {
 
 constexpr uint32_t colours = 989;
-constexpr uint32_t warp = 824;
 
 struct Number {
     uint32_t id;
@@ -30,63 +29,68 @@ struct Number {
     friend bool operator==(const Number &, const Number &) = default;
 };
 
-/* A change of the picture that sets nine numbers, which the menu borrows. */
+/* A change of the picture that the menu borrows. */
 struct FakeChange {
     struct Change {
         uint32_t capacity;
         uint32_t count;
         Number *numbers;
+        uint8_t unknown[0x38];
+        uint32_t flags;
+        uint32_t unknown2;
     };
     struct Entry {
         uint64_t name;
-        Change *change;
+        const Change *change;
     };
 
+    static constexpr uint32_t name = 0xe475e852;
+    static constexpr uint32_t switchedOff = 0x4de35220; /* the effect "PartyMode 01" */
+
+    static_assert(offsetof(Change, flags) == 0x48);
+
     static inline std::vector<Number> numbers;
-    static inline Change change;
-    static inline Entry entry;
+    static inline Change changes[2];
+    static inline Entry entries[2];
     static inline struct {
-        Entry *first;
+        const Entry *first;
         uint16_t count;
     } table;
     static inline uint64_t shown;
 
     static std::vector<Number> own() {
-        std::vector<Number> all;
-        for (const float value : {1.0F, 0.0F, 0.0F, 0.0F, 0.032F, 0.0F, 1.0F, 0.0F, 0.0F}) {
-            all.push_back({.id = warp + static_cast<uint32_t>(all.size()), .value = value, .unknown = 1.0F});
+        std::vector<Number> all(24);
+        for (Number &number : all) {
+            number = {.id = 153 + static_cast<uint32_t>(&number - all.data()), .value = 0.5F, .unknown = 1.0F};
         }
         return all;
     }
 
-    static uint64_t show(uint32_t /*name*/, bool /*again*/, float /*strength*/) {
-        shown |= 1U;
-        return 1U;
+    static uint64_t show(uint32_t wanted, bool /*again*/, float /*strength*/) {
+        const uint64_t place = wanted == name ? 1U : 2U;
+        shown |= place;
+        return place;
     }
 
     static void use() {
         numbers = own();
-        change = {.capacity = 9, .count = 9, .numbers = numbers.data()};
-        entry = {.name = 0xf2bd9102, .change = &change};
-        table = {.first = &entry, .count = 1};
+        changes[0] = {.capacity = 9, .count = 0, .flags = 0x50};
+        changes[1] = {.capacity = 28, .count = 24, .numbers = numbers.data()};
+        entries[0] = {.name = switchedOff, .change = &changes[0]};
+        entries[1] = {.name = name, .change = &changes[1]};
+        table = {.first = entries, .count = 2};
         shown = 0;
         test::put(menu::addresses::pictureChanges, &table);
         test::put(menu::addresses::pictureChangeAdd, show);
         test::put(menu::addresses::pictureChangesShown, &shown);
         test::put(menu::values::pictureColors, colours);
-        test::put(menu::values::pictureWarp, warp);
     }
 
+    /* -1 when it is not set. */
     static float valueOf(uint32_t id) {
-        for (uint32_t i = 0; i < change.count; i++) {
-            if (numbers[i].id == id) {
-                return numbers[i].value;
-            }
-        }
-        return -1.0F;
+        const auto number = std::ranges::find(numbers, id, &Number::id);
+        return number == numbers.end() ? -1.0F : number->value;
     }
-
-    static bool isAsItWas() { return shown == 0 && change.count == 9 && numbers == own(); }
 };
 
 } // namespace
@@ -112,18 +116,20 @@ TEST(changesTheColours) {
 
     CHECK(test::choose("Reset colours"));
     test::frame();
-    CHECK(FakeChange::isAsItWas());
+    CHECK_EQUAL(FakeChange::shown, 0U);
+    CHECK(FakeChange::numbers == FakeChange::own());
 }
 
-TEST(givesBorrowedColoursBackAfterAnEarlierMenu) {
+TEST(takesAwayColoursOfAnEarlierMenu) {
     test::start();
     FakeChange::use();
-    FakeChange::numbers[0] = {.id = colours, .value = 1.0F, .unknown = 1.0F};
+    FakeChange::numbers.assign(24, {.id = colours, .value = 1.0F, .unknown = 1.0F});
     FakeChange::numbers[1] = {.id = colours + 0x10, .value = 2.0F, .unknown = 0.0F};
-    FakeChange::change.count = 4;
     FakeChange::shown = 1;
     test::frame();
-    CHECK(FakeChange::isAsItWas());
+    CHECK_EQUAL(FakeChange::shown, 0U);
+    CHECK_EQUAL(FakeChange::valueOf(colours), 0.0F);
+    CHECK_EQUAL(FakeChange::valueOf(colours + 0x10), -1.0F);
 }
 
 /* --- Lines ----------------------------------------------------------------------------------- */
