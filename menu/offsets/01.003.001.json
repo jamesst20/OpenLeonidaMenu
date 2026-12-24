@@ -233,6 +233,8 @@
     "handling_wheels": { "address": "0xa60e5b0", "note": "the class of the part with brakes and tyres" },
     "handling_body":   { "address": "0xa60e530", "note": "the class of the part with the mass" },
     "person_parts":    { "address": "0x413740", "note": "from the id of a person to its data, or 0" },
+    "place_rules":     { "address": "0x5cdbc26", "note": "in the function that finds out what a place forbids somebody, once that is known" },
+    "aim_rules":       { "address": "0x2b561c0", "note": "looks whether somebody may shoot where they aim, and forbids it if not" },
     "held_gun":        { "address": "0xa415c0", "note": "from the id of a person to the gun in their hands, or 0" },
     "weapon_item":     { "address": "0xa6c46e0", "note": "the class of a weapon in an inventory" },
     "map_states":      { "address": "0xea872f0", "note": "pointer to which parts of the world are shown" },
