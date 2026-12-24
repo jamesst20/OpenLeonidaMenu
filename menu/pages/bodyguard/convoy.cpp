@@ -116,6 +116,7 @@ class ConvoyCar {
     void board();
     void drive(const Vehicle &target, int32_t place);
     void catchUp(const Vehicle &target, int32_t place);
+    [[nodiscard]] bool isStuck(const Vehicle &target);
 
     Vehicle vehicle_;
     bool isBorrowed_ = false;
@@ -125,6 +126,7 @@ class ConvoyCar {
     Vehicle target_; /* of the last order */
     int32_t distance_ = 0;
     uint32_t movedAt_ = 0;
+    uint32_t droveAt_ = 0; /* or was near enough */
 };
 
 bool ConvoyCar::add(const Person &guard, int32_t mostSeats) {
@@ -223,15 +225,28 @@ void ConvoyCar::drive(const Vehicle &target, int32_t place) {
     step_ = Step::Driving;
     target_ = target;
     distance_ = distance;
+    droveAt_ = frameNumber();
     menu::natives::pedDriverSkill.call(riders_[0], 1.0F);
     menu::natives::pedFollowVehicle.call(riders_[0], vehicle_, target, speed, style, distance, 0);
+}
+
+/* Behind a wall, for example. */
+bool ConvoyCar::isStuck(const Vehicle &target) {
+    constexpr float near = 50.0F; /* metres */
+    constexpr float slow = 1.0F;
+    constexpr uint32_t patience = 300;
+    if (vehicle_.speed() > slow || vehicle_.distanceTo(target) < near) {
+        droveAt_ = frameNumber();
+    }
+    return frameNumber() - droveAt_ > patience;
 }
 
 void ConvoyCar::catchUp(const Vehicle &target, int32_t place) {
     constexpr float lost = 150.0F; /* metres */
     constexpr float nearest = 40.0F;
     constexpr uint32_t framesBetween = 300;
-    if (!catchesUp || vehicle_.distanceTo(target) < lost || frameNumber() - movedAt_ < framesBetween) {
+    const bool isLost = isStuck(target) || vehicle_.distanceTo(target) > lost;
+    if (!catchesUp || !isLost || frameNumber() - movedAt_ < framesBetween) {
         return;
     }
     const float distance = nearest + (carLength * static_cast<float>(place));
@@ -320,12 +335,42 @@ VehicleModel takeFromGarage(const Vehicle &target) {
     return saved.model;
 }
 
+/* Whether nothing stands between the vehicle and a place for another one. */
+bool hasRoom(const Vehicle &vehicle, const Vec3 &way, float distance) {
+    constexpr float halfLength = 3.0F; /* metres, of a large car */
+    constexpr float halfWidth = 1.6F;
+    constexpr Vec3 overTheKerb = {.z = 0.6F};
+    const Vec3 from = vehicle.position() + overTheKerb;
+    const Vec3 end = from + (way * (distance + halfLength));
+    const Vec3 side = {.x = -way.y * halfWidth, .y = way.x * halfWidth};
+    const Vec3 corners[] = {end, end + side, end - side};
+    // NOLINTNEXTLINE(readability-use-anyofallof): there is no standard library here
+    for (const Vec3 &corner : corners) {
+        RayEnd wall;
+        if (castRay(from, corner, RayKind::Solid, vehicle, wall) && wall.hit) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* Behind it when there is room, or else on another side. */
+Trail::Point placeNear(const Vehicle &target, float distance) {
+    const Vec3 forward = target.forward().horizontal();
+    const Vec3 right = target.right().horizontal();
+    const Vec3 ways[] = {forward * -1.0F, right * -1.0F, right, forward};
+    for (const Vec3 &way : ways) {
+        if (hasRoom(target, way, distance)) {
+            return {.position = target.position() + (way * distance), .forward = forward};
+        }
+    }
+    return {.position = target.position() - (forward * distance), .forward = forward};
+}
+
 void requestCar(const Vehicle &target) {
     const float distance = carLength * static_cast<float>(cars.size() + 1);
-    const Vec3 forward = target.forward().horizontal();
     const Trail::Point *const onRoad = trail.behind(target.position(), distance);
-    const Trail::Point start =
-        onRoad ? *onRoad : Trail::Point{.position = target.position() - (forward * distance), .forward = forward};
+    const Trail::Point start = onRoad ? *onRoad : placeNear(target, distance);
     newPartCount = 0;
     const VehicleModel wanted = model == fromGarage ? takeFromGarage(target) : modelLike(target);
     isWaiting = requestVehicle({.model = wanted, .position = start.position, .forward = start.forward}, appeared);
