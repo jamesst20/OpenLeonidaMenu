@@ -59,8 +59,11 @@ class Fan {
     void cheer() {
         constexpr int32_t untilStopped = -1;
         constexpr float anyTime = -1.0F;
-        constexpr uint32_t ways[] = {textKeyOf("stand_cheer"), textKeyOf("stand_cheer"),
-                                     textKeyOf("stand_cheer_drink")};
+        constexpr uint32_t ways[] = {
+            textKeyOf("stand_cheer"),
+            textKeyOf("stand_cheer"),
+            textKeyOf("stand_cheer_drink"),
+        };
         menu::natives::pedDo.call(person_, ways[randomBelow(count(ways))], untilStopped, 1, 0, anyTime, 0);
         isCheering_ = true;
     }
