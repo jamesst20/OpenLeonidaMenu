@@ -1,5 +1,6 @@
 #include "self/self.hpp"
 
+#include "common/entity_data.hpp"
 #include "self/condition.hpp"
 
 using namespace ol;
@@ -10,6 +11,7 @@ bool infiniteHealth;
 bool infiniteBreath;
 bool infiniteStamina;
 bool infiniteFocus;
+bool focusForAll;
 bool autoClean;
 bool lockSweat;
 int32_t sweat;       /* percent */
@@ -63,28 +65,101 @@ EntitySwitch switches[] = {
 
 /* --- In every frame -------------------------------------------------------------------------- */
 
-/* A person has a few special meters. This looks for the one for focus. */
-void refillFocus(const Player &player) {
-    constexpr uint32_t meterCount = 2;
+constexpr int32_t meterCount = 2;
+constexpr uint32_t focusKind = 2;
+
+/* A person has a few special meters. Gives 0 for a free place. */
+uintptr_t meterOf(const Person &person, int32_t place) {
     constexpr uintptr_t firstMeter = 0x70;
+    const uintptr_t meters = dataOf(person, menu::addresses::pedMeters);
+    return meters ? memory::readPointer(meters + firstMeter + (static_cast<uintptr_t>(place) * sizeof(uintptr_t))) : 0;
+}
+
+uint32_t kindOfMeter(uintptr_t meter) {
+    constexpr uintptr_t meterKind = 0x78;
+    return meter ? memory::read<uint32_t>(meter + meterKind) : 0;
+}
+
+void refillFocus(const Player &player) {
     constexpr uintptr_t meterFull = 0x50;
     constexpr uintptr_t meterScale = 0x54;
-    constexpr uintptr_t meterKind = 0x78;
-    constexpr uint32_t focusKind = 2;
-    const uintptr_t object = player.object();
-    auto *const metersOf = menu::addresses::pedMeters.function<uintptr_t(uint32_t number)>();
-    if (!object || !metersOf) {
-        return;
-    }
-    const uintptr_t meters = metersOf(memory::read<uint32_t>(object + ol::values::entityId.get()));
-    for (uint32_t i = 0; meters && i < meterCount; i++) {
-        const uintptr_t meter = memory::readPointer(meters + firstMeter + (i * sizeof(uintptr_t)));
+    for (int32_t i = 0; i < meterCount; i++) {
+        const uintptr_t meter = meterOf(player, i);
         const float scale = meter ? memory::read<float>(meter + meterScale) : 0.0F;
-        if (scale > 0.0F && memory::read<uint32_t>(meter + meterKind) == focusKind) {
+        if (scale > 0.0F && kindOfMeter(meter) == focusKind) {
             menu::natives::pedSetFocus.call(player, i, memory::read<float>(meter + meterFull) / scale);
         }
     }
 }
+
+/* Only the two main characters come with focus. Anybody else that the player becomes borrows it. */
+class BorrowedFocus {
+  public:
+    void update(const Player &player) {
+        if (person_.handle() && (!focusForAll || person_ != player)) {
+            giveBack();
+        }
+        if (focusForAll && player.isAlive() && !player.isAnimal() && person_ != player) {
+            borrow(player);
+        }
+    }
+
+    void forget() { person_ = {}; }
+
+  private:
+    static constexpr uint32_t kinds[meterCount] = {focusKind, 9}; /* what the main characters have, in this order */
+    static constexpr uint8_t usable = 1;
+
+    void borrow(const Player &player) {
+        /* Nobody loses a meter of their own. */
+        for (int32_t i = 0; i < meterCount; i++) {
+            const uint32_t kind = kindOfMeter(meterOf(player, i));
+            if (kind != 0 && kind != kinds[i]) {
+                return;
+            }
+        }
+        for (int32_t i = 0; i < meterCount; i++) {
+            const uintptr_t meter = meterOf(player, i);
+            isBorrowed_[i] = !meter || !isUsable(meter);
+            if (!meter) {
+                menu::natives::pedGiveMeter.call(player, kinds[i], i);
+            } else if (isBorrowed_[i]) {
+                setUsable(meter, true);
+            }
+        }
+        person_ = player;
+    }
+
+    /* A meter cannot be taken away, only made useless. */
+    void giveBack() {
+        for (int32_t i = 0; person_ && i < meterCount; i++) {
+            const uintptr_t meter = isBorrowed_[i] ? meterOf(person_, i) : 0;
+            if (!meter) {
+                continue;
+            }
+            if (menu::natives::pedMeterActive.call<bool>(person_, i)) {
+                menu::natives::pedStopMeter.call(person_, i, true);
+            }
+            setUsable(meter, false);
+        }
+        person_ = {};
+    }
+
+    static bool isUsable(uintptr_t meter) {
+        return (memory::read<uint8_t>(meter + menu::values::meterState.get()) & usable) != 0;
+    }
+
+    static void setUsable(uintptr_t meter, bool on) {
+        const uintptr_t state = meter + menu::values::meterState.get();
+        const auto others = static_cast<uint8_t>(memory::read<uint8_t>(state) & ~usable);
+        memory::write<uint8_t>(state, on ? others | usable : others);
+    }
+
+    Person person_;
+    bool isBorrowed_[meterCount] = {};
+};
+
+BorrowedFocus borrowedFocus;
 
 void healWounds(const Player &player) {
     if (player.isAlive() && player.health() < player.maxHealth()) {
@@ -112,6 +187,7 @@ void frame() {
     if (infiniteHealth) {
         healWounds(player);
     }
+    borrowedFocus.update(player);
     if (infiniteFocus) {
         refillFocus(player);
     }
@@ -136,10 +212,15 @@ constexpr IntRange sweatRange = {.min = 0, .max = 100, .step = 10, .initial = 0}
 constexpr IntRange healthRange = {.min = 5, .max = 100, .step = 5, .initial = 50};
 
 const Setting settings[] = {
-    {"infinite_health", infiniteHealth, false}, {"no_ragdoll", noRagdoll, false},
-    {"infinite_breath", infiniteBreath, false}, {"infinite_stamina", infiniteStamina, false},
-    {"infinite_focus", infiniteFocus, false},   {"auto_clean", autoClean, false},
-    {"lock_sweat", lockSweat, false},           {"sweat", sweat, sweatRange},
+    {"infinite_health", infiniteHealth, false},
+    {"no_ragdoll", noRagdoll, false},
+    {"infinite_breath", infiniteBreath, false},
+    {"infinite_stamina", infiniteStamina, false},
+    {"infinite_focus", infiniteFocus, false},
+    {"focus_any_model", focusForAll, false},
+    {"auto_clean", autoClean, false},
+    {"lock_sweat", lockSweat, false},
+    {"sweat", sweat, sweatRange},
 };
 
 constexpr const OffsetId *healthNeeds = needs<Person::healthNeeds>;
@@ -157,6 +238,9 @@ constexpr Item items[] = {
     Toggle("Infinite stamina", infiniteStamina).needs(needs<menu::natives::pedRestoreStamina, natives::pedSetFlag>),
     Toggle("Infinite focus", infiniteFocus)
         .needs(needs<addresses::entityObject, menu::addresses::pedMeters, menu::natives::pedSetFocus>),
+    Toggle("Focus with any model", focusForAll)
+        .needs(needs<addresses::entityObject, menu::addresses::pedMeters, menu::natives::pedGiveMeter,
+                     menu::natives::pedMeterActive, menu::natives::pedStopMeter>),
     Section("Body"),
     Action("Clean player", cleanPlayer).needs(cleanNeeds),
     Toggle("Auto-clean", autoClean).needs(cleanNeeds),
@@ -180,6 +264,6 @@ void cleanPlayer() {
     clean(Player::current());
 }
 
-const Feature bodyFeature = {.settings = settings, .frame = frame};
+const Feature bodyFeature = {.settings = settings, .init = [] { borrowedFocus.forget(); }, .frame = frame};
 
 const Page bodyPage = {.title = "Health & body", .items = items};
