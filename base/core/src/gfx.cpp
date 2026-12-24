@@ -132,8 +132,9 @@ bool Gradient::create() {
            matrix_.create("flash.geom.Matrix");
 }
 
-void Gradient::setColors(const Accent &accent) const {
+void Gradient::setColors(const Accent &accent, double alpha) const {
     colors_.call("splice", 0.0, 2.0, accent.left, accent.right); /* replaces both elements */
+    alphas_.call("splice", 0.0, 2.0, alpha, alpha);
 }
 
 void Gradient::place(const Box &box, float turn) const {

@@ -110,7 +110,7 @@ class Object {
 class Gradient {
   public:
     bool create();
-    void setColors(const Accent &accent) const;
+    void setColors(const Accent &accent, double alpha = 1.0) const;
 
     /* Runs from left to right, turned clockwise by `turn` radians. */
     void place(const Box &box, float turn = 0.0F) const;

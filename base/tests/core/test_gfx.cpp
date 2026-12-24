@@ -183,8 +183,8 @@ TEST(showsTheMenuOnlyWithItsImages) {
     fakeGfx.imageWidth = 0.0;
     FakeMovie hud = makeHud();
     hud.render(settle + 40);
-    CHECK_EQUAL(fakeGfx.loaders, 9 + (2 * mostRows));
-    CHECK(fakeGfx.loads >= 4);
+    CHECK_EQUAL(fakeGfx.loaders, 3 + (2 * mostRows));
+    CHECK(fakeGfx.loads >= 3);
     CHECK(!isRenderReady());
     test::frame();
     test::frame(test::openCombo);
@@ -215,13 +215,13 @@ TEST(reloadsAnIconOnlyWhenItChanges) {
     FakeMovie hud = makeHud();
     hud.render(ready + 15);
     CHECK_EQUAL(fakeGfx.url, "img://7862371198674901435/50730424");
-    CHECK_EQUAL(fakeGfx.loads, 10); /* nine panel images and the icon */
+    CHECK_EQUAL(fakeGfx.loads, 4); /* the header, the footer, the scene and the icon */
     CHECK_EQUAL(fakeGfx.unloads, 0);
 
     show(secondPage);
     hud.render(20);
     CHECK_EQUAL(fakeGfx.url, "img://7862371198674901435/-751319898");
-    CHECK_EQUAL(fakeGfx.loads, 11);
+    CHECK_EQUAL(fakeGfx.loads, 5);
     CHECK_EQUAL(fakeGfx.unloads, 1);
 }
 
@@ -251,7 +251,7 @@ TEST(anIconCanHaveAnotherBehindIt) {
     show(page);
     FakeMovie hud = makeHud();
     hud.render(ready + 15);
-    CHECK_EQUAL(fakeGfx.loads, 11); /* nine panel images and both icons */
+    CHECK_EQUAL(fakeGfx.loads, 5); /* the header, the footer, the scene and both icons */
 }
 
 TEST(aChoiceCanHaveAnIconForEachName) {
@@ -328,10 +328,10 @@ TEST(longPagesHaveAScrollbar) {
     FakeMovie hud = makeHud();
     show(page, 3);
     hud.render(ready + 1);
-    CHECK_EQUAL(fakeGfx.gradients, 0);
+    const int32_t gradients = fakeGfx.gradients;
     show(page, 2);
     hud.render(1);
-    CHECK_EQUAL(fakeGfx.gradients, 1);
+    CHECK_EQUAL(fakeGfx.gradients, gradients + 1);
 }
 
 /* --- Images ---------------------------------------------------------------------------------- */
@@ -394,19 +394,10 @@ TEST(servesOnlyItsOwnImages) {
     test::put(addresses::gfxCreateImage, fakeCreateImage);
     CHECK(!requestImage("img://0/1936745588"));
     CHECK(!requestImage("img://0/18693754890"));
-    CHECK(!requestImage("img://0/1869375505"));
 
     CHECK(requestImage("img://0/1869375489"));
     CHECK_EQUAL(pixelAt(0, 1), 0x070809);
     CHECK_EQUAL(pixelAt(1, 1), 0x0A0B0C);
-}
-
-TEST(drawsTheAccentGradient) {
-    test::startWithoutHud();
-    test::put(addresses::gfxCreateImage, fakeCreateImage);
-    CHECK(requestImage("img://0/1869375501"));
-    CHECK_EQUAL(pixelAt(0, 0), accents[1].left);
-    CHECK_EQUAL(pixelAt(511, 3), accents[1].right);
 }
 
 TEST(servesTheBlurredScene) {

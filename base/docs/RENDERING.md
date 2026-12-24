@@ -51,7 +51,6 @@ The engine asks for an image by a URL, and the image hook answers the menu's own
 |---|---|
 | `img://0/1869375489`, `...490` | header and footer, from `menu/assets/` |
 | `img://0/1869375491` | the blurred scene |
-| `img://0/186937550<n>` | gradient of color theme `n` |
 | `img://7862371198674901435/<texture>` | a map icon the game has loaded, as a signed 32-bit number |
 
 ## The preview card

@@ -3,7 +3,6 @@
 #include "core/host.hpp"
 #include "ol/log.hpp"
 #include "ol/text.hpp"
-#include "ol/theme.hpp"
 
 namespace ol {
 
@@ -35,35 +34,12 @@ void releaseImage(void *image) {
     functions[values::imageReleaseSlot.get()](image);
 }
 
-/* What one of our URLs shows: pixels from the loader, or a horizontal gradient. */
-struct ImageSource {
-    Picture picture = {};
-    Accent gradient = {};
-
-    void writePixel(int32_t x, int32_t y, uint8_t *rgb) const;
-    void write(uint8_t *data, uint64_t pitch) const;
-};
-
-void ImageSource::writePixel(int32_t x, int32_t y, uint8_t *rgb) const {
-    if (picture.rgb) {
-        const auto pixel = (static_cast<size_t>(y) * static_cast<size_t>(picture.width)) + static_cast<size_t>(x);
-        __builtin_memcpy(rgb, picture.rgb + (pixel * 3), 3);
-        return;
-    }
-    const float way = static_cast<float>(x) / static_cast<float>(picture.width - 1);
-    for (uint32_t i = 0; i < 3; i++) {
-        const uint32_t shift = 16 - (8 * i);
-        const auto left = static_cast<float>((gradient.left >> shift) & 0xFFU);
-        const auto right = static_cast<float>((gradient.right >> shift) & 0xFFU);
-        rgb[i] = static_cast<uint8_t>(left + ((right - left) * way) + 0.5F);
-    }
-}
-
-void ImageSource::write(uint8_t *data, uint64_t pitch) const {
+void write(const Picture &picture, uint8_t *data, uint64_t pitch) {
+    const uint8_t *from = picture.rgb;
     for (int32_t y = 0; y < picture.height; y++) {
         uint8_t *pixel = data + (static_cast<uint64_t>(y) * pitch);
-        for (int32_t x = 0; x < picture.width; x++, pixel += 4) {
-            writePixel(x, y, pixel);
+        for (int32_t x = 0; x < picture.width; x++, pixel += 4, from += 3) {
+            __builtin_memcpy(pixel, from, 3);
             pixel[3] = 255;
         }
     }
@@ -73,23 +49,12 @@ bool isUsable(const Picture &picture) {
     return picture.rgb && picture.width > 0 && picture.height > 0;
 }
 
-bool findImage(const char *url, ImageSource &out) {
+/* One of our own that the loader brought, or an empty one. */
+Picture pictureAt(const char *url) {
     if (sameText(url, urls::header)) {
-        out.picture = host()->header;
-        return isUsable(out.picture);
+        return host()->header;
     }
-    if (sameText(url, urls::footer)) {
-        out.picture = host()->footer;
-        return isUsable(out.picture);
-    }
-    for (int32_t i = 0; accentNames[i]; i++) {
-        if (sameText(url, accentUrl(i).text())) {
-            out.picture = {.rgb = nullptr, .width = 512, .height = 4};
-            out.gradient = accents[i];
-            return true;
-        }
-    }
-    return false;
+    return sameText(url, urls::footer) ? host()->footer : Picture{};
 }
 
 void *blurredScene(const void *creator, const void *args) {
@@ -107,10 +72,10 @@ void *blurredScene(const void *creator, const void *args) {
                 {.x = static_cast<float>(width), .y = static_cast<float>(height)});
 }
 
-void *newImage(const ImageSource &source) {
+void *newImage(const Picture &picture) {
     ImageSize size = {
-        .width = static_cast<uint32_t>(source.picture.width),
-        .height = static_cast<uint32_t>(source.picture.height),
+        .width = static_cast<uint32_t>(picture.width),
+        .height = static_cast<uint32_t>(picture.height),
     };
     void *image = addresses::gfxCreateImage.function<CreateImage>()(1, 1, &size, 0, 0, 0);
     if (!image) {
@@ -129,7 +94,7 @@ void *newImage(const ImageSource &source) {
         releaseImage(image);
         return nullptr;
     }
-    source.write(data, pitch);
+    write(picture, data, pitch);
     return image;
 }
 
@@ -164,8 +129,8 @@ void *createImage(const void *creator, const void *args, const void *url) {
     if (sameText(text, urls::blur)) {
         return blurredScene(creator, args);
     }
-    ImageSource source;
-    return findImage(text, source) ? newImage(source) : nullptr;
+    const Picture picture = pictureAt(text);
+    return isUsable(picture) ? newImage(picture) : nullptr;
 }
 
 void resetSceneBlur() {

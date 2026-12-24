@@ -26,8 +26,7 @@ class NumberedUrl {
     char text_[48];
 };
 
-/* The bar in the colors of a theme, and a texture from the game's own icons. */
-NumberedUrl accentUrl(int32_t accent);
+/* A texture from the game's own icons. */
 NumberedUrl iconUrl(uint32_t icon);
 
 /* A GFx image for one of the menu's own URLs, or nullptr. */

@@ -207,7 +207,7 @@ class MenuObjects {
     void forget() { __builtin_memset(static_cast<void *>(this), 0, sizeof *this); }
 
     /* Loads what is not there yet. Returns whether the menu can be shown. */
-    bool loadImages(int32_t accent);
+    bool loadImages();
 
     void updateOverlay(const Overlay &overlay);
     void updateMenu(const View &view);
@@ -221,7 +221,8 @@ class MenuObjects {
 
     void drawPanel(const Panel &panel) const;
     void updateTitle(const Panel &panel, const View &view) const;
-    void updateSelection(const Panel &panel, const Box &row) const;
+    void drawBar(const gfx::Shape &shape, const Box &box) const;
+    void drawBars(const Panel &panel, const View &view) const;
     void updateCard(const Panel &panel, const View &view) const;
 
     gfx::Object root_;
@@ -230,11 +231,9 @@ class MenuObjects {
     gfx::MaskedLayer blurLayer_; /* the blurred scene, cut to the panel */
     gfx::Image blur_;
     gfx::Tint blurTint_;
-    gfx::Shape sheet_; /* over the blurred scene */
-    gfx::Image titleBar_;
-    gfx::Image selection_;
-    gfx::Image selectionEdges_[2]; /* above and below */
-    gfx::MaskedLayer artLayer_;    /* the header and footer, cut to the panel */
+    gfx::Shape sheet_;          /* over the blurred scene */
+    gfx::MaskedLayer artLayer_; /* what is cut to the panel */
+    gfx::Shape bars_;           /* behind the title and the selected row */
     gfx::Image header_;
     gfx::Image footer_;
     gfx::Shape marks_; /* the controls on the rows; see widget.hpp */
@@ -245,9 +244,8 @@ class MenuObjects {
     gfx::Text position_;
     RowObjects rows_[mostRows];
     gfx::MaskedLayer cardLayer_; /* the bars around the preview picture */
-    gfx::Shape cardSheet_;       /* behind a picture with holes */
-    gfx::Image cardBars_[2];     /* title and caption */
-    gfx::Text cardTexts_[2];     /* on top of them */
+    gfx::Shape cardSheet_;       /* behind the texts, and behind a picture with holes */
+    gfx::Text cardTexts_[2];     /* title and caption */
     gfx::Text overlay_[mostOverlayLines];
     int32_t overlayUsed_ = 0; /* how many lines have had a text; the others show nothing */
     bool ready_ = false;
@@ -314,15 +312,9 @@ bool MenuObjects::buildBackground() {
     blurTint_.set(blurBrightness, blurBrightness, blurBrightness);
     blur_.show(urls::blur);
 
-    if (!titleBar_.create(menu_) || !selection_.create(menu_) || !selectionEdges_[0].create(menu_) ||
-        !selectionEdges_[1].create(menu_) || !artLayer_.create(menu_) || !header_.create(artLayer_) ||
+    if (!artLayer_.create(menu_) || !bars_.create(artLayer_) || !header_.create(artLayer_) ||
         !footer_.create(artLayer_)) {
         return false;
-    }
-    titleBar_.object().set("alpha", barAlpha);
-    selection_.object().set("alpha", barAlpha);
-    for (const gfx::Image &edge : selectionEdges_) {
-        edge.object().set("alpha", 0.6);
     }
     header_.show(urls::header);
     footer_.show(urls::footer);
@@ -348,24 +340,15 @@ bool MenuObjects::buildFront() {
 }
 
 bool MenuObjects::buildCard() {
-    return cardLayer_.create(menu_) && cardSheet_.create(cardLayer_) && cardBars_[0].create(cardLayer_) &&
-           cardBars_[1].create(cardLayer_) && cardTexts_[0].create(menu_, textShadow_) &&
+    return cardLayer_.create(menu_) && cardSheet_.create(cardLayer_) && cardTexts_[0].create(menu_, textShadow_) &&
            cardTexts_[1].create(menu_, textShadow_);
 }
 
-bool MenuObjects::loadImages(int32_t accent) {
+bool MenuObjects::loadImages() {
     header_.poll();
     footer_.poll();
     blur_.poll();
-    gradient_.setColors(accents[accent]);
-    gfx::Image *const bars[] = {
-        &titleBar_, &selection_, &selectionEdges_[0], &selectionEdges_[1], &cardBars_[0], &cardBars_[1],
-    };
-    for (gfx::Image *bar : bars) {
-        bar->show(accentUrl(accent).text(), static_cast<uint32_t>(accent));
-        bar->poll();
-    }
-    return header_.isLoaded() && footer_.isLoaded() && titleBar_.isLoaded() && blur_.isLoaded();
+    return header_.isLoaded() && footer_.isLoaded() && blur_.isLoaded();
 }
 
 /* A tinted sheet over the blurred scene, on a soft black shadow that falls slightly downwards. */
@@ -403,12 +386,29 @@ void MenuObjects::updateTitle(const Panel &panel, const View &view) const {
     position_.place(Html(Align::Right, {.text = view.position, .size = size, .color = white}).text(), right);
 }
 
-void MenuObjects::updateSelection(const Panel &panel, const Box &row) const {
-    Box edge = row;
-    edge.height = panel.scale * 2.45F;
-    selection_.place(row);
-    selectionEdges_[0].place(edge);
-    selectionEdges_[1].place(edge.moved(0.0F, row.height - edge.height));
+void MenuObjects::drawBar(const gfx::Shape &shape, const Box &box) const {
+    gradient_.place(box);
+    shape.drawRound(box, 0.0F, gradient_);
+}
+
+void MenuObjects::drawBars(const Panel &panel, const View &view) const {
+    constexpr double edgeAlpha = 0.6;
+    const Accent &colors = accents[view.theme.accent];
+    bars_.clear();
+    gradient_.setColors(colors, barAlpha);
+    drawBar(bars_, panel.titleBar);
+    for (int32_t i = 0; i < view.rowCount; i++) {
+        if (!view.rows[i].selected) {
+            continue;
+        }
+        const Box row = panel.row(i);
+        Box edge = row;
+        edge.height = panel.scale * 2.45F;
+        drawBar(bars_, row);
+        gradient_.setColors(colors, edgeAlpha);
+        drawBar(bars_, edge);
+        drawBar(bars_, edge.moved(0.0F, row.height - edge.height));
+    }
 }
 
 void MenuObjects::updateCard(const Panel &panel, const View &view) const {
@@ -423,6 +423,7 @@ void MenuObjects::updateCard(const Panel &panel, const View &view) const {
     cardLayer_.mask().drawRound(card.frame, panel.radius, white);
     cardSheet_.clear();
     cardSheet_.drawRound(card.picture, 0.0F, panelColor, 0.60);
+    gradient_.setColors(accents[view.theme.accent], barAlpha);
 
     const char *selected = "";
     for (int32_t i = 0; i < view.rowCount; i++) {
@@ -434,7 +435,7 @@ void MenuObjects::updateCard(const Panel &panel, const View &view) const {
     const Box boxes[] = {card.title, card.caption};
     const int32_t size = fontSize(panel, textSize);
     for (int32_t i = 0; i < count(texts); i++) {
-        cardBars_[i].place(boxes[i]);
+        drawBar(cardSheet_, boxes[i]);
         cardTexts_[i].place(Html(Align::Center, {.text = texts[i], .size = size, .color = white}).text(),
                             textLine(boxes[i], size));
     }
@@ -444,11 +445,14 @@ void MenuObjects::updateMenu(const View &view) {
     const Panel panel(view.theme, view.rowCount);
     drawPanel(panel);
     header_.place(panel.header);
-    titleBar_.place(panel.titleBar);
     footer_.place(panel.footer);
     updateTitle(panel, view);
+    drawBars(panel, view);
+    updateCard(panel, view);
 
-    const RowPainter painter(panel, marks_, gradient_, accents[view.theme.accent].left);
+    const Accent &colors = accents[view.theme.accent];
+    gradient_.setColors(colors);
+    const RowPainter painter(panel, marks_, gradient_, colors.left);
     marks_.clear();
     painter.drawScrollbar(view.scroll, view.total);
     for (int32_t i = 0; i < mostRows; i++) {
@@ -458,13 +462,9 @@ void MenuObjects::updateMenu(const View &view) {
         } else if (row.section) {
             rows_[i].updateHeading(painter, i, row);
         } else {
-            if (row.selected) {
-                updateSelection(panel, panel.row(i));
-            }
             rows_[i].update(painter, i, row);
         }
     }
-    updateCard(panel, view);
     menu_.setVisible(true);
 }
 
@@ -530,7 +530,7 @@ void renderMenu(const void *holder) {
     renderFeatures();
     /* The game clears its GFx display list every frame, so everything is set again on every render,
      * not only when it changes. Otherwise it flashes for a single frame and disappears. */
-    const bool loaded = objects.loadImages(view.theme.accent);
+    const bool loaded = objects.loadImages();
     if (loaded) {
         lastRender.store(frameNumber());
         if (!complete.exchange(true)) {
