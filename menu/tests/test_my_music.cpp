@@ -2,7 +2,7 @@
 #include "fake_radio.hpp"
 #include "recorded.hpp"
 
-#include "misc/radio_songs.hpp"
+#include "misc/my_music.hpp"
 #include "ol/ol.hpp"
 
 #include <set>
@@ -15,6 +15,8 @@ namespace {
 
 using PedVehicle = test::Recorded<natives::pedVehicle>;
 using Station = test::Recorded<menu::natives::radioStation>;
+using Title = test::Recorded<menu::natives::radioSongTitle>;
+using Artist = test::Recorded<menu::natives::radioSongArtist>;
 
 constexpr const char *rock = "Rock FM";
 constexpr uint32_t ownStation = 0x3844b720;
@@ -42,7 +44,7 @@ struct MusicPage {
         Station::use();
         Station::result = rockPlace;
         test::put(menu::natives::headphonesRequest, tune);
-        test::putRest(needs<radioNeeds, musicNeeds>);
+        test::putRest(needs<myMusicNeeds>);
     }
 
     void addSongs(std::initializer_list<const char *> names) const {
@@ -191,4 +193,50 @@ TEST(turnsTheRadioOffAgainWhenItWasOff) {
     CHECK_EQUAL(tuned.back(), 0U);
     test::frames(2);
     CHECK(page.radio.isHidden(ownPlace));
+}
+
+TEST(goesBackToMyMusicForAChosenSong) {
+    test::start();
+    const MusicPage page;
+    page.addSongs({"First", "Second"});
+    MusicPage::open();
+    CHECK(test::choose("My music on the radio"));
+    test::frame();
+    Station::result = rockPlace;
+    CHECK(test::choose("Choose a song"));
+    CHECK(test::choose("Second"));
+    CHECK_EQUAL(tuned.size(), 2U);
+    CHECK_EQUAL(tuned.back(), ownStation);
+    test::press(buttons::circle);
+    CHECK(test::choose("My music on the radio"));
+    test::frames(2);
+}
+
+TEST(showsTheNameOfMySongInTheGame) {
+    test::start();
+    MusicPage page;
+    page.radio.addSongText(2002, "Hidden Song", "Hidden Band");
+    page.addSongs({"The Band - My Song", "Other"});
+    Title::use();
+    Artist::use();
+    Title::result = textKeyOf("2002S");
+    Artist::result = textKeyOf("2002A");
+    MusicPage::open();
+    CHECK(test::choose("Choose a song"));
+    CHECK(test::choose("The Band - My Song"));
+    test::press(buttons::circle);
+    test::frames(2);
+    CHECK_EQUAL(gameText(textKeyOf("2002S")), "My Song");
+    CHECK_EQUAL(gameText(textKeyOf("2002A")), "The Band");
+    CHECK(test::choose("Next song"));
+    test::frame();
+    CHECK_EQUAL(gameText(textKeyOf("2002S")), "Other");
+    CHECK_EQUAL(gameText(textKeyOf("2002A")), "");
+
+    Station::result = rockPlace;
+    test::frame();
+    CHECK_EQUAL(gameText(textKeyOf("2002S")), "Hidden Song");
+    CHECK_EQUAL(gameText(textKeyOf("2002A")), "Hidden Band");
+    CHECK(test::choose("My music on the radio"));
+    test::frames(2);
 }
