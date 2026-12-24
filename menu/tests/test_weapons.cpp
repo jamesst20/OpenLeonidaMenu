@@ -201,6 +201,39 @@ TEST(onlyEquipsAWeaponThatIsCarried) {
     CHECK_EQUAL(Equip::count, 1);
 }
 
+TEST(dropsAWeaponToBePickedUp) {
+    using Drop = test::Recorded<menu::natives::pedDropWeapon>;
+    openGroup(WeaponKind::Pistol);
+    Drop::use();
+    test::press(buttons::circle);
+    CHECK(test::choose("Put it on the ground"));
+    CHECK(test::choose(labelOf(groupOf(WeaponKind::Pistol)).c_str()));
+    CHECK(test::choose("Duke 1922"));
+    owned = added;
+    test::frames(40);
+    CHECK_EQUAL(Equip::count, 1);
+    CHECK_EQUAL(Drop::count, 0); /* it is not in the hands yet */
+
+    test::put(
+        natives::pedCurrentWeapon,
+        +[](NativeContext *context) { std::memcpy(context->args[2].p, &owned, sizeof owned); });
+    test::frames(30);
+    CHECK_EQUAL(Drop::count, 1);
+    CHECK_EQUAL(Drop::args[2].u, 1);
+    owned = Weapon::None;
+    test::frames(40);
+    CHECK_EQUAL(Drop::count, 1);
+    CHECK(test::game.help.find("on the ground") != std::string::npos);
+
+    /* One that the player carries stays with them. */
+    owned = Weapon::Duke1922;
+    CHECK(test::choose("Duke 1922"));
+    test::frames(40);
+    CHECK_EQUAL(Drop::count, 1);
+    test::press(buttons::circle);
+    CHECK(test::choose("Put it on the ground"));
+}
+
 TEST(makesRoomWithAWeaponOfTheSameKind) {
     openGroup(WeaponKind::Pistol);
     carry(0, Weapon::KloseK17, 0, 20);
