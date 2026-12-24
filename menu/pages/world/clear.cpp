@@ -8,6 +8,7 @@ int32_t radius; /* metres */
 bool vehicles;
 bool people;
 bool animals;
+bool objects;
 
 /* What to delete, and where. */
 struct Clearing {
@@ -15,6 +16,7 @@ struct Clearing {
     bool vehicles = false;
     bool people = false;
     bool animals = false;
+    bool objects = false;
     uint32_t framesLeft = 0; /* how long to look for more */
 };
 
@@ -28,7 +30,15 @@ bool isComplete(uintptr_t person) {
     return partsOf && partsOf(memory::read<uint32_t>(person + ol::values::entityId.get())) != 0;
 }
 
+/* What people hold stays with them, and a building without its doors would stay open. */
+bool isLooseObject(const Entity &object) {
+    return !object.isFromMission() && !menu::natives::entityAttached.call<bool>(object) && !isDoor(object);
+}
+
 bool isWanted(const Entity &entity, EntityKind kind) {
+    if (kind == EntityKind::Object) {
+        return isLooseObject(entity);
+    }
     if (!entity.isStreetLife()) {
         return false;
     }
@@ -67,10 +77,13 @@ void frame() {
     if (clearing.people || clearing.animals) {
         clear(EntityKind::Person);
     }
+    if (clearing.objects) {
+        clear(EntityKind::Object);
+    }
 }
 
 void start() {
-    if (!vehicles && !people && !animals) {
+    if (!vehicles && !people && !animals && !objects) {
         showHelp("Choose what to clear first.");
         return;
     }
@@ -79,6 +92,7 @@ void start() {
         .vehicles = vehicles,
         .people = people,
         .animals = animals,
+        .objects = objects,
         .framesLeft = clearFrames,
     };
 }
@@ -86,10 +100,8 @@ void start() {
 constexpr IntRange radiusRange = {.min = 10, .max = 200, .step = 10, .initial = 50};
 
 constexpr Setting settings[] = {
-    {"clear_radius", radius, radiusRange},
-    {"clear_vehicles", vehicles, true},
-    {"clear_people", people, true},
-    {"clear_animals", animals, false},
+    {"clear_radius", radius, radiusRange}, {"clear_vehicles", vehicles, true}, {"clear_people", people, true},
+    {"clear_animals", animals, false},     {"clear_objects", objects, false},
 };
 
 constexpr const OffsetId *personNeeds = needs<Entity::removeNeeds, menu::addresses::personParts>;
@@ -99,13 +111,19 @@ constexpr Item items[] = {
     Toggle("Vehicles", vehicles).needs(needs<Entity::removeNeeds>),
     Toggle("Peds", people).needs(personNeeds),
     Toggle("Animals", animals).needs(personNeeds),
+    Toggle("Objects", objects).needs(needs<Entity::removeNeeds, menu::natives::entityAttached, doorNeeds>),
     Action("Clear area", start).needs(needs<nearbyNeeds>),
 };
 
 } // namespace
 
 void clearStreets() {
-    clearing = {.radius = 200.0F, .vehicles = true, .people = true, .animals = true, .framesLeft = clearFrames};
+    clearing = {.radius = 200.0F,
+                .vehicles = true,
+                .people = true,
+                .animals = true,
+                .objects = false,
+                .framesLeft = clearFrames};
 }
 
 const Feature clearFeature = {.settings = settings, .frame = frame};
