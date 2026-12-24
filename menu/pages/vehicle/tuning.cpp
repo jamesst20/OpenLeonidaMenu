@@ -2,6 +2,7 @@
 
 #include "vehicle/customize.hpp"
 #include "vehicle/paints.hpp"
+#include "vehicle/part_room.hpp"
 
 using namespace ol;
 
@@ -159,8 +160,7 @@ void paintRandomly(const Vehicle &vehicle) {
 }
 
 void customise(const Vehicle &vehicle) {
-    static VehiclePart room[1024];
-    const List<const VehiclePart> fitting = vehicle.fittingParts(room);
+    const List<const VehiclePart> fitting = vehicle.fittingParts(partRoom);
     for (const PartSlot slot : styleSlots) {
         vehicle.fit(randomPart(fitting, slot));
     }

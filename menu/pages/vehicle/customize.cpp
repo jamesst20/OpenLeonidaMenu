@@ -2,6 +2,7 @@
 
 #include "common/natural_order.hpp"
 #include "vehicle/looks.hpp"
+#include "vehicle/part_room.hpp"
 
 using namespace ol;
 
@@ -191,7 +192,6 @@ constexpr Group groups[] = {
 };
 
 constexpr int32_t mostSlots = count(body); /* in one group */
-constexpr int32_t mostInSlot = 4352;       /* parts in the game */
 constexpr int32_t mostShown = 512;         /* parts on one page */
 
 bool everyVehicle; /* parts of other models too */
@@ -381,8 +381,7 @@ void collectParts(List<VehiclePart> all) {
 
 /* Every part in the game for these slots, until the next call. */
 List<VehiclePart> allPartsIn(List<const PartSlot> slots) {
-    static VehiclePart room[mostInSlot];
-    return partsIn(slots, room);
+    return partsIn(slots, partRoom);
 }
 
 void openSlot(const Page &page);
@@ -525,9 +524,8 @@ Item styleItems[mostStyles];
 
 /* Makes the whole vehicle look like one of the game's own. What that look does not have comes off. */
 void wear(const Item &item) {
-    static VehiclePart room[mostFittingParts];
     const Vehicle &vehicle = garage.vehicle();
-    const List<VehiclePart> parts = partsOf(item.context<VehicleLook>().variant, room);
+    const List<VehiclePart> parts = partsOf(item.context<VehicleLook>().variant, partRoom);
     const auto has = [&parts](PartSlot slot) {
         // NOLINTNEXTLINE(readability-use-anyofallof): there is no standard library here
         for (const VehiclePart &part : parts) {
@@ -598,6 +596,8 @@ List<const Item> writeGroups() {
 }
 
 } // namespace
+
+VehiclePart partRoom[mostInSlot];
 
 Page customizePage = {
     .title = "Customize",
