@@ -138,3 +138,25 @@ constexpr Item items[] = {
 const Feature garageFeature = {.settings = AllSettings::table};
 
 const Page garagePage = {.title = "Garage Menu", .items = items};
+
+GarageVehicle garageVehicle(int32_t turn) {
+    static VehiclePart room[mostWornParts];
+    const SavedCar *filled[slots.max] = {};
+    int32_t filledCount = 0;
+    for (int32_t i = 0; i < slots.max; i++) {
+        const int32_t place = (slot - 1 + i) % slots.max;
+        const SavedCar &car = cars[((bank - 1) * slots.max) + place];
+        if (!car.isEmpty()) {
+            filled[filledCount++] = &car;
+        }
+    }
+    if (filledCount == 0) {
+        return {};
+    }
+    const SavedCar &car = *filled[turn % filledCount];
+    return {.model = car.model(), .parts = car.parts(room)};
+}
+
+void writeGarageSlot(TextWriter &out) {
+    writeChosen(out);
+}
