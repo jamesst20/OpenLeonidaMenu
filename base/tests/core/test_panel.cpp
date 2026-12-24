@@ -128,7 +128,7 @@ TEST(theCategoriesStandLeftOfThePage) {
     CHECK_EQUAL(categories.frame.x, page.left);
     CHECK(categories.frame.right() < page.frame.x);
     CHECK_EQUAL(page.titleBar.y, page.frame.y);
-    CHECK_EQUAL(page.titleBar.y, categories.titleBar.y);
+    CHECK_EQUAL(page.frame.y, categories.frame.y);
     CHECK_EQUAL(categories.frame.y, classic.frame.y);
     CHECK_EQUAL(categories.row(13).bottom(), categories.footer.y);
     CHECK_EQUAL(card().frame.right(), page.left - 48.0F);
@@ -142,6 +142,20 @@ TEST(theCategoriesStandLeftOfThePage) {
     config.theme.offsetX = 1600;
     fitOffsets(config.theme);
     CHECK_EQUAL(panelWith(5).frame.right(), 3648.0F);
+}
+
+TEST(aPageIsNeverHigherThanTheCategories) {
+    test::startWithoutHud();
+    config.theme.style = static_cast<int32_t>(MenuStyle::Categories);
+    for (const bool hasPicture : {true, false}) {
+        config.theme.showsHeader = hasPicture;
+        for (int32_t rows = 3; rows <= mostRows; rows++) {
+            const Panel page = panelWith(Panel::rowsBeside(config.theme, rows));
+            const Panel categories = Panel::ofCategories(config.theme, page, rows);
+            CHECK(page.frame.bottom() <= categories.frame.bottom());
+            CHECK(page.rowCount == mostRows || page.frame.bottom() + page.firstRow.height > categories.frame.bottom());
+        }
+    }
 }
 
 TEST(hintsAreInTheFooterBesideTheCategories) {

@@ -15,8 +15,7 @@ struct Panel {
     Box footer;
     Box hints; /* what the buttons do, outside of the frame unless hintsInside */
     bool hintsInside = false;
-    float left; /* edges of the whole menu, with the categories */
-    float top;
+    float left; /* edge of the whole menu, with the categories */
     float radius;
     float scale;   /* of paddings and lines */
     float content; /* of text and icons, which shrink to fit low rows */
@@ -24,7 +23,7 @@ struct Panel {
 
     Panel(const Theme &theme, int32_t rowCount);
 
-    /* The panel with the categories, left of the one with the page. */
+    /* The panel with the categories, left of the one with the page and level with its top. */
     static Panel ofCategories(const Theme &theme, const Panel &page, int32_t rowCount);
 
     [[nodiscard]] Box row(int32_t index) const {
@@ -33,6 +32,9 @@ struct Panel {
 
     /* How many rows fit on the screen, up to the user's limit. */
     static int32_t fittingRows(const Theme &theme);
+
+    /* How many rows a page may show without being higher than the panel with the categories. */
+    static int32_t rowsBeside(const Theme &theme, int32_t categoryRows);
 
   private:
     void divide(const Theme &theme, int32_t headerHeight, int32_t footerHeight);

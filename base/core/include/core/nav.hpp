@@ -61,11 +61,21 @@ class Navigation {
     void setSearchButton(uint32_t button) { searchButton_ = button; }
     void setCategories(bool shown) { wantsCategories_ = shown; }
     void setOpenCombo(uint32_t buttons) { openCombo_ = buttons; }
-    void setVisibleRows(int32_t rows) { visibleRows_ = rows; }
+
+    /* Of a page, and of one that is beside the categories. */
+    void setVisibleRows(int32_t rows, int32_t rowsBeside) {
+        visibleRows_ = rows;
+        rowsBeside_ = rowsBeside;
+    }
 
     [[nodiscard]] bool isOpen() const { return isOpen_; }
     [[nodiscard]] uint32_t openCombo() const { return openCombo_; }
-    [[nodiscard]] int32_t visibleRows() const { return visibleRows_; }
+
+    /* Of the page that is shown. */
+    [[nodiscard]] int32_t visibleRows() const { return categories() ? rowsBeside_ : visibleRows_; }
+
+    /* Of the first page. */
+    [[nodiscard]] int32_t firstPageRows() const { return clamp(levels_[0].page->items.size(), 1, visibleRows_); }
 
     [[nodiscard]] uint32_t searchButton() const { return searchButton_; }
     [[nodiscard]] bool isOnFirstPage() const { return depth_ <= (categories() ? 2 : 1); }
@@ -104,6 +114,7 @@ class Navigation {
     bool wantsCategories_ = false;
     uint32_t openCombo_ = 0;
     int32_t visibleRows_ = 1;
+    int32_t rowsBeside_ = 1;
     int32_t depth_ = 1;
     Level levels_[mostLevels];
     uint16_t heldFrames_[DirectionCount] = {};

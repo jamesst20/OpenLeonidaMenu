@@ -235,7 +235,7 @@ TEST(theViewFollowsTheCursor) {
     CHECK_EQUAL(menu.cursor(), 9);
     CHECK_EQUAL(menu.scroll(), 6);
 
-    menu.navigation.setVisibleRows(20);
+    menu.navigation.setVisibleRows(20, 20);
     menu.tap(buttons::padUp);
     CHECK_EQUAL(menu.scroll(), 0);
 }
@@ -367,6 +367,22 @@ TEST(categoriesStayBesideTheMenu) {
     CHECK_EQUAL(menu.navigation.categories()->cursor, 0);
     menu.tap(buttons::l1);
     CHECK(menu.navigation.top().page == &statsPage);
+}
+
+TEST(aPageBesideTheCategoriesHasItsOwnNumberOfRows) {
+    static constexpr Item items[] = {Submenu("Long", longPage), Submenu("Nested", nestedPage)};
+    static constexpr Page root = {.title = "Root", .items = items};
+    Menu menu(root);
+    menu.navigation.setVisibleRows(4, 7);
+    CHECK_EQUAL(menu.navigation.visibleRows(), 4);
+    CHECK_EQUAL(menu.navigation.firstPageRows(), 2);
+    menu.navigation.setCategories(true);
+    menu.step(0);
+    CHECK_EQUAL(menu.navigation.visibleRows(), 7);
+    menu.tap(buttons::padDown, 6);
+    CHECK_EQUAL(menu.scroll(), 0);
+    menu.tap(buttons::padDown);
+    CHECK_EQUAL(menu.scroll(), 1);
 }
 
 TEST(aCategoryIsLeftFromAnyPageAndClosedFromItsOwn) {

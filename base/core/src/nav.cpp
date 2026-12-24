@@ -95,7 +95,7 @@ bool adjust(const Item &item, int32_t direction) {
 } // namespace
 
 Navigation::Navigation(const Page &firstPage, int32_t visibleRows, uint32_t openCombo)
-    : openCombo_(openCombo), visibleRows_(visibleRows) {
+    : openCombo_(openCombo), visibleRows_(visibleRows), rowsBeside_(visibleRows) {
     levels_[0] = {.page = &firstPage};
 }
 
@@ -151,7 +151,7 @@ void Navigation::refreshPage() const {
 
 void Navigation::finishFrame() {
     keepOnPage(current());
-    keepVisible(current(), visibleRows_);
+    keepVisible(current(), visibleRows());
 }
 
 /* The levels that were left stay in place, so entering the same page from the same row goes on where it was. */

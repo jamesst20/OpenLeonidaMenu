@@ -200,7 +200,8 @@ void runFrame() {
         saveSettings();
     }
 
-    navigation.setVisibleRows(Panel::fittingRows(config.theme));
+    navigation.setVisibleRows(Panel::fittingRows(config.theme),
+                              Panel::rowsBeside(config.theme, navigation.firstPageRows()));
     updatePreview(navigation, config.theme);
     publishView(navigation, config.theme);
     setSceneBlur(navigation.isOpen());

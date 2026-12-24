@@ -130,7 +130,7 @@ int32_t fillRows(ViewRow (&rows)[mostRows], const Navigation::Level &level, int3
 /* Only the names, as nothing but a page can be chosen there. */
 void fillCategories(View &view, const Navigation &navigation) {
     const Navigation::Level &level = *navigation.categories();
-    view.categoryCount = fillRows(view.categories, level, navigation.visibleRows(), view.theme);
+    view.categoryCount = fillRows(view.categories, level, navigation.firstPageRows(), view.theme);
     for (int32_t i = 0; i < view.categoryCount; i++) {
         const Item &item = level.page->items[level.scroll + i];
         const bool hasPage = item.kind() == ItemKind::Submenu;
