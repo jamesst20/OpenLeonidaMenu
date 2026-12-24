@@ -177,6 +177,7 @@
     "ped_leave_vehicle": { "uid": "0xc090ddb8afb2ab20", "address": "0x712d810" },
     "ped_follow_vehicle": { "uid": "0xf9d91c4903aba560", "address": "0x7128bb0", "note": "own vehicle, the one ahead, speed, style, metres between them" },
     "ped_drive_around": { "uid": "0x62cc82ffb7febd6a", "address": "0x7133b20", "note": "vehicle, speed, style" },
+    "ped_fly_after": { "uid": "0xc72f525f537c4e24", "address": "0x711ec00", "note": "a pilot keeps at some metres from somebody or something, given as a vector" },
     "ped_driver_skill": { "uid": "0xfbd03a3c4e6a0057", "address": "0x703ec50", "note": "from 0 to 1" },
     "ped_wet": { "uid": "0x8f175d3406300a44", "address": "0x7046390", "note": "how wet, up to the height of the next" },
     "ped_wet_height": { "uid": "0x2da8e55fbb349bb8", "address": "0x70464e0", "note": "metres" },
