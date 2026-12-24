@@ -321,6 +321,12 @@ uint32_t ol_core_pad(uint32_t held, int8_t leftX, int8_t leftY, int8_t rightX, i
     pad.pressed.fetchOr(held & ~previous);
     pad.sticks.store({.left = {.x = leftX, .y = leftY}, .right = {.x = rightX, .y = rightY}});
 
+    if (isGamePaused()) {
+        pad.pressed.store(0); /* they were for the pause menu */
+        pad.hidden.store(0);
+        return 0;
+    }
+
     const uint32_t combo = openCombo.load();
     uint32_t hidden = pad.hidden.load();
     if (menuOpen.load()) {

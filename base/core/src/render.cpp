@@ -4,6 +4,7 @@
 #include "core/hud.hpp"
 #include "core/images.hpp"
 #include "core/panel.hpp"
+#include "core/play.hpp"
 #include "core/view.hpp"
 #include "core/widget.hpp"
 #include "ol/feature.hpp"
@@ -805,7 +806,7 @@ void renderMenu(const void *holder) {
         }
     }
     objects.updateOverlay(view.overlay);
-    if (!view.menuOpen || !loaded) {
+    if (!view.menuOpen || !loaded || isGamePaused()) {
         objects.hideMenu();
         return;
     }

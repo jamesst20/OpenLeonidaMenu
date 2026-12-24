@@ -303,3 +303,23 @@ TEST(theFirstPageCanStayBesideTheOthers) {
     CHECK(!test::shows(">Categories"));
     CHECK(test::shows(">Speed<"));
 }
+
+TEST(thePauseMenuGetsTheButtons) {
+    constexpr uint64_t second = 1'000'000;
+    test::start();
+    test::openMenu();
+    CHECK(test::shows("Main Page"));
+
+    test::game.clock += second; /* no ticks meanwhile */
+    CHECK_EQUAL(ol_core_pad(buttons::circle, 0, 0, 0, 0), 0);
+    CHECK_EQUAL(ol_core_pad(buttons::padDown, 0, 0, 0, 0), 0);
+    CHECK_EQUAL(ol_core_pad(0, 0, 0, 0, 0), 0);
+    test::game.hud->render(1);
+    CHECK(!test::shows("Main Page"));
+
+    test::frames(2);
+    CHECK(isMenuOpen()); /* it did not see the presses */
+    CHECK(test::shows("Main Page"));
+    CHECK((test::frame(buttons::circle) & buttons::circle) != 0);
+    CHECK(!isMenuOpen());
+}
