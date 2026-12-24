@@ -6,8 +6,6 @@ using namespace ol;
 
 namespace {
 
-uint32_t checkAt; /* the frame, or 0 */
-
 bool hasTrailer(const Vehicle &vehicle) {
     return vehicle && menu::natives::vehicleHasTrailer.call<bool>(vehicle);
 }
@@ -30,8 +28,12 @@ Vehicle nearestTrailer() {
     return nearest;
 }
 
+void showResult() {
+    showHelp(hasTrailer(Player::current().lastVehicle()) ? "The trailer is on."
+                                                         : "The trailer does not fit on this vehicle.");
+}
+
 void attach() {
-    constexpr uint32_t attachFrames = 30;
     const Vehicle vehicle = Player::current().lastVehicle();
     if (!vehicle) {
         showHelp("Get into a vehicle first.");
@@ -47,7 +49,7 @@ void attach() {
         return;
     }
     menu::natives::vehicleAttachTrailer.call(vehicle, trailer, 0);
-    checkAt = frameNumber() + attachFrames;
+    Scheduler::later({.frames = 30}, showResult);
 }
 
 void detach() {
@@ -56,14 +58,6 @@ void detach() {
         menu::natives::vehicleDetachTrailer.call(vehicle);
     } else {
         showHelp("There is no trailer on this vehicle.");
-    }
-}
-
-void frame() {
-    if (checkAt != 0 && frameNumber() == checkAt) {
-        checkAt = 0;
-        showHelp(hasTrailer(Player::current().lastVehicle()) ? "The trailer is on."
-                                                             : "The trailer does not fit on this vehicle.");
     }
 }
 
@@ -90,7 +84,5 @@ constexpr Item items[] = {
 };
 
 } // namespace
-
-const Feature towingFeature = {.init = [] { checkAt = 0; }, .frame = frame};
 
 const Page towingPage = {.title = "Towing", .items = items};
