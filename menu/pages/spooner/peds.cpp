@@ -100,6 +100,11 @@ void spawnPed(uint64_t model) {
     }
 }
 
+List<const Person> spawnedPeds() {
+    peds.forgetGone();
+    return peds;
+}
+
 bool deleteLastPed() {
     return peds.removeLast();
 }
