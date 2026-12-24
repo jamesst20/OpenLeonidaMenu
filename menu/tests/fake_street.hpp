@@ -34,7 +34,9 @@ class FakeStreet {
 
     static void use() {
         using ol::test::put;
+        constexpr uint32_t human = 0xf6a70676;
         next = 0;
+        std::memcpy(archetype, &human, sizeof human);
         positions.clear();
         seated.clear();
         gone.clear();
