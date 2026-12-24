@@ -10,8 +10,19 @@ bool isPlayerShooting();
 /* A place in front of the player for bullets to start. */
 ol::Vec3 muzzle();
 
-/* Fills up the reserve of a weapon the player has. */
+/* Fills up the ammo of a weapon the player has. */
 void fillAmmo(ol::Weapon weapon);
+
+/* The clip of the gun in the player's hands, and as much ammo as the game allows besides. */
+void fillHeldGun();
+
+/* Without taking the rounds from the rest of the ammo. */
+void refillClip();
+
+inline constexpr auto ammoNeeds =
+    ol::listOf<ol::natives::pedCurrentWeapon, ol::addresses::inventoryAmount, ol::addresses::inventoryOf,
+               ol::addresses::entityObject, menu::natives::pedAmmoType, menu::natives::pedMaxAmmo,
+               menu::natives::pedSetAmmo, menu::natives::pedRefillClip, menu::addresses::heldGun>;
 
 /* Give weapon */
 extern ol::Page givePage;
