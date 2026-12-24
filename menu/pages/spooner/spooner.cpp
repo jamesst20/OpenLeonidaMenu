@@ -3,6 +3,7 @@
 #include "common/map_mark.hpp"
 #include "common/spawned.hpp"
 #include "spooner/around.hpp"
+#include "spooner/made.hpp"
 #include "spooner/objects.hpp"
 #include "spooner/peds.hpp"
 
@@ -129,6 +130,7 @@ constexpr Item items[] = {
     Submenu("Spawn peds & animals", pedsPage),
     Submenu("Animals", animalsPage),
     Submenu("Objects around me", aroundPage),
+    Submenu("Everything I spawned", madePage).needs(needs<menu::natives::entityAttached>),
     Section("Remove Entities"),
     Action("Delete last object", deleteLastObject).needs(removeNeeds),
     Action("Delete all objects", [] { placed.removeAll(); }).needs(removeNeeds),
