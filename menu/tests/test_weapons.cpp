@@ -175,6 +175,104 @@ TEST(showsThePictureOfAWeapon) {
     CHECK(!fake::drawTextureCalls.empty());
 }
 
+/* --- Ammo ------------------------------------------------------------------------------------ */
+
+namespace {
+
+constexpr uint32_t rifleAmmo = 0x1234;
+
+/* A gun whose ammo behaves like that of the game: the rounds in the clip are part of the total. */
+struct GunWithAmmo {
+    alignas(8) uint8_t data[0x1194] = {};
+    int32_t clip[5] = {};
+    int32_t total = 0;
+
+    GunWithAmmo(int32_t size, int32_t rounds, int32_t total) : total(total) {
+        const int32_t *const clips = clip;
+        constexpr uint16_t one = 1;
+        std::memcpy(data + 0x328, &clips, sizeof clips);
+        std::memcpy(data + 0x330, &one, sizeof one);
+        std::memcpy(data + 0x1190, &size, sizeof size);
+        clip[3] = rounds;
+        gun = this;
+        test::put(
+            menu::addresses::heldGun, +[](uint32_t /*number*/) -> const void * { return gun ? gun->data : nullptr; });
+        test::put(
+            addresses::inventoryAmount, +[](const void * /*contents*/, ItemId item) {
+                CHECK_EQUAL(static_cast<uint32_t>(item), rifleAmmo);
+                return gun->total;
+            });
+        test::put(
+            natives::pedCurrentWeapon, +[](NativeContext *context) {
+                constexpr Weapon held = Weapon::Duke556;
+                std::memcpy(context->args[2].p, &held, sizeof held);
+            });
+        test::put(menu::natives::pedAmmoType, +[](NativeContext *context) { context->result[0].u = rifleAmmo; });
+        test::put(
+            menu::natives::pedMaxAmmo, +[](NativeContext *context) {
+                constexpr int32_t most = 200;
+                std::memcpy(context->args[2].p, &most, sizeof most);
+            });
+        test::put(
+            menu::natives::pedSetAmmo, +[](NativeContext *context) {
+                CHECK_EQUAL(context->args[2].u, rifleAmmo);
+                gun->total = static_cast<int32_t>(context->args[3].u);
+            });
+        test::put(
+            menu::natives::pedRefillClip, +[](NativeContext * /*context*/) {
+                int32_t clipSize = 0;
+                std::memcpy(&clipSize, gun->data + 0x1190, sizeof clipSize);
+                gun->clip[3] = std::min(clipSize, gun->total);
+            });
+    }
+
+    GunWithAmmo(const GunWithAmmo &) = delete;
+    GunWithAmmo &operator=(const GunWithAmmo &) = delete;
+    ~GunWithAmmo() { gun = nullptr; }
+
+    [[nodiscard]] int32_t rounds() const { return clip[3]; }
+    [[nodiscard]] int32_t reserve() const { return total - clip[3]; }
+
+    static inline GunWithAmmo *gun;
+};
+
+void chooseAmmo(const char *label) {
+    test::openMenu();
+    CHECK(test::choose("Weapon Menu"));
+    CHECK(test::choose(label));
+    test::frames(15);
+}
+
+} // namespace
+
+TEST(maxAmmoFillsTheClipAndTheReserve) {
+    startGiving();
+    const GunWithAmmo gun(30, 16, 16);
+    chooseAmmo("Max ammo");
+    CHECK_EQUAL(gun.rounds(), 30);
+    CHECK_EQUAL(gun.reserve(), 200);
+}
+
+TEST(refillingTheClipKeepsTheReserve) {
+    startGiving();
+    const GunWithAmmo gun(30, 16, 16 + 90);
+    chooseAmmo("Refill clip");
+    CHECK_EQUAL(gun.rounds(), 30);
+    CHECK_EQUAL(gun.reserve(), 90);
+
+    CHECK(test::choose("Refill clip"));
+    test::frames(15);
+    CHECK_EQUAL(gun.reserve(), 90);
+}
+
+TEST(anEmptyReserveStillFillsTheClip) {
+    startGiving();
+    const GunWithAmmo gun(200, 16, 16);
+    chooseAmmo("Refill clip");
+    CHECK_EQUAL(gun.rounds(), 200);
+    CHECK_EQUAL(gun.reserve(), 0);
+}
+
 /* --- Giving a weapon ------------------------------------------------------------------------- */
 
 TEST(givesAWeaponAndEquipsItWhenItArrives) {
