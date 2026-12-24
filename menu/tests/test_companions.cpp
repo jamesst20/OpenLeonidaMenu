@@ -123,3 +123,13 @@ TEST(passengersLeaveACarThatThePlayerLeftBehind) {
     test::frames(90);
     CHECK_EQUAL(Wander::count, 3);
 }
+
+TEST(asksOnePassengerForEachSeatEvenWhenNobodyGetsIn) {
+    openCompanions();
+    const Vehicle car(Street::Entities::handle(0));
+    test::put(natives::pedIntoVehicle, +[](NativeContext * /*context*/) {});
+    Street::sit(Player::current(), car, seats::driver);
+    CHECK(test::choose("Passengers in my car"));
+    test::frames(60);
+    CHECK_EQUAL(Street::next, 4);
+}
