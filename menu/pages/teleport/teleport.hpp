@@ -19,6 +19,14 @@ extern const ol::Feature mapLocationsFeature;
 extern const ol::Page toVehiclesPage;
 extern const ol::Feature toVehiclesFeature;
 
+/* Shows the name of each area when the player gets there */
+extern bool showsAreaNames;
+extern const ol::Feature areaNamesFeature;
+
+inline constexpr auto areaNamesNeeds =
+    ol::listOf<menu::addresses::personAreaPlace, menu::addresses::personAreas, menu::values::areaNames,
+               menu::values::areaOnWater, ol::values::entityId, ol::addresses::textFiles>;
+
 /* Movement & height */
 extern const ol::Page heightPage;
 extern const ol::Feature heightFeature;
