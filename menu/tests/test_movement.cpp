@@ -95,6 +95,19 @@ TEST(noClipHoldsAndLetsGo) {
     CHECK_EQUAL(Move::count, count);
 }
 
+TEST(noClipGoesAlongWithATeleport) {
+    static Vec3 place;
+    openMovement();
+    place = fake::playerPosition;
+    test::put(
+        natives::entityPosition, +[](NativeContext *context) { std::memcpy(context->result, &place, sizeof place); });
+    CHECK(test::choose(noClip));
+    place.x += 500.0F;
+    test::frame();
+    CHECK_EQUAL(movedTo().x, place.x);
+    CHECK(test::choose(noClip));
+}
+
 TEST(theJetpackFliesFromR1UntilTheGround) {
     static float height;
     openMovement();
