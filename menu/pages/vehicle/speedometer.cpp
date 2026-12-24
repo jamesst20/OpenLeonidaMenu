@@ -17,6 +17,7 @@ constexpr TextBox boxes[] = {
     {.x = 1540.0F, .y = 1880.0F, .width = 760.0F, .height = 150.0F, .align = Align::Center},
     {.x = 2940.0F, .y = 1000.0F, .width = 760.0F, .height = 150.0F, .align = Align::Right},
     {.x = 2940.0F, .y = 120.0F, .width = 760.0F, .height = 150.0F, .align = Align::Right},
+    {.x = 160.0F, .y = 1500.0F, .width = 760.0F, .height = 150.0F, .align = Align::Left},
 };
 
 } // namespace
@@ -25,7 +26,8 @@ int32_t unit;
 const char *const unitNames[] = {"Off", "km/h", "mph", nullptr};
 
 int32_t place;
-const char *const placeNames[] = {"Bottom right", "Bottom centre", "Right, middle", "Top right", nullptr};
+const char *const placeNames[] = {"Bottom right", "Bottom centre",       "Right, middle",
+                                  "Top right",    "Left, above the map", nullptr};
 static_assert(count(placeNames) == count(boxes) + 1, "one name for each place");
 
 int32_t height;
