@@ -2,6 +2,8 @@
 
 #include "common/bullet.hpp"
 #include "common/fight.hpp"
+#include "common/topple.hpp"
+#include "self/self.hpp"
 #include "weapon/carried.hpp"
 #include "weapon/recoil.hpp"
 
@@ -104,6 +106,8 @@ void turnTo(const Vec3 &point, float part) {
                                   pitch + (toPitch * part));
 }
 
+Topple topple;
+
 /* Every shot also hits the target, wherever the gun points. The bullet starts close to it, so nothing is in the way. */
 void shootSilently() {
     constexpr int32_t damage = 50;
@@ -115,7 +119,8 @@ void shootSilently() {
     const Weapon weapon = Player::current().inventory().currentWeapon();
     const Person target = isGun(weapon) ? TargetSearch::run() : Person();
     if (target && silentShot == knocksDown) {
-        knockOverAt(target.position());
+        bracePlayer();
+        topple.start(target);
     } else if (target) {
         const Vec3 point = aimPoint(target);
         const Vec3 way = (point - cameraPosition()).normalized();
@@ -127,6 +132,7 @@ void frame() {
     if (isSilent) {
         shootSilently();
     }
+    topple.update();
     constexpr uint32_t snapFrames = 6;
     static Person target;
     static uint32_t heldFrames;
@@ -168,7 +174,7 @@ constexpr Setting settings[] = {
 constexpr Item items[] = {
     Toggle("Aimbot (hold L2)", isOn).needs(needs<aimbotNeeds>),
     Toggle("Silent aim (shots find the target)", isSilent).needs(needs<targetNeeds, shotNeeds, bulletNeeds>),
-    Choice("Silent shots", silentShot, silentNames).needs(needs<targetNeeds, shotNeeds, natives::explosion>),
+    Choice("Silent shots", silentShot, silentNames).needs(needs<targetNeeds, shotNeeds, Topple::needs>),
     Choice("Aim at", aimAt, aimNames),
     Section("Targets"),
     Toggle("Target animals", aimsAtAnimals),
@@ -188,6 +194,6 @@ constexpr Item items[] = {
 
 bool aimSnap;
 
-const Feature aimbotFeature = {.settings = settings, .frame = frame};
+const Feature aimbotFeature = {.settings = settings, .init = [] { topple.forget(); }, .frame = frame};
 
 const Page aimbotPage = {.title = "Aimbot", .items = items};
