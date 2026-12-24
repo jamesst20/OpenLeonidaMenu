@@ -47,6 +47,10 @@ void Clip::play(const Person &person, float blendSeconds, bool loop) const {
     menu::natives::pedAnimate.call(person, &animation);
 }
 
+float Clip::progress(const Person &person) const {
+    return menu::natives::animationProgress.call<float>(person, file, name);
+}
+
 void ClipLoader::load(const Clip &clip) {
     wanted_ = clip;
     askedAt_ = frameNumber();
