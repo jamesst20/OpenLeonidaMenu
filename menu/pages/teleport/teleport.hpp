@@ -33,7 +33,6 @@ extern const ol::Feature heightFeature;
 
 /* Hidden maps: places that are only there in some missions */
 extern const ol::Page hiddenMapsPage;
-extern const ol::Feature hiddenMapsFeature;
 
 /* Saved locations */
 extern const ol::Page placesPage;

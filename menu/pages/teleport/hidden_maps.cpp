@@ -97,10 +97,19 @@ class MapChanges {
 
 MapChanges changes;
 Vec3 wayBack;
-const HiddenMap *loading;
-uint32_t loadStart;
+Task arrival;
+
+void goTo(const HiddenMap &map) {
+    constexpr Vec3 middle = {.z = 1.0F}; /* of the player, above the floor */
+    if (map.floor.z > HiddenMap::noHeight) {
+        Player::teleport(map.floor + middle, Arrival::OnFloor);
+    } else {
+        Player::teleport(map.floor, Arrival::Ground);
+    }
+}
 
 void load(const Item &item) {
+    constexpr Wait untilShown = {.frames = 45};
     const auto &map = item.context<HiddenMap>();
     if (changes.isEmpty()) {
         wayBack = Player::current().position();
@@ -110,8 +119,8 @@ void load(const Item &item) {
         changes.switchPart(mapNeighbours[map.neighbour + i], i >= map.off);
     }
     changes.switchPart(map.id, true);
-    loading = &map;
-    loadStart = frameNumber();
+    arrival.cancel();
+    arrival = Scheduler::later(untilShown, [place = &map] { goTo(*place); });
 }
 
 void leave() {
@@ -120,23 +129,8 @@ void leave() {
         return;
     }
     changes.putBack();
-    loading = nullptr;
+    arrival.cancel();
     Player::teleport(wayBack);
-}
-
-/* Goes there when the game has had some time to show it. */
-void goToLoaded() {
-    constexpr uint32_t loadFrames = 45;
-    constexpr Vec3 middle = {.z = 1.0F}; /* of the player, above the floor */
-    if (!loading || frameNumber() - loadStart < loadFrames) {
-        return;
-    }
-    if (loading->floor.z > HiddenMap::noHeight) {
-        Player::teleport(loading->floor + middle, Arrival::OnFloor);
-    } else {
-        Player::teleport(loading->floor, Arrival::Ground);
-    }
-    loading = nullptr;
 }
 
 constexpr const OffsetId *mapNeeds =
@@ -178,7 +172,5 @@ void openGroups(const Page & /*page*/) {
 }
 
 } // namespace
-
-const Feature hiddenMapsFeature = {.frame = goToLoaded};
 
 const Page hiddenMapsPage = {.title = "Hidden maps", .items = items, .opened = openGroups};

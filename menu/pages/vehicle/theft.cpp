@@ -145,10 +145,6 @@ void forget(const Vehicle &vehicle) {
 void updateLocks() {
     constexpr uint32_t framesBetween = 8;
     constexpr float reach = 12.0F; /* metres */
-    const Vehicle driven = Player::current().vehicle();
-    if (driven) {
-        forget(driven);
-    }
     if (!opensLocked) {
         for (const OpenedVehicle &opened : openedVehicles) {
             setBarriers(opened, true);
@@ -156,7 +152,7 @@ void updateLocks() {
         openedVehicles.clear();
         return;
     }
-    if (frameNumber() % framesBetween == 0 && !driven) {
+    if (frameNumber() % framesBetween == 0 && !Player::current().vehicle()) {
         eachNear(EntityKind::Vehicle, reach, open);
     }
 }
@@ -165,6 +161,8 @@ void frame() {
     removeTracker();
     updateLocks();
 }
+
+constexpr Events events = {.vehicleEntered = forget};
 
 constexpr Setting settings[] = {
     {"remove_tracker", noTracker, false},
@@ -191,4 +189,4 @@ void removeNearbyTrackers() {
     showHelp(removed != 0 ? "The trackers are gone." : "No vehicle near you has a tracker.");
 }
 
-const Feature theftFeature = {.settings = settings, .frame = frame};
+const Feature theftFeature = {.settings = settings, .frame = frame, .events = &events};
