@@ -14,11 +14,27 @@ namespace {
 
 constexpr PartSlot tracker = static_cast<PartSlot>(textKeyOf("tracker"));
 
-EntitySwitch withoutTracker(noTracker, [](const Entity &vehicle, bool on) {
-    if (on) {
-        vehicle.asVehicle().takeOff(tracker);
+bool isMade(const Vehicle &vehicle) {
+    // NOLINTNEXTLINE(readability-use-anyofallof): there is no standard library here
+    for (const Entity &made : madeEntities()) {
+        if (made == vehicle) {
+            return true;
+        }
     }
-});
+    return false;
+}
+
+/* Expensive models have one, also when the menu made the vehicle, and nobody is to look for that. */
+void removeTracker() {
+    constexpr uint32_t framesBetween = 30;
+    if (frameNumber() % framesBetween != 0) {
+        return;
+    }
+    const Vehicle vehicle = Player::current().vehicle();
+    if (vehicle && (noTracker || isMade(vehicle))) {
+        vehicle.takeOff(tracker);
+    }
+}
 
 /* --- Locks ----------------------------------------------------------------------------------- */
 
@@ -146,7 +162,7 @@ void updateLocks() {
 }
 
 void frame() {
-    withoutTracker.update(Player::current().vehicle());
+    removeTracker();
     updateLocks();
 }
 
