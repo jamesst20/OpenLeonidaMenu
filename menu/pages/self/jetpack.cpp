@@ -14,7 +14,7 @@ ParticleLoop leftFlame({}, leftNozzle);
 ParticleLoop rightFlame({}, rightNozzle);
 
 void frame() {
-    constexpr Particle flame = {.effect = 0xf9caf3ea, .file = 0x8d7eea35};
+    constexpr Particle flame = Particle::named("veh_plane_afterburner", "veh_core");
     constexpr float size = 0.6F;
     const Player player = Player::current();
     if (!player) {
