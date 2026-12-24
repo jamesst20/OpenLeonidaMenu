@@ -1,5 +1,7 @@
 #include "vehicle/tyre_smoke.hpp"
 
+#include "common/rainbow.hpp"
+
 using namespace ol;
 
 int32_t tyreSmoke::color;
@@ -22,23 +24,16 @@ constexpr Color shades[] = {
 };
 static_assert(count(tyreSmoke::colorNames) == count(shades) + 3, "one name for each, Natural and Rainbow");
 
-/* From 0 to 1 and back, one third of the way behind the part before it. */
-float rainbow(uint32_t part) {
-    constexpr uint32_t partFrames = 60;
-    const uint32_t frame = (frameNumber() + (part * partFrames)) % (3 * partFrames);
-    const float way = static_cast<float>(frame) / static_cast<float>(partFrames);
-    if (way >= 2.0F) {
-        return 0.0F;
-    }
-    return way > 1.0F ? 2.0F - way : way;
-}
-
 Color chosen() {
     if (tyreSmoke::color == 0) {
         return natural;
     }
+    constexpr uint32_t partFrames = 60;
     const int32_t shade = tyreSmoke::color - 1;
-    return shade < count(shades) ? shades[shade] : Color{.red = rainbow(0), .green = rainbow(1), .blue = rainbow(2)};
+    if (shade < count(shades)) {
+        return shades[shade];
+    }
+    return {.red = rainbow(0, partFrames), .green = rainbow(1, partFrames), .blue = rainbow(2, partFrames)};
 }
 
 /* All effects that go on. A number tells the place of one in its lower half, and how often the place was used before
