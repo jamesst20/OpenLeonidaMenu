@@ -232,6 +232,7 @@
     "handling_wheels": { "address": "0xa6b25b0", "note": "the class of the part with brakes and tyres" },
     "handling_body":   { "address": "0xa6b2530", "note": "the class of the part with the mass" },
     "person_parts":    { "address": "0x4226d0", "note": "from the id of a person to its data, or 0" },
+    "held_gun":        { "address": "0xa3a540", "note": "from the id of a person to the gun in their hands, or 0" },
     "weapon_item":     { "address": "0xa7685f0", "note": "the class of a weapon in an inventory" },
     "map_states":      { "address": "0xeb6abc0", "note": "pointer to which parts of the world are shown" },
     "map_state_groups": { "address": "0xeb6abb8", "note": "the size of that table" },
