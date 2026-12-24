@@ -24,6 +24,7 @@ extern const ol::Feature overlayFeature;
 
 /* Radio Menu: in vehicles, and through headphones on foot */
 extern const ol::Page radioPage;
+extern const ol::Feature radioFeature;
 
 /* Map Menu: the minimap and the undiscovered part of the map */
 extern const ol::Page mapPage;
