@@ -6,6 +6,7 @@
 #include "ol/ol.hpp"
 
 #include <algorithm>
+#include <cstring>
 
 /* What the menu does to the people and vehicles around the player. */
 
@@ -182,6 +183,54 @@ TEST(staysOnTwoWheels) {
     for (int32_t i = 0; i < steps; i++) {
         test::press(buttons::padLeft);
     }
+}
+
+TEST(staysOnTheOtherTwoWheels) {
+    openPage(EntityKind::Vehicle, "Vehicle Menu", "Extras");
+    drive();
+    CHECK(test::select("R1 stunt (hold R1)"));
+    test::press(buttons::padLeft); /* the last one */
+    const float level = rollWhileHoldingR1();
+    lean(-0.4F, 0.917F);
+    const float nearly = rollWhileHoldingR1();
+    CHECK(level > nearly && nearly > 0.0F);
+    lean(-0.8F, 0.6F);
+    CHECK(rollWhileHoldingR1() < 0.0F);
+    test::press(buttons::padRight);
+}
+
+TEST(slingsAVehicle) {
+    constexpr int32_t enoughFrames = 60;
+    openPage(EntityKind::Vehicle, "Vehicle Menu", "Extras");
+    drive();
+    CHECK(test::select("Trick (in a car, X runs it)"));
+    test::press(buttons::padLeft); /* the last one */
+    test::press(buttons::cross);
+    test::frame();
+    CHECK(SetVelocity::argument<Vec3>(2).y < 0.0F); /* back first */
+    test::frames(enoughFrames);
+    CHECK(SetVelocity::argument<Vec3>(2).y > 40.0F);
+    const int32_t before = SetVelocity::count;
+    test::frames(enoughFrames);
+    CHECK_EQUAL(SetVelocity::count, before);
+    test::press(buttons::padRight);
+}
+
+TEST(limitsTheSpeed) {
+    openPage(EntityKind::Vehicle, "Vehicle Menu", "Extras");
+    drive();
+    test::put(
+        natives::entityVelocity, +[](NativeContext *context) {
+            const Vec3 fast = {.y = 50.0F, .z = -1.0F};
+            std::memcpy(context->result, &fast, sizeof fast);
+        });
+    CHECK(test::select("Speed limiter (km/h, 0 = off)"));
+    test::press(buttons::padRight);
+    test::frame();
+    const auto limited = SetVelocity::argument<Vec3>(2);
+    CHECK(limited.y > 2.77F && limited.y < 2.78F); /* 10 km/h */
+    CHECK_EQUAL(limited.z, -1.0F);
+    test::press(buttons::padLeft);
 }
 
 /* --- Friends --------------------------------------------------------------------------------- */
