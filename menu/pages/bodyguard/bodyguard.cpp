@@ -46,20 +46,12 @@ bool isFighting;
 /* --- New guards ------------------------------------------------------------------------------ */
 
 void appeared(const Person &guard) {
-    constexpr int32_t accuracy = 60;
-    if (!guard) {
+    if (guard) {
+        addGuard(guard);
+    } else {
         wanted = 0;
         showHelp("The bodyguard did not load. Try again.");
-        return;
     }
-    guards.add(guard);
-    if (following) {
-        guard.followPlayer();
-    }
-    makeBrave(guard);
-    guard.setAccuracy(accuracy);
-    guard.setInvincible(invincible);
-    arming.give(guard, guardWeapon());
 }
 
 uint64_t nextModel() {
@@ -390,6 +382,7 @@ constexpr Item items[] = {
     Submenu("Chauffeur", chauffeurPage),
     Action("Put guards in my car", takeAlong).needs(needs<Person::enterNeeds, Vehicle::seatNeeds>),
     Section("Other actions"),
+    Submenu("Companions", companionsPage),
     Submenu("Other peds", otherPedsPage),
     Submenu("Player actions", playerActionsPage),
     Action("Revive dead ped next to me", reviveNear).needs(needs<Person::reviveNeeds, nearbyNeeds>),
@@ -414,6 +407,18 @@ void eachGuard(void (*visit)(const Person &guard)) {
     for (const Person &guard : guards) {
         visit(guard);
     }
+}
+
+void addGuard(const Person &person) {
+    constexpr int32_t accuracy = 60;
+    guards.add(person);
+    if (following) {
+        person.followPlayer();
+    }
+    makeBrave(person);
+    person.setAccuracy(accuracy);
+    person.setInvincible(invincible);
+    arming.give(person, guardWeapon());
 }
 
 void callGuard(const Person &guard) {
