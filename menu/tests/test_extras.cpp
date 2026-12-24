@@ -36,13 +36,14 @@ constexpr size_t boundsField = 0x30; /* of a model */
 
 alignas(8) uint8_t archetypes[2][0x80];
 bool isDriving;
+int32_t driven; /* which one */
 Handle parent;
 float height;
 bool rayHits;
 Entity target; /* what a ray meets */
 
 void answerVehicle(NativeContext *context) {
-    const Handle vehicle = isDriving ? Cars::handle(own) : Handle();
+    const Handle vehicle = isDriving ? Cars::handle(driven) : Handle();
     std::memcpy(context->result, &vehicle, sizeof vehicle);
 }
 
@@ -97,6 +98,7 @@ void openPage(const char *page) {
     park(own, {.x = -1.0F, .y = -2.0F, .z = -0.5F}, {.x = 1.0F, .y = 2.5F, .z = 1.0F});
     park(other, {.x = -1.0F, .y = -2.0F, .z = -0.75F}, {.x = 1.0F, .y = 3.0F, .z = 0.75F});
     isDriving = true;
+    driven = own;
     parent = {};
     height = 0.5F;
     rayHits = false;
@@ -273,4 +275,46 @@ TEST(shinesInEveryColour) {
     const int32_t after = Light::count;
     test::frame();
     CHECK_EQUAL(Light::count, after);
+}
+
+TEST(letsGoOfTheCarThatThePlayerGetsIn) {
+    openPage("Extras");
+    CHECK(test::select("Carry nearest car"));
+    press(buttons::padRight, 1);
+    test::frame();
+    CHECK_EQUAL(SetVelocity::args[0].u, Cars::handle(other).lo);
+    driven = other;
+    const int32_t before = SetVelocity::count;
+    test::frames(3);
+    CHECK_EQUAL(SetVelocity::count, before); /* it would pull itself up, ever faster */
+    CHECK_EQUAL(carry::mode, 0);
+}
+
+TEST(neverAttachesACarToItself) {
+    openPage("Extras");
+    CHECK(test::select("Carry nearest car"));
+    press(buttons::padRight, 2); /* on the roof */
+    test::frame();
+    CHECK_EQUAL(Attach::count, 1);
+    driven = other;
+    press(buttons::padRight, 1); /* behind */
+    test::frames(3);
+    CHECK_EQUAL(Attach::count, 1);
+    CHECK_EQUAL(Detach::args[0].u, Cars::handle(other).lo);
+    carry::mode = 0;
+    test::frame();
+}
+
+TEST(doesNotCarryTheCarThatHoldsThePlayers) {
+    openPage("Extras");
+    test::put(
+        menu::natives::entityAttached,
+        +[](NativeContext *context) { context->result[0].u = context->args[0].u == Cars::handle(own).lo ? 1 : 0; });
+    parent = Cars::handle(other);
+    CHECK(test::select("Carry nearest car"));
+    press(buttons::padRight, 2); /* on the roof */
+    test::frames(2);
+    CHECK_EQUAL(Attach::count, 0);
+    carry::mode = 0;
+    test::frame();
 }
