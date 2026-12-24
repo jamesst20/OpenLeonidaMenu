@@ -15,6 +15,7 @@ namespace {
 using Bullet = test::Recorded<menu::natives::bullet>;
 using RayStart = test::Recorded<natives::rayStart>;
 using Health = test::Recorded<natives::entityHealth>;
+using Push = test::Recorded<natives::explosion>;
 using Shooting = test::Recorded<menu::natives::pedShooting>;
 using People = test::FakeEntities<4>;
 
@@ -43,6 +44,7 @@ void openAimbot() {
     RayStart::use();
     Health::use();
     Shooting::use();
+    Push::use();
     Health::result = 200;
     isHidden = false;
     People::use(EntityKind::Person);
@@ -81,6 +83,18 @@ TEST(shotsFindTheTarget) {
     CHECK_EQUAL(Bullet::args[6].u, static_cast<uint64_t>(Weapon::Duke556));
     CHECK(Bullet::argument<Vec3>(0).y < ahead.y);
     CHECK(Bullet::argument<Vec3>(2).y > ahead.y);
+}
+
+TEST(silentShotsCanOnlyKnockDown) {
+    openAimbot();
+    CHECK(test::select("Silent shots"));
+    test::press(buttons::padRight);
+    Shooting::result = 1;
+    test::frame();
+    CHECK_EQUAL(Bullet::count, 0);
+    CHECK(Push::count > 0);
+    CHECK_EQUAL(Push::argument<Vec3>(0).y, ahead.y);
+    test::press(buttons::padLeft);
 }
 
 TEST(shotsDoNotFindWhoIsBehindAWall) {

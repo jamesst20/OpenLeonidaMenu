@@ -11,6 +11,7 @@ namespace {
 
 bool isOn;
 bool isSilent;
+int32_t silentShot;
 int32_t aimAt;
 bool aimsAtAnimals;
 bool aimsAtPolice;
@@ -20,6 +21,8 @@ int32_t field; /* how far from the crosshair a target may be */
 int32_t reach; /* metres */
 int32_t smoothness;
 
+constexpr const char *silentNames[] = {"Hit", "Knock down", nullptr};
+constexpr int32_t knocksDown = 1;
 constexpr const char *aimNames[] = {"Head", "Body", nullptr};
 constexpr const char *fieldNames[] = {"Everywhere", "5 degrees", "10 degrees", "20 degrees", "45 degrees", nullptr};
 constexpr float fieldAngles[] = {pi, 5.0F * degree, 10.0F * degree, 20.0F * degree, 45.0F * degree};
@@ -111,7 +114,9 @@ void shootSilently() {
     }
     const Weapon weapon = Player::current().inventory().currentWeapon();
     const Person target = isGun(weapon) ? TargetSearch::run() : Person();
-    if (target) {
+    if (target && silentShot == knocksDown) {
+        knockOverAt(target.position());
+    } else if (target) {
         const Vec3 point = aimPoint(target);
         const Vec3 way = (point - cameraPosition()).normalized();
         fireBullet(point - (way * before), point + (way * beyond), weapon, damage);
@@ -149,6 +154,7 @@ constexpr IntRange smoothRange = {.min = 0, .max = 9, .step = 1, .initial = 3};
 constexpr Setting settings[] = {
     {"aimbot", isOn, false},
     {"silent_aim", isSilent, false},
+    {"silent_aim_shot", silentShot, silentNames, 0},
     {"aimbot_at", aimAt, aimNames, 0},
     {"aimbot_animals", aimsAtAnimals, false},
     {"aimbot_police", aimsAtPolice, true},
@@ -162,6 +168,7 @@ constexpr Setting settings[] = {
 constexpr Item items[] = {
     Toggle("Aimbot (hold L2)", isOn).needs(needs<aimbotNeeds>),
     Toggle("Silent aim (shots find the target)", isSilent).needs(needs<targetNeeds, shotNeeds, bulletNeeds>),
+    Choice("Silent shots", silentShot, silentNames).needs(needs<targetNeeds, shotNeeds, natives::explosion>),
     Choice("Aim at", aimAt, aimNames),
     Section("Targets"),
     Toggle("Target animals", aimsAtAnimals),
