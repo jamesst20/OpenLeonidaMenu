@@ -79,10 +79,9 @@ class PerformanceKit {
 
 void showRainbow(const Vehicle &vehicle) {
     constexpr int32_t framesForOne = 60; /* at the lowest speed */
-    static int32_t step;
+    static uint32_t step;
     if (vehicle && frameNumber() % static_cast<uint32_t>(framesForOne / rainbowSpeed) == 0) {
-        step = (step + 1) % PaintColour::rainbow;
-        fitAll(vehicle, paintLayers, paintColours[step].parts);
+        paintRainbow(vehicle, step++);
     }
 }
 
@@ -169,13 +168,18 @@ void customise(const Vehicle &vehicle) {
     paintRandomly(vehicle);
 }
 
+void paintRainbow(const Vehicle &vehicle, uint32_t step) {
+    fitAll(vehicle, paintLayers, paintColours[static_cast<int32_t>(step % PaintColour::rainbow)].parts);
+}
+
+void maxOut(const Vehicle &vehicle) {
+    fitAll(vehicle, performanceSlots, bestParts);
+    fitAll(vehicle, finishLayers, paintFinishes[PaintFinish::chrome].parts);
+}
+
 void maxOutNearby() {
     constexpr float radius = 40.0F; /* metres */
-    eachNear(EntityKind::Vehicle, radius, [](const Entity &entity) {
-        const Vehicle vehicle = entity.asVehicle();
-        fitAll(vehicle, performanceSlots, bestParts);
-        fitAll(vehicle, finishLayers, paintFinishes[PaintFinish::chrome].parts);
-    });
+    eachNear(EntityKind::Vehicle, radius, [](const Entity &entity) { maxOut(entity.asVehicle()); });
 }
 
 const Feature tuningFeature = {.settings = settings, .frame = frame};

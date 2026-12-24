@@ -25,6 +25,7 @@ extern const ol::List<const ol::CatalogEntry> drinkItems;
 extern const ol::Page movementPage;
 extern const ol::Feature movementFeature;
 extern bool noRagdoll;
+void bracePlayer();   /* they stay on their feet for a moment, such as when they knock somebody over */
 extern bool jetpack;  /* shown there too */
 extern bool superman; /* flying without a vehicle; shown on the Abilities page */
 
