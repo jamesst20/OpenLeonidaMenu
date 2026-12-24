@@ -23,7 +23,7 @@ using Health = test::Recorded<natives::entityHealth>;
 using Vehicle = test::Recorded<natives::pedVehicle>;
 
 constexpr size_t originField = 0xe8;
-constexpr uint32_t barFile = 0x6cd074c;
+constexpr uint32_t barFile = 0x4820dc7e;
 constexpr uint32_t usualClip = 0x44e21c90;
 
 Clip played;
@@ -56,7 +56,7 @@ void openAnimations(const char *settings = nullptr) {
 
 void playBarRock() {
     CHECK(test::choose("Clips"));
-    CHECK(test::choose("Club (15)"));
+    CHECK(test::choose("Club (17)"));
     CHECK(test::choose("Bar rock (male)"));
     test::frame();
     test::press(buttons::circle);
