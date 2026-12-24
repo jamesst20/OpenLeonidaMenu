@@ -295,7 +295,12 @@
     "button_names": { "address": "0xdacef18", "note": "a hash table with the numbers of what buttons do" },
     "button_names_lock": { "address": "0xdaceef0" },
     "drawables": { "address": "0xeaaecf0", "note": "pointer to pointers to what things are drawn with" },
-    "fragments": { "address": "0xeab5d88", "note": "the same for those that can break" }
+    "fragments": { "address": "0xeab5d88", "note": "the same for those that can break" },
+    "blood_scale": { "address": "0xda8ee34", "note": "of wounds and pools, 1 normally; then two bytes, 1 to leave most of it out" },
+    "blood_spray_scale": { "address": "0xd0e1fa4", "note": "of what sprays, 1 normally" },
+    "water_push": { "address": "0x68373a0", "note": "moves the water somewhere during this frame, from a request" },
+    "person_area_place": { "address": "0x905cf0", "note": "from an entity id to its place in the next list; false when it has none" },
+    "person_areas": { "address": "0xc6b8308", "note": "pointer to the list of where the player is, and maybe others" }
   },
 
   "values": {
@@ -358,6 +363,8 @@
     "map_edges": { "value": "0x1ae20", "note": "left, bottom, right, top" },
     "archetype_drawable": { "value": "0x58", "note": "which list it is in from bit 22 on, below that the place in it" },
     "fragment_drawable": "0x18",
-    "drawable_name": { "value": "0xa8", "note": "pointer to the name of the model, then a dot and the kind of file" }
+    "drawable_name": { "value": "0xa8", "note": "pointer to the name of the model, then a dot and the kind of file" },
+    "area_names": { "value": "0x1408", "note": "in that list: the areas around somebody, one of each kind, from the state to a single place" },
+    "area_on_water": { "value": "0x158c", "note": "a bit: whether the name of the water counts" }
   }
 }
