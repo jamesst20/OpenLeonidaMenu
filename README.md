@@ -32,7 +32,8 @@ You need `clang`, `ld.lld`, `llvm-objcopy` and `llvm-nm` (LLVM), Python 3.9 or n
 payload the PS5 payload SDK in `/opt/ps5-payload-sdk` or wherever `PS5_PAYLOAD_SDK` points.
 
 ```sh
-make                              # build/openleonida.elf
+make                              # build/openleonida.elf, with debug information
+make release                      # a build to give away, in build/release/
 make deploy PS5_HOST=<address>    # build it and send it to the console, port 9021
 make test                         # run the tests on your computer
 make check                        # everything that must pass before a commit

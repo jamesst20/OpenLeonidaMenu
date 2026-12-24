@@ -11,8 +11,15 @@ endif
 include $(PS5_PAYLOAD_SDK)/toolchain/prospero.mk
 
 SRC      := $(wildcard base/loader/src/*.cpp) base/core/src/text.cpp
-CXXFLAGS := -std=c++20 -fno-exceptions -fno-rtti -Wall -Wextra -Wno-missing-field-initializers -Werror -O2 -g \
+CXXFLAGS := -std=c++20 -fno-exceptions -fno-rtti -Wall -Wextra -Wno-missing-field-initializers -Werror -O2 \
             -Ibase/loader/include -Ibase/core/include -Ibase/include -I$(GENERATED)
+
+# A release has neither debug information nor the folders of whoever built it.
+ifeq ($(RELEASE),1)
+CXXFLAGS += -ffile-prefix-map=$(CURDIR)/= -Wl,--strip-debug
+else
+CXXFLAGS += -g
+endif
 
 .PHONY: all deploy
 

@@ -7,6 +7,10 @@ BUILD     := build
 GENERATED := $(BUILD)/generated
 PAYLOAD   := $(BUILD)/$(MENU_ID).elf
 
+# The version, and the commit that it was built from.
+COMMIT       = $(shell git rev-parse --short HEAD)$(if $(shell git status --porcelain),-changed)
+RELEASE_FILE = $(BUILD)/release/$(MENU_NAME)Menu-v$(shell cat menu/VERSION)-$(COMMIT).elf
+
 PY       ?= python3
 CXX_CORE ?= clang++
 CXX_TEST ?= c++
@@ -37,11 +41,12 @@ PUBLIC_INC  := -Ibase/include -I$(GENERATED) -iquote menu -iquote menu/pages
 PRIVATE_INC := -Ibase/core/include
 WARNINGS    := -std=c++20 -Wall -Wextra -Wno-missing-field-initializers -Werror
 
-.PHONY: payload image test test-base test-menu check format format-check tidy lint deploy natives \
+.PHONY: payload debug release image test test-base test-menu check format format-check tidy lint deploy natives \
         native-shapes clean help
 
 help:
-	@echo 'make                build the payload, $(PAYLOAD) (needs PS5_PAYLOAD_SDK)'
+	@echo 'make                build the payload with debug information, $(PAYLOAD) (needs PS5_PAYLOAD_SDK)'
+	@echo 'make release        build it to give away: no debug information, named after version and commit'
 	@echo 'make deploy         send it to the console: PS5_HOST=<address>'
 	@echo 'make image          build only the part that runs inside the game'
 	@echo 'make test           run all tests; test-base and test-menu run one half'
@@ -116,8 +121,16 @@ $(GENERATED)/ui_images.hpp: menu/assets/header.png menu/assets/footer.png base/t
 	$(Q)$(PY) base/tools/embed_images.py --header menu/assets/header.png \
 	    --footer menu/assets/footer.png --out $@
 
-payload: $(GENERATED_HDR) $(GENERATED)/core_image.hpp $(GENERATED)/ui_images.hpp
+PAYLOAD_PARTS := $(GENERATED_HDR) $(GENERATED)/core_image.hpp $(GENERATED)/ui_images.hpp
+
+payload: $(PAYLOAD_PARTS)
 	@$(MAKE) --no-print-directory -f base/loader/Makefile OUT=$(PAYLOAD) GENERATED=$(GENERATED)
+
+debug: payload
+
+release: $(PAYLOAD_PARTS)
+	@mkdir -p $(BUILD)/release
+	@$(MAKE) --no-print-directory -f base/loader/Makefile OUT=$(RELEASE_FILE) GENERATED=$(GENERATED) RELEASE=1
 
 deploy: payload
 	@$(MAKE) --no-print-directory -f base/loader/Makefile deploy OUT=$(PAYLOAD) \
