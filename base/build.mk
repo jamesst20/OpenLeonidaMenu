@@ -43,7 +43,7 @@ PRIVATE_INC := -Ibase/core/include
 LANGUAGE    := -std=c++20 -fconstexpr-steps=8000000
 WARNINGS    := -Wall -Wextra -Wno-missing-field-initializers -Werror
 
-.PHONY: payload debug release image test test-base test-menu check format format-check tidy lint deploy natives \
+.PHONY: payload debug release image test test-base test-menu test-docs check format format-check tidy lint deploy natives \
         native-shapes clean help
 
 help:
@@ -51,7 +51,7 @@ help:
 	@echo 'make release        build it to give away: no debug information, named after version and commit'
 	@echo 'make deploy         send it to the console: PS5_HOST=<address>'
 	@echo 'make image          build only the part that runs inside the game'
-	@echo 'make test           run all tests; test-base and test-menu run one half'
+	@echo 'make test           run all tests; test-base, test-menu and test-docs run a part'
 	@echo 'make check          everything that must pass: image, tests, formatting, linters'
 	@echo 'make format         format the C++ and Python sources'
 	@echo 'make natives        find the known natives in a game version: EBOOT=<eboot.bin>'
@@ -171,7 +171,18 @@ test-base: $(BUILD)/tests/base $(BUILD)/tests/loader
 test-menu: $(BUILD)/tests/menu
 	$(BUILD)/tests/menu
 
-test: test-base test-menu
+# The examples in the documentation have to compile.
+DOCS := base/docs/API.md $(wildcard base/docs/api/*.md)
+
+$(BUILD)/docs/examples.cpp: $(DOCS) base/tools/doc_examples.py
+	@mkdir -p $(dir $@)
+	$(Q)$(PY) base/tools/doc_examples.py $(DOCS) --out $@
+
+test-docs: $(BUILD)/docs/examples.cpp $(GENERATED_HDR)
+	$(call say,TEST  docs)
+	$(Q)$(CXX_CORE) $(CORE_FLAGS) -Wno-unused -fsyntax-only $<
+
+test: test-base test-menu test-docs
 
 # --- Checks --------------------------------------------------------------------------------------
 

@@ -1,0 +1,37 @@
+# The controller and the keyboard
+
+`input.hpp`, `keyboard.hpp`
+
+`padInput()` is the controller in this frame.
+
+```cpp
+void jumpAhead() {
+    const Vehicle vehicle = Player::current().vehicle();
+    if (vehicle && padInput().isPressed(buttons::l3)) {
+        vehicle.push({.z = 1.0F}, 8.0F);
+    }
+}
+
+const Feature jumpFeature = {.frame = jumpAhead};
+```
+
+`isPressed` is true in the frame in which a button goes down, and `isHeld` for as long as it is down. The sticks go from
+-128 to 127, and up and left are negative.
+
+While the menu is open, the game does not see the D-pad, Cross and Circle, nor R3 when that searches. It keeps the
+sticks and all other buttons. `hideWhileHeld(buttons::r3, buttons::padUp)` keeps a button of your own from the game
+while another one is held.
+
+## Typing a text
+
+`typeText` opens the console's keyboard, and calls you when the player confirms what they typed:
+
+```cpp
+char name[longestTyped * 3 + 1];
+
+constexpr Item items[] = {
+    Action("Type a name",
+           [] { typeText("Name", name, [](const char *text) { TextWriter(name).append(text); }); })
+        .needs(needs<typingNeeds>),
+};
+```
