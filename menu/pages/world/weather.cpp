@@ -1,4 +1,5 @@
 #include "world/snow.hpp"
+#include "world/weather_table.hpp"
 #include "world/world.hpp"
 
 using namespace ol;
@@ -95,9 +96,19 @@ void keepGround() {
 
 int32_t wind;
 
-constexpr const char *windNames[] = {"Natural", "Breeze", "Windy", "Gale", "Storm", "Hurricane", nullptr};
-constexpr float windSpeeds[] = {-1.0F, 6.0F, 14.0F, 24.0F, 40.0F, 60.0F}; /* meters per second */
-static_assert(count(windNames) == count(windSpeeds) + 1, "one name for each speed");
+constexpr const char *windNames[] = {"Natural", "Calm", "Breeze", "Windy", "Gale", "Storm", "Hurricane", nullptr};
+
+struct Wind {
+    float speed; /* meters per second; less than 0 for that of the weather */
+    uint32_t name;
+};
+
+constexpr Wind winds[] = {
+    {.speed = -1.0F, .name = 0},          {.speed = -1.0F, .name = 0xf6a16eb2}, {.speed = 6.0F, .name = 0x7aaf1f63},
+    {.speed = 14.0F, .name = 0xe6909055}, {.speed = 24.0F, .name = 0x9555cc53}, {.speed = 40.0F, .name = 0x204210f2},
+    {.speed = 60.0F, .name = 0x1f3a7411},
+};
+static_assert(count(windNames) == count(winds) + 1, "one name for each");
 
 int32_t appliedWind;
 
@@ -106,16 +117,30 @@ void keepWind() {
     constexpr uint32_t applyFrames = 60;
     const bool isTime = wind != 0 && frameNumber() % applyFrames == 0;
     if ((wind != appliedWind || isTime) && menu::natives::windSet.isKnown()) {
-        menu::natives::windSet.call(windSpeeds[wind]);
+        menu::natives::windSet.call(winds[wind].speed);
         appliedWind = wind;
     }
 }
+
+/* --- Clouds ---------------------------------------------------------------------------------- */
+
+int32_t clouds;
+
+constexpr const char *cloudNames[] = {
+    "Natural",   "None",  "Few",         "Scattered",      "Thin layer", "Thick layer",
+    "Hurricane", "Mixed", "Heavy mixed", "Tropical storm", nullptr,
+};
+constexpr uint32_t cloudSets[] = {
+    0, 0x5cef9fea, 0xa2db479f, 0x6c98f28e, 0x40ef5bd1, 0x147a144f, 0xbe0b318c, 0x591dc3da, 0xd1171f87, 0xfba80676,
+};
+static_assert(count(cloudNames) == count(cloudSets) + 1, "one name for each");
 
 /* --- The page -------------------------------------------------------------------------------- */
 
 constexpr Setting settings[] = {
     {"wet_ground", ground, groundNames, 0},
     {"wind", wind, windNames, 0},
+    {"clouds", clouds, cloudNames, 0},
 };
 
 constexpr Item items[] = {
@@ -125,6 +150,7 @@ constexpr Item items[] = {
     Toggle("Snow on the ground", snowyGround).needs(needs<snowyGroundNeeds>),
     Choice("Snowfall", snowfall, snowfallNames).needs(needs<snowfallNeeds>),
     Choice("Wind", wind, windNames).needs(needs<menu::natives::windSet>),
+    Choice("Clouds", clouds, cloudNames).needs(needs<weatherTable::offsets>),
     Section("Weather"),
     pick<Weather::Sunny>("Sunny"),
     pick<Weather::Clear>("Clear"),
@@ -150,11 +176,13 @@ const Feature weatherFeature = {
         [] {
             appliedGround = appliedWind = unknown;
             naturalWetness = unknownWetness;
+            weatherTable::reset();
         },
     .frame =
         [] {
             keepGround();
             keepWind();
+            weatherTable::keep({.clouds = cloudSets[clouds], .wind = winds[wind].name});
         },
 };
 
