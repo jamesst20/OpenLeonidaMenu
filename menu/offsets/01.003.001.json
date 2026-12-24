@@ -201,7 +201,10 @@
     "mission_flag_set": { "uid": "0xf7049fb4ce6ea969", "address": "0x6e56150", "note": "record, bit from 7 on; 7 is done" },
     "mission_flag_clear": { "uid": "0xc663ae0d5d968a80", "address": "0x6e56ba0" },
     "button_hold": { "uid": "0x45c4fa1175da798", "address": "0x6f4f9d0", "note": "0 for the player, what it does, strength; for one frame, sticks from -1 to 1" },
-    "animation_progress": { "uid": "0x61d7758c9d8adfc7", "address": "0x6e8d460", "note": "of a person, a file and a clip: from 0 to 1" }
+    "animation_progress": { "uid": "0x61d7758c9d8adfc7", "address": "0x6e8d460", "note": "of a person, a file and a clip: from 0 to 1" },
+    "ped_give_meter": { "uid": "0x5fa523dcff45ccc2", "address": "0x6f99e30", "note": "ped, kind, 0 or 1 for its place; takes the place of one of another kind" },
+    "ped_meter_active": { "uid": "0x82569a0f4e9ddc34", "address": "0x6f9dcb0", "note": "ped, place" },
+    "ped_stop_meter": { "uid": "0x10fe878a519c8447", "address": "0x6f9f490", "note": "ped, place, 1" }
   },
 
   "addresses": {
@@ -305,7 +308,9 @@
     "raster_states": { "address": "0xe6a1010", "note": "the ways to draw triangles: pointers at 0x10, what they were made from at 0x36c" },
     "world_raster_state": { "address": "0xc2caa54", "note": "the number of the one for the world, a byte" },
     "camera_data": { "address": "0xdb431a0", "note": "a hash table with pointers to how cameras behave" },
-    "animation_files": { "address": "0xe9d40c0", "note": "the store of all animation files" }
+    "animation_files": { "address": "0xe9d40c0", "note": "the store of all animation files" },
+    "ped_movement": { "address": "0x410670", "note": "from an entity id to how a person moves" },
+    "ped_signal_crouch": { "address": "0x2a5c140", "note": "tells the animations whether to crouch: count and pointer from ped_movement, then a pointer to a bool" }
   },
 
   "values": {
@@ -372,6 +377,12 @@
     "area_names": { "value": "0x1408", "note": "in that list: the areas around somebody, one of each kind, from the state to a single place" },
     "area_on_water": { "value": "0x158c", "note": "a bit: whether the name of the water counts" },
     "picture_colors": { "value": "0x3dd", "note": "whether the next numbers count; red, green and blue are 0x10 further, the saturation 0x13" },
-    "picture_warp": { "value": "0x338", "note": "the first of nine that the change borrowed for the colors sets" }
+    "picture_warp": { "value": "0x338", "note": "the first of nine that the change borrowed for the colors sets" },
+    "meter_state": { "value": "0xb9", "note": "a byte: the first bit for whether it can be used" },
+    "movement_crouched": { "value": "0x18", "note": "0 while the person stands" },
+    "movement_wait": { "value": "0x54", "note": "0 for changing right now" },
+    "movement_task": { "value": "0x1eb0", "note": "a pointer, 0 when there is nothing to end" },
+    "movement_task_ends": { "value": "0x48a", "note": "a byte in it" },
+    "movement_signals": { "value": "0x6628", "note": "a count, then a pointer 8 after it" }
   }
 }
