@@ -61,6 +61,9 @@ inline constexpr int32_t characterCount = 2;
 inline constexpr int32_t noCharacter = -1;
 int32_t playerCharacter();
 
+/* The same for a model. */
+int32_t characterOf(uint64_t model);
+
 inline bool isPlayerCharacter() {
     return playerCharacter() != noCharacter;
 }
