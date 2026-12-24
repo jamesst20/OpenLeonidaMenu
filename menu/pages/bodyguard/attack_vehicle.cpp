@@ -83,7 +83,7 @@ void AttackVehicle::helicopterAppeared(const Vehicle &vehicle) {
     vehicle_.startEngine();
     step_ = Step::Boarding;
     seat_ = seats::driver;
-    lastSeat_ = clamp(vehicle_.seatCount() + seats::driver, 1, mostGunners) - 1;
+    lastSeat_ = clamp(vehicle_.insideSeatCount() + seats::driver, 1, mostGunners) - 1;
     hoverSeconds_ = warmUpSeconds;
 }
 
