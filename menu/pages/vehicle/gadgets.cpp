@@ -103,12 +103,6 @@ class AutoDriver {
 
 AutoDriver driver;
 
-/* --- Damage ---------------------------------------------------------------------------------- */
-
-void breakPart(uint32_t part) {
-    menu::natives::vehicleBreak.call(Player::current().lastVehicle(), part, 1.0F, 1, 0, 0, 0, 0);
-}
-
 } // namespace
 
 int32_t weapon;
@@ -133,18 +127,6 @@ void changeAutoDrive() {
     } else {
         destination.z = vehicle.position().z + 1.0F;
         driver.start(vehicle, destination);
-    }
-}
-
-void burstTyres() {
-    constexpr uint32_t tyres = 0x85be39be;
-    breakPart(tyres);
-}
-
-void destroyBody() {
-    constexpr uint32_t bodyParts[] = {0xdd48ef5e, 0x87c4912b, 0xbf7dcc43, 0x7570e9f7};
-    for (const uint32_t part : bodyParts) {
-        breakPart(part);
     }
 }
 
