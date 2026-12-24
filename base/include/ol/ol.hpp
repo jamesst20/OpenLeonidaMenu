@@ -47,4 +47,5 @@
 #include "ol/weapon_list.hpp"
 #include "ol/weapon_part.hpp"
 #include "ol/weapon_variant.hpp"
+#include "ol/world.hpp"
 #include "ol_version.hpp"
