@@ -1,0 +1,310 @@
+#include "misc/my_music.hpp"
+
+#include "misc/radio_songs.hpp"
+
+using namespace ol;
+
+bool myMusicShuffle;
+
+namespace {
+
+/* One that the game does not offer to the player. It has nothing but songs, so there is always a sound to replace. */
+constexpr StationId station = 0x3844b720;
+
+/* The songs in the order in which they play. */
+class PlayOrder {
+  public:
+    /* The song that plays stays the one that plays. */
+    void arrange(int32_t count, bool isMixed, int32_t playing) {
+        size_ = clamp<int32_t>(count, 0, most);
+        for (int32_t i = 0; i < size_; i++) {
+            const int32_t other = isMixed ? randomBelow(i + 1) : i;
+            songs_[i] = songs_[other];
+            songs_[other] = static_cast<uint8_t>(i);
+        }
+        moveTo(playing);
+    }
+
+    void moveTo(int32_t song) {
+        place_ = 0;
+        for (int32_t i = 0; i < size_; i++) {
+            if (int32_t{songs_[i]} == song) {
+                place_ = i;
+            }
+        }
+    }
+
+    /* The song so many places further, or -1 without songs. */
+    int32_t step(int32_t places) {
+        if (size_ == 0) {
+            return -1;
+        }
+        place_ = (place_ + places + size_) % size_;
+        return songs_[place_];
+    }
+
+    [[nodiscard]] int32_t size() const { return size_; }
+
+  private:
+    static constexpr int32_t most = mostSongRows;
+
+    uint8_t songs_[most] = {};
+    int32_t size_ = 0;
+    int32_t place_ = 0;
+};
+
+class MyMusic {
+  public:
+    void update() {
+        if (order_.size() != Music::songCount() || (wasReading_ && !Music::isReadingFolder())) {
+            arrange();
+        }
+        wasReading_ = Music::isReadingFolder();
+        switch (state_) {
+        case State::Off:
+            break;
+        case State::Tuning:
+            waitForStation();
+            break;
+        case State::On:
+            goOn();
+            break;
+        case State::Leaving:
+            if (stationNow() != station || hasWaited()) {
+                leave();
+            }
+            break;
+        }
+    }
+
+    /* Returns whether it is on now. */
+    bool turnOn() {
+        if (state_ == State::On || state_ == State::Tuning) {
+            return true;
+        }
+        if (Music::songCount() == 0) {
+            char text[96];
+            TextWriter(text).append("Put songs into ", files::music, " first.");
+            showHelp(text);
+            return false;
+        }
+        if (state_ == State::Off) {
+            before_ = stationNow() != station ? stationNow() : 0;
+        }
+        const uint16_t number = soundNumberOf(station);
+        if (number == 0 || !setOnTheWheel(station, true) || !tuneRadio(station)) {
+            leave();
+            return false;
+        }
+        Music::replaceStation(number);
+        begin(State::Tuning);
+        if (Music::state() == Music::State::Stopped) {
+            play(myMusicShuffle ? order_.step(randomBelow(order_.size())) : order_.step(0));
+        }
+        return true;
+    }
+
+    /* The station stays silent until the radio has left it. */
+    void turnOff() {
+        if (state_ == State::Off || state_ == State::Leaving) {
+            return;
+        }
+        Music::stop();
+        song_ = -1;
+        if (stationNow() == station) {
+            using Power = RadioRequest::Power;
+            askRadio(before_ != 0 ? RadioRequest{.station = before_}
+                                  : RadioRequest{.power = Power::Off, .sound = Power::Off});
+        }
+        begin(State::Leaving);
+    }
+
+    void choose(int32_t song) {
+        order_.moveTo(song);
+        play(song);
+    }
+
+    void skip(int32_t places) { play(order_.step(places)); }
+
+    /* After the songs or their order changed. */
+    void arrange() {
+        if (song_ >= 0) {
+            song_ = find(name_);
+        }
+        order_.arrange(Music::songCount(), myMusicShuffle, song_);
+    }
+
+    [[nodiscard]] bool isOn() const { return state_ == State::On || state_ == State::Tuning; }
+    [[nodiscard]] const char *songName() const { return Music::state() == Music::State::Stopped ? "-" : name_; }
+
+  private:
+    enum class State : uint8_t { Off, Tuning, On, Leaving };
+
+    void begin(State state) {
+        state_ = state;
+        began_ = frameNumber();
+    }
+
+    [[nodiscard]] bool hasWaited() const {
+        constexpr uint32_t patience = 180; /* frames */
+        return frameNumber() - began_ > patience;
+    }
+
+    void waitForStation() {
+        if (stationNow() == station) {
+            begin(State::On);
+        } else if (hasWaited()) {
+            turnOff();
+            showHelp("The radio did not change to your music.");
+        }
+    }
+
+    /* A file that does not work is left out, unless none of them does. */
+    void goOn() {
+        const Music::State now = Music::state();
+        if (now == Music::State::Playing) {
+            failures_ = 0;
+            return;
+        }
+        if (now != Music::State::Ended && now != Music::State::Failed) {
+            return;
+        }
+        failures_ += now == Music::State::Failed ? 1 : 0;
+        if (failures_ < order_.size()) {
+            skip(1);
+        } else {
+            failures_ = 0;
+            turnOff();
+            showHelp("None of the songs can be played.");
+        }
+    }
+
+    void leave() {
+        Music::replaceStation(0);
+        setOnTheWheel(station, false);
+        state_ = State::Off;
+    }
+
+    void play(int32_t song) {
+        if (song >= 0) {
+            song_ = song;
+            TextWriter(name_).append(Music::songName(song));
+            Music::play(song);
+        }
+    }
+
+    static int32_t find(const char *name) {
+        for (int32_t i = 0; i < Music::songCount(); i++) {
+            if (sameText(Music::songName(i), name)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    PlayOrder order_;
+    char name_[64] = {};
+    int32_t song_ = -1;
+    int32_t failures_ = 0;
+    uint32_t began_ = 0;
+    StationId before_ = 0;
+    State state_ = State::Off;
+    bool wasReading_ = false;
+};
+
+MyMusic music;
+bool isOn;
+bool isPaused;
+
+void pause(bool isWanted) {
+    isPaused = isWanted;
+    Music::setPaused(isWanted);
+}
+
+void turnOnOrOff() {
+    pause(false);
+    if (isOn) {
+        isOn = music.turnOn();
+    } else {
+        music.turnOff();
+    }
+}
+
+/* Also starts the music when it is off. */
+void playSong(const Item &item) {
+    const auto song = static_cast<int32_t>(&item - songRowItems);
+    isOn = music.turnOn();
+    if (isOn) {
+        pause(false);
+        music.choose(song);
+    }
+}
+
+void writeMinutes(TextWriter &out, int32_t seconds) {
+    constexpr int32_t minute = 60;
+    out.append(seconds / minute, seconds % minute < 10 ? ":0" : ":", seconds % minute);
+}
+
+void writeTime(TextWriter &out) {
+    if (Music::state() != Music::State::Playing) {
+        out.append("-");
+        return;
+    }
+    writeMinutes(out, Music::time());
+    if (Music::length() > 0) {
+        out.append(" / ");
+        writeMinutes(out, Music::length());
+    }
+}
+
+void openSongs(const Page &page);
+
+Page songsPage = {.title = "Choose a song", .opened = openSongs};
+
+void openSongs(const Page & /*page*/) {
+    static constexpr Item none[] = {
+        Info("No songs", [](TextWriter &out) { out.append("in the folder"); }),
+    };
+    const auto count = clamp<int32_t>(Music::songCount(), 0, mostSongRows);
+    for (int32_t i = 0; i < count; i++) {
+        songRowItems[i] = Action(Music::songName(i), playSong);
+    }
+    songsPage.items = count > 0 ? List<const Item>(songRowItems, count) : List<const Item>(none);
+}
+
+constexpr Item items[] = {
+    Toggle("My music on the radio", isOn).onChange(turnOnOrOff),
+    Submenu("Choose a song", songsPage),
+    Section("Now playing"),
+    Info("Song", [](TextWriter &out) { out.append(music.songName()); }),
+    Info("Time", writeTime),
+    Toggle("Pause", isPaused).onChange([] { Music::setPaused(isPaused); }),
+    Action("Next song",
+           [] {
+               if (music.isOn()) {
+                   music.skip(1);
+               }
+           }),
+    Action("Previous song",
+           [] {
+               if (music.isOn()) {
+                   music.skip(-1);
+               }
+           }),
+    Toggle("Shuffle", myMusicShuffle).onChange([] { music.arrange(); }),
+    Section("Folder"),
+    Info("Folder", [](TextWriter &out) { out.append(files::music); }),
+    Info("Songs", [](TextWriter &out) { out.append(Music::songCount()); }),
+    Action("Look for new songs", Music::readFolder),
+};
+
+} // namespace
+
+const Page myMusicPage = {.title = "My music", .items = items};
+
+void updateMyMusic() {
+    if (areKnown(needs<radioNeeds, musicNeeds>)) {
+        music.update();
+        isOn = music.isOn();
+    }
+}

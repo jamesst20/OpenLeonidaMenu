@@ -277,6 +277,9 @@ TEST(tunesEachVehicleOnce) {
     Cars::set(1, 0x20, 1);
     RadioPage::open();
     CHECK(test::select("Station in every vehicle"));
+    while (frameNumber() % 30 != 1) { /* just after a look for vehicles, so that none comes during the presses */
+        test::frame();
+    }
     test::press(buttons::padRight);
     test::press(buttons::padRight);
     asked.clear();
