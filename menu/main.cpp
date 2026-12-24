@@ -21,6 +21,7 @@
 #include "self/wardrobe.hpp"
 #include "settings/settings.hpp"
 #include "spooner/around.hpp"
+#include "spooner/made.hpp"
 #include "spooner/peds.hpp"
 #include "spooner/spooner.hpp"
 #include "stats/character.hpp"
@@ -176,6 +177,7 @@ const Feature *const features[] = {
     &quickEventsFeature,
     &spoonerFeature,
     &aroundFeature,
+    &madeFeature,
     &flightFeature,
     &punchFeature,
     &pedsFeature,
