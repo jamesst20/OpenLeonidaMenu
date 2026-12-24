@@ -118,6 +118,124 @@ TEST(fillsTheFocusAsFarAsThePersonCan) {
     CHECK(test::choose("Infinite focus"));
 }
 
+TEST(lendsFocusToOtherModels) {
+    using Health = test::Recorded<natives::entityHealth>;
+    using StopMeter = test::Recorded<menu::natives::pedStopMeter>;
+    using MeterActive = test::Recorded<menu::natives::pedMeterActive>;
+    static Meters others;
+    alignas(8) static uint8_t given[2][0xc0];
+    openSelf();
+    Health::use();
+    Health::result = 100;
+    StopMeter::use();
+    MeterActive::use();
+    others = {};
+    fake::playerObject[0x9c] = personNumber;
+    test::put(values::entityId, 0x9c);
+    test::put(menu::values::meterState, 0xb9);
+    test::put(menu::addresses::pedMeters, +[](uint32_t /*number*/) { return reinterpret_cast<uintptr_t>(&others); });
+    test::put(
+        menu::natives::pedGiveMeter, +[](NativeContext *context) {
+            const auto place = context->args[3].u;
+            given[place][0x78] = static_cast<uint8_t>(context->args[2].u);
+            given[place][0xb9] = 1;
+            others.all[place] = given[place];
+        });
+    CHECK(test::choose("Health & body"));
+    CHECK(test::choose("Focus with any model"));
+    test::frame();
+    CHECK_EQUAL(given[0][0x78], 2);
+    CHECK_EQUAL(given[1][0x78], 9);
+    CHECK_EQUAL(StopMeter::count, 0);
+
+    given[0][0xb9] = 3;
+    MeterActive::result = 1;
+    CHECK(test::choose("Focus with any model"));
+    test::frame();
+    CHECK_EQUAL(StopMeter::count, 2);
+    CHECK_EQUAL(given[0][0xb9] & 1, 0);
+    CHECK_EQUAL(given[1][0xb9] & 1, 0);
+
+    CHECK(test::choose("Focus with any model"));
+    test::frame();
+    CHECK_EQUAL(given[0][0xb9] & 1, 1);
+    CHECK(test::choose("Focus with any model"));
+}
+
+TEST(leavesTheFocusOfAMainCharacterAlone) {
+    using Health = test::Recorded<natives::entityHealth>;
+    using GiveMeter = test::Recorded<menu::natives::pedGiveMeter>;
+    using StopMeter = test::Recorded<menu::natives::pedStopMeter>;
+    alignas(8) static uint8_t own[2][0xc0];
+    static const Meters all = {.unknown = {}, .all = {own[0], own[1]}};
+    openSelf();
+    Health::use();
+    Health::result = 100;
+    GiveMeter::use();
+    StopMeter::use();
+    own[0][0x78] = 2;
+    own[1][0x78] = 9;
+    own[0][0xb9] = own[1][0xb9] = 1;
+    fake::playerObject[0x9c] = personNumber;
+    test::put(values::entityId, 0x9c);
+    test::put(menu::values::meterState, 0xb9);
+    test::put(menu::addresses::pedMeters, +[](uint32_t /*number*/) { return reinterpret_cast<uintptr_t>(&all); });
+    CHECK(test::choose("Health & body"));
+    CHECK(test::choose("Focus with any model"));
+    test::frame();
+    CHECK(test::choose("Focus with any model"));
+    test::frame();
+    CHECK_EQUAL(GiveMeter::count, 0);
+    CHECK_EQUAL(StopMeter::count, 0);
+    CHECK_EQUAL(own[0][0xb9], 1);
+    CHECK_EQUAL(own[1][0xb9], 1);
+}
+
+TEST(staysCrouchedUntilSwitchedOff) {
+    using Health = test::Recorded<natives::entityHealth>;
+    struct Movement {
+        uint32_t isCrouched;
+        uint32_t wait;
+        const void *task;
+        uint32_t count;
+        const void *signals;
+    };
+    static Movement movement;
+    alignas(8) static uint8_t task[8];
+    openSelf();
+    Health::use();
+    Health::result = 100;
+    movement = {.isCrouched = 0, .wait = 7, .task = task, .count = 1, .signals = task};
+    task[0] = 0;
+    fake::playerObject[0x9c] = personNumber;
+    test::put(values::entityId, 0x9c);
+    test::put(menu::values::movementCrouched, offsetof(Movement, isCrouched));
+    test::put(menu::values::movementWait, offsetof(Movement, wait));
+    test::put(menu::values::movementTask, offsetof(Movement, task));
+    test::put(menu::values::movementSignals, offsetof(Movement, count));
+    test::put(menu::values::movementTaskEnds, 0);
+    test::put(
+        menu::addresses::pedMovement, +[](uint32_t /*number*/) { return reinterpret_cast<uintptr_t>(&movement); });
+    test::put(
+        menu::addresses::pedSignalCrouch, +[](uint32_t count, const void *signals, const bool *on) {
+            CHECK_EQUAL(count, 1);
+            CHECK(signals == movement.signals);
+            movement.isCrouched = *on ? 1 : 0;
+        });
+    CHECK(test::choose("Abilities"));
+    CHECK(test::choose("Body, look, sound"));
+    CHECK(test::choose("Stay crouched"));
+    test::frame();
+    CHECK_EQUAL(movement.isCrouched, 1);
+    CHECK_EQUAL(task[0], 1);
+    movement.isCrouched = 0;
+    test::frame();
+    CHECK_EQUAL(movement.isCrouched, 1);
+    CHECK(test::choose("Stay crouched"));
+    test::frame();
+    CHECK_EQUAL(movement.isCrouched, 0);
+}
+
 TEST(keepsTheChosenSweatUntilItIsUnlocked) {
     openSelf();
     SetSweat::use();
