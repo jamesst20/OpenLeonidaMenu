@@ -91,11 +91,11 @@ class Passengers {
   private:
     static constexpr int32_t noSeat = -2;
 
-    /* The next one without anybody in it. */
+    /* The next one without anybody in it, after those that were tried. One whose rider did not get in stays empty. */
     [[nodiscard]] int32_t freeSeat() const {
         const int32_t count = alsoOutside ? vehicle_.seatCount() : vehicle_.insideSeatCount();
         const int32_t end = count + seats::driver;
-        for (int32_t seat = seats::passenger; seat < end; seat++) {
+        for (int32_t seat = firstSeat_; seat < end; seat++) {
             if (vehicle_.isSeatFree(seat)) {
                 return seat;
             }
@@ -108,7 +108,8 @@ class Passengers {
 
     Vehicle vehicle_;
     Spawned<Person, 16> people_;
-    int32_t seat_ = noSeat; /* for the one who loads */
+    int32_t seat_ = noSeat;                /* for the one who loads */
+    int32_t firstSeat_ = seats::passenger; /* that was not tried yet */
     bool isFilling_ = false;
     bool isLeaving_ = false;
 };
@@ -126,6 +127,7 @@ void Passengers::fillSeats() {
         return;
     }
     vehicle_ = vehicle;
+    firstSeat_ = seats::passenger;
     isFilling_ = freeSeat() != noSeat;
     if (!isFilling_) {
         showHelp("There is no free seat.");
@@ -155,6 +157,7 @@ void Passengers::appeared(const Person &person) {
         isFilling_ = false;
         return;
     }
+    firstSeat_ = seat_ + 1;
     people_.add(person);
     setGroup(person, PersonGroup::Player);
     menu::natives::pedIgnoreEvents.call(person, true); /* or they would jump out when they are scared */
