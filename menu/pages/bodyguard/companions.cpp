@@ -103,6 +103,18 @@ class Passengers {
         return noSeat;
     }
 
+    /* Holds on to the roof or the hood. */
+    [[nodiscard]] bool isOutside(const Person &person) const {
+        return menu::natives::pedSeat.call<int32_t>(person) >= vehicle_.insideSeatCount() + seats::driver;
+    }
+
+    /* A step away from where they hold on. */
+    [[nodiscard]] Vec3 besideVehicle(const Person &person) const {
+        constexpr float step = 0.5F; /* of the way from the middle of the vehicle */
+        const Vec3 position = person.position();
+        return position + ((position - vehicle_.position()).horizontal() * step);
+    }
+
     void inviteNext();
     void sendOff();
 
@@ -164,12 +176,19 @@ void Passengers::appeared(const Person &person) {
     person.enter(vehicle_, seat_);
 }
 
+/* Asked to get out, those outside would use a door, and the one of the driver is among them. */
 void Passengers::letOut() {
     isFilling_ = false;
     people_.forgetGone();
     isLeaving_ = !people_.isEmpty();
     for (const Person &person : people_) {
-        if (person.vehicle()) {
+        if (!person.vehicle()) {
+            continue;
+        }
+        if (isOutside(person)) {
+            person.stop();
+            person.setPosition(besideVehicle(person));
+        } else {
             menu::natives::pedLeaveVehicle.call(person, 0, 0);
         }
     }
@@ -227,7 +246,8 @@ constexpr Item items[] = {
     Toggle("Also on the roof and hood", alsoOutside),
     Action("Passengers in my car", [] { passengers.fillSeats(); })
         .needs(needs<personNeeds, fightNeeds, Person::enterNeeds, Vehicle::seatNeeds, natives::pedVehicle,
-                     Entity::removeNeeds, menu::natives::pedLeaveVehicle, menu::natives::pedWander>),
+                     Entity::removeNeeds, Entity::moveNeeds, natives::pedStopTasks, menu::natives::pedSeat,
+                     menu::natives::pedLeaveVehicle, menu::natives::pedWander>),
     Action("Let them out",
            [] {
                if (passengers.isEmpty()) {
@@ -235,7 +255,8 @@ constexpr Item items[] = {
                }
                passengers.letOut();
            })
-        .needs(needs<menu::natives::pedLeaveVehicle, menu::natives::pedWander>),
+        .needs(needs<Vehicle::seatNeeds, Entity::moveNeeds, natives::pedStopTasks, menu::natives::pedSeat,
+                     menu::natives::pedLeaveVehicle, menu::natives::pedWander>),
 };
 
 } // namespace
