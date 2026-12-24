@@ -371,7 +371,7 @@ extern Page modelPage;
 
 void openModels(const Page & /*page*/) {
     static Catalog models;
-    models = {.groups = peopleGroups, .choose = chooseModel};
+    models = {.groups = peopleGroups, .choose = chooseModel, .gameNameOf = guideNameOf};
     models.open(modelPage);
 }
 

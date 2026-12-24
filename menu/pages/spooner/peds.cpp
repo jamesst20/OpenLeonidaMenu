@@ -73,6 +73,7 @@ void openGroups(const Page & /*page*/) {
         .groups = peopleGroups,
         .choose = [](const CatalogEntry &entry) { spawnPed(entry.id); },
         .needs = needs<personNeeds>,
+        .gameNameOf = guideNameOf,
     };
     everybody.open(pedsPage);
 }
