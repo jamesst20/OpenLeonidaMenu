@@ -19,6 +19,9 @@ struct Clip {
 
     /* The file must be loaded. */
     void play(const ol::Person &person, float blendSeconds, bool loop = false) const;
+
+    /* How far somebody is with it, from 0 to 1. 0 when they do not play it. */
+    [[nodiscard]] float progress(const ol::Person &person) const;
 };
 
 /* Loads the file of a clip, which takes some frames. */
