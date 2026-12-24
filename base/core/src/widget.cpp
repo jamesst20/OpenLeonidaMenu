@@ -122,10 +122,9 @@ void RowPainter::drawScrollbar(int32_t scroll, int32_t total) const {
     }
     const float scale = panel_.scale;
     const float padding = scale * 6.0F;
-    const float distance = panel_.left < panel_.frame.x ? 17.85F : 27.0F; /* in the middle beside the categories */
     const auto rows = static_cast<float>(panel_.rowCount);
     const Box track = {
-        .x = panel_.frame.x - (scale * distance),
+        .x = panel_.frame.right() + (scale * 15.3F),
         .y = panel_.firstRow.y + padding,
         .width = scale * 11.7F,
         .height = (rows * panel_.firstRow.height) - (2.0F * padding),
