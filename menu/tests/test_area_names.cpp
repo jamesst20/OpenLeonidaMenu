@@ -39,6 +39,7 @@ struct {
 } list;
 
 const void *listPointer = &list;
+int32_t lookups;
 
 void start() {
     test::start("area_names=1");
@@ -48,6 +49,7 @@ void start() {
     test::put(menu::addresses::personAreas, &listPointer);
     test::put(
         menu::addresses::personAreaPlace, +[](uint32_t /*entity*/, uint32_t *place) {
+            lookups++;
             *place = 1;
             return true;
         });
@@ -114,4 +116,13 @@ TEST(namesNoAreaOfSomebodyElse) {
     slots[1].areas[4].name = texts.add("The City");
     slots[1].owner = 0x1000;
     CHECK(!isShownSoon("The City"));
+}
+
+TEST(looksForTheNameOnlyNowAndThen) {
+    start();
+    test::FakeTexts texts;
+    slots[1].areas[4].name = texts.add("The City");
+    lookups = 0;
+    test::frames(60);
+    CHECK_EQUAL(lookups, 4);
 }
