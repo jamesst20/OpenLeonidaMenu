@@ -22,6 +22,12 @@ bool isAttached(const Entity &vehicle) {
     return menu::natives::entityAttached.call<bool>(vehicle);
 }
 
+/* What an entity is attached to, or an empty one. */
+Entity holderOf(const Entity &entity) {
+    return isAttached(entity) ? Entity(menu::natives::entityAttachedTo.call<Handle>(entity)) : Entity();
+}
+
+/* Not the one that carries the player's vehicle itself: two vehicles must not hold each other. */
 Vehicle nearestVehicle() {
     static Vehicle nearest;
     static float best;
@@ -30,7 +36,8 @@ Vehicle nearestVehicle() {
     eachNear(EntityKind::Vehicle, reach, [](const Entity &entity) {
         const Player player = Player::current();
         const float distance = entity.distanceTo(player);
-        if (distance < best && entity != player.lastVehicle() && !isAttached(entity)) {
+        const Vehicle own = player.lastVehicle();
+        if (distance < best && entity != own && !isAttached(entity) && holderOf(own).object() != entity.object()) {
             nearest = entity.asVehicle();
             best = distance;
         }
@@ -116,8 +123,8 @@ void dropWhatIsLeft() {
     }
     mayBeLeft = false;
     eachNear(EntityKind::Vehicle, reach, [](const Entity &entity) {
-        if (isAttached(entity) && Entity(menu::natives::entityAttachedTo.call<Handle>(entity)).object() ==
-                                      Player::current().lastVehicle().object()) {
+        const Entity holder = holderOf(entity);
+        if (holder && holder.object() == Player::current().lastVehicle().object()) {
             letGo(entity);
         }
     });
@@ -139,6 +146,10 @@ void update() {
     if (carried.handle() && !carried) { /* it is gone */
         carried = {};
         current = Mode::Off;
+        mode = static_cast<int32_t>(Mode::Off);
+    }
+    if (carried && carried == Player::current().lastVehicle()) { /* the player drives it, so it cannot follow them */
+        drop();
         mode = static_cast<int32_t>(Mode::Off);
     }
     if (const auto wanted = static_cast<Mode>(mode); wanted != current) {
