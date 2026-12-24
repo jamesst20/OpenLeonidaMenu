@@ -17,7 +17,7 @@ constexpr TextBox boxes[] = {
     {.x = 1540.0F, .y = 1880.0F, .width = 760.0F, .height = 150.0F, .align = Align::Center},
     {.x = 2940.0F, .y = 1000.0F, .width = 760.0F, .height = 150.0F, .align = Align::Right},
     {.x = 2940.0F, .y = 120.0F, .width = 760.0F, .height = 150.0F, .align = Align::Right},
-    {.x = 160.0F, .y = 1500.0F, .width = 760.0F, .height = 150.0F, .align = Align::Left},
+    {.x = 160.0F, .y = 1350.0F, .width = 760.0F, .height = 150.0F, .align = Align::Left},
 };
 
 } // namespace
