@@ -368,3 +368,51 @@ TEST(marksNothingUnlessAsked) {
     test::frame();
     CHECK_EQUAL(DrawBar::count, 0);
 }
+
+TEST(drawsALineToAVehicle) {
+    test::start("esp_vehicles=1\nesp_boxes=0\nesp_lines=3\nesp_thickness=8");
+    PedVehicle::use();
+    DrawBar::use();
+    test::put(menu::natives::screenPosition, screenPosition);
+    Entities::use(EntityKind::Vehicle);
+    park(0, 0.0F); /* straight up from the bottom of the screen */
+    test::frame();
+    CHECK_EQUAL(DrawBar::count, 1);
+    CHECK_EQUAL(DrawBar::args[1].f, 0.5F);
+    CHECK(DrawBar::args[2].f > 0.7F && DrawBar::args[2].f < 0.8F);
+    CHECK(DrawBar::args[4].f > 7.9F / 3840.0F && DrawBar::args[4].f < 8.1F / 3840.0F);
+    CHECK(DrawBar::args[5].f > 1.56F && DrawBar::args[5].f < 1.58F);
+}
+
+TEST(drawsTheBonesOfPeople) {
+    using Bone = test::Recorded<natives::entityBone>;
+    constexpr int32_t bones = 14;
+    constexpr size_t originField = 0xe8;
+    constexpr uint32_t outInWorld = 4;
+    test::start("esp_people=1\nesp_boxes=0\nesp_labels=0\nesp_skeletons=1");
+    PedVehicle::use();
+    DrawBar::use();
+    Bone::use();
+    test::Recorded<natives::entityHealth>::use();
+    test::Recorded<natives::entityHealth>::result = 100;
+    test::put(menu::natives::screenPosition, screenPosition);
+    test::put(
+        menu::natives::entityBonePosition, +[](NativeContext *context) {
+            static int32_t asked;
+            const Vec3 place = {.z = static_cast<float>(asked++ % 20)};
+            __builtin_memcpy(context->result, &place, sizeof place);
+        });
+    Entities::use(EntityKind::Person);
+    park(0, 20.0F);
+    test::put(values::entityOrigin, originField);
+    Entities::set(0, 0x30, EntityKind::Person);
+    Entities::set(0, originField, outInWorld);
+    test::frame();
+    CHECK_EQUAL(DrawBar::count, bones);
+
+    /* Animals have none of them. */
+    Bone::result = UINT32_MAX;
+    DrawBar::use();
+    test::frame();
+    CHECK_EQUAL(DrawBar::count, 0);
+}
