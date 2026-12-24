@@ -75,10 +75,12 @@ const char *read(uintptr_t address) {
     return nullptr;
 }
 
-const char *find(const Table &table, uint32_t key) {
-    for (uint32_t i = 0; i < table.groups; i++) {
-        const uint32_t index = ((key >> 7U) + i) & (table.groups - 1);
-        const auto group = memory::read<Group>(table.first + (index * sizeof(Group)));
+} // namespace
+
+const char *TextFile::text(uint32_t key) const {
+    for (uint32_t i = 0; i < groups_; i++) {
+        const uint32_t index = ((key >> 7U) + i) & (groups_ - 1);
+        const auto group = memory::read<Group>(first_ + (index * sizeof(Group)));
         bool isFull = true;
         for (uint32_t slot = 0; slot < slotsPerGroup; slot++) {
             if (group.tags[slot] == (key & 0x7fU) && group.slots[slot].key == key) {
@@ -93,11 +95,9 @@ const char *find(const Table &table, uint32_t key) {
     return nullptr;
 }
 
-} // namespace
-
-const char *gameText(uint32_t key) {
+TextFile TextFile::with(uint32_t key) {
     if (key == 0 || !areKnown(needs<addresses::textFiles, addresses::textPlain, addresses::textForms>)) {
-        return nullptr;
+        return {};
     }
     const auto files = memory::read<FileList>(addresses::textFiles.get());
     for (uint32_t i = 0; i < files.count && i < mostFiles; i++) {
@@ -105,11 +105,17 @@ const char *gameText(uint32_t key) {
         if (entry.file == 0) {
             continue;
         }
-        if (const char *text = find(tableOf(memory::readPointer(entry.file + 0x10)), key)) {
-            return text;
+        const Table table = tableOf(memory::readPointer(entry.file + 0x10));
+        const TextFile file(table.first, table.groups);
+        if (file.text(key)) {
+            return file;
         }
     }
-    return nullptr;
+    return {};
+}
+
+const char *gameText(uint32_t key) {
+    return TextFile::with(key).text(key);
 }
 
 } // namespace ol

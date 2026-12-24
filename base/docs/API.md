@@ -84,7 +84,7 @@ const Texture picture = infoOf(Weapon::Crowbar)->picture;
 
 `nameOf(info)` is the name in the player's language, or the English one when the game has not loaded its own. It can
 change while the game runs, so ask for it again instead of keeping it. `gameText(key)` from `game_text.hpp` does the
-same for any other text of the game.
+same for any other text of the game, and `TextFile` for hundreds of texts at once.
 
 `hashOf("name")` from `hash.hpp` gives the hash of a texture or model whose name you know.
 

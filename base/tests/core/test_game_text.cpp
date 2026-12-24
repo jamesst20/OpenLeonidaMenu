@@ -36,6 +36,21 @@ TEST(looksInTheNextGroupAfterAFullOne) {
     CHECK_EQUAL(gameText(crowbar), "Pied-de-biche");
 }
 
+TEST(readsManyTextsFromOneFile) {
+    test::startWithoutHud();
+    CHECK(!TextFile::with(crowbar));
+
+    FakeTexts texts;
+    const uint32_t first = texts.add("One");
+    const uint32_t second = texts.add("Two");
+    const TextFile file = TextFile::with(first);
+    CHECK(static_cast<bool>(file));
+    CHECK_EQUAL(file.text(second), "Two");
+    CHECK(file.text(crowbar) == nullptr);
+    CHECK(!TextFile::with(crowbar));
+    CHECK(TextFile().text(first) == nullptr);
+}
+
 TEST(usesEnglishNamesWithoutTheGames) {
     test::startWithoutHud();
     CHECK(gameText(crowbar) == nullptr);
