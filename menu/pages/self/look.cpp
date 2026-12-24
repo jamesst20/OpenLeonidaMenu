@@ -1,5 +1,7 @@
 #include "self/self.hpp"
 
+#include "common/entity_data.hpp"
+
 using namespace ol;
 
 namespace {
@@ -7,6 +9,7 @@ namespace {
 bool flashing;
 bool thin;
 bool silent;
+bool crouching;
 
 void setThin(const Player &player, bool on) {
     constexpr float thickness = 0.05F;
@@ -31,6 +34,50 @@ void flash(const Player &player) {
     }
 }
 
+/* Does what the game does when it makes somebody stand up or crouch. Returns false when they cannot now. */
+bool setCrouched(const Person &person, bool on) {
+    const uintptr_t movement = dataOf(person, menu::addresses::pedMovement);
+    auto *const signal = menu::addresses::pedSignalCrouch.function<void(uint32_t count, uintptr_t all, bool *on)>();
+    if (!movement || !signal) {
+        return false;
+    }
+    const auto isDone = [movement, on] {
+        return (memory::read<uint32_t>(movement + menu::values::movementCrouched.get()) != 0) == on;
+    };
+    if (isDone()) {
+        return true;
+    }
+    const uintptr_t signals = movement + menu::values::movementSignals.get();
+    const auto count = memory::read<uint32_t>(signals);
+    const uintptr_t all = memory::readPointer(signals + sizeof(uintptr_t));
+    if (count == 0 || !all) {
+        return false;
+    }
+    if (const uintptr_t task = memory::readPointer(movement + menu::values::movementTask.get())) {
+        memory::write<uint8_t>(task + menu::values::movementTaskEnds.get(), 1);
+    }
+    bool wanted = on;
+    signal(count, all, &wanted);
+    if (!isDone()) {
+        memory::write<uint32_t>(movement + menu::values::movementWait.get(), 0);
+    }
+    return true;
+}
+
+/* The player stands up by themselves now and then. */
+void keepCrouched(const Player &player) {
+    static Person crouched;
+    if (crouched.handle() && (!crouching || crouched != player)) {
+        if (crouched) {
+            setCrouched(crouched, false);
+        }
+        crouched = {};
+    }
+    if (crouching && player.isAlive() && !player.isAnimal() && !player.vehicle() && setCrouched(player, true)) {
+        crouched = player;
+    }
+}
+
 EntitySwitch silence(silent, [](const Entity &player, bool on) { menu::natives::pedMutePain.call(player, on); });
 
 void frame() {
@@ -38,6 +85,7 @@ void frame() {
     keepThin(player);
     silence.update(player);
     flash(player);
+    keepCrouched(player);
 }
 
 constexpr Setting settings[] = {
@@ -48,6 +96,8 @@ constexpr Setting settings[] = {
 constexpr Item items[] = {
     Toggle("Flash invisibility", flashing).needs(needs<natives::entityVisible>),
     Toggle("Thin body (squeeze through gaps)", thin).needs(needs<menu::natives::pedThickness>),
+    Toggle("Stay crouched", crouching)
+        .needs(needs<addresses::entityObject, menu::addresses::pedMovement, menu::addresses::pedSignalCrouch>),
     Toggle("Mute pain sounds", silent).needs(needs<menu::natives::pedMutePain>),
 };
 
