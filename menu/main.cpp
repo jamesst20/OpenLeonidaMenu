@@ -175,6 +175,7 @@ const Feature *const features[] = {
     &convoyFeature,
     &chauffeurFeature,
     &guardLooksFeature,
+    &companionsFeature,
     &hotkeysFeature,
     &garageFeature, /* last, as its settings take the most room */
 };

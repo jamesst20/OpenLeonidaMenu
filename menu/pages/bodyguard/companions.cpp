@@ -1,0 +1,251 @@
+#include "bodyguard/bodyguard.hpp"
+
+#include "bodyguard/lookalike.hpp"
+#include "common/fight.hpp"
+#include "common/people.hpp"
+#include "common/spawned.hpp"
+
+using namespace ol;
+
+namespace {
+
+/* --- Clones ---------------------------------------------------------------------------------- */
+
+enum class Role : int32_t { Friend, Enemy, Bystander };
+constexpr const char *roleNames[] = {"Friend", "Enemy", "Just stands there", nullptr};
+
+int32_t role;
+Spawned<Person, 8> clones;
+Lookalike lookalike;
+
+void cloneAppeared(const Person &clone) {
+    if (!clone) {
+        showHelp("Your clone did not load. Try again.");
+        return;
+    }
+    clones.add(clone);
+    lookalike.dress(clone);
+    switch (static_cast<Role>(role)) {
+    case Role::Friend:
+        addGuard(clone);
+        break;
+    case Role::Enemy:
+        addAttacker(clone);
+        clone.attack(Player::current());
+        break;
+    case Role::Bystander:
+        break;
+    }
+}
+
+void makeClone() {
+    constexpr float distance = 2.0F; /* metres */
+    const Player player = Player::current();
+    const Vec3 forward = player.forward().horizontal();
+    const PersonRequest request = {
+        .model = player.model(),
+        .position = player.position() + (forward * distance),
+        .forward = forward * -1.0F,
+    };
+    if (!requestPerson(request, cloneAppeared)) {
+        showHelp("Wait for the last one to appear.");
+    }
+}
+
+void deleteClones() {
+    if (!clones.removeAll()) {
+        showHelp("There are no clones.");
+    }
+}
+
+/* --- Passengers ------------------------------------------------------------------------------ */
+
+constexpr const char *riderNames[] = {"Pedestrians", "Gang members", "Police", nullptr};
+
+int32_t riderKind;
+
+uint64_t randomRider() {
+    switch (riderKind) {
+    case 0:
+        return randomModel(peopleGroups[peopleGroup::men + randomBelow(2)]); /* the women come after the men */
+    case 1:
+        return randomModel(peopleGroups[peopleGroup::gangs]);
+    default:
+        return randomModel(peopleGroups[peopleGroup::police]);
+    }
+}
+
+/* People who ride along until they are let out, or until the player leaves the vehicle behind. */
+class Passengers {
+  public:
+    void fillSeats();
+    void letOut();
+    void update();
+    void forget() { *this = {}; }
+
+    void appeared(const Person &person);
+
+    [[nodiscard]] bool isEmpty() const { return people_.isEmpty(); }
+
+  private:
+    static constexpr int32_t noSeat = -2;
+
+    /* The next one without anybody in it. */
+    [[nodiscard]] int32_t freeSeat() const {
+        const int32_t end = vehicle_.seatCount() + seats::driver;
+        for (int32_t seat = seats::passenger; seat < end; seat++) {
+            if (vehicle_.isSeatFree(seat)) {
+                return seat;
+            }
+        }
+        return noSeat;
+    }
+
+    void inviteNext();
+    void sendOff();
+
+    Vehicle vehicle_;
+    Spawned<Person, 16> people_;
+    int32_t seat_ = noSeat; /* for the one who loads */
+    bool isFilling_ = false;
+    bool isLeaving_ = false;
+};
+
+Passengers passengers;
+
+void Passengers::fillSeats() {
+    const Vehicle vehicle = Player::current().vehicle();
+    if (!vehicle) {
+        showHelp("Get in a vehicle first.");
+        return;
+    }
+    if (isLeaving_) {
+        showHelp("Wait until the last ones are out.");
+        return;
+    }
+    vehicle_ = vehicle;
+    isFilling_ = freeSeat() != noSeat;
+    if (!isFilling_) {
+        showHelp("There is no free seat.");
+    }
+}
+
+void Passengers::inviteNext() {
+    constexpr Vec3 above = {.z = 1.0F};
+    constexpr float distance = 3.0F; /* metres */
+    seat_ = freeSeat();
+    if (seat_ == noSeat || Player::current().vehicle() != vehicle_) {
+        isFilling_ = false;
+        return;
+    }
+    requestPerson(
+        {
+            .model = randomRider(),
+            .position = vehicle_.position() + (vehicle_.right().horizontal() * distance) + above,
+            .forward = vehicle_.forward(),
+        },
+        [](const Person &person) { passengers.appeared(person); });
+}
+
+void Passengers::appeared(const Person &person) {
+    if (!isFilling_ || !person || !vehicle_ || !vehicle_.isSeatFree(seat_)) {
+        person.remove();
+        isFilling_ = false;
+        return;
+    }
+    people_.add(person);
+    setGroup(person, PersonGroup::Player);
+    menu::natives::pedIgnoreEvents.call(person, true); /* or they would jump out when they are scared */
+    person.enter(vehicle_, seat_);
+}
+
+void Passengers::letOut() {
+    isFilling_ = false;
+    people_.forgetGone();
+    isLeaving_ = !people_.isEmpty();
+    for (const Person &person : people_) {
+        if (person.vehicle()) {
+            menu::natives::pedLeaveVehicle.call(person, 0, 0);
+        }
+    }
+}
+
+/* They walk on once they stand on the street. */
+void Passengers::sendOff() {
+    for (int32_t i = people_.size() - 1; i >= 0; i--) {
+        const Person person = people_[i];
+        if (!person.isAlive()) {
+            people_.forget(person);
+        } else if (!person.vehicle()) {
+            setGroup(person, PersonGroup::None);
+            menu::natives::pedIgnoreEvents.call(person, false);
+            walkAround(person);
+            people_.forget(person);
+        }
+    }
+    isLeaving_ = !people_.isEmpty();
+}
+
+void Passengers::update() {
+    constexpr uint32_t checkFrames = 30;
+    constexpr float leftBehind = 60.0F; /* metres */
+    if (isFilling_) {
+        inviteNext();
+    }
+    if (people_.isEmpty() || frameNumber() % checkFrames != 0) {
+        return;
+    }
+    people_.forgetGone();
+    if (isLeaving_) {
+        sendOff();
+    } else if (!vehicle_ || Player::current().distanceTo(vehicle_) > leftBehind) {
+        letOut();
+    }
+}
+
+/* --- The page -------------------------------------------------------------------------------- */
+
+constexpr Setting settings[] = {
+    {"clone_role", role, roleNames, 0},
+    {"passenger_kind", riderKind, riderNames, 0},
+};
+
+constexpr Item items[] = {
+    Section("Clone"),
+    Choice("Clone of me", role, roleNames)
+        .onConfirm(makeClone)
+        .needs(needs<personNeeds, fightNeeds, natives::pedAccuracy, Person::followNeeds, Lookalike::needs>),
+    Action("Delete clones", deleteClones).needs(needs<Entity::removeNeeds>),
+    Section("Passengers"),
+    Choice("Who rides along", riderKind, riderNames),
+    Action("Passengers in my car", [] { passengers.fillSeats(); })
+        .needs(needs<personNeeds, fightNeeds, Person::enterNeeds, Vehicle::seatNeeds, natives::pedVehicle,
+                     Entity::removeNeeds, menu::natives::pedLeaveVehicle, menu::natives::pedWander>),
+    Action("Let them out",
+           [] {
+               if (passengers.isEmpty()) {
+                   showHelp("You have no passengers.");
+               }
+               passengers.letOut();
+           })
+        .needs(needs<menu::natives::pedLeaveVehicle, menu::natives::pedWander>),
+};
+
+} // namespace
+
+const Feature companionsFeature = {
+    .settings = settings,
+    .init =
+        [] {
+            clones.forgetAll();
+            lookalike.forget();
+            passengers.forget();
+        },
+    .frame =
+        [] {
+            lookalike.update();
+            passengers.update();
+        },
+};
+
+const Page companionsPage = {.title = "Companions", .items = items};
