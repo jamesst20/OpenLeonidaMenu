@@ -84,7 +84,7 @@ void fill() {
 /* This alone does not kill. */
 void starve(const Player &player) {
     constexpr float secondsBetween = 5.0F;
-    constexpr int32_t least = 10; /* percent */
+    constexpr int32_t leastPercent = 10;
     static float waited;
     waited += frameSeconds();
     if (waited < secondsBetween) {
@@ -92,9 +92,11 @@ void starve(const Player &player) {
     }
     waited = 0.0F;
     const int32_t most = player.maxHealth();
+    const int32_t least = most * leastPercent / 100;
     const int32_t health = player.health();
-    if (health > most * least / 100) {
-        player.setHealth(health - (most * harm / 100));
+    if (health > least) {
+        const int32_t left = health - (most * harm / 100);
+        player.setHealth(left > least ? left : least);
     }
 }
 
