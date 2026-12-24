@@ -65,15 +65,15 @@ bool CarriedWeapon::putAway() const {
     if (isOwned) {
         menu::natives::inventoryPutAway.call(data.carrier, id);
     } else {
-        menu::natives::pedRemoveItem.call(Player::current(), id, removed);
+        menu::natives::pedRemoveItem.call(owner, id, removed);
     }
     return true;
 }
 
-CarriedWeapons carriedWeapons() {
+CarriedWeapons carriedWeapons(const Person &owner) {
     constexpr uint32_t mostItems = 1024;
     CarriedWeapons carried;
-    const InventoryData *all = Player::current().inventory().data();
+    const InventoryData *all = owner.inventory().data();
     for (uint32_t i = 0; all && i < all->count && i < mostItems; i++) {
         InventoryItem data = {};
         const uintptr_t item = memory::readPointer(all->items + (i * sizeof(uintptr_t)));
@@ -83,7 +83,7 @@ CarriedWeapons carriedWeapons() {
         }
         const auto weapon = memory::read<Weapon>(data.info + 8);
         if (roomOf(weapon) != Room::None) {
-            carried.add({.item = item, .weapon = weapon, .isOwned = data.owner != 0});
+            carried.add({.owner = owner, .item = item, .weapon = weapon, .isOwned = data.owner != 0});
         }
     }
     return carried;

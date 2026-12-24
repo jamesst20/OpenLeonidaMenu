@@ -11,8 +11,14 @@ extern bool maxPerformance;
 
 void paintRandomly(const ol::Vehicle &vehicle);
 
+/* One colour of the rainbow after the other, for steps that count up. */
+void paintRainbow(const ol::Vehicle &vehicle, uint32_t step);
+
 /* The best performance parts, with random bodywork, rims and paint. */
 void customise(const ol::Vehicle &vehicle);
 
-/* The same for the cars around the player, with chrome paint, for good. */
+/* The best performance parts and chrome paint, for good. */
+void maxOut(const ol::Vehicle &vehicle);
+
+/* The same for the cars around the player. */
 void maxOutNearby();

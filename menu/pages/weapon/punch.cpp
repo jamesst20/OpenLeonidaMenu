@@ -33,14 +33,8 @@ class Hit {
         velocity_.z = speed * upwards;
     }
 
-    /* The push that throws someone would knock the player over as well. */
-    void brace() { setBraced(true); }
-
     void update() {
         const uint32_t age = frameNumber() - frame_;
-        if (isBraced_ && age >= blastFrames) {
-            setBraced(false);
-        }
         if (!entity_) {
             return;
         }
@@ -57,15 +51,9 @@ class Hit {
     }
 
   private:
-    void setBraced(bool on) {
-        isBraced_ = on;
-        menu::natives::pedCanRagdoll.call(Player::current(), !on && !noRagdoll);
-    }
-
     Entity entity_;
     uint32_t frame_ = 0;
     Vec3 velocity_;
-    bool isBraced_ = false;
 };
 
 /* Notices when a punch hurts the one the player fights. */
@@ -99,7 +87,7 @@ class Fight {
         }
         if (isStrong()) {
             hit.start(target_);
-            hit.brace();
+            bracePlayer(); /* the push would knock them over as well */
             knockOverAt(target_.position());
         }
     }
