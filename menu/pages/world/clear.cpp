@@ -118,12 +118,14 @@ constexpr Item items[] = {
 } // namespace
 
 void clearStreets() {
-    clearing = {.radius = 200.0F,
-                .vehicles = true,
-                .people = true,
-                .animals = true,
-                .objects = false,
-                .framesLeft = clearFrames};
+    clearing = {
+        .radius = 200.0F,
+        .vehicles = true,
+        .people = true,
+        .animals = true,
+        .objects = false,
+        .framesLeft = clearFrames,
+    };
 }
 
 const Feature clearFeature = {.settings = settings, .frame = frame};
