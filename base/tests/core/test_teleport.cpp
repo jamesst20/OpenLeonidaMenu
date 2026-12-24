@@ -104,3 +104,31 @@ TEST(goesBackWhenThereIsNoFloor) {
     test::frames(20);
     CHECK_EQUAL(placedAt().x, 100.0F);
 }
+
+TEST(goesAlongTheGround) {
+    constexpr float slope = 0.4F;
+    constexpr Vec3 start = {.x = 10.0F, .z = 5.0F}; /* the middle of a person */
+    static float cliff;
+    cliff = 1000.0F;
+    test::start();
+    test::put(
+        natives::surfaceHeight, +[](NativeContext *context) {
+            Vec3 from;
+            std::memcpy(&from, context->args, sizeof from);
+            const float height = from.x > cliff ? -80.0F : from.x * slope;
+            std::memcpy(context->args[3].p, &height, sizeof height);
+            context->result[0].u = height <= from.z ? 1 : 0;
+        });
+    const Vec3 up = alongGround(start, {.x = 6.0F});
+    CHECK(__builtin_fabsf(up.x - 16.0F) < 0.01F);
+    CHECK(__builtin_fabsf(up.z - (16.0F * slope)) < 0.01F);
+
+    const Vec3 down = alongGround(start, {.x = -6.0F});
+    CHECK(__builtin_fabsf(down.z - (4.0F * slope)) < 0.01F);
+
+    cliff = 13.0F;
+    CHECK(alongGround(start, {.x = 6.0F}).z > 4.0F); /* not to the bottom */
+
+    const Vec3 inTheAir = alongGround({.x = 10.0F, .z = 50.0F}, {.x = 6.0F});
+    CHECK_EQUAL(inTheAir.z, 50.0F);
+}
