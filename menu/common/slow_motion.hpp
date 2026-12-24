@@ -10,8 +10,8 @@ extern const char *const names[];
 
 inline constexpr ol::Item item = ol::Choice("Slow motion", choice, names).needs(ol::needs<menu::natives::timeScale>);
 
-/* Slow motion in this frame only, unless the player chose one. */
-void useNow();
+/* Slow motion in this frame only. When there is more than one, the slowest counts. */
+void useNow(float scale = 0.5F);
 
 /* Call every frame. */
 void update();

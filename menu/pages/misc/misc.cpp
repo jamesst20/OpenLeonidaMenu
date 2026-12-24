@@ -7,7 +7,9 @@ using namespace ol;
 namespace {
 
 bool alwaysHud;
-bool slowMenu;
+int32_t slowMenu;
+constexpr const char *slowMenuNames[] = {"Off", "Medium", "Slow", "Very slow", nullptr};
+constexpr float slowMenuScales[] = {1.0F, 0.5F, 0.25F, 0.1F};
 
 /* The game's list of who wants to show or hide the HUD, and why. */
 struct HudList {
@@ -94,18 +96,18 @@ void updateHud() {
 
 void frame() {
     updateHud();
-    if (slowMenu && isMenuOpen()) {
-        slowMotion::useNow();
+    if (isMenuOpen()) {
+        slowMotion::useNow(slowMenuScales[slowMenu]);
     }
 }
 
 constexpr Setting settings[] = {
     {"always_show_hud", alwaysHud, false},
-    {"slow_menu", slowMenu, false},
+    {"slow_menu", slowMenu, slowMenuNames, 0},
 };
 
 constexpr Item items[] = {
-    Toggle("Slow motion while menu is open", slowMenu).needs(needs<menu::natives::timeScale>),
+    Choice("Slow motion while menu is open", slowMenu, slowMenuNames).needs(needs<menu::natives::timeScale>),
     Toggle("QTE assist (buttons & sticks)", quickEventAssist).needs(needs<quickEventNeeds>),
     Submenu("Radio Menu", radioPage),
     Submenu("Missions", missionsPage).icon(icons::trophy),
