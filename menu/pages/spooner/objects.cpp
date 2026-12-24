@@ -62,10 +62,20 @@ constexpr CatalogEntry valuables[] = {
     {.name = "Duffel bag", .id = 0xcc8b2ec5037e818d},
 };
 
+constexpr CatalogEntry towing[] = {
+    {.name = "Tow hook", .id = 0xc1d577a256c0db87},
+    {.name = "Tow hook (large)", .id = 0xb6410b08dd393fe1},
+    {.name = "Tow hook (small)", .id = 0x874ee829afa7ec25},
+    {.name = "Tow hook (extra small)", .id = 0xb28d094657de7e73},
+    {.name = "Airport tow bar 1", .id = 0x0d814d61636381d2},
+    {.name = "Airport tow bar 2", .id = 0xcbd60d5438751751},
+};
+
 constexpr CatalogGroup all[] = {
-    {.name = "Ramps", .entries = ramps}, {.name = "Explosives", .entries = explosives},
-    {.name = "Fun", .entries = fun},     {.name = "Street", .entries = street},
-    {.name = "Home", .entries = home},   {.name = "Valuables", .entries = valuables},
+    {.name = "Ramps", .entries = ramps},   {.name = "Explosives", .entries = explosives},
+    {.name = "Fun", .entries = fun},       {.name = "Street", .entries = street},
+    {.name = "Home", .entries = home},     {.name = "Valuables", .entries = valuables},
+    {.name = "Towing", .entries = towing},
 };
 
 } // namespace
