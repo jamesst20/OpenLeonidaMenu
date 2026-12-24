@@ -2,6 +2,7 @@
 #include "common/slow_motion.hpp"
 #include "teleport/teleport.hpp"
 #include "world/blood.hpp"
+#include "world/fans.hpp"
 #include "world/ped_chaos.hpp"
 #include "world/world.hpp"
 #include "world/zombies.hpp"
@@ -221,6 +222,7 @@ constexpr Item items[] = {
     Toggle("Massacre", massacre).needs(needs<nearbyNeeds, natives::entitySetHealth>),
     Toggle("Jump-around", jumping).needs(needs<Player::teleportNeeds>),
     Toggle("Waypoint blasts", waypointBlasts).needs(waypointNeeds),
+    Toggle("Fans around me", fansOn).needs(needs<fansNeeds>),
     Section("Mayhem"),
     Action("Launch everything into the sky", launchAll).needs(needs<launchNeeds>),
     Toggle("Launch everything (loop)", launching).needs(needs<launchNeeds>),
