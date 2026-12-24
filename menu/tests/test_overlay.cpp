@@ -1,8 +1,11 @@
 #include "check.hpp"
 #include "fake_gfx.hpp"
 #include "game.hpp"
+#include "recorded.hpp"
 
 #include "ol/ol.hpp"
+
+#include <bit>
 
 using namespace ol;
 
@@ -84,4 +87,31 @@ TEST(showsTheTemperatures) {
     test::game.cpuTemperature = 95;
     test::frames(61);
     CHECK(test::shows("#FF4B4B\">203 \u00b0F</font>"));
+}
+
+TEST(showsWhatThePoliceDo) {
+    using Level = test::Recorded<natives::wantedLevel>;
+    using Active = test::Recorded<menu::natives::policeActive>;
+    using Hidden = test::Recorded<menu::natives::policeHiddenTime>;
+    test::start("police_status=1");
+    Level::use();
+    Active::use();
+    Hidden::use();
+    Level::result = 0;
+    Active::result = 0;
+    Hidden::result = 0;
+    test::frame();
+    CHECK(test::shows("#5CE07A\">Calm</font>"));
+
+    Active::result = 1; /* before the first star */
+    test::frame();
+    CHECK(test::shows("#FF4B4B\">chasing you</font>"));
+    Level::result = 1;
+    test::frame();
+    CHECK(test::shows("#FF4B4B\">1 star, chasing you</font>"));
+
+    Level::result = 3;
+    Hidden::result = std::bit_cast<uint32_t>(12.7F);
+    test::frame();
+    CHECK(test::shows("#FFC83C\">3 stars, searching for you, 12 s</font>"));
 }
