@@ -125,3 +125,60 @@ TEST(givesBorrowedColoursBackAfterAnEarlierMenu) {
     test::frame();
     CHECK(FakeChange::isAsItWas());
 }
+
+/* --- Night vision goggles -------------------------------------------------------------------- */
+
+namespace {
+
+using test::FakeWardrobe;
+using Ids = std::vector<uint32_t>;
+using Effect = test::Recorded<menu::natives::screenEffect>;
+using ClearEffect = test::Recorded<menu::natives::screenEffectClear>;
+
+constexpr int32_t enoughToDress = 70;
+
+enum Piece : uint32_t { Tee = 20, Shades = 30, Chinos = 40, Sneakers = 50, Goggles = 0x94cb20e2 };
+
+struct Town {
+    Town() {
+        wardrobe.sell(Tee, ClothesSlot::TShirts, FakeWardrobe::men);
+        wardrobe.sell(Shades, ClothesSlot::Sunglasses, FakeWardrobe::men);
+        wardrobe.sell(Chinos, ClothesSlot::Trousers, FakeWardrobe::men);
+        wardrobe.sell(Sneakers, ClothesSlot::Shoes, FakeWardrobe::men);
+        wardrobe.add(Goggles, ClothesSlot::Goggles);
+        Effect::use();
+        ClearEffect::use();
+        test::putRest(needs<effectNeeds>);
+    }
+
+    FakeWardrobe wardrobe;
+};
+
+} // namespace
+
+TEST(wearsGogglesForNightVision) {
+    test::start();
+    Town town;
+    town.wardrobe.wear({Tee, Shades, Chinos, Sneakers});
+    test::openMenu();
+    CHECK(test::choose("Misc Menu"));
+    CHECK(test::choose("Screen Effects"));
+    CHECK(test::choose("Night vision goggles"));
+    test::frames(enoughToDress);
+    CHECK(std::ranges::count(town.wardrobe.worn(), Goggles) == 1);
+    CHECK_EQUAL(Effect::args[0].u, 0x8655eac1U);
+
+    town.wardrobe.wear({Tee, Chinos, Sneakers, Goggles}); /* the game does not let anybody wear both */
+    CHECK(test::choose("Night vision goggles"));
+    test::frames(enoughToDress);
+    CHECK(town.wardrobe.worn() == Ids({Tee, Shades, Chinos, Sneakers}));
+    CHECK_EQUAL(ClearEffect::count, 1);
+}
+
+TEST(takesOffGogglesOfAnEarlierMenu) {
+    test::start();
+    Town town;
+    town.wardrobe.wear({Tee, Chinos, Sneakers, Goggles});
+    test::frames(enoughToDress);
+    CHECK(town.wardrobe.worn() == Ids({Tee, Chinos, Sneakers}));
+}
