@@ -14,6 +14,7 @@ using Freeze = test::Recorded<natives::entityFreeze>;
 using Group = test::Recorded<menu::natives::pedGroup>;
 using Honk = test::Recorded<menu::natives::vehicleHonk>;
 using StopHonking = test::Recorded<menu::natives::vehicleStopHonking>;
+using Move = test::Recorded<natives::entityMove>;
 using SetVelocity = test::Recorded<natives::entitySetVelocity>;
 using Attack = Street::Attack;
 
@@ -33,11 +34,13 @@ template <typename Fill> void openPage(const char *page, Fill fill) {
     Honk::use();
     StopHonking::use();
     SetVelocity::use();
-    test::putRest(needs<nearbyNeeds, menu::natives::screenPosition, menu::natives::drawBar,
-                        menu::natives::entityAttached, menu::natives::pedSeat, menu::natives::pedLeaveVehicle,
-                        menu::natives::pedIgnoreEvents, Entity::velocityNeeds, natives::entitySpin, natives::rayStart,
-                        natives::rayResult, natives::cameraPosition, addresses::cameraForward, natives::entityHealth,
-                        natives::pedSetGroup, menu::natives::pedCombatFlag, menu::natives::pedCombatMovement>);
+    Move::use();
+    test::putRest(
+        needs<nearbyNeeds, menu::natives::screenPosition, menu::natives::drawBar, menu::natives::entityAttached,
+              menu::natives::pedSeat, menu::natives::pedLeaveVehicle, menu::natives::pedIgnoreEvents,
+              Entity::velocityNeeds, natives::entitySpin, natives::rayStart, natives::rayResult,
+              natives::cameraPosition, addresses::cameraForward, natives::entityHealth, natives::pedSetGroup,
+              natives::pedStopTasks, menu::natives::pedCombatFlag, menu::natives::pedCombatMovement>);
     fill();
     test::openMenu();
     CHECK(test::choose("Misc Menu"));
@@ -147,6 +150,20 @@ TEST(theDriverComesToThePlayer) {
     CHECK(!Street::person(2).vehicle());
     CHECK(!Street::person(3).vehicle());
     CHECK(Street::person(4).vehicle());
+}
+
+TEST(whoStaysInTheCarIsPutBesideIt) {
+    openPage("Vehicles nearby", [] {
+        const Vehicle car = Street::addCar(east(5.0F));
+        Street::sit(Street::addPerson(east(5.0F)), car, seats::driver);
+    });
+    test::Recorded<menu::natives::pedLeaveVehicle>::use(); /* does nothing */
+    CHECK(test::choose("Everyone out"));
+    test::frames(30);
+    CHECK_EQUAL(Move::count, 0);
+    test::frames(60);
+    CHECK_EQUAL(Move::count, 1);
+    CHECK_EQUAL(Move::args[0].u, Street::person(1).handle().lo);
 }
 
 TEST(honksUntilItIsSwitchedOff) {
