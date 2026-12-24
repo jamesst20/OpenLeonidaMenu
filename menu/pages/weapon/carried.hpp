@@ -1,0 +1,27 @@
+#pragma once
+
+#include "common/fixed_list.hpp"
+
+/* The room that a weapon takes. The player can carry only a few of the last three. */
+enum class Room : uint8_t { None, Thrown, Melee, SmallGun, LargeGun };
+
+Room roomOf(ol::Weapon weapon);
+bool isGun(ol::Weapon weapon);
+
+/* A weapon that the player has on them. */
+struct CarriedWeapon {
+    uintptr_t item = 0;
+    ol::Weapon weapon = ol::Weapon::None;
+    bool isOwned = false; /* or else it was only picked up */
+
+    /* Puts it in the storage, or deletes it when it is not owned. */
+    [[nodiscard]] bool putAway() const;
+};
+
+using CarriedWeapons = FixedList<CarriedWeapon, 64>;
+
+/* Without tools such as binoculars. */
+CarriedWeapons carriedWeapons();
+
+inline constexpr auto carriedNeeds =
+    ol::listOf<ol::addresses::inventoryOf, menu::addresses::weaponItem, ol::addresses::entityObject>;
