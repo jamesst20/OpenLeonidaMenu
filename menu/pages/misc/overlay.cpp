@@ -53,6 +53,7 @@ bool showFrameTime;
 bool showCpu;
 bool showChip;
 bool showFan;
+bool showPolice;
 int32_t degreeUnit;
 FrameMeter meter;
 
@@ -156,6 +157,42 @@ void drawSensors() {
     }
 }
 
+/* --- Police ----------------------------------------------------------------------------------- */
+
+/* Above the sensors. */
+void drawPolice() {
+    constexpr TextBox box = {.x = 688.0F, .y = 1550.0F, .width = 760.0F, .height = 50.0F};
+    constexpr float lostSight = 0.5F; /* seconds; shorter gaps come and go during a chase */
+    const Player player = Player::current();
+    if (!showPolice || !player) {
+        return;
+    }
+    const int32_t stars = player.wantedLevel();
+    char status[48];
+    TextWriter out(status);
+    uint32_t color = good;
+    if (stars == 0 && !menu::natives::policeActive.call<bool>(player, 0, 1)) {
+        out.append("Calm");
+    } else {
+        if (stars > 0) {
+            out.append(stars, stars == 1 ? " star, " : " stars, ");
+        }
+        const auto hidden = menu::natives::policeHiddenTime.call<float>(player, 0, 1);
+        if (hidden > lostSight) {
+            out.append("searching for you, ", static_cast<int32_t>(hidden), " s");
+            color = fair;
+        } else {
+            out.append("chasing you");
+            color = poor;
+        }
+    }
+    const TextSpan spans[] = {
+        {.text = "POLICE  ", .size = 26, .color = 0xD2D2D2},
+        {.text = status, .size = 32, .color = color},
+    };
+    showOverlayText(box, spans);
+}
+
 /* --- Frame rate ------------------------------------------------------------------------------ */
 
 void drawRate() {
@@ -191,8 +228,11 @@ constexpr Setting settings[] = {
     {"cpu_temperature", showCpu, false},
     {"gpu_temperature", showChip, false},
     {"fan_speed", showFan, false},
+    {"police_status", showPolice, false},
     {"temperature_unit", degreeUnit, degreeNames, 0},
 };
+
+constexpr auto policeNeeds = needs<natives::wantedLevel, menu::natives::policeActive, menu::natives::policeHiddenTime>;
 
 constexpr Item items[] = {
     Toggle("FPS", showRate),
@@ -200,6 +240,7 @@ constexpr Item items[] = {
     Toggle("CPU temperature", showCpu),
     Toggle("GPU temperature (whole chip)", showChip),
     Toggle("Fan speed", showFan),
+    Toggle("Police status", showPolice).needs(policeNeeds),
     Choice("Temperature unit", degreeUnit, degreeNames),
 };
 
@@ -211,6 +252,9 @@ const Feature overlayFeature = {
     .background = [] { meter.addFrame(); },
     .frame =
         [] {
+            if (areKnown(policeNeeds)) {
+                drawPolice();
+            }
             drawSensors();
             drawRate();
         },
