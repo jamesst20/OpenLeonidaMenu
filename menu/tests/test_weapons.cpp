@@ -408,6 +408,33 @@ TEST(storesTheOtherGuns) {
     CHECK_EQUAL(stored, 1);
 }
 
+TEST(restoresTheLoadoutWithTheSameGunInTheHands) {
+    startGiving();
+    carry(0, Weapon::Molotov, 1, 20);
+    carry(1, Weapon::Duke1922, 1, 30);
+    test::put(
+        natives::pedCurrentWeapon, +[](NativeContext *context) {
+            constexpr Weapon held = Weapon::Duke1922;
+            std::memcpy(context->args[2].p, &held, sizeof held);
+        });
+    test::openMenu();
+    CHECK(test::choose("Weapon Menu"));
+    CHECK(test::choose("Inventory"));
+    CHECK(test::choose("Save loadout"));
+    CHECK(test::choose("Restore loadout"));
+    test::frames(5);
+    CHECK_EQUAL(adds, 1); /* no more of what is thrown */
+    CHECK(added == Weapon::Duke1922);
+
+    bag.count = 0;
+    CHECK(test::choose("Restore loadout"));
+    CHECK(added == Weapon::Molotov);
+    owned = Weapon::Molotov; /* it arrived */
+    test::frames(5);
+    CHECK_EQUAL(adds, 3);
+    CHECK(added == Weapon::Duke1922);
+}
+
 TEST(replacesTheMeleeWeapon) {
     openGroup(WeaponKind::Melee);
     carry(0, Weapon::CombatKnife, 0, 20);
