@@ -23,8 +23,13 @@ constexpr const char *weaponNames[] = {
 };
 static_assert(count(weaponNames) == count(weapons) + 1, "one name for each weapon");
 
+/* Whom they attack without being told. */
+enum class Targets : int32_t { Enemies, PoliceToo, Everybody, Nobody };
+constexpr const char *targetNames[] = {"My enemies", "The police too", "Everybody near", "Nobody", nullptr};
+
 int32_t amount;
 int32_t weapon;
+int32_t targets;
 bool invincible;
 bool following;
 bool attackTarget;
@@ -92,16 +97,34 @@ Person aimedPerson() {
     return guards.has(person) ? Person() : person;
 }
 
-Person nearestEnemy() {
+bool isTarget(const Person &person) {
+    switch (static_cast<Targets>(targets)) {
+    case Targets::Enemies:
+        return isEnemy(person);
+    case Targets::PoliceToo:
+        return isEnemy(person) || (groupOf(person) == PersonGroup::Police && person.isAlive());
+    case Targets::Everybody:
+        return person.isOut() && person.isAlive() && !person.isAnimal() && !guards.has(person) && !isFriend(person);
+    case Targets::Nobody:
+        break;
+    }
+    return false;
+}
+
+/* The same one until the fight is over, or else the nearest. */
+Person nearestTarget() {
     constexpr float radius = 40.0F;
     static Person nearest;
     static float best;
+    if (nearest && nearest.distanceTo(Player::current()) < radius && isTarget(nearest)) {
+        return nearest;
+    }
     nearest = {};
     best = radius;
     eachNear(EntityKind::Person, radius, [](const Entity &entity) {
         const Person person = entity.asPerson();
         const float distance = person.distanceTo(Player::current());
-        if (distance < best && isEnemy(person)) {
+        if (distance < best && isTarget(person)) {
             nearest = person;
             best = distance;
         }
@@ -335,7 +358,7 @@ const Setting settings[] = {
     {"guard_weapon", weapon, weaponNames, 1}, {"guard_invincible", invincible, true},
     {"guard_attack", attackTarget, true},     {"guard_follow", following, true},
     {"guard_hold_fire", holdFire, false},     {"guard_formation", formation, formationNames, 0},
-    {"guard_spacing", spacing, spacingRange},
+    {"guard_spacing", spacing, spacingRange}, {"guard_targets", targets, targetNames, 0},
 };
 
 void chooseModel(const CatalogEntry &entry) {
@@ -367,6 +390,7 @@ constexpr Item items[] = {
     Section("Behaviour"),
     Toggle("Invincible", invincible).onChange(changeInvincible).needs(needs<Entity::invincibleNeeds>),
     Toggle("Follow me", following).onChange(changeFollowing).needs(needs<Person::followNeeds>),
+    Choice("They attack", targets, targetNames).needs(needs<fightNeeds, friendNeeds, nearbyNeeds>),
     Toggle("Attack my target", attackTarget).needs(needs<fightNeeds, cameraRayNeeds>),
     Toggle("Hold fire until I shoot", holdFire).needs(needs<menu::natives::pedShooting>),
     Number("Max chase distance (m)", chaseDistance, chaseRange),
@@ -433,7 +457,7 @@ Person findTarget() {
         return {};
     }
     const Person aimed = aimedPerson();
-    return aimed ? aimed : nearestEnemy();
+    return aimed ? aimed : nearestTarget();
 }
 
 bool areGuardsFighting() {
