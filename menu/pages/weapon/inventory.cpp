@@ -8,7 +8,7 @@ namespace {
 
 bool endlessParachutes;
 bool isEmptying;
-FixedList<Weapon, 64> loadout;
+Loadout loadout;
 
 bool putNextAway() {
     const CarriedWeapons carried = carriedWeapons();
@@ -86,10 +86,7 @@ void equipNext() {
 }
 
 void saveLoadout() {
-    loadout.clear();
-    for (const CarriedWeapon &carried : carriedWeapons()) {
-        loadout.add(carried.weapon);
-    }
+    loadout = playerLoadout();
     showHelp(loadout.isEmpty() ? "You carry no weapon." : "Loadout saved until the game closes.");
 }
 
@@ -97,7 +94,7 @@ void restoreLoadout() {
     if (loadout.isEmpty()) {
         showHelp("Save a loadout first.");
     } else {
-        giveWeapons(loadout);
+        giveMissingWeapons(loadout);
     }
 }
 
@@ -135,8 +132,8 @@ constexpr Item items[] = {
         .needs(needs<carriedNeeds, menu::natives::inventoryPutAway, natives::pedCurrentWeapon>),
     Action("Next carried gun", equipNext).needs(needs<carriedNeeds, natives::pedEquipWeapon>),
     Section("Loadout"),
-    Action("Save loadout", saveLoadout).needs(needs<carriedNeeds>),
-    Action("Restore loadout", restoreLoadout).needs(needs<Inventory::weaponNeeds>),
+    Action("Save loadout", saveLoadout).needs(needs<carriedNeeds, natives::pedCurrentWeapon>),
+    Action("Restore loadout", restoreLoadout).needs(needs<Inventory::weaponNeeds, carriedNeeds>),
     Section("Parachute"),
     Action("Give parachute", giveParachute).needs(needs<Inventory::itemNeeds>),
     Toggle("Infinite parachutes", endlessParachutes).needs(needs<Inventory::itemNeeds>),

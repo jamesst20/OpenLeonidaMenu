@@ -31,6 +31,9 @@ extern const ol::Feature giveFeature;
 /* Gives the player these weapons, one after the other. */
 void giveWeapons(ol::List<const ol::Weapon> weapons);
 
+/* Only those that the player does not have on them. The last one ends up in the hands. */
+void giveMissingWeapons(ol::List<const ol::Weapon> weapons);
+
 /* Puts an ordinary one of the same weapon away first. */
 void giveWeapon(const ol::WeaponVariant &variant);
 
