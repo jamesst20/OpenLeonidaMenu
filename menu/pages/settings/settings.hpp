@@ -4,6 +4,7 @@
 
 extern const ol::Page settingsPage;
 extern const ol::Page layoutPage;
+extern const ol::Page colorsPage; /* Colours & Fonts */
 
 /* Turns off every toggle that is off at first, and every choice that can leave the game as it is. Other choices and
  * numbers stay. */
