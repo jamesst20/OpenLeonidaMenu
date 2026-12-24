@@ -15,7 +15,7 @@ class Falling {
 
     constexpr Falling() = default;
     Falling(Kind kind, const Vec3 &position, const Vec3 &velocity)
-        : kind_(kind), position_(position), velocity_(velocity) {}
+        : position_(position), velocity_(velocity), kind_(kind) {}
 
     [[nodiscard]] bool isOver() const { return kind_ == Kind::None; }
 
@@ -87,15 +87,15 @@ class Falling {
         }
     }
 
-    Kind kind_ = Kind::None;
-    bool hasLanded_ = false;
     Vec3 position_;
     Vec3 velocity_;
     float seconds_ = 0.0F; /* in the air, or on the ground */
     int32_t flame_ = 0;
+    Kind kind_ = Kind::None;
+    bool hasLanded_ = false;
 };
 
-Falling falling[12];
+constinit Falling falling[12];
 
 /* In place of the oldest one when there are too many. */
 void release(const Falling &fresh) {
