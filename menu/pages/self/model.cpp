@@ -35,16 +35,7 @@ void putModel(List<uint32_t> numbers, int32_t place, uint64_t model) {
 class WeaponKeeper {
   public:
     void remember() {
-        weapons_.clear();
-        const Weapon held = Player::current().inventory().currentWeapon();
-        for (const CarriedWeapon &carried : carriedWeapons()) {
-            if (carried.weapon != held) {
-                weapons_.add(carried.weapon);
-            }
-        }
-        if (roomOf(held) != Room::None) {
-            weapons_.add(held); /* the last one ends up in the hands */
-        }
+        weapons_ = playerLoadout();
         changedAt_ = frameNumber();
     }
 
@@ -53,22 +44,14 @@ class WeaponKeeper {
         if (weapons_.isEmpty() || frameNumber() - changedAt_ < settleFrames) {
             return;
         }
-        FixedList<Weapon, 64> missing;
-        for (const Weapon weapon : weapons_) {
-            if (!Player::current().inventory().hasWeapon(weapon)) {
-                missing.add(weapon);
-            }
-        }
-        if (!missing.isEmpty()) {
-            giveWeapons(missing);
-        }
+        giveMissingWeapons(weapons_);
         weapons_.clear();
     }
 
     void forget() { weapons_.clear(); }
 
   private:
-    FixedList<Weapon, 64> weapons_;
+    Loadout weapons_;
     uint32_t changedAt_ = 0;
 };
 
