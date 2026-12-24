@@ -10,6 +10,9 @@ ol::Weapon guardWeapon();
 
 void eachGuard(void (*visit)(const ol::Person &guard));
 
+/* Makes somebody a bodyguard, like the ones that the menu makes. */
+void addGuard(const ol::Person &person);
+
 /* Makes them follow the player again, when they should. */
 void callGuard(const ol::Person &guard);
 
@@ -26,6 +29,10 @@ uint64_t attackerModel();
 
 /* Makes them an enemy with a weapon, who still needs an order to attack. */
 void addAttacker(const ol::Person &person);
+
+/* Companions: clones of the player, and passengers */
+extern const ol::Page companionsPage;
+extern const ol::Feature companionsFeature;
 
 extern const ol::Page playerActionsPage;
 extern const ol::Feature playerActionsFeature;
