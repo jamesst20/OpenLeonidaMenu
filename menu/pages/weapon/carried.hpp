@@ -8,8 +8,9 @@ enum class Room : uint8_t { None, Thrown, Melee, SmallGun, LargeGun };
 Room roomOf(ol::Weapon weapon);
 bool isGun(ol::Weapon weapon);
 
-/* A weapon that the player has on them. */
+/* A weapon that somebody has on them. */
 struct CarriedWeapon {
+    ol::Person owner;
     uintptr_t item = 0;
     ol::Weapon weapon = ol::Weapon::None;
     bool isOwned = false; /* or else it was only picked up */
@@ -21,7 +22,7 @@ struct CarriedWeapon {
 using CarriedWeapons = FixedList<CarriedWeapon, 64>;
 
 /* Without tools such as binoculars. */
-CarriedWeapons carriedWeapons();
+CarriedWeapons carriedWeapons(const ol::Person &owner = ol::Player::current());
 
 inline constexpr auto carriedNeeds =
     ol::listOf<ol::addresses::inventoryOf, menu::addresses::weaponItem, ol::addresses::entityObject>;
