@@ -26,7 +26,11 @@ void frame() {
     constexpr float blendSeconds = 0.25F;
     loader.update();
     const Player player = Player::current();
-    if (!isWaiting || !player || !isRacketReady(player.inventory())) {
+    if (!isWaiting || !player) {
+        return;
+    }
+    if (!isRacketReady(player.inventory())) {
+        menu::natives::animationLoad.call(swingFile); /* or the game may drop it before the racket is there */
         return;
     }
     isWaiting = false;
