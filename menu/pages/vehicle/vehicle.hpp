@@ -36,7 +36,6 @@ extern const ol::Page extrasPage;
 extern const ol::Feature extrasFeature;
 
 extern const ol::Page towingPage;
-extern const ol::Feature towingFeature;
 
 /* Protection */
 extern const ol::Page protectionPage;
