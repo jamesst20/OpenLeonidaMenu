@@ -28,6 +28,8 @@ struct Change {
     uint32_t capacity;
     uint32_t count;
     Number *numbers;
+    uint8_t unknown[0x40];
+    int32_t priority;
 };
 
 struct NamedChange {
@@ -40,7 +42,7 @@ struct FakePicture {
     static inline uint64_t shown;
     static inline uint8_t motionBlur[2];
     static inline Change::Number number;
-    static inline Change change = {.capacity = 1, .count = 1, .numbers = &number};
+    static inline Change change = {.capacity = 1, .count = 1, .numbers = &number, .unknown = {}, .priority = 12000};
     static inline NamedChange names[] = {{.name = 5, .change = nullptr},
                                          {.name = borrowedChange, .change = &change},
                                          {.name = noBloom, .change = nullptr}};
@@ -62,6 +64,7 @@ struct FakePicture {
         shown = 0;
         places.clear();
         number = {.id = 833, .value = 0.0F, .unknown = 0.0F};
+        change.priority = 12000;
         motionBlur[0] = motionBlur[1] = 1;
         test::put(menu::addresses::pictureChanges, &table);
         test::put(menu::addresses::pictureChangeAdd, add);
@@ -120,21 +123,26 @@ TEST(borrowsAChangeForTheVignette) {
     test::frame();
     CHECK(FakePicture::shows(borrowedChange));
     CHECK_EQUAL(FakePicture::number.id, 746U);
+    CHECK(FakePicture::change.priority > 13100); /* the highest of an effect */
+    CHECK(FakePicture::change.priority < 14000);
     CHECK(test::choose("No vignette"));
     test::frame();
     CHECK(!FakePicture::shows(borrowedChange));
     CHECK_EQUAL(FakePicture::number.id, 833U);
+    CHECK_EQUAL(FakePicture::change.priority, 12000);
 }
 
 TEST(cleansUpAfterAnEarlierMenu) {
     test::start();
     FakePicture::use();
     FakePicture::number.id = 746;
+    FakePicture::change.priority = 13500;
     FakePicture::add(borrowedChange, true, 1.0F);
     FakePicture::motionBlur[0] = 0;
     test::frame();
     CHECK_EQUAL(FakePicture::shown, 0U);
     CHECK_EQUAL(FakePicture::number.id, 833U);
+    CHECK_EQUAL(FakePicture::change.priority, 12000);
     CHECK_EQUAL(FakePicture::motionBlur[0], 1);
 }
 
