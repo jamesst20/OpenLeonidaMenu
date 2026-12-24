@@ -1,0 +1,70 @@
+#include "check.hpp"
+#include "fake_street.hpp"
+
+/* People who come to attack the player. */
+
+using namespace ol;
+
+namespace {
+
+using Street = FakeStreet;
+using FlyAfter = test::Recorded<menu::natives::pedFlyAfter>;
+using Freeze = test::Recorded<natives::entityFreeze>;
+
+void openOtherPeds() {
+    test::start();
+    Street::use();
+    FlyAfter::use();
+    Freeze::use();
+    test::putRest(
+        needs<personNeeds, vehicleNeeds, Person::enterNeeds, Entity::moveNeeds, Vehicle::engineNeeds,
+              natives::pedAccuracy, natives::pedSetGroup, menu::natives::pedDriverSkill, menu::natives::pedCombatFlag,
+              menu::natives::pedCombatMovement, menu::natives::pedGroup, menu::natives::pedIgnoreEvents>);
+    Street::addCar(); /* so that new ones have a number other than 0 */
+    test::openMenu();
+    CHECK(test::choose("Bodyguard Menu"));
+    CHECK(test::choose("Other peds"));
+}
+
+} // namespace
+
+TEST(attackersComeInAHelicopter) {
+    openOtherPeds();
+    CHECK(test::choose("Attackers in a helicopter"));
+    test::frames(60);
+    CHECK_EQUAL(Street::next, 6);
+    const Vehicle helicopter(Street::Entities::handle(1));
+    const Person pilot = Street::person(2);
+    CHECK(Street::isIn(pilot, helicopter, seats::driver));
+    CHECK(Street::isIn(Street::person(4), helicopter, 1));
+
+    /* The pilot follows the player, and the others shoot. */
+    CHECK_EQUAL(FlyAfter::count, 1);
+    CHECK_EQUAL(FlyAfter::args[0].u, pilot.handle().lo);
+    CHECK_EQUAL(FlyAfter::args[2].u, Player::current().handle().lo);
+    CHECK_EQUAL(Street::Attack::count, 3);
+
+    /* It is held in the air until its rotor turns. */
+    CHECK_EQUAL(Freeze::count, 1);
+    CHECK_EQUAL(Freeze::args[2].u, 1);
+    test::frames(600);
+    CHECK_EQUAL(Freeze::count, 2);
+    CHECK_EQUAL(Freeze::args[2].u, 0);
+
+    CHECK(test::choose("Delete attackers"));
+    CHECK(Street::isGone(helicopter));
+    CHECK(Street::isGone(pilot));
+}
+
+TEST(nobodyGetsInAfterTheAttackersAreDeleted) {
+    openOtherPeds();
+    CHECK(test::choose("Attackers in a helicopter"));
+    for (int32_t i = 0; i < 60 && Street::next < 3; i++) {
+        test::frame();
+    }
+    CHECK_EQUAL(Street::next, 3);
+    CHECK(test::choose("Delete attackers"));
+    const int32_t made = Street::next;
+    test::frames(60);
+    CHECK_EQUAL(Street::next, made);
+}
