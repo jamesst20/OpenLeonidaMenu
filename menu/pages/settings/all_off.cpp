@@ -58,7 +58,7 @@ void switchOff(const Page &page, int32_t level) {
     for (const Item &item : page.items) {
         if (item.kind() != ItemKind::Submenu) {
             switchOff(item);
-        } else if (level < mostLevels) {
+        } else if (&item.page() != &settingsPage && level < mostLevels) { /* those are no mods */
             switchOff(item.page(), level + 1);
         }
     }
