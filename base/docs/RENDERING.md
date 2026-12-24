@@ -43,6 +43,24 @@ Each of these took a crash or a blank menu to find:
 - `beginGradientFill` works, with its arrays and matrix made by the movie like any other object.
 - An icon's loader is kept and reused with `unload` and `load`.
 
+## Two styles
+
+The user chooses between them in Settings > Layout > Menu style. A menu needs nothing extra for the second one.
+
+- **Classic**: one panel, and a page takes the place of the one before.
+- **Categories**: the first page stays on the left, and L1 and R1 go to its next or previous submenu.
+  `Panel::ofCategories` has the place of the left panel. `Page::note` writes a short text beside a page's name there,
+  such as the version beside *About*.
+
+## Pictures of the buttons
+
+The hints show the pictures that the game uses in its own help texts. `ButtonIcon` in `ol/gfx.hpp` makes one of the
+game's objects for them and tells it the number of the picture, one of `ButtonPicture`.
+
+- Its position is its top left corner, and it is 64 units high before it is scaled.
+- Only the numbers in `ButtonPicture` are known to work.
+- When the object cannot be made, the hints show the names of the buttons instead.
+
 ## Images
 
 The engine asks for an image by a URL, and the image hook answers the menu's own ones.

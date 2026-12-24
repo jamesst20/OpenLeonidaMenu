@@ -24,6 +24,8 @@ make for example `menu/common/`.
 3. Remove what you do not want: delete its folder in `menu/pages/` and the lines in `menu/main.cpp` that
    mention it. If it has tests in `menu/tests/`, delete those too.
 4. Run `make test`, then `make deploy PS5_HOST=<address>`.
+5. To give your menu to others, commit your changes and run `make release`. The file in `build/release/` has the
+   version and the commit in its name, and neither debug information nor the names of your folders.
 
 ## Example: a new page
 
