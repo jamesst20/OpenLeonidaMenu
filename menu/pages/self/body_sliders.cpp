@@ -195,19 +195,19 @@ void frame() {
 
 BodyChanges bodyNow;
 
-int32_t playerCharacter() {
+int32_t characterOf(uint64_t model) {
     constexpr uint64_t models[characterCount] = {0x6b13b6b43f959856, 0xfbf1dae41545b75d};
-    const Player player = Player::current();
-    if (!player) {
-        return noCharacter;
-    }
-    const uint64_t model = player.model();
     for (int32_t i = 0; i < characterCount; i++) {
         if (models[i] == model) {
             return i;
         }
     }
     return noCharacter;
+}
+
+int32_t playerCharacter() {
+    const Player player = Player::current();
+    return player ? characterOf(player.model()) : noCharacter;
 }
 
 const Feature bodySlidersFeature = {.init = reset, .frame = frame};

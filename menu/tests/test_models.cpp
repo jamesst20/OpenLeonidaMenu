@@ -145,3 +145,158 @@ TEST(isTheOwnCharacterAgainAfterADeath) {
     CHECK(test::shows("Abel"));
     CHECK(test::shows("Jason Duval"));
 }
+
+namespace {
+
+constexpr uint64_t otherCharacter = 0x6b13b6b43f959856;
+
+/* The game makes the player anew, in the character's own body. */
+void loadAs(uint64_t character) {
+    test::put(addresses::entityObject, +[](const Handle * /*entity*/) { return uintptr_t{0}; });
+    test::frames(5);
+    become(character);
+    test::put(addresses::entityObject, fake::entityObject);
+}
+
+/* The player is Abel for good now. */
+void playAsAbel() {
+    openWithFavourite(abel);
+    CHECK(test::choose("Always play as the model I choose"));
+    test::frames(400);
+    CHECK_EQUAL(model(), jason);
+    CHECK(test::choose("Favourite models"));
+    CHECK(test::choose("Abel"));
+    test::frames(200);
+    CHECK_EQUAL(model(), abel);
+    test::press(buttons::circle);
+}
+
+/* The settings and the state of the page are shared with the other tests. */
+void playAsMyself() {
+    CHECK(test::choose("Always play as the model I choose"));
+    test::frames(3);
+}
+
+} // namespace
+
+TEST(playsAsTheChosenModelAfterLoading) {
+    playAsAbel();
+    loadAs(jason);
+    test::frames(280);
+    CHECK_EQUAL(model(), jason); /* the game may still be busy */
+    test::frames(40);
+    CHECK_EQUAL(model(), abel);
+
+    /* A body that nobody made anew stays as it is. */
+    become(jason);
+    test::frames(400);
+    CHECK_EQUAL(model(), jason);
+    playAsMyself();
+}
+
+TEST(eachCharacterHasTheirOwnChosenModel) {
+    playAsAbel();
+    loadAs(otherCharacter);
+    test::frames(400);
+    CHECK_EQUAL(model(), otherCharacter);
+    loadAs(jason);
+    test::frames(400);
+    CHECK_EQUAL(model(), abel);
+    playAsMyself();
+}
+
+TEST(savesTheChosenModel) {
+    playAsAbel();
+    test::press(test::openCombo);
+    const std::string saved = test::game.saved;
+    openModels(saved.c_str());
+    test::frames(400);
+    CHECK_EQUAL(model(), abel);
+    playAsMyself();
+}
+
+TEST(waitsForTheChosenModelWhileDead) {
+    playAsAbel();
+    loadAs(jason);
+    Health::result = 0;
+    test::frames(400);
+    CHECK_EQUAL(model(), jason);
+    Health::result = 100;
+    test::frames(400);
+    CHECK_EQUAL(model(), abel);
+    playAsMyself();
+}
+
+TEST(theChosenModelAlsoSurvivesADeath) {
+    playAsAbel();
+    CHECK(test::choose("Keep my model after death"));
+    Health::result = 0;
+    test::frames(10);
+    become(jason);
+    Health::result = 100;
+    test::frames(400);
+    CHECK_EQUAL(model(), abel);
+    playAsMyself();
+}
+
+TEST(forgetsTheChosenModel) {
+    playAsAbel();
+    CHECK(test::choose("Back to my character"));
+    test::frames(200);
+    CHECK_EQUAL(model(), jason);
+    loadAs(jason);
+    test::frames(400);
+    CHECK_EQUAL(model(), jason);
+
+    CHECK(test::choose("Favourite models"));
+    CHECK(test::choose("Abel"));
+    test::frames(200);
+    CHECK_EQUAL(model(), abel);
+    test::press(buttons::circle);
+    playAsMyself();
+    loadAs(jason);
+    test::frames(400);
+    CHECK_EQUAL(model(), jason);
+
+    /* Switched on again, the choice from before the loading does not count. */
+    CHECK(test::choose("Always play as the model I choose"));
+    test::frames(3);
+    loadAs(jason);
+    test::frames(400);
+    CHECK_EQUAL(model(), jason);
+    playAsMyself();
+}
+
+TEST(alsoKeepsTheModelChosenBefore) {
+    openWithFavourite(abel);
+    CHECK(test::choose("Favourite models"));
+    CHECK(test::choose("Abel"));
+    test::frames(200);
+    test::press(buttons::circle);
+    CHECK(test::choose("Always play as the model I choose"));
+    test::frames(3);
+    loadAs(jason);
+    test::frames(400);
+    CHECK_EQUAL(model(), abel);
+    playAsMyself();
+}
+
+TEST(aNewBodyFromTheMenuIsNotANewStart) {
+    static int32_t changes;
+    changes = 0;
+    openWithFavourite(abel);
+    test::put(natives::pedWear, +[](NativeContext * /*context*/) { changes++; });
+    CHECK(test::choose("Always play as the model I choose"));
+    CHECK(test::choose("Favourite models"));
+    CHECK(test::choose("Abel"));
+    test::frames(3);
+    CHECK_EQUAL(changes, 1);
+    loadAs(jason); /* here the change itself does this */
+    test::frames(1000);
+    CHECK_EQUAL(changes, 1);
+    loadAs(jason);
+    test::frames(1000);
+    CHECK_EQUAL(changes, 2);
+    test::press(buttons::circle);
+    playAsMyself();
+}
