@@ -1,0 +1,185 @@
+#include "groups.hpp"
+
+#include "check.hpp"
+#include "fake_entities.hpp"
+#include "fake_natives.hpp"
+#include "recorded.hpp"
+
+#include <cstring>
+
+/* What the menu does with new vehicles. The base tests how they are made. */
+
+using namespace ol;
+
+namespace {
+
+using ModelRequest = test::Recorded<natives::modelRequest>;
+using ModelLoaded = test::Recorded<natives::modelLoaded>;
+using ModelRelease = test::Recorded<natives::modelRelease>;
+using IntoVehicle = test::Recorded<natives::pedIntoVehicle>;
+using PedVehicle = test::Recorded<natives::pedVehicle>;
+using Keep = test::Recorded<natives::entityKeep>;
+using KeepEngine = test::Recorded<natives::vehicleKeepEngine>;
+using StartEngine = test::Recorded<natives::vehicleStartEngine>;
+using OnGround = test::Recorded<natives::vehicleOnGround>;
+using SetVelocity = test::Recorded<natives::entitySetVelocity>;
+using LastVehicle = test::Recorded<natives::lastVehicle>;
+using Vehicles = test::FakeEntities<2>;
+
+constexpr int32_t queued = 5;
+constexpr int32_t spawned = 1; /* the slot of the new vehicle */
+
+constexpr size_t archetypeField = 0x20;
+constexpr size_t kindField = 0x30;
+constexpr size_t idField = 0x9c;
+constexpr size_t modelField = 0x60;
+
+alignas(8) uint8_t archetype[0x80];
+int32_t requests;
+uint64_t requested;
+uintptr_t deleted;
+
+int32_t create(const void *options, const void * /*extras*/, int32_t *answer) {
+    requests++;
+    std::memcpy(&requested, options, sizeof requested);
+    std::memcpy(archetype + modelField, options, sizeof requested);
+    *answer = queued;
+    return 9;
+}
+
+void putVehicle(int32_t slot, uint32_t id) {
+    const void *const type = archetype;
+    Vehicles::set(slot, archetypeField, type);
+    Vehicles::set(slot, kindField, EntityKind::Vehicle);
+    Vehicles::set(slot, idField, id);
+}
+
+void openVehicles(const char *settings = nullptr) {
+    test::start(settings);
+    ModelRequest::use();
+    ModelLoaded::use();
+    ModelRelease::use();
+    IntoVehicle::use();
+    PedVehicle::use();
+    Keep::use();
+    KeepEngine::use();
+    StartEngine::use();
+    OnGround::use();
+    SetVelocity::use();
+    LastVehicle::use();
+    Vehicles::use(EntityKind::Vehicle);
+    test::put(addresses::vehicleCreate, create);
+    test::put(addresses::vehicleDelete, +[](uintptr_t object) { deleted = object; });
+    test::put(values::entityArchetype, archetypeField);
+    test::put(values::entityKind, kindField);
+    test::put(values::entityForward, 0x50);
+    test::put(values::entityId, idField);
+    test::put(values::archetypeModel, modelField);
+    ModelLoaded::result = 1;
+    requests = 0;
+    deleted = 0;
+    putVehicle(0, 100); /* another one is there already */
+    test::openMenu();
+    CHECK(test::choose("Vehicle Menu"));
+}
+
+/* The game takes some frames to make it. */
+void waitForVehicle(uint32_t id) {
+    test::frames(5);
+    putVehicle(spawned, id);
+    test::frames(3);
+}
+
+/* On the page with all groups. */
+void spawnFirst(VehicleKind kind) {
+    const CatalogGroup &group = groupOf(kind);
+    CHECK(test::choose(labelOf(group).c_str()));
+    CHECK(test::choose(group.entries[0].name));
+}
+
+} // namespace
+
+TEST(putsThePlayerInANewVehicle) {
+    openVehicles();
+    CHECK(test::choose("Spawn Vehicle"));
+    spawnFirst(VehicleKind::Coupe);
+    waitForVehicle(101);
+    CHECK_EQUAL(requests, 1);
+    CHECK_EQUAL(requested, groupOf(VehicleKind::Coupe).entries[0].id);
+    CHECK_EQUAL(IntoVehicle::count, 1);
+    CHECK_EQUAL(IntoVehicle::args[0].u, fake::player.lo);
+    CHECK_EQUAL(IntoVehicle::args[2].u, Vehicles::handle(spawned).lo);
+}
+
+TEST(saysWhenAVehicleDoesNotLoad) {
+    openVehicles();
+    ModelLoaded::result = 0;
+    CHECK(test::choose("Spawn Vehicle"));
+    spawnFirst(VehicleKind::Coupe);
+    test::frames(310);
+    CHECK_EQUAL(requests, 0);
+    CHECK(test::game.help.find("did not load") != std::string::npos);
+}
+
+TEST(replacesThePreviousVehicle) {
+    openVehicles();
+    CHECK(test::choose("Spawn Vehicle"));
+    spawnFirst(VehicleKind::Coupe);
+    waitForVehicle(101);
+    CHECK_EQUAL(deleted, 0);
+
+    test::press(buttons::cross);
+    test::frames(5);
+    CHECK_EQUAL(requests, 2);
+    CHECK_EQUAL(deleted, Vehicles::object(spawned));
+}
+
+TEST(startsAircraftInTheAir) {
+    openVehicles();
+    CHECK(test::choose("Spawn Options Menu"));
+    CHECK(test::choose("Aircraft spawn in the air"));
+    test::press(buttons::circle);
+    CHECK(test::choose("Spawn Vehicle"));
+    spawnFirst(VehicleKind::Plane);
+    waitForVehicle(101);
+    CHECK_EQUAL(OnGround::count, 0);
+    CHECK_EQUAL(StartEngine::count, 1);
+    CHECK_EQUAL(SetVelocity::count, 1);
+}
+
+TEST(spawnsASavedCar) {
+    openVehicles("garage_bank=2\ngarage_slot=3\ngarage12=000005000001\n");
+    test::putRest(needs<Vehicle::partNeeds>);
+    CHECK(test::choose("Garage Menu"));
+    CHECK(test::choose("Spawn saved car"));
+    waitForVehicle(101);
+    CHECK_EQUAL(requested, 0x100000005);
+
+    CHECK(test::choose("Clear this slot"));
+    CHECK(test::choose("Spawn saved car"));
+    CHECK_EQUAL(test::game.help, "This slot is empty.");
+    CHECK_EQUAL(requests, 1);
+}
+
+TEST(leavesThePlayerOutOfATrailer) {
+    openVehicles();
+    CHECK(test::choose("Towing"));
+    CHECK(test::choose("Spawn a trailer"));
+    CHECK(test::choose(groupOf(VehicleKind::Trailer).entries[0].name));
+    waitForVehicle(101);
+    CHECK_EQUAL(requests, 1);
+    CHECK_EQUAL(ModelRelease::count, 1);
+    CHECK_EQUAL(IntoVehicle::count, 0);
+}
+
+TEST(needsAVehicleToTow) {
+    using Attach = test::Recorded<menu::natives::vehicleAttachTrailer>;
+    using HasTrailer = test::Recorded<menu::natives::vehicleHasTrailer>;
+    openVehicles();
+    Attach::use();
+    HasTrailer::use();
+    CHECK(test::choose("Towing"));
+    CHECK(test::choose("Attach nearest trailer"));
+    CHECK_EQUAL(Attach::count, 0);
+    CHECK_EQUAL(test::game.help, "Get into a vehicle first.");
+}

@@ -1,0 +1,95 @@
+#include "weapon/weapon.hpp"
+
+#include "weapon/carried.hpp"
+
+using namespace ol;
+
+namespace {
+
+bool endlessParachutes;
+bool isEmptying;
+FixedList<Weapon, 64> loadout;
+
+bool putNextAway() {
+    const CarriedWeapons carried = carriedWeapons();
+    return !carried.isEmpty() && carried[0].putAway();
+}
+
+void equipNext() {
+    const Inventory inventory = Player::current().inventory();
+    const CarriedWeapons carried = carriedWeapons();
+    const Weapon held = inventory.currentWeapon();
+    if (carried.isEmpty()) {
+        showHelp("You carry no weapon.");
+        return;
+    }
+    int32_t next = 0;
+    for (int32_t i = 0; i < carried.size(); i++) {
+        if (carried[i].weapon == held) {
+            next = (i + 1) % carried.size();
+        }
+    }
+    inventory.equip(carried[next].weapon);
+}
+
+void saveLoadout() {
+    loadout.clear();
+    for (const CarriedWeapon &carried : carriedWeapons()) {
+        loadout.add(carried.weapon);
+    }
+    showHelp(loadout.isEmpty() ? "You carry no weapon." : "Loadout saved until the game closes.");
+}
+
+void restoreLoadout() {
+    if (loadout.isEmpty()) {
+        showHelp("Save a loadout first.");
+    } else {
+        giveWeapons(loadout);
+    }
+}
+
+void giveParachute() {
+    if (!Player::current().inventory().giveItem(ItemId::Parachute)) {
+        showHelp("You have no room for a parachute.");
+    }
+}
+
+void frame() {
+    constexpr uint32_t emptyFrames = 5; /* the game needs some time for each weapon */
+    constexpr uint32_t checkFrames = 60;
+    if (isEmptying && frameNumber() % emptyFrames == 0) {
+        isEmptying = putNextAway();
+    }
+    if (endlessParachutes && frameNumber() % checkFrames == 0) {
+        const Inventory inventory = Player::current().inventory();
+        if (inventory.amountOf(ItemId::Parachute) <= 0) {
+            inventory.giveItem(ItemId::Parachute);
+        }
+    }
+}
+
+constexpr Setting settings[] = {
+    {"endless_parachutes", endlessParachutes, false},
+};
+
+constexpr Item items[] = {
+    Action("Remove all weapons", [] { isEmptying = true; })
+        .needs(needs<carriedNeeds, menu::natives::inventoryPutAway, menu::natives::pedRemoveItem>),
+    Section("Guns on you"),
+    Toggle("Carry every gun", carryAllGuns).needs(needs<addresses::inventoryOf, addresses::entityObject>),
+    Action("Next carried gun", equipNext).needs(needs<carriedNeeds, natives::pedEquipWeapon>),
+    Section("Loadout"),
+    Action("Save loadout", saveLoadout).needs(needs<carriedNeeds>),
+    Action("Restore loadout", restoreLoadout).needs(needs<Inventory::weaponNeeds>),
+    Section("Parachute"),
+    Action("Give parachute", giveParachute).needs(needs<Inventory::itemNeeds>),
+    Toggle("Infinite parachutes", endlessParachutes).needs(needs<Inventory::itemNeeds>),
+};
+
+} // namespace
+
+bool carryAllGuns;
+
+const Feature inventoryFeature = {.settings = settings, .frame = frame};
+
+const Page inventoryPage = {.title = "Inventory", .items = items};

@@ -1,0 +1,307 @@
+#include "self/self.hpp"
+
+#include "common/slow_motion.hpp"
+
+using namespace ol;
+
+namespace {
+
+bool superJump;
+int32_t jumpHeight; /* metres */
+bool superRun;
+int32_t runSpeed;
+bool noClip;
+int32_t noClipSpeed;
+int32_t airJumps;
+bool airDash;
+int32_t dashSpeed; /* metres per second */
+bool throughWalls;
+bool wingsuit;
+
+constexpr const char *runNames[] = {"x2", "x3", "x4", "x5", nullptr};
+constexpr const char *noClipNames[] = {"Slow", "Normal", "Fast", "Very fast", "Max", nullptr};
+constexpr float noClipSpeeds[] = {2.0F, 8.0F, 25.0F, 60.0F, 150.0F};
+static_assert(count(noClipNames) == count(noClipSpeeds) + 1, "one name for each speed");
+constexpr const char *airJumpNames[] = {"Off", "Double", "Triple", nullptr};
+
+/* --- On foot --------------------------------------------------------------------------------- */
+
+/* Between -1 and 1. */
+float tilt(int32_t stick) {
+    constexpr int32_t deadZone = 20;
+    constexpr float most = 127.0F;
+    return stick > deadZone || stick < -deadZone ? static_cast<float>(stick) / most : 0.0F;
+}
+
+Vec3 flatStick() {
+    return stickDirection().horizontal().normalized();
+}
+
+/* Adds to what the animation does. */
+void runFaster(const Player &player) {
+    constexpr float fasterThanWalking = 3.0F; /* metres per second */
+    const Vec3 velocity = player.velocity();
+    if (velocity.horizontalLength() >= fasterThanWalking) {
+        player.moveBy(velocity * (static_cast<float>(runSpeed + 1) * frameSeconds()));
+    }
+}
+
+/* Only where something is in the way; elsewhere the player walks as always. */
+void walkThrough(const Player &player) {
+    constexpr float reach = 0.6F; /* metres */
+    constexpr float speed = 3.0F;
+    const Vec3 direction = flatStick();
+    if (direction.lengthSquared() > 0.0F && !player.canMoveBy(direction * reach)) {
+        player.setPosition(player.position() + (direction * (speed * frameSeconds())));
+    }
+}
+
+/* --- In the air ------------------------------------------------------------------------------ */
+
+bool isJumping(const Player &player) {
+    return menu::natives::pedJumping.call<bool>(player);
+}
+
+/* The jump's animation decides the speed, so this carries the player up. They fall by themselves. */
+class Rise {
+  public:
+    void start(float speed) { speed_ = speed; }
+
+    void update(const Player &player) {
+        if (speed_ > 0.0F) {
+            const float seconds = frameSeconds();
+            speed_ = player.moveBy({.z = speed_ * seconds}) ? speed_ - (gravity * seconds) : 0.0F;
+        }
+    }
+
+  private:
+    float speed_ = 0.0F; /* metres per second */
+};
+
+Rise rise;
+
+void jumpHigher(const Player &player) {
+    static bool wasJumping;
+    const bool jumping = isJumping(player);
+    if (jumping && !wasJumping) {
+        rise.start(__builtin_sqrtf(2.0F * gravity * static_cast<float>(jumpHeight)));
+    }
+    wasJumping = jumping;
+}
+
+/* One dash for each jump. */
+class Dash {
+  public:
+    void start(const Player &player) {
+        constexpr float seconds = 0.4F;
+        if (isUsed_) {
+            return;
+        }
+        const Vec3 stick = flatStick();
+        direction_ = stick.lengthSquared() > 0.0F ? stick : player.forward().horizontal();
+        secondsLeft_ = seconds;
+        isUsed_ = true;
+    }
+
+    void update(const Player &player) {
+        if (secondsLeft_ > 0.0F) {
+            const float distance = static_cast<float>(dashSpeed) * frameSeconds();
+            secondsLeft_ = player.moveBy(direction_ * distance) ? secondsLeft_ - frameSeconds() : 0.0F;
+        }
+    }
+
+    void land() { isUsed_ = false; }
+
+  private:
+    Vec3 direction_;
+    float secondsLeft_ = 0.0F;
+    bool isUsed_ = false;
+};
+
+void moveInAir(const Player &player) {
+    constexpr float onGround = 1.3F; /* metres */
+    constexpr float jumpSpeed = 6.0F;
+    static Dash dash;
+    static int32_t jumps;
+    dash.update(player);
+    if (!isJumping(player) && player.height() < onGround) {
+        jumps = 0;
+        dash.land();
+        return;
+    }
+    if (jumps < airJumps && padInput().isPressed(buttons::cross)) {
+        rise.start(jumpSpeed);
+        jumps++;
+    }
+    if (airDash && padInput().isPressed(buttons::square)) {
+        dash.start(player);
+    }
+}
+
+/* Turns a fall into a long glide towards where the camera looks. */
+void glide(const Player &player) {
+    constexpr float lowest = 5.0F; /* metres */
+    constexpr float speed = 35.0F; /* metres per second */
+    constexpr float sinkSpeed = 5.0F;
+    constexpr float fallSpeed = 4.0F; /* it starts when they fall faster than this */
+    static bool isGliding;
+    const Vec3 camera = cameraForward();
+    if (player.height() < lowest) {
+        isGliding = false;
+        return;
+    }
+    isGliding = isGliding || player.velocity().z < -fallSpeed;
+    if (isGliding) {
+        Vec3 velocity = camera.horizontal().normalized() * speed;
+        velocity.z = (camera.z < 0.0F ? camera.z * speed : 0.0F) - sinkSpeed;
+        player.setVelocity(velocity);
+    }
+}
+
+void dropFromSky() {
+    constexpr float height = 1200.0F; /* metres */
+    const Player player = Player::current();
+    if (player.vehicle()) {
+        showHelp("Get out of the vehicle first.");
+        return;
+    }
+    if (player.inventory().amountOf(ItemId::Parachute) <= 0) {
+        player.inventory().giveItem(ItemId::Parachute);
+    }
+    Vec3 position = player.position();
+    position.z = height;
+    Player::teleport(position);
+}
+
+/* --- Flying ---------------------------------------------------------------------------------- */
+
+/* Moves the player or their vehicle with the left stick, L1 and R1. */
+class Flight {
+  public:
+    /* A ghost also goes through walls and the ground. */
+    void update(const Entity &flying, float speed, bool isGhost) {
+        constexpr float fast = 3.0F;
+        if (flying != flying_) {
+            land();
+            flying.setFrozen(true);
+            flying_ = flying;
+            place_ = flying.position();
+        }
+        const Input &input = padInput();
+        Vec3 direction = stickDirection();
+        direction.z += input.isHeld(buttons::r1) ? 1.0F : 0.0F;
+        direction.z -= input.isHeld(buttons::l1) ? 1.0F : 0.0F;
+        const Vec3 step = direction * (speed * (input.isHeld(buttons::l3) ? fast : 1.0F) * frameSeconds());
+        if (isGhost || flying.canMoveBy(step)) {
+            place_ += step;
+        }
+        flying.setPosition(place_);
+    }
+
+    void land() {
+        if (flying_.handle()) {
+            flying_.setFrozen(false);
+            flying_ = {};
+        }
+    }
+
+  private:
+    Entity flying_;
+    Vec3 place_;
+};
+
+/* Returns whether the player flies. */
+bool fly(const Player &player, const Vehicle &vehicle) {
+    constexpr float supermanSpeed = 20.0F; /* metres per second */
+    static Flight flight;
+    if (noClip && player) {
+        flight.update(vehicle ? Entity(vehicle) : Entity(player), noClipSpeeds[noClipSpeed], true);
+        return true;
+    }
+    if (player && !vehicle && (superman || isJetpackFlying(player))) {
+        flight.update(player, supermanSpeed, false);
+        return true;
+    }
+    flight.land();
+    return false;
+}
+
+void frame() {
+    const Player player = Player::current();
+    const Vehicle vehicle = player.vehicle();
+    if (fly(player, vehicle) || !player || vehicle) {
+        return;
+    }
+    if (superJump || hulk) {
+        jumpHigher(player);
+    }
+    rise.update(player);
+    if (superRun && !menu::natives::pedSwimming.call<bool>(player)) {
+        runFaster(player);
+    }
+    if (throughWalls) {
+        walkThrough(player);
+    }
+    if (wingsuit) {
+        glide(player);
+    }
+    if (airJumps != 0 || airDash) {
+        moveInAir(player);
+    }
+}
+
+/* --- The page -------------------------------------------------------------------------------- */
+
+constexpr IntRange heightRange = {.min = 1, .max = 10, .step = 1, .initial = 3};
+constexpr IntRange dashRange = {.min = 5, .max = 60, .step = 5, .initial = 20};
+
+constexpr Setting settings[] = {
+    {"super_jump", superJump, false},
+    {"jump_height", jumpHeight, heightRange},
+    {"super_run", superRun, false},
+    {"run_speed", runSpeed, runNames, 0},
+    {"no_clip_speed", noClipSpeed, noClipNames, 1},
+    {"air_jumps", airJumps, airJumpNames, 0},
+    {"air_dash", airDash, false},
+    {"dash_speed", dashSpeed, dashRange},
+    {"wingsuit", wingsuit, false},
+};
+
+constexpr const OffsetId *runNeeds = needs<Entity::moveNeeds>;
+constexpr const OffsetId *jumpNeeds = needs<menu::natives::pedJumping, Entity::moveNeeds>;
+constexpr const OffsetId *airNeeds = needs<menu::natives::pedJumping, Entity::moveNeeds, natives::entityHeight>;
+constexpr const OffsetId *noClipNeeds = needs<natives::entityFreeze, natives::entityMove, addresses::cameraForward>;
+
+constexpr Item items[] = {
+    Toggle("Super jump", superJump).needs(jumpNeeds),
+    Number("Jump height (m)", jumpHeight, heightRange).needs(jumpNeeds),
+    Toggle("Super run", superRun).needs(runNeeds),
+    Choice("Run speed", runSpeed, runNames).needs(runNeeds),
+    slowMotion::item,
+    Section("No clip"),
+    Toggle("No clip (L1/R1 down/up, L3 fast)", noClip).needs(noClipNeeds),
+    Choice("No clip speed", noClipSpeed, noClipNames).needs(noClipNeeds),
+    Toggle("Walk through walls", throughWalls).needs(runNeeds),
+    Section("In the air"),
+    Choice("Multi jump (jump in air)", airJumps, airJumpNames).needs(airNeeds),
+    Toggle("Air dash (Square in air)", airDash).needs(airNeeds),
+    Number("Air dash power (m/s)", dashSpeed, dashRange).needs(airNeeds),
+    Toggle("Wingsuit glide", wingsuit).needs(needs<Entity::velocityNeeds, natives::entityHeight>),
+    Action("Sky drop", dropFromSky).needs(needs<Player::teleportNeeds, Inventory::itemNeeds>),
+};
+
+} // namespace
+
+bool superman;
+
+Vec3 stickDirection() {
+    const Stick stick = padInput().leftStick;
+    const Vec3 forward = cameraForward();
+    const Vec3 flat = forward.horizontal().normalized();
+    const Vec3 right = {.x = flat.y, .y = -flat.x};
+    return (forward * tilt(-stick.y)) + (right * tilt(stick.x));
+}
+
+const Feature movementFeature = {.settings = settings, .frame = frame};
+
+const Page movementPage = {.title = "Movement", .items = items};

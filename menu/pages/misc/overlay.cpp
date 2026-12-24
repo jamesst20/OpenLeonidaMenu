@@ -43,15 +43,20 @@ class FrameMeter {
     float milliseconds_ = 0.0F;
 };
 
+constexpr uint32_t unknown = 0xB4B4B4;
+constexpr uint32_t good = 0x5CE07A;
+constexpr uint32_t fair = 0xFFC83C;
+constexpr uint32_t poor = 0xFF4B4B;
+
 bool showRate;
 bool showFrameTime;
+bool showCpu;
+bool showChip;
+bool showFan;
+int32_t degreeUnit;
 FrameMeter meter;
 
 uint32_t colorOf(int32_t rate) {
-    constexpr uint32_t unknown = 0xB4B4B4;
-    constexpr uint32_t good = 0x5CE07A;
-    constexpr uint32_t fair = 0xFFC83C;
-    constexpr uint32_t poor = 0xFF4B4B;
     if (rate == 0) {
         return unknown;
     }
@@ -61,7 +66,99 @@ uint32_t colorOf(int32_t rate) {
     return rate >= 20 ? fair : poor;
 }
 
-void draw() {
+/* --- Temperatures and the fan ----------------------------------------------------------------- */
+
+constexpr const char *degreeNames[] = {"Celsius", "Fahrenheit", nullptr};
+
+/* From where on a value is a bit high, and too high. */
+struct Limits {
+    int32_t fair;
+    int32_t poor;
+};
+
+/* A sensor of the console that is read once in a while. It gives 0 while its value is not known. */
+class Sensor {
+  public:
+    constexpr Sensor(int32_t (*read)(), Limits limits) : read_(read), limits_(limits) {}
+
+    void update() {
+        constexpr uint32_t interval = 60; /* frames */
+        if (age_ == 0) {
+            value_ = read_();
+        }
+        age_ = (age_ + 1) % interval;
+    }
+
+    [[nodiscard]] uint32_t color() const {
+        if (value_ <= 0) {
+            return unknown;
+        }
+        if (value_ >= limits_.poor) {
+            return poor;
+        }
+        return value_ >= limits_.fair ? fair : good;
+    }
+
+    [[nodiscard]] int32_t value() const { return value_; }
+
+  private:
+    int32_t (*read_)();
+    Limits limits_;
+    int32_t value_ = 0;
+    uint32_t age_ = 0;
+};
+
+constexpr Limits degreeLimits = {.fair = 75, .poor = 90};
+
+Sensor cpu(cpuTemperature, degreeLimits);
+Sensor chip(chipTemperature, degreeLimits);
+Sensor fan(fanSpeed, {.fair = 60, .poor = 85});
+
+void writeDegrees(TextWriter &out, int32_t degrees) {
+    if (degreeUnit == 0) {
+        out.append(degrees, " \u00b0C");
+    } else {
+        out.append((degrees * 9 / 5) + 32, " \u00b0F");
+    }
+}
+
+void writePercent(TextWriter &out, int32_t percent) {
+    out.append(percent, " %");
+}
+
+void drawSensor(Sensor &sensor, const char *name, void (*write)(TextWriter &out, int32_t value), float y) {
+    const TextBox box = {.x = 688.0F, .y = y, .width = 420.0F, .height = 50.0F};
+    sensor.update();
+    char number[16];
+    TextWriter out(number);
+    if (sensor.value() > 0) {
+        write(out, sensor.value());
+    } else {
+        out.append("--");
+    }
+    const TextSpan spans[] = {
+        {.text = name, .size = 26, .color = 0xD2D2D2},
+        {.text = number, .size = 32, .color = sensor.color()},
+    };
+    showOverlayText(box, spans);
+}
+
+/* Above the frame rate. */
+void drawSensors() {
+    if (showFan) {
+        drawSensor(fan, "FAN  ", writePercent, 1600.0F);
+    }
+    if (showCpu) {
+        drawSensor(cpu, "CPU  ", writeDegrees, 1650.0F);
+    }
+    if (showChip) {
+        drawSensor(chip, "GPU  ", writeDegrees, 1700.0F);
+    }
+}
+
+/* --- Frame rate ------------------------------------------------------------------------------ */
+
+void drawRate() {
     /* To the right of the minimap. */
     constexpr TextBox box = {.x = 688.0F, .y = 1752.0F, .width = 420.0F, .height = 68.0F};
     if (!showRate) {
@@ -91,11 +188,19 @@ void draw() {
 constexpr Setting settings[] = {
     {"fps", showRate, false},
     {"frame_time", showFrameTime, false},
+    {"cpu_temperature", showCpu, false},
+    {"gpu_temperature", showChip, false},
+    {"fan_speed", showFan, false},
+    {"temperature_unit", degreeUnit, degreeNames, 0},
 };
 
 constexpr Item items[] = {
     Toggle("FPS", showRate),
     Toggle("Frame time (ms)", showFrameTime),
+    Toggle("CPU temperature", showCpu),
+    Toggle("GPU temperature (whole chip)", showChip),
+    Toggle("Fan speed", showFan),
+    Choice("Temperature unit", degreeUnit, degreeNames),
 };
 
 } // namespace
@@ -104,7 +209,11 @@ const Feature overlayFeature = {
     .settings = settings,
     .init = [] { meter.reset(); },
     .background = [] { meter.addFrame(); },
-    .frame = draw,
+    .frame =
+        [] {
+            drawSensors();
+            drawRate();
+        },
 };
 
 const Page overlayPage = {.title = "Overlay Menu", .items = items};
