@@ -4,11 +4,13 @@
 #include "recorded.hpp"
 
 #include "misc/misc.hpp"
+#include "misc/screen_effects.hpp"
 
 #include "ol/ol.hpp"
 
 #include <algorithm>
 #include <cstring>
+#include <string>
 #include <vector>
 
 /* How the picture looks: colours, lines, night vision and the camera of crashes. */
@@ -226,6 +228,45 @@ TEST(leavesOutTheCameraOfCrashes) {
     FakeCameras::flagsOf(1) = 0x14; /* a mission does the same */
     test::frames(enough);
     CHECK_EQUAL(FakeCameras::flagsOf(1), 0x14);
+}
+
+/* --- The list of effects ---------------------------------------------------------------------- */
+
+namespace {
+
+/* Whether the page has a group with this many of the missions. */
+bool listsMissions(int32_t effects) {
+    const std::string label = "Missions & games (" + std::to_string(effects) + ")";
+    test::putRest(needs<effectNeeds>);
+    test::openMenu();
+    CHECK(test::choose("Misc Menu"));
+    CHECK(test::choose("Screen Effects"));
+    CHECK(test::choose("All screen effects"));
+    return test::choose(label.c_str());
+}
+
+int32_t missionEffects() {
+    for (const CatalogGroup &group : screenEffectGroups) {
+        if (sameText(group.name, "Missions & games")) {
+            return group.entries.size();
+        }
+    }
+    return 0;
+}
+
+} // namespace
+
+TEST(leavesOutEffectsThatAreSwitchedOff) {
+    test::start();
+    FakeChange::use();
+    CHECK(listsMissions(missionEffects() - 1));
+    CHECK(!test::select("PartyMode 01"));
+
+    test::start();
+    FakeChange::use();
+    FakeChange::changes[0].flags = 0x10;
+    CHECK(listsMissions(missionEffects()));
+    CHECK(test::select("PartyMode 01"));
 }
 
 /* --- Night vision goggles -------------------------------------------------------------------- */
