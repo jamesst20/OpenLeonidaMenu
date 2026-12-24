@@ -498,6 +498,33 @@ TEST(raisesTheWaterAndLowersItAgain) {
     CHECK_EQUAL(WaterHeight::count, count);
 }
 
+TEST(showsOneKindOfFogAtATime) {
+    constexpr uint32_t denseFog = 0x97f0ee9f;
+    constexpr uint32_t seaFog = 0x4d71a6c0;
+    openWorld("Weather Menu");
+    FakeWater::use();
+    test::frame();
+    CHECK_EQUAL(FakeWater::shown, 0U);
+    CHECK(test::select("Fog & haze"));
+    test::press(buttons::padRight);
+    CHECK(FakeWater::shows(denseFog));
+    test::press(buttons::padRight);
+    CHECK(FakeWater::shows(seaFog));
+    CHECK(!FakeWater::shows(denseFog));
+    test::press(buttons::padLeft);
+    test::press(buttons::padLeft);
+    CHECK_EQUAL(FakeWater::shown, 0U);
+}
+
+TEST(clearsTheFogOfAnEarlierMenu) {
+    constexpr uint32_t smog = 0x21b4a78a;
+    test::start();
+    FakeWater::use();
+    FakeWater::add(smog, true, 1.0F);
+    test::frame();
+    CHECK_EQUAL(FakeWater::shown, 0U);
+}
+
 TEST(turnsTheLightsOfTheCityOff) {
     using LampsOut = test::Recorded<menu::natives::lampsOut>;
     test::start();
