@@ -1,0 +1,130 @@
+#include "groups.hpp"
+
+#include "check.hpp"
+#include "fake_car.hpp"
+
+#include "ol/ol.hpp"
+
+using namespace ol;
+
+namespace {
+
+constexpr uint32_t engineSlot = 0x1324c9da;
+constexpr uint32_t engineSound = 139;
+
+/* Links in the store are the number of the thing they lead to. */
+enum Link : uint32_t { OwnList, OtherList, OwnEngine, OtherEngine };
+
+struct Sounds {
+    uint32_t unknown = 168;
+    uint32_t count = 2;
+    uint32_t links[4];
+};
+
+struct Model {
+    uint8_t unknown[0xc];
+    uint32_t sounds;
+};
+
+struct Playing {
+    uintptr_t voice;
+    uintptr_t unknown;
+    const uint32_t *sound;
+};
+
+struct Source {
+    const uint32_t *sound;
+    const void *store;
+};
+
+const Sounds ownSounds = {.links = {1, OtherEngine, engineSlot, OwnEngine}};
+const Sounds otherSounds = {.links = {1, OwnEngine, engineSlot, OtherEngine}};
+const Model own = {.unknown = {}, .sounds = OwnList};
+const Model other = {.unknown = {}, .sounds = OtherList};
+const uint32_t engines[] = {engineSound, engineSound};
+const uint32_t store = 0;
+const uint32_t *const storePointer = &store;
+
+alignas(8) uint8_t audio[0x20];
+uint8_t *audioPointer = audio;
+Playing playing;
+uint32_t voice[0x20];
+uint64_t otherModel;
+int32_t changes;
+
+const void *findModel(const void * /*store*/, uint64_t model, uint32_t kind) {
+    CHECK_EQUAL(kind, 9U);
+    return model == FakeCar::model ? &own : model == otherModel ? &other : nullptr;
+}
+
+const void *at(const void *from, uint32_t place, uint32_t kind) {
+    CHECK(from == &store);
+    CHECK_EQUAL(kind, place < OwnEngine ? 168U : engineSound);
+    const void *const things[] = {&ownSounds, &otherSounds, &engines[0], &engines[1]};
+    return things[place];
+}
+
+void setSound(uint8_t *sounds, const Source *source, bool keep, uint32_t slot, const void *nothing) {
+    CHECK(sounds == audio + 0x10);
+    CHECK(!keep && slot == 0 && nothing == nullptr);
+    CHECK(source->store == &store);
+    playing.sound = source->sound;
+    changes++;
+}
+
+void openSounds() {
+    test::start();
+    FakeCar::use({}, {});
+    changes = 0;
+    voice[0x1e] = 1;
+    playing = {.voice = reinterpret_cast<uintptr_t>(voice), .unknown = 0, .sound = &engines[0]};
+    otherModel = groupOf(VehicleKind::Super).entries[0].id;
+    const uintptr_t owner = Player::current().vehicle().object();
+    std::memcpy(audio, &owner, sizeof owner);
+    test::put(menu::addresses::vehicleData, +[](uint32_t /*number*/) { return &audioPointer; });
+    test::put(menu::addresses::modelData, &storePointer);
+    test::put(menu::addresses::modelDataFind, findModel);
+    test::put(menu::addresses::modelDataLatest, +[](uint32_t link) { return link; });
+    test::put(menu::addresses::modelDataAt, at);
+    test::put(
+        menu::addresses::vehicleSoundFind,
+        +[](uint8_t * /*sounds*/, uint32_t slot) { return slot == engineSlot ? &playing : nullptr; });
+    test::put(menu::addresses::vehicleSoundSet, setSound);
+    test::put(menu::values::vehicleAudio, 0);
+    test::put(menu::values::audioOwner, 0);
+    test::put(menu::values::audioSounds, 0x10);
+    test::put(menu::values::modelSounds, offsetof(Model, sounds));
+    test::openMenu();
+    CHECK(test::choose("Vehicle Menu"));
+    CHECK(test::choose("Engine sound"));
+}
+
+void chooseFrom(VehicleKind kind, int32_t entry) {
+    const CatalogGroup &group = groupOf(kind);
+    CHECK(test::choose(labelOf(group).c_str()));
+    CHECK(test::choose(group.entries[entry].name));
+}
+
+} // namespace
+
+TEST(givesTheEngineOfAnotherVehicleAndTheOwnOneBack) {
+    openSounds();
+    CHECK(test::choose("Its own sound"));
+    CHECK(playing.sound == &engines[0]);
+    CHECK_EQUAL(changes, 1);
+    chooseFrom(VehicleKind::Super, 0);
+    CHECK(playing.sound == &engines[1]);
+    CHECK_EQUAL(changes, 2);
+}
+
+TEST(leavesTheEngineSoundWhenItCannotChange) {
+    openSounds();
+    voice[0x1e] = 2; /* about to stop */
+    CHECK(test::choose("Its own sound"));
+    voice[0x1e] = 1;
+    playing.sound = nullptr;
+    CHECK(test::choose("Its own sound"));
+    playing.sound = &engines[0];
+    chooseFrom(VehicleKind::Super, 1); /* it has none */
+    CHECK_EQUAL(changes, 0);
+}
