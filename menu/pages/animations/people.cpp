@@ -92,6 +92,10 @@ List<const Person> choosePair() {
     return {people.begin(), people.size()};
 }
 
+Person firstOfPeople() {
+    return people.isEmpty() ? Person() : people[0];
+}
+
 void forgetPeople() {
     people.clear();
 }
