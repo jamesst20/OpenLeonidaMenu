@@ -119,7 +119,9 @@ constexpr int32_t onGround = 1;
 
 constexpr Item options[] = {
     Number("Amount", amount, amountRange),
-    Choice("Put it", place, placeNames).needs(needs<laidItemNeeds>),
+    Choice("Put it", place, placeNames)
+        .needs(needs<laidItemNeeds>)
+        .about("On the ground: walk over it to pick it up, if you have room for it"),
 };
 
 void give(const CatalogEntry &entry) {
