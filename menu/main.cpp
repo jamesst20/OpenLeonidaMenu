@@ -119,6 +119,7 @@ const Feature *const features[] = {
     &heightFeature,
     &toVehiclesFeature,
     &placesFeature,
+    &buildingsFeature,
     &mapLocationsFeature,
     &weaponFeature,
     &giveFeature,
