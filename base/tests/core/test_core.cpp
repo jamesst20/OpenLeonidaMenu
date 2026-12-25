@@ -257,8 +257,10 @@ TEST(tellsWhatTheButtonsDo) {
     CHECK(test::choose("Inner"));
     CHECK(test::shows(">Switch<"));
     CHECK(test::shows(">Back<"));
+    CHECK(!test::shows(">Reset<"));
     CHECK(test::select("Speed"));
     CHECK(test::shows(">Change<"));
+    CHECK(test::shows(">Reset<"));
 
     config.theme.hints = static_cast<int32_t>(HintPlace::Off);
     test::frames(2);

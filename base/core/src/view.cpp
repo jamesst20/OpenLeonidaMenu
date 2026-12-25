@@ -85,6 +85,9 @@ void fillHints(Hints &hints, const Navigation &navigation) {
             addHint(hints, gfx::ButtonPicture::Cross, "Cross", action);
         }
     }
+    if (navigation.canReset()) {
+        addHint(hints, gfx::ButtonPicture::Square, "Square", "Reset");
+    }
     addHint(hints, gfx::ButtonPicture::Circle, "Circle", navigation.isOnFirstPage() ? "Close" : "Back");
     if (navigation.searchButton() != 0) {
         addHint(hints, gfx::ButtonPicture::R3, "R3", "Search");

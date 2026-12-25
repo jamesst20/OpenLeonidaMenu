@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ol/settings.hpp"
 #include "ol/text.hpp"
 #include "ol/types.hpp"
 
@@ -13,6 +14,9 @@ namespace ol {
 
 /* Gives every setting its initial value, then the one found in the text. */
 void loadSettings(const char *text, size_t length);
+
+/* The setting that keeps a variable, or nullptr. */
+const Setting *settingFor(const void *value);
 
 /* True once after a setting changed since the last load. */
 bool haveSettingsChanged();

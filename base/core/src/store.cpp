@@ -198,6 +198,24 @@ void readNumbers(Span text, List<uint32_t> out) {
 
 } // namespace
 
+bool Setting::isFor(const void *value) const {
+    switch (kind_) {
+    case Kind::Toggle:
+        return toggle_ == value;
+    case Kind::Number:
+        return number_.value == value;
+    case Kind::Decimal:
+        return decimal_.value == value;
+    case Kind::Choice:
+        return choice_.index == value;
+    case Kind::Color:
+        return color_ == value;
+    case Kind::Numbers:
+        return numbers_.first == value;
+    }
+    return false;
+}
+
 void Setting::reset() const {
     switch (kind_) {
     case Kind::Toggle:
@@ -283,6 +301,17 @@ void Setting::read(const char *text, size_t length) const {
     } else if (number >= 0 && number < choice_.names.size()) {
         *choice_.index = static_cast<int32_t>(number);
     }
+}
+
+const Setting *settingFor(const void *value) {
+    const Setting *found = nullptr;
+    eachSetting([&](const Setting &setting) {
+        if (setting.isFor(value)) {
+            found = &setting;
+        }
+        return !found;
+    });
+    return found;
 }
 
 void loadSettings(const char *text, size_t length) {

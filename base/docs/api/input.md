@@ -18,9 +18,9 @@ const Feature jumpFeature = {.frame = jumpAhead};
 `isPressed` is true in the frame in which a button goes down, and `isHeld` for as long as it is down. The sticks go from
 -128 to 127, and up and left are negative.
 
-While the menu is open, the game does not see the D-pad, Cross and Circle, nor R3 when that searches. It keeps the
-sticks and all other buttons. `hideWhileHeld(buttons::r3, buttons::padUp)` keeps a button of your own from the game
-while another one is held.
+While the menu is open, the game does not see the D-pad, Cross and Circle, nor R3 when that searches, nor Square on a
+row that it can reset. It keeps the sticks and all other buttons. `hideWhileHeld(buttons::r3, buttons::padUp)` keeps a
+button of your own from the game while another one is held.
 
 ## Typing a text
 

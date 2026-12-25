@@ -1,5 +1,7 @@
 #include "core/nav.hpp"
 
+#include "core/store.hpp"
+
 namespace ol {
 
 namespace {
@@ -89,6 +91,20 @@ bool adjust(const Item &item, int32_t direction) {
     }
     default:
         return false;
+    }
+}
+
+/* The setting behind a number or a choice, which knows its normal value, or nullptr. */
+const Setting *settingOf(const Item &item) {
+    switch (item.kind()) {
+    case ItemKind::Number:
+        return settingFor(item.number().value);
+    case ItemKind::Decimal:
+        return settingFor(item.decimal().value);
+    case ItemKind::Choice:
+        return settingFor(item.choice().index);
+    default:
+        return nullptr;
     }
 }
 
@@ -202,8 +218,16 @@ bool Navigation::changesCategory(const Input &input) {
     return enterCategory(row + direction, direction);
 }
 
+bool Navigation::canReset() const {
+    const Level &level = top();
+    const List<const Item> items = level.page->items;
+    return isOpen_ && items.contains(level.cursor) && items[level.cursor].isAvailable() &&
+           settingOf(items[level.cursor]);
+}
+
 uint32_t Navigation::usedButtons() const {
-    return navigationButtons | searchButton_ | (categories() ? buttons::l1 | buttons::r1 : 0);
+    return navigationButtons | searchButton_ | (canReset() ? buttons::square : 0) |
+           (categories() ? buttons::l1 | buttons::r1 : 0);
 }
 
 void Navigation::show(const Page &page) {
@@ -272,6 +296,12 @@ void Navigation::handlePage(const Input &input, NavigationEvents &events) {
         return;
     }
     if (left != right && adjust(item, right ? 1 : -1)) {
+        item.changeFunction()(item);
+        events.changed = true;
+    }
+    const Setting *const setting = input.isPressed(buttons::square) ? settingOf(item) : nullptr;
+    if (setting) {
+        setting->reset();
         item.changeFunction()(item);
         events.changed = true;
     }

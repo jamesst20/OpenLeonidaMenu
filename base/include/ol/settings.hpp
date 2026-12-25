@@ -52,6 +52,9 @@ class Setting {
     /* Whether it is a toggle that is on until the user changes it. */
     [[nodiscard]] constexpr bool isOnAtFirst() const { return kind_ == Kind::Toggle && initial_ != 0; }
 
+    /* Whether it keeps this variable. */
+    [[nodiscard]] bool isFor(const void *value) const;
+
     void reset() const;
 
     /* As text in the file. A text that is not a value changes nothing. */

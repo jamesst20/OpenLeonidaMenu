@@ -88,6 +88,8 @@ void findCars(const Page & /*page*/) {
 Page carsPage = {.title = "Cars nearby", .opened = findCars};
 ```
 
+Square gives a number or a choice its normal value, when its variable is in a table of settings.
+
 R3 searches the shown page and the ones below it. It leaves out pages with an `opened` function, unless they say with
 `keepsRows` that their rows work without being on the screen.
 

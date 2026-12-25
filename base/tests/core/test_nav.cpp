@@ -1,5 +1,6 @@
 #include "check.hpp"
 #include "game.hpp"
+#include "menu.hpp"
 
 #include "core/nav.hpp"
 
@@ -134,6 +135,40 @@ TEST(changesValues) {
     CHECK_EQUAL(choice, 2);
     menu.tap(buttons::cross);
     CHECK_EQUAL(choice, 0);
+}
+
+TEST(squareGivesASettingItsNormalValue) {
+    static constexpr IntRange speeds = {.min = 0, .max = 10, .step = 1, .initial = 0};
+    static constexpr Item items[] = {
+        Number("Speed", test::speed, speeds).onChange(change),
+        Choice("Color", test::color, options).onChange(change),
+        Number("Not a setting", number, range).onChange(change),
+        Toggle("Flag", test::flag),
+    };
+    static constexpr Page page = {.title = "Reset", .items = items};
+    Menu menu(page);
+    test::speed = 9;
+    test::color = 2;
+    number = 2;
+    CHECK((menu.navigation.usedButtons() & buttons::square) != 0);
+    CHECK(menu.tap(buttons::square).changed);
+    CHECK_EQUAL(test::speed, 3);
+    CHECK_EQUAL(changes, 1);
+
+    menu.tap(buttons::padDown);
+    menu.tap(buttons::square);
+    CHECK_EQUAL(test::color, 1);
+
+    menu.tap(buttons::padDown);
+    CHECK(!menu.navigation.canReset());
+    CHECK((menu.navigation.usedButtons() & buttons::square) == 0);
+    CHECK(!menu.tap(buttons::square).changed);
+    CHECK_EQUAL(number, 2);
+
+    menu.tap(buttons::padDown);
+    CHECK(!menu.navigation.canReset());
+    menu.navigation.close();
+    CHECK(!menu.navigation.canReset());
 }
 
 TEST(goesToASubmenuAndBack) {

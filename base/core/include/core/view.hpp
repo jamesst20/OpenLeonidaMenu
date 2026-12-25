@@ -36,7 +36,7 @@ struct Hint {
 };
 
 struct Hints {
-    static constexpr int32_t most = 4;
+    static constexpr int32_t most = 5;
 
     int32_t count = 0;
     Hint list[most];

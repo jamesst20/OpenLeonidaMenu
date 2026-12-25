@@ -28,6 +28,8 @@ struct NavigationEvents {
  * it fires, no other control is applied in the same frame. Held directions repeat after a short
  * delay.
  *
+ * Square gives a number or a choice its normal value, when it is a setting. Others have none that is known.
+ *
  * The search button counts when it is let go of by itself, as it may also be one of the open combo.
  *
  * Going back into the submenu that was left last finds the cursor where it was, at every level.
@@ -85,6 +87,9 @@ class Navigation {
 
     /* All that the game does not see while the menu is open. */
     [[nodiscard]] uint32_t usedButtons() const;
+
+    /* Whether Square does something with the row under the cursor. */
+    [[nodiscard]] bool canReset() const;
 
     /* Where a search starts: from the page of a category it goes through the whole menu. */
     [[nodiscard]] const Page &searchedPage() const { return isOnFirstPage() ? *levels_[0].page : *top().page; }
