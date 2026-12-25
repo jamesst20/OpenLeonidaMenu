@@ -671,9 +671,13 @@ List<const Item> writeEditor() {
     if (signatureSlot.show(findSignatureSlot(), "Signature")) {
         add(signatureSlot.item());
     }
-    add(Action("Reset look", resetLook).needs(needs<Gun::partNeeds>));
-    add(Action("Fully equip", equipFully).needs(needs<Gun::partNeeds>));
-    add(Action("Gold plating", plateWithGold).needs(needs<Gun::partNeeds>));
+    add(Action("Reset look", resetLook).needs(needs<Gun::partNeeds>).about("Takes off camo, colours and finishes"));
+    add(Action("Fully equip", equipFully)
+            .needs(needs<Gun::partNeeds>)
+            .about("Puts an attachment in every empty place, and changes the magazine"));
+    add(Action("Gold plating", plateWithGold)
+            .needs(needs<Gun::partNeeds>)
+            .about("Gold on every part of the gun that can have it"));
     return {editorItems, used};
 }
 
