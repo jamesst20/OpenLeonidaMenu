@@ -177,4 +177,4 @@ constexpr Item items[] = {
 
 const Feature controlsFeature = {.frame = frame};
 
-const Page controlsPage = {.title = "Vehicle Controls", .items = items, .opened = showNeon};
+const Page controlsPage = {.title = "Vehicle Controls", .items = items, .opened = showNeon, .hasFixedRows = true};

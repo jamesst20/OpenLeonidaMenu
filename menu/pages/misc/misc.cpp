@@ -96,7 +96,7 @@ void updateHud() {
 
 void frame() {
     updateHud();
-    if (isMenuOpen()) {
+    if (isMenuOpen() || isQuickWheelOpen()) {
         slowMotion::useNow(slowMenuScales[slowMenu]);
     }
 }
