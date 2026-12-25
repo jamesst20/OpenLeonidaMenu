@@ -52,9 +52,11 @@ constexpr Page ownColorsPage = {
 };
 
 constexpr Item items[] = {
-    Submenu("Own colours", ownColorsPage),
-    Number("Bar opacity", config.theme.barOpacity, layout::barOpacity, "%"),
-    Number("Background opacity", config.theme.backgroundOpacity, layout::backgroundOpacity, "%"),
+    Submenu("Own colours", ownColorsPage).about("A colour of your own for each part of the menu"),
+    Number("Bar opacity", config.theme.barOpacity, layout::barOpacity, "%")
+        .about("At 100 % you cannot see the game through it"),
+    Number("Background opacity", config.theme.backgroundOpacity, layout::backgroundOpacity, "%")
+        .about("At 100 % you cannot see the game through it"),
     Choice("Title font", config.theme.titleFont, fontNames),
     Choice("Option font", config.theme.rowFont, fontNames),
     Action("Reset colours and fonts", resetColorsAndFonts),
