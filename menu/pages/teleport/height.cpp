@@ -33,11 +33,17 @@ constexpr Setting settings[] = {
 };
 
 constexpr Item items[] = {
-    Action("Teleport forward", goForward).needs(needs<Player::teleportNeeds>),
+    Action("Teleport forward", goForward)
+        .needs(needs<Player::teleportNeeds>)
+        .about("Through walls too, at the height where you are"),
     Number("Forward distance (m)", distance, distanceRange),
-    Action("Teleport up", [] { goUpTo(static_cast<float>(altitude)); }).needs(needs<Player::teleportNeeds>),
+    Action("Teleport up", [] { goUpTo(static_cast<float>(altitude)); })
+        .needs(needs<Player::teleportNeeds>)
+        .about("You fall down again, so have a parachute or an aircraft"),
     Number("Teleport up altitude (m)", altitude, altitudeRange),
-    Action("Teleport to space (4 km)", [] { goUpTo(4000.0F); }).needs(needs<Player::teleportNeeds>),
+    Action("Teleport to space (4 km)", [] { goUpTo(4000.0F); })
+        .needs(needs<Player::teleportNeeds>)
+        .about("You fall down again, so have a parachute or an aircraft"),
 };
 
 } // namespace
