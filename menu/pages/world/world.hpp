@@ -30,7 +30,7 @@ extern const ol::Page locksPage;
 extern const ol::Feature locksFeature;
 
 /* Whether an object is one of the doors that can be locked. */
-bool isDoor(const ol::Entity &object);
+bool isDoor(uintptr_t object);
 
 inline constexpr auto doorNeeds =
     ol::listOf<menu::addresses::objectMapName, menu::addresses::doorNumber, menu::addresses::doorFind>;

@@ -62,7 +62,7 @@ inline bool isAll() {
     return amount != 0;
 }
 
-inline constexpr auto needed = ol::listOf<ol::nearbyNeeds, screenBoxNeeds, menu::natives::entityAttached>;
+inline constexpr auto needed = ol::listOf<ol::nearbyNeeds, screenBoxNeeds, menu::addresses::entityAttachment>;
 
 template <NearbyPick &pick>
 inline constexpr ol::Item who = ol::Info("Marked", [](ol::TextWriter &out) { pick.write(out); });
