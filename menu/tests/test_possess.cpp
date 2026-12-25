@@ -1,5 +1,7 @@
 #include "check.hpp"
 #include "fake_street.hpp"
+
+#include "common/topple.hpp"
 #include "recorded.hpp"
 
 #include <cstring>
@@ -14,6 +16,8 @@ using Street = FakeStreet;
 using Become = test::Recorded<menu::natives::playerBecome>;
 using Attack = Street::Attack;
 using Stop = Street::StopTasks;
+using Walk = test::Recorded<natives::pedWalkTo>;
+using Harm = test::Recorded<natives::entitySetHealth>;
 
 constexpr size_t archetypeField = 0x20;
 constexpr uint32_t human = 0xf6a70676;
@@ -44,7 +48,9 @@ template <typename Fill> void openPage(Fill fill) {
     Street::Entities::listAs(EntityKind::Person);
     Become::use();
     Become::result = 1;
-    test::putRest(needs<nearbyNeeds, natives::entityKeep>);
+    Walk::use();
+    Harm::use();
+    test::putRest(needs<nearbyNeeds, natives::entityKeep, Person::healthNeeds, Topple::needs, natives::pedWalkTo>);
     fill();
     test::openMenu();
     CHECK(test::choose("Self Menu"));
@@ -95,15 +101,26 @@ TEST(attacksWhoIsInFrontOfAnAnimal) {
     letGo();
 
     setPlayerSpecies(deer);
+    pull(40);
+    CHECK_EQUAL(Walk::count, 2);
+    CHECK_EQUAL(Walk::args[0].u, Player::current().handle().lo);
+    CHECK_EQUAL(Attack::count, 0);
+
+    Street::place(1, fake::playerPosition + Vec3{.x = 1.0F});
     pull(30);
     CHECK_EQUAL(Attack::count, 1);
     CHECK_EQUAL(Attack::args[2].u, Street::person(1).handle().lo);
+    CHECK_EQUAL(Harm::count, 0);
+    pull(30);
+    CHECK_EQUAL(Harm::count, 1);
+    CHECK_EQUAL(Harm::args[0].u, Street::person(1).handle().lo);
+    CHECK_EQUAL(Harm::args[2].u, 60);
     CHECK_EQUAL(Stop::count, 0);
     letGo();
     CHECK_EQUAL(Stop::count, 1);
 
     CHECK(test::choose("Attack with R2 as an animal"));
-    pull(5);
-    CHECK_EQUAL(Attack::count, 1);
+    pull(30);
+    CHECK_EQUAL(Walk::count, 2);
     letGo();
 }
