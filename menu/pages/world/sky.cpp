@@ -85,7 +85,6 @@ class PulledObjects {
   public:
     void update() {
         constexpr uint32_t framesBetween = 15;
-        constexpr float reach = 40.0F; /* metres */
         if (frameNumber() % framesBetween == 0) {
             forgetGone();
             nearest_.clear();
@@ -118,9 +117,13 @@ class PulledObjects {
         float distance = 0.0F;
     };
 
+    /* What is far away makes room for others. */
     void forgetGone() {
+        constexpr float far = 3.0F * reach;
+        const Vec3 center = Player::current().position();
         for (int32_t i = objects_.size() - 1; i >= 0; i--) {
-            if (objects_[i].entity.object() != objects_[i].object || isRemoved(objects_[i].object)) {
+            const bool isGone = objects_[i].entity.object() != objects_[i].object || isRemoved(objects_[i].object);
+            if (isGone || objects_[i].entity.distanceTo(center) > far) {
                 objects_.remove(i);
             }
         }
@@ -163,6 +166,7 @@ class PulledObjects {
     }
 
     static constexpr int32_t most = 128;
+    static constexpr float reach = 40.0F; /* metres */
 
     FixedList<Pulled, most> objects_;
     FixedList<Near, most> nearest_; /* those that are not pulled yet */
