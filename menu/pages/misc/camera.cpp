@@ -262,14 +262,19 @@ constexpr Setting settings[] = {
 constexpr Item items[] = {
     Toggle("Free cam (Square: land there)", freeCam)
         .onChange(chooseView)
-        .needs(needs<cameraNeeds, menu::natives::cameraSetRotation, natives::sceneFocus, Player::teleportNeeds>),
+        .needs(needs<cameraNeeds, menu::natives::cameraSetRotation, natives::sceneFocus, Player::teleportNeeds>)
+        .about("Left stick moves, right stick turns, R1 up, L1 down, L3 fast; you stay"),
     Toggle("Top-down cam", topDown)
         .onChange(chooseView)
-        .needs(needs<cameraNeeds, menu::natives::cameraSetRotation, menu::natives::cameraAttach>),
+        .needs(needs<cameraNeeds, menu::natives::cameraSetRotation, menu::natives::cameraAttach>)
+        .about("Looks at you from straight above"),
     Number("Top-down height (m)", height, heightRange).onChange([] { views.changeHeight(); }),
-    Toggle("Orbit cam (360)", orbit).onChange(chooseView).needs(needs<cameraNeeds, menu::natives::cameraLookAt>),
+    Toggle("Orbit cam (360)", orbit)
+        .onChange(chooseView)
+        .needs(needs<cameraNeeds, menu::natives::cameraLookAt>)
+        .about("The camera circles around you"),
     Number("Orbit distance (m)", distance, distanceRange),
-    Number("Orbit speed (deg/s)", turnSpeed, speedRange),
+    Number("Orbit speed (deg/s)", turnSpeed, speedRange).about("Less than 0 turns the other way"),
     wardrobeCamItem,
 };
 
