@@ -108,7 +108,7 @@ TEST(disablingAllModsEndsTheSpeedLimit) {
 
 TEST(everyHotkeyHasItsRow) {
     test::start();
-    const auto &[index, names] = hotkeysPage.items[1].choice();
+    const auto &[index, names, icons] = hotkeysPage.items[1].choice();
     for (*index = 1; *index < names.size(); ++*index) {
         test::game.help.clear();
         test::press(buttons::r3 | buttons::padUp);
