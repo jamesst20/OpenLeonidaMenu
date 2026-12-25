@@ -324,18 +324,28 @@ constexpr const OffsetId *holeNeeds =
     needs<nearbyNeeds, Entity::velocityNeeds, menu::addresses::entityAttachment, menu::natives::entityWake>;
 
 constexpr Item items[] = {
-    Toggle("No gravity (nearby)", noGravity).needs(moveNeeds),
-    Toggle("Meteor shower", meteorShower).needs(needs<natives::explosion>),
-    Toggle("Fireworks", fireworks).needs(needs<natives::explosion>),
-    Toggle("Money rain (to look at)", moneyRain).needs(needs<particleNeeds, natives::particleStartAt>),
+    Toggle("No gravity (nearby)", noGravity)
+        .needs(moveNeeds)
+        .about("Vehicles within 60 m float a few metres above the ground"),
+    Toggle("Meteor shower", meteorShower)
+        .needs(needs<natives::explosion>)
+        .about("They explode where they land, in front of you"),
+    Toggle("Fireworks", fireworks).needs(needs<natives::explosion>).about("They go off in the sky in front of you"),
+    Toggle("Money rain (to look at)", moneyRain)
+        .needs(needs<particleNeeds, natives::particleStartAt>)
+        .about("You cannot pick up the notes"),
     Section("Black hole"),
-    Toggle("Black hole", holeOn).needs(holeNeeds),
+    Toggle("Black hole", holeOn).needs(holeNeeds).about("Pulls things within 80 m to a place in front of you"),
     Number("Black hole strength", holeStrength, strengthRange).needs(holeNeeds),
     Choice("Black hole pulls", holePulls, pulls::names).needs(holeNeeds),
-    Number("Black hole distance", holeDistance, distanceRange).needs(holeNeeds),
-    Toggle("Black hole follows aim", holeFollows).needs(holeNeeds),
+    Number("Black hole distance", holeDistance, distanceRange)
+        .needs(holeNeeds)
+        .about("How far in front of you it is, in metres"),
+    Toggle("Black hole follows aim", holeFollows)
+        .needs(holeNeeds)
+        .about("It moves to where you look; otherwise it stays where it started"),
     Section("Bouncy"),
-    Toggle("Bouncy mode", bouncy).needs(moveNeeds),
+    Toggle("Bouncy mode", bouncy).needs(moveNeeds).about("Vehicles within 60 m, and yours, bounce like a ball"),
     Number("Bouncy strength (%)", bounce, bounceRange).needs(moveNeeds),
 };
 
