@@ -273,6 +273,10 @@ constexpr Item items[] = {
 
 } // namespace
 
+bool isInAnotherBody() {
+    return static_cast<bool>(own);
+}
+
 const Feature possessFeature = {.settings = settings, .init = reset, .frame = frame};
 
 const Page possessPage = {.title = "Possess and clone", .items = items};
