@@ -120,8 +120,8 @@ constexpr Setting settings[] = {
 
 constexpr Item items[] = {
     Action("Stop animation", stop).needs(needs<natives::pedStopTasks>),
-    Choice("Who begins", begins, beginner::names),
-    Number("Distance (cm)", distance, distanceRange),
+    Choice("Who begins", begins, beginner::names).about("The one who begins does it to the other one"),
+    Number("Distance (cm)", distance, distanceRange).about("How far apart you stand at the start"),
     Section("Teasing"),
     animation("Flip the hat", hatFlip),
     animation("Slap that misses", dodgedSlap),
