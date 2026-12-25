@@ -9,7 +9,11 @@ class Topple {
   public:
     static constexpr auto needs = ol::listOf<ol::natives::explosion, menu::natives::pedIsDown>;
 
-    void start(const ol::Entity &person) { falling_.add({.person = person, .since = ol::frameNumber()}); }
+    /* They fall away from the player. */
+    void start(const ol::Entity &person) { add(person, false); }
+
+    /* They fall towards the player, who feels nothing of the push. */
+    void pullDown(const ol::Entity &person) { add(person, true); }
 
     /* Every frame. */
     void update() {
@@ -25,6 +29,7 @@ class Topple {
   private:
     struct Fall {
         ol::Entity person;
+        bool isPulled = false;
         uint32_t since = 0;
 
         /* Returns false once they lie down, or when nothing helps. */
@@ -41,19 +46,23 @@ class Topple {
             return true;
         }
 
-        /* A jet of water that nobody sees or hears, at their feet on the side of the player. */
+        /* A jet of water that nobody sees or hears, at their feet. */
         void spray() const {
             constexpr int32_t waterJet = 10;
             constexpr float strength = 2.0F; /* with less, some only trip */
-            constexpr float inFront = 0.8F;  /* metres */
+            constexpr float beside = 0.8F;   /* metres */
             constexpr ol::Vec3 toTheFeet = {.z = 1.0F};
             constexpr bool invisible = true;
             const ol::Vec3 position = person.position();
             const ol::Vec3 away = (position - ol::Player::current().position()).horizontal().normalized();
-            ol::natives::explosion.call(position - (away * inFront) - toTheFeet, waterJet, 0, strength, false,
-                                        invisible, 0.0F);
+            ol::natives::explosion.call(position + (away * (isPulled ? beside : -beside)) - toTheFeet, waterJet, 0,
+                                        strength, false, invisible, 0.0F);
         }
     };
+
+    void add(const ol::Entity &person, bool isPulled) {
+        falling_.add({.person = person, .isPulled = isPulled, .since = ol::frameNumber()});
+    }
 
     FixedList<Fall, 32> falling_;
 };

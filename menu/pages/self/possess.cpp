@@ -1,6 +1,8 @@
 #include "self/self.hpp"
 
+#include "common/open_place.hpp"
 #include "common/spawned.hpp"
+#include "common/topple.hpp"
 
 using namespace ol;
 
@@ -87,16 +89,22 @@ void goBack() {
 
 /* --- Attack as an animal --------------------------------------------------------------------- */
 
-/* An animal has no attack of its own on the pad. So it gets the task to attack whoever is in front, as long as R2 is
- * held. */
+/* An animal has no attack of its own on the pad. So as long as R2 is held it runs at whoever is in front, and bites
+ * them once it is close. */
 class AnimalAttack {
   public:
+    static constexpr auto needs = listOf<natives::pedAttack, natives::pedWalkTo, natives::pedStopTasks,
+                                         Person::healthNeeds, Topple::needs, nearbyNeeds, values::archetypeSpecies>;
+
     void update(const Player &player) {
         const bool isHeld = attacksAsAnimal && padInput().isHeld(buttons::r2);
         const bool isPressed = isHeld && !wasHeld_;
         wasHeld_ = isHeld;
+        topple_.update();
         if (attacker_.handle()) {
-            if (!isHeld || player != attacker_ || !target_ || !target_.isAlive()) {
+            if (isHeld && player == attacker_ && target_ && target_.isAlive()) {
+                goOn();
+            } else {
                 stop();
             }
         } else if (isPressed && player && player.isAlive() && player.isAnimal()) {
@@ -111,7 +119,37 @@ class AnimalAttack {
         target_ = inFrontOf(player);
         if (target_) {
             attacker_ = player;
-            attacker_.attack(target_);
+            since_ = frameNumber();
+            isClose_ = false;
+            goOn();
+        }
+    }
+
+    void goOn() {
+        constexpr uint32_t framesBetween = 30; /* from one bite to the next */
+        constexpr float biteReach = 2.2F;      /* metres */
+        if ((frameNumber() - since_) % framesBetween != 0) {
+            return;
+        }
+        const bool wasClose = isClose_;
+        isClose_ = attacker_.distanceTo(target_.position()) < biteReach;
+        if (!isClose_) {
+            attacker_.walkTo(target_.position(), Pace::Run);
+        } else if (!wasClose) {
+            attacker_.attack(target_); /* makes it bark and jump */
+        } else {
+            bite();
+        }
+    }
+
+    void bite() {
+        constexpr int32_t harm = 40;
+        const int32_t left = target_.health() - harm;
+        if (left > 0) {
+            target_.setHealth(left);
+            topple_.pullDown(target_);
+        } else {
+            target_.kill();
         }
     }
 
@@ -137,7 +175,7 @@ class AnimalAttack {
             const Person person = entity.asPerson();
             const float distance = person.distanceTo(center);
             const bool isAhead = (person.position() - center).dot(ahead) > 0.0F;
-            if (isAhead && distance < best && !person.vehicle() && person.isAlive()) {
+            if (isAhead && distance < best && person != own && !person.vehicle() && person.isAlive()) {
                 nearest = person;
                 best = distance;
             }
@@ -147,6 +185,9 @@ class AnimalAttack {
 
     Person attacker_;
     Person target_;
+    Topple topple_;
+    uint32_t since_ = 0;
+    bool isClose_ = false;
     bool wasHeld_ = false;
 };
 
@@ -169,7 +210,7 @@ void clone() {
     const Player player = Player::current();
     const PersonRequest request = {
         .model = player.model(),
-        .position = player.position() + (player.right().horizontal() * beside),
+        .position = openPlaceAlong(player, player.right().horizontal() * beside),
         .forward = player.forward(),
     };
     requestPerson(request, cloned);
@@ -224,8 +265,7 @@ constexpr Item items[] = {
         .needs(needs<menu::natives::playerBecome, natives::entityKeep, nearbyNeeds, values::archetypeSpecies>),
     Action("Return to my character", goBack).needs(possessNeeds),
     Toggle("Hold Square to possess", holdSquare).needs(possessNeeds),
-    Toggle("Attack with R2 as an animal", attacksAsAnimal)
-        .needs(needs<natives::pedAttack, natives::pedStopTasks, nearbyNeeds, values::archetypeSpecies>),
+    Toggle("Attack with R2 as an animal", attacksAsAnimal).needs(needs<AnimalAttack::needs>),
     Section("Clone"),
     Action("Clone yourself", clone).needs(needs<personNeeds>),
     Action("Delete clones", deleteClones).needs(needs<Entity::removeNeeds>),
