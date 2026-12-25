@@ -27,7 +27,7 @@ TEST(layoutChangesApplyAndSave) {
     CHECK_EQUAL(config.theme.scale, 120);
     CHECK(test::shows(">120%<"));
     CHECK(test::shows(">Position<"));
-    CHECK(test::shows(">2/17<"));
+    CHECK(test::shows(">2/18<"));
     test::press(test::openCombo);
     CHECK(test::game.saved.find("menu_scale=120\n") != std::string::npos);
 }
