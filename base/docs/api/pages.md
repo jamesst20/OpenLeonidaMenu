@@ -101,6 +101,9 @@ shows that the value is not the normal one.
 R3 searches the shown page and the ones below it. It leaves out pages with an `opened` function, unless they say with
 `keepsRows` that their rows work without being on the screen.
 
+The [quick wheel](quick-wheel.md) leaves them out as well, unless they say with `hasFixedRows` that they always have the
+same rows.
+
 ## Pictures
 
 A page can show a picture of the selected item on a card beside the menu.

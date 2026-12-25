@@ -16,6 +16,7 @@
 #include "core/teleport.hpp"
 #include "core/view.hpp"
 #include "core/watcher.hpp"
+#include "core/wheel.hpp"
 #include "ol/feature.hpp"
 #include "ol/game.hpp"
 #include "ol/log.hpp"
@@ -46,6 +47,9 @@ struct PadState {
     Atomic<HideRule> hideRule;
     Atomic<float> rightStickPart{wholeStick}; /* that the game sees */
     Atomic<int32_t> readsSinceTick;
+    Atomic<uint32_t> wheelCombo;   /* which opens the quick wheel, or 0 */
+    Atomic<uint32_t> wheelButtons; /* that it uses while it is open */
+    Atomic<bool> wheelStick;       /* whether it has the right stick */
 };
 
 enum class Startup : uint8_t { Waiting, Running, Done };
@@ -66,7 +70,8 @@ float nextStickPart = wholeStick; /* what the features want in this frame */
 uint32_t frames;
 bool greeted;
 bool featuresReady;
-Input input;
+Input controller; /* all of it */
+Input input;      /* what the quick wheel leaves for the features and the menu */
 Navigation navigation;
 
 /* After typing, until the player let go of the buttons that they used on the keyboard. */
@@ -141,7 +146,7 @@ PadAnswer answerPad(uint32_t hidden, Stick right, float part) {
 
 void readInput() {
     const Sticks sticks = pad.sticks.load();
-    input = nextInput(input, pad.held.load(), pad.pressed.exchange(0), sticks.left, sticks.right);
+    controller = nextInput(controller, pad.held.load(), pad.pressed.exchange(0), sticks.left, sticks.right);
 }
 
 void greet() {
@@ -177,10 +182,30 @@ bool isHeldByKeyboard(bool canShow) {
     return true;
 }
 
+/* Returns whether the player used a row on it. */
+bool updateQuickWheel(bool canShow) {
+    const HideRule rule = pad.hideRule.load();
+    const WheelFrame frame = updateWheel(controller, {
+                                                         .canShow = canShow,
+                                                         .isMenuOpen = navigation.isOpen(),
+                                                         .openCombo = navigation.openCombo(),
+                                                         .claimed = (rule.holder & buttons::r3) != 0 ? rule.hidden : 0,
+                                                     });
+    input = frame.input;
+    if (frame.steps.size() > 0) {
+        navigation.openAt(frame.steps);
+    }
+    pad.wheelCombo.store(canShow && !navigation.isOpen() ? wheelCombo() : 0);
+    pad.wheelButtons.store(wheelButtonsToHide());
+    pad.wheelStick.store(wheelTakesRightStick());
+    return frame.used;
+}
+
 /* Returns whether the menu was closed. */
 bool updateNavigation(bool canShow) {
     navigation.setOpenCombo(openComboButtons());
     navigation.setSearchButton(searchButton());
+    navigation.setWheelButton(wheelRowButton());
     navigation.setCategories(config.theme.style == static_cast<int32_t>(MenuStyle::Categories));
     if (navigation.isOpen() && isHeldByKeyboard(canShow)) {
         return false;
@@ -190,6 +215,10 @@ bool updateNavigation(bool canShow) {
         if (events.searched) {
             typeText("Search", lastSearch(),
                      [](const char *text) { navigation.show(search(navigation.searchedPage(), text)); });
+        }
+        if (const Navigation::Level &level = navigation.top();
+            events.wheeled && level.page->items.contains(level.cursor)) {
+            changeWheel(originOf(*level.page, level.page->items[level.cursor]));
         }
         return events.closed;
     }
@@ -203,13 +232,15 @@ void runFrame() {
     readInput();
     updatePlay();
     updateKeyboard();
+
+    /* The open menu takes over the controller, so it may only be open while it is on screen. */
+    const bool canShow = isInPlay() && isRenderReady();
+    const bool usedWheel = updateQuickWheel(canShow);
     nextStickPart = wholeStick;
     runFeatures();
     pad.rightStickPart.store(nextStickPart);
     pad.readsSinceTick.store(0);
 
-    /* The open menu takes over the controller, so it may only be open while it is on screen. */
-    const bool canShow = isInPlay() && isRenderReady();
     const bool closed = updateNavigation(canShow);
     if (canShow && !greeted) {
         greet();
@@ -219,7 +250,7 @@ void runFrame() {
     menuButtons.store(navigation.usedButtons());
 
     fitOffsets(config.theme);
-    if (closed) {
+    if (closed || usedWheel) {
         saveSettings();
     }
 
@@ -288,9 +319,13 @@ void startCore(const Host *host) {
     pad.hideRule.store({});
     pad.rightStickPart.store(wholeStick);
     pad.readsSinceTick.store(0);
+    pad.wheelCombo.store(0);
+    pad.wheelButtons.store(0);
+    pad.wheelStick.store(false);
     menuOpen.store(false);
     menuButtons.store(navigationButtons);
     renderSeen.store(false);
+    controller = {};
     input = {};
 
     loadSettings(host->settings, host->settingsLength);
@@ -311,6 +346,7 @@ void startCore(const Host *host) {
     resetTeleport();
     resetTasks();
     resetWatcher();
+    resetWheel();
     waitsForRelease = false;
     greeted = false;
     featuresReady = false;
@@ -373,14 +409,20 @@ PadAnswer ol_core_pad(uint32_t held, int8_t leftX, int8_t leftY, int8_t rightX, 
         return answerPad(0, right, wholeStick);
     }
 
-    const uint32_t combo = openCombo.load();
     uint32_t hidden = pad.hidden.load();
     if (menuOpen.load()) {
         hidden |= menuButtons.load();
     }
+    const uint32_t combo = openCombo.load();
     if (combo != 0 && (held & combo) == combo) {
         hidden |= combo;
     }
+    /* Only when R3 went down first. Otherwise the game is already doing something with the other button. */
+    const uint32_t wheel = pad.wheelCombo.load();
+    if ((held & wheel) == wheel && (held & ~previous & wheel & ~buttons::r3) != 0) {
+        hidden |= wheel;
+    }
+    hidden |= pad.wheelButtons.load();
     if (const HideRule rule = pad.hideRule.load(); (held & rule.holder) != 0) {
         hidden |= rule.hidden;
     }
@@ -391,8 +433,12 @@ PadAnswer ol_core_pad(uint32_t held, int8_t leftX, int8_t leftY, int8_t rightX, 
     /* Without frames, such as while the game loads, nobody would give the stick back. */
     constexpr int32_t mostReads = 60;
     const int32_t reads = pad.readsSinceTick.load();
-    pad.readsSinceTick.store(reads < mostReads ? reads + 1 : reads);
-    return answerPad(hidden, right, reads < mostReads ? pad.rightStickPart.load() : wholeStick);
+    if (reads >= mostReads) {
+        return answerPad(hidden, right, wholeStick);
+    }
+    pad.readsSinceTick.store(reads + 1);
+    return pad.wheelStick.load() ? answerPad(hidden, {}, wholeStick)
+                                 : answerPad(hidden, right, pad.rightStickPart.load());
 }
 }
 

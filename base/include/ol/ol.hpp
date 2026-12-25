@@ -34,6 +34,7 @@
 #include "ol/person.hpp"
 #include "ol/player.hpp"
 #include "ol/prop.hpp"
+#include "ol/quick_wheel.hpp"
 #include "ol/random.hpp"
 #include "ol/ray.hpp"
 #include "ol/scheduler.hpp"

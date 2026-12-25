@@ -270,6 +270,10 @@ struct Page {
      * then finds them too. */
     bool keepsRows = false;
 
+    /* For a page with the same rows each time, on which `opened` only looks up their values. They can go on the quick
+     * wheel, which calls `opened` first. */
+    bool hasFixedRows = false;
+
     /* Writes a short text beside its name in the list of categories. */
     void (*note)(TextWriter &out) = nullptr;
 };

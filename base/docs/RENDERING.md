@@ -11,6 +11,7 @@ renderer: without the HUD the menu does not open.
 | `widget.cpp` | the switches, sliders and arrows on the rows, and the scrollbar |
 | `explanation.cpp` | what the selected row does, in one or two lines under the menu |
 | `panel.cpp` | sizes and position of the panel |
+| `wheel_view.cpp` | the quick wheel |
 | `preview.cpp` | the picture on the card beside the menu |
 | `html.cpp` | the text of a text field |
 | `gfx.cpp` | shapes, text, images and effects on top of the engine's calls |

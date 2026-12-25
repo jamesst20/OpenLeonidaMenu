@@ -16,6 +16,7 @@ char title[sizeof searched + 8];
 
 Item found[mostRowsFound];
 const Page *foundOn[mostRowsFound]; /* the page of each row, or nullptr */
+int16_t foundAt[mostRowsFound];     /* and its place there, or -1 for a heading */
 
 Texture pictureOf(const Item &item) {
     const Page *const page = foundOn[&item - found];
@@ -101,7 +102,8 @@ class Finder {
 
     void addRowsOf(const Page &page) {
         bool hasHeading = &page == start;
-        for (const Item &item : page.items) {
+        for (int32_t row = 0; row < page.items.size(); row++) {
+            const Item &item = page.items[row];
             if (item.kind() == ItemKind::Section || !hasAllWords(item.label(), searched)) {
                 continue;
             }
@@ -109,15 +111,16 @@ class Finder {
                 return;
             }
             if (!hasHeading) {
-                add(Section(page.title), page);
+                add(Section(page.title), page, -1);
                 hasHeading = true;
             }
-            add(item, page);
+            add(item, page, row);
         }
     }
 
-    void add(const Item &item, const Page &page) {
+    void add(const Item &item, const Page &page, int32_t row) {
         found[rows_] = item;
+        foundAt[rows_] = static_cast<int16_t>(row);
         foundOn[rows_++] = &page;
     }
 
@@ -136,6 +139,14 @@ class Finder {
 };
 
 } // namespace
+
+PageRow originOf(const Page &page, const Item &item) {
+    const int64_t row = &page == &results ? &item - found : -1;
+    if (row < 0 || !foundOn[row] || foundAt[row] < 0) {
+        return {.page = &page, .item = &item};
+    }
+    return {.page = foundOn[row], .item = &foundOn[row]->items[foundAt[row]]};
+}
 
 const char *lastSearch() {
     return searched;

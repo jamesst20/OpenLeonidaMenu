@@ -87,12 +87,17 @@ constexpr Item mainItems[] = {
     Submenu("Inner", innerPage),
     Number("Scale", config.theme.scale, layout::scale, "%"),
     Submenu("Pictures", picturePage),
+    Submenu("Wheel", quickWheelPage),
 };
 constexpr Page mainPage = {.title = "Main Page", .items = mainItems};
 
-const Feature *const features[] = {&emptyFeature, &feature};
+const Feature *features[] = {&emptyFeature, &feature, &emptyFeature};
 
 } // namespace
+
+void useQuickWheel(bool on) {
+    features[2] = on ? &quickWheelFeature : &emptyFeature;
+}
 
 } // namespace test
 

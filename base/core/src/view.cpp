@@ -1,7 +1,9 @@
 #include "core/view.hpp"
 
+#include "core/notice.hpp"
 #include "core/preview.hpp"
 #include "core/store.hpp"
+#include "core/wheel.hpp"
 #include "ol_version.hpp"
 
 namespace ol {
@@ -73,6 +75,16 @@ const char *crossActionOf(const Item &item) {
     }
 }
 
+void addWheelHint(Hints &hints, const Navigation &navigation) {
+    const auto &[page, cursor, scroll, openedFrom] = navigation.top();
+    if (navigation.wheelButton() == 0 || !page->items.contains(cursor)) {
+        return;
+    }
+    if (const char *action = wheelActionOf(originOf(*page, page->items[cursor]))) {
+        addHint(hints, gfx::ButtonPicture::Triangle, "Triangle", action);
+    }
+}
+
 void fillHints(Hints &hints, const Navigation &navigation) {
     const Navigation::Level &level = navigation.top();
     const List<const Item> items = level.page->items;
@@ -93,6 +105,7 @@ void fillHints(Hints &hints, const Navigation &navigation) {
     if (navigation.searchButton() != 0) {
         addHint(hints, gfx::ButtonPicture::R3, "R3", "Search");
     }
+    addWheelHint(hints, navigation);
 }
 
 void fillRow(ViewRow &row, const Item &item, bool selected) {
@@ -153,9 +166,11 @@ void fillCategories(View &view, const Navigation &navigation) {
 
 void fillExplanation(View &view, const Navigation::Level &level) {
     const List<const Item> items = level.page->items;
-    const char *text = items.contains(level.cursor) ? items[level.cursor].explanation() : nullptr;
-    if (text && view.theme.showsExplanations) {
-        TextWriter(view.explanation).append(text);
+    const char *const notice = currentNotice();
+    const bool isExplained = view.theme.showsExplanations && items.contains(level.cursor);
+    const char *const text = isExplained ? items[level.cursor].explanation() : nullptr;
+    if (notice || text) {
+        TextWriter(view.explanation).append(notice ? notice : text);
     }
 }
 

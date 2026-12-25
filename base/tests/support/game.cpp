@@ -140,6 +140,14 @@ uint32_t frame(uint32_t buttons) {
     return answer.hidden;
 }
 
+uint32_t frame(uint32_t buttons, const Stick &rightStick) {
+    const Stick before = game.rightStick;
+    game.rightStick = rightStick;
+    const uint32_t hidden = frame(buttons);
+    game.rightStick = before;
+    return hidden;
+}
+
 void frames(int32_t count) {
     for (int32_t i = 0; i < count; i++) {
         frame();

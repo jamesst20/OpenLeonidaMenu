@@ -29,6 +29,9 @@ void startWithoutHud(const char *settings = nullptr);
  * from the game. */
 uint32_t frame(uint32_t buttons = 0);
 
+/* The same with the right stick held like this for the frame. */
+uint32_t frame(uint32_t buttons, const Stick &rightStick);
+
 /* So many frames without a button. */
 void frames(int32_t count);
 

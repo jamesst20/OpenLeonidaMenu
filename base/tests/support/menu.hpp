@@ -27,4 +27,7 @@ extern void (*onFrame)();
 extern void (*onRender)();
 extern void (*onHudGone)();
 
+/* Whether the menu has the quick wheel. Set it before test::start. */
+void useQuickWheel(bool on);
+
 } // namespace ol::test

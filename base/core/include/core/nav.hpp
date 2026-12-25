@@ -18,6 +18,24 @@ struct NavigationEvents {
     bool changed = false; /* a value */
     bool acted = false;
     bool searched = false; /* the user wants to search on the page */
+    bool wheeled = false;  /* the user wants the row on the quick wheel, or off it */
+};
+
+/* What came of using a row. */
+enum class ItemUse : uint8_t { Nothing, Acted, Changed };
+
+/* What Cross does with a row, apart from opening a page. */
+ItemUse useItem(const Item &item);
+
+/* A button that counts when it is let go of soon and by itself, as it may also be one of a combination. */
+class ButtonTap {
+  public:
+    /* Call it every frame. Returns true once for each tap. */
+    bool update(const Input &input, uint32_t button);
+    void cancel() { frames_ = 0; }
+
+  private:
+    int32_t frames_ = 0; /* that it may still be held */
 };
 
 /*
@@ -30,7 +48,8 @@ struct NavigationEvents {
  *
  * Square gives a number or a choice its normal value, when it is a setting. Others have none that is known.
  *
- * The search button counts when it is let go of by itself, as it may also be one of the open combo.
+ * The search button and the one for the quick wheel count when they are let go of by themselves, as they may also be
+ * one of the open combo.
  *
  * Going back into the submenu that was left last finds the cursor where it was, at every level.
  * Choosing another submenu forgets that.
@@ -56,11 +75,15 @@ class Navigation {
 
     void close() { isOpen_ = false; }
 
+    /* Opens the menu as if the user chose these rows, from the first page on. */
+    void openAt(List<const int32_t> rows);
+
     /* Shows a page on top of the others. The one that is shown already starts again at its first row. */
     void show(const Page &page);
 
     /* 0 for none. */
     void setSearchButton(uint32_t button) { searchButton_ = button; }
+    void setWheelButton(uint32_t button) { wheelButton_ = button; }
     void setCategories(bool shown) { wantsCategories_ = shown; }
     void setOpenCombo(uint32_t buttons) { openCombo_ = buttons; }
 
@@ -80,6 +103,7 @@ class Navigation {
     [[nodiscard]] int32_t firstPageRows() const { return clamp(levels_[0].page->items.size(), 1, visibleRows_); }
 
     [[nodiscard]] uint32_t searchButton() const { return searchButton_; }
+    [[nodiscard]] uint32_t wheelButton() const { return wheelButton_; }
     [[nodiscard]] bool isOnFirstPage() const { return depth_ <= (categories() ? 2 : 1); }
 
     /* The first page while it is beside the menu, with the cursor on the category that is shown, or nullptr. */
@@ -105,7 +129,7 @@ class Navigation {
     [[nodiscard]] Level &current() { return levels_[depth_ - 1]; }
 
     bool fires(const Input &input, Direction direction);
-    bool isSearchTapped(const Input &input);
+    void cancelTaps();
     void releaseDirections();
     void refreshPage() const;
     void finishFrame();
@@ -124,7 +148,9 @@ class Navigation {
     Level levels_[mostLevels];
     uint16_t heldFrames_[DirectionCount] = {};
     uint32_t searchButton_ = 0;
-    int32_t tapFrames_ = 0; /* that the search button may still be held */
+    uint32_t wheelButton_ = 0;
+    ButtonTap searchTap_;
+    ButtonTap wheelTap_;
 };
 
 /* The place of an item among the page's items, from 1 and without the headings. With the last index

@@ -96,6 +96,39 @@ bool adjust(const Item &item, int32_t direction) {
 
 } // namespace
 
+bool ButtonTap::update(const Input &input, uint32_t button) {
+    constexpr int32_t longestTap = 20; /* frames */
+    if (input.isPressed(button)) {
+        frames_ = longestTap;
+    }
+    if (frames_ == 0) {
+        return false;
+    }
+    frames_ = input.isPressed(~button) ? 0 : frames_ - 1;
+    if (frames_ == 0 || input.isHeld(button)) {
+        return false;
+    }
+    frames_ = 0;
+    return true;
+}
+
+ItemUse useItem(const Item &item) {
+    if (item.confirmFunction()) {
+        item.confirmFunction()(item);
+        return ItemUse::Acted;
+    }
+    if (item.kind() == ItemKind::Action) {
+        item.action()(item);
+        return ItemUse::Acted;
+    }
+    const bool isSwitched = item.kind() == ItemKind::Toggle || item.kind() == ItemKind::Choice;
+    if (!isSwitched || !adjust(item, 1)) {
+        return ItemUse::Nothing;
+    }
+    item.changeFunction()(item);
+    return ItemUse::Changed;
+}
+
 Navigation::Navigation(const Page &firstPage, int32_t visibleRows, uint32_t openCombo)
     : openCombo_(openCombo), visibleRows_(visibleRows), rowsBeside_(visibleRows) {
     levels_[0] = {.page = &firstPage};
@@ -127,20 +160,9 @@ bool Navigation::fires(const Input &input, Direction direction) {
     return frames >= repeatDelay && (frames - repeatDelay) % repeatRate == 0;
 }
 
-bool Navigation::isSearchTapped(const Input &input) {
-    constexpr int32_t longestTap = 20; /* frames */
-    if (input.isPressed(searchButton_)) {
-        tapFrames_ = longestTap;
-    }
-    if (tapFrames_ == 0) {
-        return false;
-    }
-    tapFrames_ = input.isPressed(~searchButton_) ? 0 : tapFrames_ - 1;
-    if (tapFrames_ == 0 || input.isHeld(searchButton_)) {
-        return false;
-    }
-    tapFrames_ = 0;
-    return true;
+void Navigation::cancelTaps() {
+    searchTap_.cancel();
+    wheelTap_.cancel();
 }
 
 /* The page on top came into view and may change its items. */
@@ -212,7 +234,7 @@ bool Navigation::canReset() const {
 }
 
 uint32_t Navigation::usedButtons() const {
-    return navigationButtons | searchButton_ | (canReset() ? buttons::square : 0) |
+    return navigationButtons | searchButton_ | wheelButton_ | (canReset() ? buttons::square : 0) |
            (categories() ? buttons::l1 | buttons::r1 : 0);
 }
 
@@ -231,33 +253,34 @@ void Navigation::show(const Page &page) {
     finishFrame();
 }
 
-void Navigation::activate(const Item &item, NavigationEvents &events) {
-    if (item.confirmFunction()) {
-        item.confirmFunction()(item);
-        events.acted = true;
-        return;
-    }
-    switch (item.kind()) {
-    case ItemKind::Action:
-        item.action()(item);
-        events.acted = true;
-        break;
-    case ItemKind::Toggle:
-    case ItemKind::Choice:
-        if (adjust(item, 1)) {
-            item.changeFunction()(item);
-            events.changed = true;
+void Navigation::openAt(List<const int32_t> rows) {
+    isOpen_ = true;
+    depth_ = 1;
+    releaseDirections();
+    cancelTaps();
+    for (const int32_t row : rows) {
+        const List<const Item> items = current().page->items;
+        if (!items.contains(row) || !isCategory(items[row]) || depth_ == mostLevels) {
+            break;
         }
-        break;
-    case ItemKind::Submenu:
+        current().cursor = row;
+        keepVisible(current(), visibleRows());
+        enter(items[row].page());
+    }
+    finishFrame();
+}
+
+void Navigation::activate(const Item &item, NavigationEvents &events) {
+    if (item.kind() == ItemKind::Submenu && !item.confirmFunction()) {
         if (depth_ < mostLevels) {
             enter(item.page());
             events.moved = true;
         }
-        break;
-    default:
-        break;
+        return;
     }
+    const ItemUse use = useItem(item);
+    events.acted = use == ItemUse::Acted;
+    events.changed = events.changed || use == ItemUse::Changed;
 }
 
 void Navigation::handlePage(const Input &input, NavigationEvents &events) {
@@ -300,7 +323,7 @@ NavigationEvents Navigation::update(const Input &input) {
     NavigationEvents events;
     if (openCombo_ != 0 && (input.held & openCombo_) == openCombo_ && input.isPressed(openCombo_)) {
         isOpen_ = !isOpen_;
-        tapFrames_ = 0;
+        cancelTaps();
         releaseDirections();
         const bool startsCategories = isOpen_ && wantsCategories_ && depth_ == 1;
         const bool hasCategory = startsCategories && enterCategory(levels_[0].cursor, 1);
@@ -317,14 +340,15 @@ NavigationEvents Navigation::update(const Input &input) {
     }
     if (changesCategory(input)) {
         releaseDirections();
-        tapFrames_ = 0;
+        cancelTaps();
         events.moved = true;
         return events;
     }
     if (!input.isPressed(buttons::circle)) {
         handlePage(input, events);
         finishFrame();
-        events.searched = isSearchTapped(input);
+        events.searched = searchTap_.update(input, searchButton_);
+        events.wheeled = wheelTap_.update(input, wheelButton_);
         return events;
     }
 
