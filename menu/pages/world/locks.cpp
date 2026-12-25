@@ -64,18 +64,17 @@ struct MapName {
 
 /* The game's own function for this makes a door of whatever it is asked about, and crashes for an object that is not
  * from the map. This one only looks. */
-DoorId doorIdOf(const Entity &object) {
+DoorId doorIdOf(uintptr_t object) {
     auto *const nameOf = menu::addresses::objectMapName.function<MapName(uintptr_t object)>();
     auto *const numberOf = menu::addresses::doorNumber.function<DoorId(const MapName *name)>();
-    const uintptr_t place = object.object();
-    if (!nameOf || !numberOf || place == 0) {
+    if (!nameOf || !numberOf || object == 0) {
         return 0;
     }
-    const MapName name = nameOf(place);
+    const MapName name = nameOf(object);
     return numberOf(&name);
 }
 
-void unlock(const Entity &object) {
+void unlock(uintptr_t object) {
     const DoorId id = doorIdOf(object);
     if (id == 0 || !menu::natives::doorLocked.call<bool>(id)) {
         return;
@@ -98,7 +97,7 @@ void updateDoors() {
     constexpr float reach = 6.0F; /* metres */
     if (masterKey) {
         if (frameNumber() % frames == 0) {
-            eachNear(EntityKind::Object, reach, unlock);
+            eachObjectNear(EntityKind::Object, reach, unlock);
         }
         return;
     }
@@ -199,7 +198,7 @@ constexpr Item items[] = {
 
 } // namespace
 
-bool isDoor(const Entity &object) {
+bool isDoor(uintptr_t object) {
     auto *const find = menu::addresses::doorFind.function<uintptr_t(DoorId door)>();
     const DoorId id = doorIdOf(object);
     return find && id != 0 && find(id) != 0;
