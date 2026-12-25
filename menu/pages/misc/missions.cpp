@@ -119,21 +119,28 @@ constexpr Item missionItems[] = {
              } else {
                  out.append("none");
              }
-         }),
+         })
+        .about("Its place in the order of the story"),
     Section("Its start"),
     Action("Go to its start", goToStart)
         .icon(icons::pin)
-        .needs(needs<missionNeeds, Player::teleportNeeds, menu::natives::pedLeaveVehicle>),
+        .needs(needs<missionNeeds, Player::teleportNeeds, menu::natives::pedLeaveVehicle>)
+        .about("You get out of your vehicle first"),
     Action("Mark its start on the map", markStart).needs(needs<missionNeeds, mapMarkNeeds>),
     Action("Remove the mark", [] { startMark.hide(); }).needs(needs<mapMarkNeeds>),
     Section("Replay (test)"),
-    Action("Offer it again", startReplay).icon(icons::clock).needs(needs<replayNeeds>),
+    Action("Offer it again", startReplay)
+        .icon(icons::clock)
+        .needs(needs<replayNeeds>)
+        .about("Counts as not done until you finish it; make a save of your own first"),
 };
 
 constexpr Item replayItems[] = {
     Section("Replay (test)"),
     Info("Replayed mission", [](TextWriter &out) { replay.writeStatus(out); }).needs(needs<replayNeeds>),
-    Action("Put it back as it was", putBack).needs(needs<replayNeeds>),
+    Action("Put it back as it was", putBack)
+        .needs(needs<replayNeeds>)
+        .about("Ends the replay, and the mission counts as done again"),
 };
 
 Page missionPages[MissionList::most];

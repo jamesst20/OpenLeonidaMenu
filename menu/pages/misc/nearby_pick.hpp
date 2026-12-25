@@ -65,15 +65,23 @@ inline bool isAll() {
 inline constexpr auto needed = ol::listOf<ol::nearbyNeeds, screenBoxNeeds, menu::addresses::entityAttachment>;
 
 template <NearbyPick &pick>
-inline constexpr ol::Item who = ol::Info("Marked", [](ol::TextWriter &out) { pick.write(out); });
+inline constexpr ol::Item who = ol::Info("Marked", [](ol::TextWriter &out) {
+                                    pick.write(out);
+                                }).about("The yellow box in the world shows you who or what it is");
 
-inline constexpr ol::Item amountItem = ol::Choice("Use on", amount, amountNames).needs(ol::needs<needed>);
+inline constexpr ol::Item amountItem = ol::Choice("Use on", amount, amountNames)
+                                           .needs(ol::needs<needed>)
+                                           .about("Whether the rows below work on one of them or on all");
 
 template <NearbyPick &pick>
-inline constexpr ol::Item placeItem =
-    ol::Number("Which one (1 = nearest)", place, placeRange).onChange([] { pick.choose(); }).needs(ol::needs<needed>);
+inline constexpr ol::Item placeItem = ol::Number("Which one (1 = nearest)", place, placeRange)
+                                          .onChange([] { pick.choose(); })
+                                          .needs(ol::needs<needed>)
+                                          .about("Choose another one to mark");
 
-inline constexpr ol::Item radiusItem = ol::Number("How far", radius, radiusRange, " m").needs(ol::needs<needed>);
+inline constexpr ol::Item radiusItem = ol::Number("How far", radius, radiusRange, " m")
+                                           .needs(ol::needs<needed>)
+                                           .about("Who or what is further away does not count");
 
 /* An action for each of them. */
 template <NearbyPick &pick, void (*act)(const ol::Entity &entity)>

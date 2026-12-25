@@ -247,15 +247,21 @@ constexpr Item items[] = {
     nearbyPick::radiusItem,
     nearbyPick::who<pick>,
     Section("What they do"),
-    NearbySwitch::item<coming>("Come to me", needs<nearbyPick::needed, natives::pedWalkTo>),
-    NearbySwitch::item<following>("Follow me", needs<nearbyPick::needed, Person::followNeeds>),
+    NearbySwitch::item<coming>("Come to me", needs<nearbyPick::needed, natives::pedWalkTo>)
+        .about("They keep running to you until you switch it off"),
+    NearbySwitch::item<following>("Follow me", needs<nearbyPick::needed, Person::followNeeds>)
+        .about("They walk with you as friends do"),
     action<pick, walkAway>("Walk away", needs<nearbyPick::needed, menu::natives::pedWander>),
     action<pick, scare>("Run away from me", needs<nearbyPick::needed, menu::natives::pedFlee>),
-    action<pick, cower>("Cower", needs<nearbyPick::needed, menu::natives::pedCower>),
-    NearbySwitch::item<ducking>("Duck", needs<nearbyPick::needed, menu::natives::pedDuck>),
+    action<pick, cower>("Cower", needs<nearbyPick::needed, menu::natives::pedCower>)
+        .about("They hide their head in fear for 10 seconds"),
+    NearbySwitch::item<ducking>("Duck", needs<nearbyPick::needed, menu::natives::pedDuck>)
+        .about("They stay down until you switch it off"),
     action<pick, attackPlayer>("Attack me", fightItemNeeds),
-    Action("Fight each other", fightEachOther).needs(fightItemNeeds),
-    action<pick, calmDown>("Calm down", fightItemNeeds),
+    Action("Fight each other", fightEachOther)
+        .needs(fightItemNeeds)
+        .about("The marked one fights with whoever is nearest to you"),
+    action<pick, calmDown>("Calm down", fightItemNeeds).about("Ends a fight and what else you made them do"),
     Section("Harm"),
     action<pick, kill>("Kill", needs<nearbyPick::needed, natives::entitySetHealth>),
     action<pick, nearbyActs::explode>("Explode", needs<nearbyPick::needed, natives::pedExplosion>),
@@ -267,7 +273,8 @@ constexpr Item items[] = {
     Section("Weapons"),
     Choice("Give a weapon", weapon, weaponNames)
         .onConfirm([] { pick.each([](const Entity &entity) { armed.give(entity); }); })
-        .needs(needs<nearbyPick::needed, Inventory::weaponNeeds>),
+        .needs(needs<nearbyPick::needed, Inventory::weaponNeeds>)
+        .about("Cross gives it to them; not to animals"),
     action<pick, takeWeapons>("Take their weapons",
                               needs<nearbyPick::needed, carriedNeeds, menu::natives::pedRemoveItem>),
     Section("Switches"),

@@ -176,13 +176,22 @@ constexpr const OffsetId *firstPersonNeeds =
     needs<menu::natives::firstPersonOn, menu::natives::firstPersonSet, menu::natives::gameCameraShown>;
 
 constexpr Item items[] = {
-    Number("Field of view", fieldOfView, fieldRange, "%").needs(needs<hookNeeds>),
+    Number("Field of view", fieldOfView, fieldRange, "%")
+        .needs(needs<hookNeeds>)
+        .about("More shows you more of what is around you; 100 % is normal"),
     Action("Reset field of view", [] { fieldOfView = normalFieldOfView; }),
     Choice("Driving camera", drivingView, drivingViewNames)
-        .needs(needs<hookNeeds, menu::natives::firstPersonOn, natives::pedVehicle>),
-    Toggle("First person on foot", firstPersonOnFoot).needs(firstPersonNeeds),
-    Toggle("First person in vehicles", firstPersonInVehicles).needs(firstPersonNeeds),
-    Toggle("No slow-motion camera in crashes", noCrashCamera).needs(crashCameraNeeds),
+        .needs(needs<hookNeeds, menu::natives::firstPersonOn, natives::pedVehicle>)
+        .about("Where the camera is while you drive"),
+    Toggle("First person on foot", firstPersonOnFoot)
+        .needs(firstPersonNeeds)
+        .about("The game may leave it, but this brings it back"),
+    Toggle("First person in vehicles", firstPersonInVehicles)
+        .needs(firstPersonNeeds)
+        .about("The game may leave it, but this brings it back"),
+    Toggle("No slow-motion camera in crashes", noCrashCamera)
+        .needs(crashCameraNeeds)
+        .about("The camera stays behind your car in a hard crash"),
 };
 
 } // namespace

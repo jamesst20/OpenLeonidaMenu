@@ -97,12 +97,21 @@ constexpr Setting settings[] = {
 constexpr Item items[] = {
     Toggle("No vignette", noVignette)
         .needs(needs<shownChangeNeeds, menu::addresses::pictureChanges, menu::values::pictureVignette,
-                     menu::values::pictureBorrowed>),
-    Toggle("No dark edges", noDarkEdges).needs(needs<shownChangeNeeds>),
-    Toggle("No lens flare", noLensFlare).needs(needs<shownChangeNeeds>),
-    Toggle("No bloom", noBloom).needs(needs<shownChangeNeeds>),
-    Toggle("No depth of field", noDepthOfField).needs(needs<menu::addresses::depthOfField>),
-    Toggle("No motion blur", noMotionBlur).needs(needs<menu::addresses::motionBlurOn>),
+                     menu::values::pictureBorrowed>)
+        .about("The corners of the picture are not darker, also in screen effects"),
+    Toggle("No dark edges", noDarkEdges)
+        .needs(needs<shownChangeNeeds>)
+        .about("Takes away another dark border that the game draws"),
+    Toggle("No lens flare", noLensFlare)
+        .needs(needs<shownChangeNeeds>)
+        .about("No spots of light when you look at the sun or a lamp"),
+    Toggle("No bloom", noBloom).needs(needs<shownChangeNeeds>).about("Bright things do not glow"),
+    Toggle("No depth of field", noDepthOfField)
+        .needs(needs<menu::addresses::depthOfField>)
+        .about("What is far away or very close is not blurred"),
+    Toggle("No motion blur", noMotionBlur)
+        .needs(needs<menu::addresses::motionBlurOn>)
+        .about("The picture stays sharp when you move fast"),
 };
 
 } // namespace

@@ -154,17 +154,22 @@ constexpr Item viewItems[] = {
     Submenu("Player Camera", playerCameraPage),
     Submenu("Camera", cameraPage),
     Choice("Camera shake", shake, shakeNames).onChange(stopShake).needs(shakeNeeds),
-    Number("Shake amount", shakeAmount, amountRange).onChange(stopShake).needs(shakeNeeds),
+    Number("Shake amount", shakeAmount, amountRange).onChange(stopShake).needs(shakeNeeds).about("For Camera shake"),
 };
 
 constexpr Item effectItems[] = {
     Toggle("Night vision", nightVision).needs(needs<effectNeeds>),
-    Toggle("Night vision goggles", nightGoggles).needs(needs<effectNeeds, Clothes::needs>),
-    Toggle("Wireframe", wireframe).needs(wireframeNeeds),
-    Toggle("Drunk mode", drunk).needs(needs<effectNeeds, menu::natives::pedDrunk>),
+    Toggle("Night vision goggles", nightGoggles)
+        .needs(needs<effectNeeds, Clothes::needs>)
+        .about("Your character wears them too, and gets the hat or glasses back later"),
+    Toggle("Wireframe", wireframe).needs(wireframeNeeds).about("Draws the world with lines only"),
+    Toggle("Drunk mode", drunk)
+        .needs(needs<effectNeeds, menu::natives::pedDrunk>)
+        .about("You walk as if you were drunk, and the picture shows it"),
     Section("All screen effects"),
-    Submenu("All screen effects", allEffectsPage),
-    Number("Strength", effectStrength, strengthRange, "%"),
+    Submenu("All screen effects", allEffectsPage).about("Every effect of the game; only one at a time"),
+    Number("Strength", effectStrength, strengthRange, "%")
+        .about("How strong the screen effect is, also for night vision"),
     Action("Stop screen effect", [] { chosenEffect = noEffect; }),
 };
 
