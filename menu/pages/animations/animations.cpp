@@ -96,8 +96,9 @@ constexpr Setting settings[] = {
 
 constexpr const OffsetId *playNeeds = needs<clipNeeds, natives::pedStopTasks, nearbyNeeds>;
 
-constexpr Item favouriteItem =
-    Action("Add or remove the last clip as favourite", [] { favouriteClips::change(chosen); });
+constexpr Item favouriteItem = Action("Add or remove the last clip as favourite", [] {
+                                   favouriteClips::change(chosen);
+                               }).about("The clip you played last");
 
 void openClips(const Page &page);
 
@@ -138,17 +139,18 @@ void openFavourites(const Page & /*page*/) {
 constexpr Item items[] = {
     Action("Stop animation", stop).needs(needs<natives::pedStopTasks>),
     Info("Playing now", [](TextWriter &out) { nowPlaying.write(out); }).needs(needs<menu::natives::animationProgress>),
-    Choice("Play on", animated::playOn, animated::target::names),
-    Number("Radius (m)", animated::radius, animated::radiusRange),
+    Choice("Play on", animated::playOn, animated::target::names)
+        .about("Who does the animations; everybody must be on foot"),
+    Number("Radius (m)", animated::radius, animated::radiusRange).about("For Play on: all nearby peds"),
     Submenu("Clips", clipsPage),
     Submenu("Favourite clips", favouritesPage),
     favouriteItem,
-    Submenu("Paired animations", pairedPage),
-    Submenu("Things to do", thingsToDoPage),
+    Submenu("Paired animations", pairedPage).about("You and the person nearest to you do one together"),
+    Submenu("Things to do", thingsToDoPage).about("Smoke, sit, exercise or work, until you stop it"),
     Submenu("Face and walk", facePage),
     Section("How clips are played"),
-    Toggle("Loop", loop),
-    Choice("Blend", blend, blendNames),
+    Toggle("Loop", loop).about("Plays the clip again and again until you stop it"),
+    Choice("Blend", blend, blendNames).about("How softly one movement goes over into the next"),
 };
 
 } // namespace
