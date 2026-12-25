@@ -280,7 +280,7 @@ constexpr Item items[] = {
     Toggle("Super jump", superJump).needs(jumpNeeds),
     Number("Jump height (m)", jumpHeight, heightRange).needs(jumpNeeds),
     Toggle("Super run", superRun).needs(runNeeds),
-    Choice("Run speed", runSpeed, runNames).needs(runNeeds),
+    Choice("Run speed", runSpeed, runNames).withoutPosition().needs(runNeeds),
     slowMotion::item,
     Section("No clip"),
     Toggle("No clip (L1/R1 down/up, L3 fast)", noClip).needs(noClipNeeds),
