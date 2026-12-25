@@ -186,17 +186,23 @@ constexpr Setting settings[] = {
 };
 
 constexpr Item items[] = {
-    Toggle("Hunger and thirst", isOn).onChange(fill).needs(needs<Inventory::itemNeeds>),
-    Action("Eat and drink", fill),
-    Toggle("Show it on the screen", isShown),
-    Number("Warn below (%, 0 = never)", warnBelow, warnRange),
+    Toggle("Hunger and thirst", isOn)
+        .onChange(fill)
+        .needs(needs<Inventory::itemNeeds>)
+        .about("Two meters run empty; food and drinks that you use fill them again"),
+    Action("Eat and drink", fill).about("Fills both meters without using any food"),
+    Toggle("Show it on the screen", isShown).about("Shows both meters beside the minimap"),
+    Number("Warn below (%, 0 = never)", warnBelow, warnRange)
+        .about("A message tells you when a meter falls below this"),
     Section("How fast"),
-    Number("Hungry after (minutes)", foodMinutes, minuteRange),
-    Number("Thirsty after (minutes)", drinkMinutes, minuteRange),
-    Number("Food fills (%)", foodPortion, portionRange),
-    Number("Drink fills (%)", drinkPortion, portionRange),
+    Number("Hungry after (minutes)", foodMinutes, minuteRange).about("How long a full food meter lasts"),
+    Number("Thirsty after (minutes)", drinkMinutes, minuteRange).about("How long a full water meter lasts"),
+    Number("Food fills (%)", foodPortion, portionRange).about("How much of the food meter one item fills"),
+    Number("Drink fills (%)", drinkPortion, portionRange).about("How much of the water meter one item fills"),
     Section("When empty"),
-    Toggle("Lose health when empty", hurts).needs(needs<Person::healthNeeds>),
+    Toggle("Lose health when empty", hurts)
+        .needs(needs<Person::healthNeeds>)
+        .about("An empty meter takes health every 5 seconds, but never kills you"),
     Number("Health lost every 5 seconds (%)", harm, harmRange).needs(needs<Person::healthNeeds>),
 };
 
