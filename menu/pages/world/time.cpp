@@ -142,4 +142,9 @@ const Feature timeFeature = {
         },
 };
 
-const Page timePage = {.title = "Time Menu", .items = items, .opened = [](const Page & /*page*/) { readClock(); }};
+const Page timePage = {
+    .title = "Time Menu",
+    .items = items,
+    .opened = [](const Page & /*page*/) { readClock(); },
+    .hasFixedRows = true,
+};
