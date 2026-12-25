@@ -60,9 +60,18 @@ bool facesPlayer(const Person &person) {
     return way.normalized().dot(person.forward()) > leastCosine;
 }
 
-void check(Target &target, const Gaze &gaze) {
+/* The gun is beside the camera, so something may be in its way that the camera looks past. */
+bool canGunReach(const Target &target) {
+    constexpr Vec3 toShoulder = {.z = 0.5F};
+    const Player player = Player::current();
+    return player.vehicle() || canSee(objectPosition(player.object()) + toShoulder, target);
+}
+
+enum class Shot : uint8_t { FromTheGun, NearTheTarget };
+
+void check(Target &target, const Gaze &gaze, Shot shot) {
     target.unchecked = 0.0F;
-    if (canSee(gaze.place(), target)) {
+    if (canSee(gaze.place(), target) && (shot == Shot::NearTheTarget || canGunReach(target))) {
         target.unseen = 0.0F;
     }
 }
@@ -160,7 +169,7 @@ void TargetList::update(const Gaze &gaze, float widest, float seconds) {
     }
     for (int32_t i = 0; i < checksPerFrame; i++) {
         if (Target *target = nextToCheck()) {
-            check(*target, gaze);
+            check(*target, gaze, Shot::FromTheGun);
         }
     }
 }
@@ -240,7 +249,7 @@ Target *TargetList::findNow(const Gaze &gaze, float widest) {
     search(gaze, widest);
     for (int32_t i = 0; i < mostChecks; i++) {
         if (Target *target = nextToCheck()) {
-            check(*target, gaze);
+            check(*target, gaze, Shot::NearTheTarget);
         }
         if (Target *target = best(widest)) {
             return target;
