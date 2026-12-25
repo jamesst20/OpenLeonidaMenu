@@ -11,6 +11,7 @@
     "ped_restore_stamina": { "uid": "0x76405de098a97f2f", "address": "0x7041890" },
     "ped_clean_blood": { "uid": "0x5a5ba7e8701dd98a", "address": "0x7043c40" },
     "ped_clean_marks": { "uid": "0x1033b5d5adc38651", "address": "0x7055e90" },
+    "ground_clean_marks": { "uid": "0xfd6fd4bf7921a605", "address": "0x6f4fa70", "note": "around a place" },
     "ped_clean_dirt": { "uid": "0x597bad5a9a7a26aa", "address": "0x703c290" },
     "ped_dry": { "uid": "0x255bc181638df889", "address": "0x703c380" },
     "crimes_ignore": { "uid": "0xc6e004e4798b2ec7", "address": "0x6fbf3e0", "note": "what the player does is no crime" },
