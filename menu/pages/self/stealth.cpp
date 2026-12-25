@@ -1,5 +1,6 @@
 #include "self/self.hpp"
 
+#include "common/entity_data.hpp"
 #include "wanted/wanted.hpp"
 
 using namespace ol;
@@ -8,6 +9,7 @@ namespace {
 
 bool invisible;
 int32_t visibility; /* percent */
+int32_t stepNoise;  /* percent */
 
 void hide(const Entity &player, bool on) {
     constexpr int32_t opaque = 255;
@@ -20,11 +22,30 @@ void hide(const Entity &player, bool on) {
 
 EntitySwitch hiding(invisible, hide);
 
+constexpr IntRange noiseRange = {.min = 0, .max = 100, .step = 10, .initial = 100};
+
+/* The game lets this grow back by itself, by about 2 % every frame and from at most one metre. In a vehicle it is the
+ * noise of the vehicle. */
+void quietenSteps(const Player &player) {
+    const uintptr_t presence =
+        stepNoise < noiseRange.max && !player.vehicle() ? dataOf(player, menu::addresses::pedPresence) : 0;
+    if (!presence) {
+        return;
+    }
+    const uintptr_t heard = presence + menu::values::presenceHeard.get();
+    const auto noise = memory::read<float>(presence + menu::values::presenceNoise.get());
+    const float limit = noise * static_cast<float>(stepNoise) / static_cast<float>(noiseRange.max);
+    if (memory::read<float>(heard) > limit) {
+        memory::write<float>(heard, limit);
+    }
+}
+
 constexpr IntRange visibilityRange = {.min = 0, .max = 100, .step = 10, .initial = 0};
 
 constexpr Setting settings[] = {
     {"invisible", invisible, false},
     {"invisible_alpha", visibility, visibilityRange},
+    {"step_noise", stepNoise, noiseRange},
 };
 
 constexpr const OffsetId *alphaNeeds = needs<menu::natives::entitySetAlpha, menu::natives::entityResetAlpha>;
@@ -33,6 +54,9 @@ constexpr Item items[] = {
     Toggle("Incognito mode", incognito)
         .needs(needs<incognitoNeeds>)
         .about("People and police ignore you, and you never get wanted stars"),
+    Number("Noise of my steps (%)", stepNoise, noiseRange)
+        .needs(needs<addresses::entityObject, menu::addresses::pedPresence>)
+        .about("How far away others hear you walk and run: 100 is normal, 0 next to nothing"),
     Section("Invisible"),
     Toggle("Invisible", invisible)
         .needs(alphaNeeds)
@@ -44,6 +68,14 @@ constexpr Item items[] = {
 
 } // namespace
 
-const Feature stealthFeature = {.settings = settings, .frame = [] { hiding.update(Player::current()); }};
+const Feature stealthFeature = {
+    .settings = settings,
+    .frame =
+        [] {
+            const Player player = Player::current();
+            hiding.update(player);
+            quietenSteps(player);
+        },
+};
 
 const Page stealthPage = {.title = "Stealth & invisibility", .items = items};
