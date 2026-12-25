@@ -181,7 +181,9 @@ class WeaponGiver {
 WeaponGiver giver;
 
 bool asPickup;
-constexpr Item pickupItem = Toggle("Put it on the ground", asPickup).needs(needs<menu::natives::pedDropWeapon>);
+constexpr Item pickupItem = Toggle("Put it on the ground", asPickup)
+                                .needs(needs<menu::natives::pedDropWeapon>)
+                                .about("The weapon you choose falls on the ground; on foot only");
 
 void give(const CatalogEntry &entry) {
     const Weapon weapon = weaponOf(entry);

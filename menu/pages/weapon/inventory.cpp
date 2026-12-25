@@ -125,18 +125,28 @@ constexpr Setting settings[] = {
 
 constexpr Item items[] = {
     Action("Remove all weapons", [] { isEmptying = true; })
-        .needs(needs<carriedNeeds, menu::natives::inventoryPutAway, menu::natives::pedRemoveItem>),
+        .needs(needs<carriedNeeds, menu::natives::inventoryPutAway, menu::natives::pedRemoveItem>)
+        .about("Your own ones go to storage, the others are gone"),
     Section("Guns on you"),
-    Toggle("Carry every gun", carryAllGuns).needs(needs<addresses::inventoryOf, addresses::entityObject>),
+    Toggle("Carry every gun", carryAllGuns)
+        .needs(needs<addresses::inventoryOf, addresses::entityObject>)
+        .about("No limit to how many guns you carry"),
     Action("Put my other guns in storage", [] { storing.start(); })
-        .needs(needs<carriedNeeds, menu::natives::inventoryPutAway, natives::pedCurrentWeapon>),
+        .needs(needs<carriedNeeds, menu::natives::inventoryPutAway, natives::pedCurrentWeapon>)
+        .about("All guns of your own, except the one in your hand"),
     Action("Next carried gun", equipNext).needs(needs<carriedNeeds, natives::pedEquipWeapon>),
     Section("Loadout"),
-    Action("Save loadout", saveLoadout).needs(needs<carriedNeeds, natives::pedCurrentWeapon>),
-    Action("Restore loadout", restoreLoadout).needs(needs<Inventory::weaponNeeds, carriedNeeds>),
+    Action("Save loadout", saveLoadout)
+        .needs(needs<carriedNeeds, natives::pedCurrentWeapon>)
+        .about("Remembers the weapons you carry until the game closes"),
+    Action("Restore loadout", restoreLoadout)
+        .needs(needs<Inventory::weaponNeeds, carriedNeeds>)
+        .about("Gives back the saved weapons that you do not have"),
     Section("Parachute"),
     Action("Give parachute", giveParachute).needs(needs<Inventory::itemNeeds>),
-    Toggle("Infinite parachutes", endlessParachutes).needs(needs<Inventory::itemNeeds>),
+    Toggle("Infinite parachutes", endlessParachutes)
+        .needs(needs<Inventory::itemNeeds>)
+        .about("You get a new one when you have none"),
 };
 
 } // namespace
