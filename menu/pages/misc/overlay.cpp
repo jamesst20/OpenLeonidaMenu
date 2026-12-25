@@ -235,12 +235,14 @@ constexpr Setting settings[] = {
 constexpr auto policeNeeds = needs<natives::wantedLevel, menu::natives::policeActive, menu::natives::policeHiddenTime>;
 
 constexpr Item items[] = {
-    Toggle("FPS", showRate),
-    Toggle("Frame time (ms)", showFrameTime),
+    Toggle("FPS", showRate).about("How many pictures the game shows in each second"),
+    Toggle("Frame time (ms)", showFrameTime).about("How long one picture takes; only shown together with FPS"),
     Toggle("CPU temperature", showCpu),
     Toggle("GPU temperature (whole chip)", showChip),
     Toggle("Fan speed", showFan),
-    Toggle("Police status", showPolice).needs(policeNeeds),
+    Toggle("Police status", showPolice)
+        .needs(policeNeeds)
+        .about("Tells you if the police chase you or search for you, and for how long"),
     Choice("Temperature unit", degreeUnit, degreeNames),
 };
 

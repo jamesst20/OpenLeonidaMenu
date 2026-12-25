@@ -242,18 +242,21 @@ constexpr Item items[] = {
     Toggle("Animals", markAnimals).needs(markNeeds),
     Toggle("Vehicles", markVehicles).needs(markNeeds),
     Toggle("The dead too", markDead).needs(markNeeds),
-    Number("Range (m)", range, rangeRange),
-    Number("How many at once", mostMarks, mostRange),
+    Number("Range (m)", range, rangeRange).about("How far away they may be"),
+    Number("How many at once", mostMarks, mostRange)
+        .about("Only the nearest ones are marked; fewer is better for the frame rate"),
     Section("What to draw"),
     Toggle("Boxes", showBoxes).needs(barNeeds),
-    Toggle("Skeletons", showSkeletons).needs(needs<skeletonNeeds>),
-    Toggle("Circle around the head", showHeads).needs(needs<skeletonNeeds>),
+    Toggle("Skeletons", showSkeletons).needs(needs<skeletonNeeds>).about("Only for the 8 nearest ones"),
+    Toggle("Circle around the head", showHeads).needs(needs<skeletonNeeds>).about("Only for the 8 nearest ones"),
     Choice("Lines to them", linesFrom, lineNames).needs(barNeeds),
     Toggle("Health", showHealth).needs(needs<screenBoxNeeds, natives::entityHealth, natives::pedMaxHealth>),
-    Toggle("Names and distances", showLabels),
-    Toggle("Weapon in their hands", showWeapons).needs(needs<Inventory::weaponNeeds>),
+    Toggle("Names and distances", showLabels).about("Only for the 8 nearest ones; names only for vehicles"),
+    Toggle("Weapon in their hands", showWeapons)
+        .needs(needs<Inventory::weaponNeeds>)
+        .about("Only for the 8 nearest ones"),
     Section("Look"),
-    Choice("Colour", color, colorNames),
+    Choice("Colour", color, colorNames).about("By kind: another colour for people, animals and vehicles"),
     Number("Thickness", thickness, thicknessRange).needs(barNeeds),
 };
 
