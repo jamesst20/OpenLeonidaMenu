@@ -128,8 +128,10 @@ constexpr Item items[] = {
     Toggle("Vehicles", vehicles).needs(needs<Entity::removeNeeds>),
     Toggle("Peds", people).needs(personNeeds),
     Toggle("Animals", animals).needs(personNeeds),
-    Toggle("Objects", objects).needs(needs<Entity::removeNeeds, menu::addresses::entityAttachment, doorNeeds>),
-    Action("Clear area", start).needs(needs<nearbyNeeds>),
+    Toggle("Objects", objects)
+        .needs(needs<Entity::removeNeeds, menu::addresses::entityAttachment, doorNeeds>)
+        .about("Things on the street; doors and what belongs to a mission stay"),
+    Action("Clear area", start).needs(needs<nearbyNeeds>).about("Your own vehicle and the people of missions stay"),
 };
 
 } // namespace
