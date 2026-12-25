@@ -172,19 +172,33 @@ constexpr Item items[] = {
     Section("Wanted level"),
     Number("Set wanted stars", stars, starRange, "/6").icon(icons::star).onChange(setStars).needs(levelNeeds),
     Action("Clear wanted level", clear).icon(icons::starOutline).needs(levelNeeds),
-    Toggle("Never wanted", neverWanted).icon(icons::cctvOff).needs(levelNeeds),
-    Toggle("Freeze wanted level", frozen).icon(icons::cctv).needs(levelNeeds),
-    Toggle("Crimes add no stars", noCrimes).needs(needs<menu::natives::crimesIgnore>),
+    Toggle("Never wanted", neverWanted)
+        .icon(icons::cctvOff)
+        .needs(levelNeeds)
+        .about("You lose your stars at once whenever you get any"),
+    Toggle("Freeze wanted level", frozen)
+        .icon(icons::cctv)
+        .needs(levelNeeds)
+        .about("Keeps the number of stars that you have now"),
+    Toggle("Crimes add no stars", noCrimes)
+        .needs(needs<menu::natives::crimesIgnore>)
+        .about("New crimes give you no stars; the ones you have stay"),
     Choice("Max wanted level", limit, limitNames)
         .withoutPosition()
-        .needs(needs<natives::wantedMax, natives::wantedPoints, natives::wantedSetMaxPoints>),
+        .needs(needs<natives::wantedMax, natives::wantedPoints, natives::wantedSetMaxPoints>)
+        .about("You never get more stars than this"),
     Section("Police"),
-    Toggle("Police ignore me", ignored).icon(icons::policeStation).needs(needs<menu::natives::policeIgnore>),
+    Toggle("Police ignore me", ignored)
+        .icon(icons::policeStation)
+        .needs(needs<menu::natives::policeIgnore>)
+        .about("The police leave you alone, whatever you do"),
     Toggle("Police on map", policeOnMap)
-        .needs(needs<mapMarkNeeds, nearbyNeeds, menu::natives::pedGroup, natives::entityHealth>),
+        .needs(needs<mapMarkNeeds, nearbyNeeds, menu::natives::pedGroup, natives::entityHealth>)
+        .about("Marks up to 16 police officers within 250 m"),
     Choice("Police difficulty", difficulty, difficultyNames)
         .icon(icons::policeStation)
-        .needs(needs<menu::natives::policeDifficulty, menu::natives::policeResetDifficulty>),
+        .needs(needs<menu::natives::policeDifficulty, menu::natives::policeResetDifficulty>)
+        .about("How dangerous the police are"),
 };
 
 } // namespace
