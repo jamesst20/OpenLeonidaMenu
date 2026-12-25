@@ -80,35 +80,53 @@ uint32_t kindOfMeter(uintptr_t meter) {
     return meter ? memory::read<uint32_t>(meter + meterKind) : 0;
 }
 
-void refillFocus(const Player &player) {
+/* Returns false while they have no focus. */
+bool refillFocus(const Player &player) {
     constexpr uintptr_t meterFull = 0x50;
     constexpr uintptr_t meterScale = 0x54;
+    bool isDone = false;
     for (int32_t i = 0; i < meterCount; i++) {
         const uintptr_t meter = meterOf(player, i);
         const float scale = meter ? memory::read<float>(meter + meterScale) : 0.0F;
         if (scale > 0.0F && kindOfMeter(meter) == focusKind) {
             menu::natives::pedSetFocus.call(player, i, memory::read<float>(meter + meterFull) / scale);
+            isDone = true;
         }
     }
+    return isDone;
 }
 
 /* Only the two main characters come with focus. Anybody else that the player becomes borrows it. */
 class BorrowedFocus {
   public:
     void update(const Player &player) {
+        /* In a new body the game decides a bit later what they can use. */
+        constexpr uint32_t settleFrames = 60;
+        if (player != current_) {
+            current_ = player;
+            since_ = frameNumber();
+        }
         if (person_.handle() && (!focusForAll || person_ != player)) {
             giveBack();
         }
-        if (focusForAll && player.isAlive() && !player.isAnimal() && person_ != player) {
+        const bool isSettled = frameNumber() - since_ >= settleFrames;
+        if (focusForAll && isSettled && player.isAlive() && !player.isAnimal() && person_ != player) {
             borrow(player);
+        }
+        if (isEmpty_ && person_ == player && refillFocus(player)) {
+            isEmpty_ = false;
         }
     }
 
-    void forget() { person_ = {}; }
+    void forget() {
+        person_ = {};
+        current_ = {};
+    }
 
   private:
     static constexpr uint32_t kinds[meterCount] = {focusKind, 9}; /* what the main characters have, in this order */
-    static constexpr uint32_t usable = 1;                         /* a bit */
+    static constexpr uintptr_t meterValue = 0x58;
+    static constexpr uint32_t usable = 1; /* a bit */
 
     void borrow(const Player &player) {
         /* Nobody loses a meter of their own. */
@@ -128,6 +146,8 @@ class BorrowedFocus {
             }
         }
         person_ = player;
+        const uintptr_t focus = meterOf(player, 0);
+        isEmpty_ = isBorrowed_[0] || memory::read<float>(focus + meterValue) <= 0.0F;
     }
 
     /* A meter cannot be taken away, only made useless. */
@@ -156,7 +176,10 @@ class BorrowedFocus {
     }
 
     Person person_;
+    Person current_;
+    uint32_t since_ = 0; /* they have this body */
     bool isBorrowed_[meterCount] = {};
+    bool isEmpty_ = false; /* a new meter is */
 };
 
 BorrowedFocus borrowedFocus;
@@ -240,7 +263,7 @@ constexpr Item items[] = {
         .needs(needs<addresses::entityObject, menu::addresses::pedMeters, menu::natives::pedSetFocus>),
     Toggle("Focus with any model", focusForAll)
         .needs(needs<addresses::entityObject, menu::addresses::pedMeters, menu::natives::pedGiveMeter,
-                     menu::natives::pedMeterActive, menu::natives::pedStopMeter>),
+                     menu::natives::pedMeterActive, menu::natives::pedStopMeter, menu::natives::pedSetFocus>),
     Section("Body"),
     Action("Clean player", cleanPlayer).needs(cleanNeeds),
     Toggle("Auto-clean", autoClean).needs(cleanNeeds),
