@@ -39,7 +39,7 @@ void openWanted(uint64_t level) {
     IgnoreCrimes::use();
     IgnoredByPolice::use();
     IgnoredByPeople::use();
-    test::putRest(needs<Player::wantedNeeds>);
+    test::putRest(needs<Player::wantedNeeds, menu::natives::policeActive>);
     Level::result = level;
     Max::result = 5;
     Points::result = 1000;
