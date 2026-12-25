@@ -137,26 +137,40 @@ constexpr const OffsetId *doorNeeds =
 
 constexpr Item items[] = {
     Section("Doors"),
-    Toggle("Open doors", doorsOpen).onChange(changeDoors).needs(doorNeeds),
-    Number("Door (0 = all)", door, doorRange).needs(doorNeeds),
-    Choice("Door", doorAction, doorActions).onConfirm(useDoor).needs(doorNeeds),
+    Toggle("Open doors", doorsOpen)
+        .onChange(changeDoors)
+        .needs(doorNeeds)
+        .about("Opens all doors; switching it off shuts them"),
+    Number("Door (0 = all)", door, doorRange).needs(doorNeeds).about("Which door the row below works on"),
+    Choice("Door", doorAction, doorActions)
+        .onConfirm(useDoor)
+        .needs(doorNeeds)
+        .about("Cross does this with the door chosen above"),
     Toggle("Lock doors", locked).needs(needs<menu::natives::vehicleLock>),
     Section("Windows"),
     Choice("All windows", windowAction, windowActions)
         .onConfirm(useWindows)
-        .needs(needs<menu::natives::vehicleLowerWindows, menu::natives::vehicleRaiseWindow>),
+        .needs(needs<menu::natives::vehicleLowerWindows, menu::natives::vehicleRaiseWindow>)
+        .about("Cross does this with all windows"),
     Section("Lights"),
     Choice("Lights", lights, lightNames).needs(needs<menu::natives::vehicleSetLights>),
     Choice("Indicators", indicators, indicator::names).needs(needs<menu::natives::vehicleIndicator>),
     Choice("Neon underglow", neon, devices::neonNames)
         .onChange([] { devices::setNeon(Player::current().lastVehicle(), neon); })
-        .needs(needs<Vehicle::partNeeds>),
-    Choice("Rainbow neon", rainbowNeon::speed, rainbowNeon::speedNames).needs(needs<menu::natives::light>),
+        .needs(needs<Vehicle::partNeeds>)
+        .about("A part of the car: it stays until you choose Off"),
+    Choice("Rainbow neon", rainbowNeon::speed, rainbowNeon::speedNames)
+        .needs(needs<menu::natives::light>)
+        .about("Lights under the car that change colour; it needs no neon"),
     Section("Engine, alarm, siren"),
-    Toggle("Keep engine on", engineOn).needs(needs<natives::vehicleKeepEngine>),
+    Toggle("Keep engine on", engineOn)
+        .needs(needs<natives::vehicleKeepEngine>)
+        .about("The engine goes on when you get out"),
     Toggle("Alarm", alarm).needs(needs<menu::natives::vehicleStartAlarm, menu::natives::vehicleSetAlarm>),
     Toggle("Siren", siren).needs(needs<menu::natives::vehicleSiren>),
-    Toggle("Mute siren", sirenMuted).needs(needs<menu::natives::vehicleMuteSiren>),
+    Toggle("Mute siren", sirenMuted)
+        .needs(needs<menu::natives::vehicleMuteSiren>)
+        .about("The lights stay on without the sound"),
 };
 
 } // namespace
