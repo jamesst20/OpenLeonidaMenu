@@ -145,9 +145,11 @@ constexpr Item items[] = {
     Section("Colour"),
     Submenu("Colour", colourPage),
     Submenu("Finish", finishPage),
-    Submenu("Garage paints", garagePaintPage),
+    Submenu("Garage paints", garagePaintPage).about("The paints that the garages of the game offer for your vehicle"),
     Section("Rainbow"),
-    Toggle("Rainbow paint", rainbow).needs(needs<Vehicle::partNeeds>),
+    Toggle("Rainbow paint", rainbow)
+        .needs(needs<Vehicle::partNeeds>)
+        .about("The car you drive changes colour all the time; it keeps the last one"),
     Number("Rainbow speed", rainbowSpeed, speedRange),
 };
 
