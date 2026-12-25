@@ -42,7 +42,7 @@ void fillControl(ViewRow &row, const Item &item) {
     case ItemKind::Choice:
         row.control = Control::Choice;
         row.position = *item.choice().index + 1;
-        row.choices = item.choice().names.size();
+        row.choices = item.showsPosition() ? item.choice().names.size() : 0;
         break;
     default:
         break;

@@ -159,12 +159,18 @@ void RowObjects::updateHeading(const RowPainter &painter, const RowStyle &style,
 void RowObjects::showChoice(const Box &box, const TextSpan &name, const ViewRow &row, float space) const {
     const float gap = static_cast<float>(name.size) * 0.4F;
     const auto fits = [&] { return value.textWidth() + gap < space; };
-    value.place(Html(name, row.position, row.choices).text(), box);
-    if (fits()) {
-        return;
+    if (row.choices > 0) {
+        value.place(Html(name, row.position, row.choices).text(), box);
+        if (fits()) {
+            return;
+        }
     }
     value.place(Html(Align::Right, name).text(), box, name.text[0] != '\0');
     if (fits()) {
+        return;
+    }
+    if (row.choices == 0) {
+        value.setVisible(false);
         return;
     }
     const TextSpan none = {.text = "", .size = name.size, .color = name.color};

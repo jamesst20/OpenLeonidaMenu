@@ -287,6 +287,7 @@ TEST(rowsShowTheirControls) {
         Number("Size", size, floatRange),
         Submenu("Inner", inner),
         Choice("Missing", choice, names).needs(needs<addresses::warp>),
+        Choice("Only the name", choice, names).withoutPosition(),
     };
     static constexpr Page page = {.title = "Controls", .items = items};
     test::startWithoutHud();
@@ -303,6 +304,21 @@ TEST(rowsShowTheirControls) {
     CHECK_EQUAL(shownRow(4).control, Control::Submenu);
     CHECK(shownRow(5).disabled);
     CHECK_EQUAL(shownRow(5).control, Control::None);
+    CHECK_EQUAL(shownRow(6).control, Control::Choice);
+    CHECK_EQUAL(shownRow(6).choices, 0);
+}
+
+TEST(aChoiceBetweenNumbersShowsOnlyItsName) {
+    static const char *const names[] = {"x1", "x2", nullptr};
+    static int32_t choice = 1;
+    static constexpr Item items[] = {Choice("Speed", choice, names).withoutPosition()};
+    static constexpr Page page = {.title = "Car", .items = items};
+    test::startWithoutHud();
+    show(page);
+    FakeMovie hud = makeHud();
+    hud.render(ready + 1);
+    CHECK(shows(">x2</font>"));
+    CHECK(!shows(">x2   2</font>"));
 }
 
 TEST(aChoiceShowsItsPositionWhenThereIsRoom) {

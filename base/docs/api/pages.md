@@ -44,6 +44,7 @@ Add to an item what it needs, in any order:
 |---|---|
 | `.icon(icons::car)` | an icon, then optionally another color than its own, and another icon behind it |
 | `.icons(list)` | for a choice whose icon depends on its value: an `Icon` for each name |
+| `.withoutPosition()` | for a choice between numbers: no "2 / 5" after the name |
 | `.onChange(fn)` | after the user changes the value |
 | `.onConfirm(fn)` | when the user presses Cross on a value, which then does not change |
 | `.with(&data)` | for the item's own functions, which get it back with `item.context<Data>()` |

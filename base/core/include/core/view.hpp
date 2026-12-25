@@ -25,7 +25,7 @@ struct ViewRow {
     bool on = false;      /* the switch */
     float fill = 0.0F;    /* the slider, 0 to 1 */
     int32_t position = 0; /* the choice, from 1 */
-    int32_t choices = 0;
+    int32_t choices = 0;  /* how many there are, or 0 to show only the name */
 };
 
 /* What a button does right now. */

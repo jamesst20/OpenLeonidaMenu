@@ -103,6 +103,13 @@ class Item {
         return item;
     }
 
+    /* For a choice between numbers, which "2 / 5" after it would only confuse. */
+    [[nodiscard]] constexpr Item withoutPosition() const {
+        Item item = *this;
+        item.showsPosition_ = false;
+        return item;
+    }
+
     /* Called after the user changes the value. */
     [[nodiscard]] constexpr Item onChange(ItemFunction function) const {
         Item item = *this;
@@ -134,6 +141,7 @@ class Item {
 
     [[nodiscard]] constexpr const char *label() const { return label_; }
     [[nodiscard]] constexpr ItemKind kind() const { return kind_; }
+    [[nodiscard]] constexpr bool showsPosition() const { return showsPosition_; }
 
     template <typename T> [[nodiscard]] const T &context() const { return *static_cast<const T *>(context_); }
 
@@ -167,6 +175,7 @@ class Item {
   private:
     const char *label_ = "";
     ItemKind kind_ = ItemKind::Section;
+    bool showsPosition_ = true;
     Icon icon_;
     const Icon *icons_ = nullptr;
     ItemFunction onChange_;
