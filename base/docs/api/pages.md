@@ -47,8 +47,15 @@ Add to an item what it needs, in any order:
 | `.withoutPosition()` | for a choice between numbers: no "2 / 5" after the name |
 | `.onChange(fn)` | after the user changes the value |
 | `.onConfirm(fn)` | when the user presses Cross on a value, which then does not change |
+| `.about("Cars drive over water")` | a sentence that is shown under the menu while the item is selected |
 | `.with(&data)` | for the item's own functions, which get it back with `item.context<Data>()` |
 | `.needs(needs<...>)` | greys the item out in game versions without these: see [natives.md](natives.md) |
+
+An explanation is for a name that does not say it all: what the item needs, which button works it, what stays when it is
+switched off. It has room for two lines, about 90 characters, and gets smaller when it is longer. It stands above the menu
+when there is no room below, and is left out when there is none at all. The user can switch it off with
+`config.theme.showsExplanations`. An `Item` has the pointer in any case, so only the text itself takes memory. The text
+has to stay in memory, like the label.
 
 The names in `icons` say what they show. The game has many more for its map, which work by their name:
 `icons::named("blip_store_tattoo")`.

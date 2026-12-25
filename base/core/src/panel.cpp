@@ -17,7 +17,7 @@ constexpr int32_t anchorTop = 367;
 
 constexpr int32_t footerHeight = 65;
 constexpr float hintsHeight = 58.0F;
-constexpr float hintsGap = 8.0F;
+constexpr float stripGap = 8.0F;        /* between the panel and what stands above or under it */
 constexpr int32_t categoriesShare = 60; /* percent of the width of the page */
 constexpr int32_t categoriesGap = 14;
 constexpr int32_t cardWidth = 520;
@@ -130,7 +130,7 @@ Panel::Panel(const Theme &theme, int32_t rowCount)
     divide(theme, headerSize, footerSize);
     hints = {
         .x = frame.x,
-        .y = frame.bottom() + (scale * hintsGap),
+        .y = frame.bottom() + (scale * stripGap),
         .width = frame.width,
         .height = scale * hintsHeight,
     };
@@ -156,6 +156,23 @@ Panel Panel::ofCategories(const Theme &theme, const Panel &page, int32_t rowCoun
     panel.frame.height = static_cast<float>(heightOf(theme, rowCount, headerSize, footerSize));
     panel.divide(theme, headerSize, footerSize);
     return panel;
+}
+
+/* The highest strip decides, so that going to a row with a shorter text does not move it to the other side. */
+Box Panel::strip(const Theme &theme, float height, float highest) const {
+    const float gap = scale * stripGap;
+    const auto place = static_cast<HintPlace>(theme.hints);
+    const float menuBottom = place == HintPlace::UnderMenu && !hintsInside ? hints.bottom() : frame.bottom();
+    const float lowest = static_cast<float>(safeBottom) - (place == HintPlace::ScreenBottom ? gap : 0.0F);
+    Box strip = {.x = frame.x, .y = menuBottom + gap, .width = frame.width, .height = height};
+    if (strip.y + highest <= lowest) {
+        return strip;
+    }
+    strip.y = frame.y - gap - height;
+    if (frame.y - gap - highest < static_cast<float>(safeTop)) {
+        strip.height = 0.0F;
+    }
+    return strip;
 }
 
 /* Puts the parts into the frame. */

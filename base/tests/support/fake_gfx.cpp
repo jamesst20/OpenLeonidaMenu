@@ -81,6 +81,20 @@ int32_t countMovedValues() {
     return moved;
 }
 
+double textWidthOf(std::string_view html) {
+    if (fakeGfx.letterWidth == 0.0) {
+        return fakeGfx.textWidth;
+    }
+    int32_t letters = 0;
+    bool isTag = false;
+    for (const char letter : html) {
+        isTag = isTag || letter == '<';
+        letters += isTag ? 0 : 1;
+        isTag = isTag && letter != '>';
+    }
+    return letters * fakeGfx.letterWidth;
+}
+
 uint8_t invoke(void *context, void *result, const char *name, const void * /*args*/, uint32_t /*count*/,
                uint64_t /*extra*/) {
     if (!fakeGfx.hasButtonIcons && std::string_view(name).ends_with(".InputIconV2")) {
@@ -114,7 +128,8 @@ uint8_t setMember(void *context, uint64_t object, const char *member, void *valu
     } else if (name == "url") {
         fakeGfx.url = readData<const char *>(value);
     } else if (name == "htmlText") {
-        fakeGfx.text.append(readData<const char *>(value)).append("\n");
+        fakeGfx.objects[object].html = readData<const char *>(value);
+        fakeGfx.text.append(fakeGfx.objects[object].html).append("\n");
     }
     fakeGfx.lastContext = context;
     fakeGfx.draws++;
@@ -136,7 +151,7 @@ uint8_t getMember(void *context, uint64_t object, const char *member, void *out,
     if (loaders.contains(object) && name == "width") {
         returnNumber(out, fakeGfx.imageWidth);
     } else if (name == "textWidth") {
-        returnNumber(out, fakeGfx.textWidth);
+        returnNumber(out, textWidthOf(fakeGfx.objects[object].html));
     } else if (name == "numChildren") {
         returnCount(out, fakeGfx.objects[object].children.size());
     } else if (name == "name") {

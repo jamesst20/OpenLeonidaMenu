@@ -59,8 +59,9 @@ struct Theme {
     bool showsHeader;
     bool showsFooter;
     bool showsScrollbar;
-    bool showsIcons;    /* on the rows */
-    bool showsPictures; /* beside the menu */
+    bool showsIcons;        /* on the rows */
+    bool showsPictures;     /* beside the menu */
+    bool showsExplanations; /* of the selected row, under the menu */
 };
 
 struct Config {

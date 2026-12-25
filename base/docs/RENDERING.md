@@ -9,6 +9,7 @@ renderer: without the HUD the menu does not open.
 | `view.cpp` | what is on the screen, copied from the tick to the render thread |
 | `render.cpp` | builds the objects and places them |
 | `widget.cpp` | the switches, sliders and arrows on the rows, and the scrollbar |
+| `explanation.cpp` | what the selected row does, in one or two lines under the menu |
 | `panel.cpp` | sizes and position of the panel |
 | `preview.cpp` | the picture on the card beside the menu |
 | `html.cpp` | the text of a text field |

@@ -30,6 +30,10 @@ struct Panel {
         return firstRow.moved(0.0F, static_cast<float>(index) * firstRow.height);
     }
 
+    /* A strip as wide as the panel: under it and the hints, or above it when there is no room for the highest one.
+     * Without room there either, its height is 0. */
+    [[nodiscard]] Box strip(const Theme &theme, float height, float highest) const;
+
     /* How many rows fit on the screen, up to the user's limit. */
     static int32_t fittingRows(const Theme &theme);
 

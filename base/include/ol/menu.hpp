@@ -85,6 +85,7 @@ class Item {
     struct ChoiceValue {
         int32_t *index;
         Names names;
+        const Icon *icons = nullptr; /* one for each name, or nullptr */
     };
 
     constexpr Item() = default;
@@ -99,7 +100,17 @@ class Item {
     /* For a choice whose icon depends on its value: one for each name. */
     [[nodiscard]] constexpr Item icons(const Icon *list) const {
         Item item = *this;
-        item.icons_ = list;
+        if (kind_ == ItemKind::Choice) {
+            item.choice_.icons = list;
+        }
+        return item;
+    }
+
+    /* Says what it does, in a sentence that is shown under the menu while the item is selected. It has room for two
+     * lines, about 90 characters. */
+    [[nodiscard]] constexpr Item about(const char *explanation) const {
+        Item item = *this;
+        item.explanation_ = explanation;
         return item;
     }
 
@@ -140,6 +151,10 @@ class Item {
     }
 
     [[nodiscard]] constexpr const char *label() const { return label_; }
+
+    /* What about() got, or nullptr. */
+    [[nodiscard]] constexpr const char *explanation() const { return explanation_; }
+
     [[nodiscard]] constexpr ItemKind kind() const { return kind_; }
     [[nodiscard]] constexpr bool showsPosition() const { return showsPosition_; }
 
@@ -174,10 +189,10 @@ class Item {
 
   private:
     const char *label_ = "";
+    const char *explanation_ = nullptr;
     ItemKind kind_ = ItemKind::Section;
     bool showsPosition_ = true;
     Icon icon_;
-    const Icon *icons_ = nullptr;
     ItemFunction onChange_;
     ItemFunction onConfirm_;
     const void *context_ = nullptr;

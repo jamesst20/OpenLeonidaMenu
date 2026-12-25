@@ -108,6 +108,7 @@ constexpr Setting settings[] = {
     {"show_scrollbar", config.theme.showsScrollbar, true},
     {"show_icons", config.theme.showsIcons, true},
     {"show_pictures", config.theme.showsPictures, true},
+    {"show_explanations", config.theme.showsExplanations, true},
 };
 
 } // namespace
@@ -132,6 +133,7 @@ void resetLayout() {
     theme.showsScrollbar = true;
     theme.showsIcons = true;
     theme.showsPictures = true;
+    theme.showsExplanations = true;
 }
 
 void resetColorsAndFonts() {

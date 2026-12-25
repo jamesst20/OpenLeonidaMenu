@@ -1,6 +1,7 @@
 #include "core/render.hpp"
 
 #include "core/atomic.hpp"
+#include "core/explanation.hpp"
 #include "core/hud.hpp"
 #include "core/images.hpp"
 #include "core/panel.hpp"
@@ -347,6 +348,7 @@ class MenuObjects {
     void useColors(const Theme &theme, ColoredPart left, ColoredPart right, double alpha) const;
     void updateCategories(const Panel &page, const View &view, const RowStyle &style);
     void updateHints(const Panel &panel, const View &view);
+    void drawStrip(const Box &box, const Panel &panel, const Theme &theme) const;
     float placeHints(const Box &line, const View &view, float size);
     void updateCategoryButtons(const Panel &panel, const Theme &theme);
     void drawBar(const gfx::Shape &shape, const Box &box) const;
@@ -370,6 +372,7 @@ class MenuObjects {
     TitleTexts title_;
     TitleTexts categoriesTitle_;
     HintObjects hints_[Hints::most];
+    ExplanationText explanation_;
     gfx::ButtonIcon categoryButtons_[2]; /* L1 and R1 */
     RowObjects rows_[mostRows];
     RowObjects categories_[mostRows];
@@ -459,6 +462,9 @@ bool MenuObjects::buildFront() {
         if (!hint.text.create(menu_, textShadow_)) {
             return false;
         }
+    }
+    if (!explanation_.create(menu_, textShadow_)) {
+        return false;
     }
     for (int32_t i = 0; i < mostRows; i++) {
         if (!rows_[i].createTexts(menu_, textShadow_) || !categories_[i].createTexts(menu_, textShadow_)) {
@@ -554,7 +560,6 @@ float MenuObjects::placeHints(const Box &line, const View &view, float size) {
 void MenuObjects::updateHints(const Panel &panel, const View &view) {
     constexpr float hintSize = 28.0F;
     constexpr float padding = 20.0F;
-    constexpr double stripAlpha = 0.88; /* the white texts are read against a bright sky too */
     for (int32_t i = view.hints.count; i < Hints::most; i++) {
         hints_[i].icon.hide();
         hints_[i].text.setVisible(false);
@@ -579,8 +584,14 @@ void MenuObjects::updateHints(const Panel &panel, const View &view) {
         strip.width = width + (2.0F * panel.scale * padding);
         strip.x += (panel.hints.width - strip.width) * 0.5F;
     }
-    sheet_.drawRound(strip, clamp(panel.radius, 0.0F, strip.height * 0.5F),
-                     colorOf(view.theme, ColoredPart::Background), stripAlpha);
+    drawStrip(strip, panel, view.theme);
+}
+
+/* Behind a text that stands outside of the panel. */
+void MenuObjects::drawStrip(const Box &box, const Panel &panel, const Theme &theme) const {
+    constexpr double stripAlpha = 0.88; /* the white texts are read against a bright sky too */
+    sheet_.drawRound(box, clamp(panel.radius, 0.0F, box.height * 0.5F), colorOf(theme, ColoredPart::Background),
+                     stripAlpha);
 }
 
 /* The title bar of the categories, with the buttons that go through them at its ends. */
@@ -732,6 +743,10 @@ void MenuObjects::updateMenu(const View &view) {
     }
     title_.place(panel, theme, hasCategories ? "" : view.version, view.title, view.position);
     updateHints(panel, view);
+    const Box explained = explanation_.show(view.explanation, panel, theme);
+    if (explained.height > 0.0F) {
+        drawStrip(explained, panel, theme);
+    }
     updateCard(panel, view);
 
     useColors(theme, ColoredPart::ControlsLeft, ColoredPart::ControlsRight, 1.0);

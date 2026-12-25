@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/explanation.hpp"
 #include "core/html.hpp"
 #include "core/nav.hpp"
 #include "core/preview.hpp"
@@ -58,6 +59,7 @@ struct View {
     char title[136]; /* may be a text that was searched for */
     char version[24];
     char position[32];
+    char explanation[explanationCapacity]; /* of the selected row; empty for none */
     int32_t rowCount = 0;
     int32_t scroll = 0; /* rows above the first one shown */
     int32_t total = 0;

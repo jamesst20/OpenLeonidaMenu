@@ -151,6 +151,14 @@ void fillCategories(View &view, const Navigation &navigation) {
     }
 }
 
+void fillExplanation(View &view, const Navigation::Level &level) {
+    const List<const Item> items = level.page->items;
+    const char *text = items.contains(level.cursor) ? items[level.cursor].explanation() : nullptr;
+    if (text && view.theme.showsExplanations) {
+        TextWriter(view.explanation).append(text);
+    }
+}
+
 void fillMenu(View &view, const Navigation &navigation) {
     const Navigation::Level &level = navigation.top();
     const Page &page = *level.page;
@@ -164,6 +172,7 @@ void fillMenu(View &view, const Navigation &navigation) {
     view.scroll = level.scroll;
     view.total = page.items.size();
     view.rowCount = fillRows(view.rows, level, navigation.visibleRows(), view.theme);
+    fillExplanation(view, level);
     if (navigation.categories()) {
         fillCategories(view, navigation);
     }

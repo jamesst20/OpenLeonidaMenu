@@ -81,7 +81,7 @@ bool adjust(const Item &item, int32_t direction) {
         return *value != old;
     }
     case ItemKind::Choice: {
-        const auto &[index, names] = item.choice();
+        const auto &[index, names, icons] = item.choice();
         const int32_t count = names.size();
         if (count == 0) {
             return false;
@@ -362,7 +362,7 @@ void writeItemValue(const Item &item, TextWriter &out) {
         out.appendFixed(*item.decimal().value, item.decimal().range->decimals).append(item.decimal().unit);
         break;
     case ItemKind::Choice: {
-        const auto &[index, names] = item.choice();
+        const auto &[index, names, icons] = item.choice();
         if (names.contains(*index)) {
             out.append(names[*index]);
         }
@@ -379,8 +379,8 @@ void writeItemValue(const Item &item, TextWriter &out) {
 }
 
 Icon Item::currentIcon() const {
-    if (kind_ == ItemKind::Choice && icons_ && choice_.names.contains(*choice_.index)) {
-        return icons_[*choice_.index];
+    if (kind_ == ItemKind::Choice && choice_.icons && choice_.names.contains(*choice_.index)) {
+        return choice_.icons[*choice_.index];
     }
     return icon_;
 }

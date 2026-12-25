@@ -49,6 +49,7 @@ class FakeMovie {
 /* An object in the movie. The movie's root has number 0. */
 struct FakeObject {
     std::string name;
+    std::string html; /* its htmlText */
     std::map<std::string, double> numbers;
     std::vector<uint64_t> children; /* from back to front */
     std::vector<std::string> drawn; /* on it, since it was cleared */
@@ -67,7 +68,8 @@ struct FakeGfxState {
     int32_t unreleasedTexts = 0;
     int32_t movedValues = 0;  /* objects whose storage was reused while the engine still links to it */
     double imageWidth = 64.0; /* what every image reports; 0 while loading */
-    double textWidth = 100.0; /* and every text */
+    double textWidth = 100.0; /* and every text, unless letterWidth is set */
+    double letterWidth = 0.0; /* of one letter in every text */
     int32_t gradients = 0;    /* shapes filled with one by the last render */
     bool hasButtonIcons = true;
     std::vector<int32_t> buttonIcons; /* each time one gets a picture */
