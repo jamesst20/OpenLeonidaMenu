@@ -16,6 +16,6 @@ extern const ol::Feature bloodFeature;
 
 inline constexpr auto noBloodNeeds =
     ol::listOf<menu::addresses::bloodScale, menu::addresses::bloodSprayScale, menu::natives::pedCleanBlood,
-               menu::natives::pedCleanMarks, ol::natives::pedMaxHealth>;
+               menu::natives::pedCleanMarks, menu::natives::groundCleanMarks, ol::natives::pedMaxHealth>;
 inline constexpr auto bloodNeeds =
     ol::listOf<ol::nearbyNeeds, ol::particleNeeds, ol::natives::entityHealth, noBloodNeeds>;
