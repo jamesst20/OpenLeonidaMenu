@@ -36,7 +36,7 @@ Long lists such as vehicles and weapons show a picture of what you are about to 
 | Button | What it does |
 |---|---|
 | R3 + D-pad Right | Open or close the menu |
-| R3 + D-pad Left | The quick wheel, while D-pad Left is held: point with the right stick and let go |
+| R3 + D-pad Left | The quick wheel, while D-pad Left is held: point with the right stick, then let go of D-pad Left (Circle: use nothing) |
 | D-pad Up / Down | Move |
 | D-pad Left / Right | Change a value |
 | Cross | Choose |
