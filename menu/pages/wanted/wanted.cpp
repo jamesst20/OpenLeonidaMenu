@@ -174,7 +174,7 @@ constexpr Item items[] = {
     Action("Clear wanted level", clear).icon(icons::starOutline).needs(levelNeeds),
     Toggle("Never wanted", neverWanted)
         .icon(icons::cctvOff)
-        .needs(levelNeeds)
+        .needs(needs<Player::wantedNeeds, menu::natives::policeActive>)
         .about("You lose your stars at once whenever you get any"),
     Toggle("Freeze wanted level", frozen)
         .icon(icons::cctv)
