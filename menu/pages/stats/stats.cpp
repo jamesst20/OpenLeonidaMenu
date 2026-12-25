@@ -140,18 +140,27 @@ constexpr Item items[] = {
         .needs(needs<relationshipNeeds>),
     Section("Cash"),
     Choice("Add cash", amount, amountNames)
+        .withoutPosition()
         .onConfirm([] { deposit.start(Account::Cash, amounts[amount]); })
         .needs(moneyNeeds),
-    Choice("Remove cash", amount, amountNames).onConfirm([] { take(Account::Cash, cash); }).needs(moneyNeeds),
+    Choice("Remove cash", amount, amountNames)
+        .withoutPosition()
+        .onConfirm([] { take(Account::Cash, cash); })
+        .needs(moneyNeeds),
     Toggle("Lock cash", lockCash).needs(moneyNeeds),
     Choice("Drop a bag of cash", amount, amountNames)
+        .withoutPosition()
         .onConfirm([] { bags::drop(amounts[amount]); })
         .needs(needs<Player::moneyNeeds, bagNeeds>),
     Section("Bank"),
     Choice("Add bank", amount, amountNames)
+        .withoutPosition()
         .onConfirm([] { deposit.start(Account::Bank, amounts[amount]); })
         .needs(moneyNeeds),
-    Choice("Remove bank", amount, amountNames).onConfirm([] { take(Account::Bank, bank); }).needs(moneyNeeds),
+    Choice("Remove bank", amount, amountNames)
+        .withoutPosition()
+        .onConfirm([] { take(Account::Bank, bank); })
+        .needs(moneyNeeds),
     Toggle("Lock bank (BuckMe)", lockBank).needs(moneyNeeds),
 };
 
