@@ -33,6 +33,7 @@ constexpr size_t rightField = 0x40;
 constexpr size_t forwardField = 0x50;
 constexpr size_t placeField = 0x70;
 constexpr size_t cellField = 0x7c;
+constexpr size_t numberField = 0x9c;
 constexpr size_t originField = 0xe8;
 
 EntityKind kind;
@@ -340,9 +341,13 @@ TEST(clearsObjectsButNotDoors) {
             for (int32_t slot = 0; slot < count(deleted); slot++) {
                 deleted[slot] += Entities::object(slot) == object ? 1 : 0;
             }
+            memory::write<uint8_t>(object + fake::presenceField, 0); /* it stays in the list */
         });
     test::putRest(needs<Entity::removeNeeds>);
-    test::put(menu::natives::entityAttached, +[](NativeContext *context) { context->result[0].u = 0; });
+    test::put(menu::addresses::entityAttachment, +[](uint32_t /*number*/) { return uintptr_t{0}; });
+    static int32_t handles;
+    handles = 0;
+    test::put(addresses::entityHandle, +[](uintptr_t /*object*/, Handle * /*out*/, int32_t /*mode*/) { handles++; });
     test::put(
         menu::addresses::objectMapName, +[](uintptr_t object) {
             const uint64_t slot = object == Entities::object(static_cast<int32_t>(doorSlot)) ? doorSlot : 0;
@@ -361,9 +366,40 @@ TEST(clearsObjectsButNotDoors) {
     CHECK_EQUAL(deleted[0], 0);
     CHECK(test::choose("Objects"));
     CHECK(test::choose("Clear area"));
-    test::frame();
-    CHECK(deleted[0] > 0);
+    test::frames(3);
+    CHECK_EQUAL(deleted[0], 1);
     CHECK_EQUAL(deleted[1], 0);
     CHECK_EQUAL(deleted[2], 0);
     CHECK_EQUAL(deleted[3], 0);
+    CHECK_EQUAL(handles, 0); /* the game does not have enough of them for all objects of an area */
+}
+
+TEST(theBlackHolePullsObjectsThatNobodyHolds) {
+    using Wake = test::Recorded<menu::natives::entityWake>;
+    static uint8_t attachment[0x150];
+    attachment[0x14c] = 1;
+    openPage(EntityKind::Object, "World Menu", "Sky & Physics");
+    Wake::use();
+    test::put(values::entityId, numberField);
+    test::put(
+        menu::addresses::entityAttachment,
+        +[](uint32_t number) { return number == 1 ? reinterpret_cast<uintptr_t>(attachment) : 0; });
+    test::putRest(needs<nearbyNeeds, Entity::velocityNeeds>);
+    for (int32_t slot = 0; slot < 3; slot++) {
+        put(slot, slot == 2 ? 90.0F : 20.0F, 0);
+        Entities::set(slot, numberField, slot);
+    }
+    CHECK(test::select("Black hole pulls"));
+    test::press(buttons::padLeft); /* objects */
+    CHECK(test::choose("Black hole"));
+    test::frames(20);
+    CHECK(Wake::count > 0);
+    CHECK_EQUAL(Wake::args[0].u, Entities::handle(0).lo);
+    CHECK(SetVelocity::count > 0);
+
+    CHECK(test::choose("Black hole"));
+    test::frame();
+    Wake::count = 0;
+    test::frames(20);
+    CHECK_EQUAL(Wake::count, 0);
 }
