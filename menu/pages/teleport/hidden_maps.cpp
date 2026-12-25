@@ -161,14 +161,17 @@ void openScenes(const Page & /*page*/) {
 Page scenesPage;
 
 void openGroups(const Page & /*page*/) {
-    items[0] = Action("Unload / back", leave).needs(mapNeeds);
+    items[0] = Action("Unload / back", leave)
+                   .needs(mapNeeds)
+                   .about("Takes the place away again and brings you back to where you were");
     for (int32_t i = 0; i < mostGroups; i++) {
         const MapGroup &group = mapGroups[i];
         groupPages[i] = {.title = group.name, .items = {mapItems, group.count}, .opened = openGroup};
         items[i + 1] = Submenu(group.name, groupPages[i]);
     }
     scenesPage = {.title = "Parties & scenes", .items = {mapItems, worldScenes.size()}, .opened = openScenes};
-    items[mostGroups + 1] = Submenu("Parties & scenes", scenesPage);
+    items[mostGroups + 1] =
+        Submenu("Parties & scenes", scenesPage).about("People and things that are only there in some missions");
 }
 
 } // namespace
