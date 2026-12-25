@@ -1,3 +1,4 @@
+#include "common/entity_data.hpp"
 #include "world/world.hpp"
 
 using namespace ol;
@@ -16,8 +17,9 @@ struct Clearing {
     bool vehicles = false;
     bool people = false;
     bool animals = false;
-    bool objects = false;
-    uint32_t framesLeft = 0; /* how long to look for more */
+    uint32_t framesLeft = 0; /* how long to look for more traffic and people */
+    uint32_t nextObject = 0; /* in the list of objects */
+    bool isClearingObjects = false;
 };
 
 constexpr uint32_t clearFrames = 90;
@@ -31,14 +33,11 @@ bool isComplete(uintptr_t person) {
 }
 
 /* What people hold stays with them, and a building without its doors would stay open. */
-bool isLooseObject(const Entity &object) {
-    return !object.isFromMission() && !menu::natives::entityAttached.call<bool>(object) && !isDoor(object);
+bool isLooseObject(uintptr_t object) {
+    return !isFromMission(object) && !isAttached(object) && !isDoor(object);
 }
 
 bool isWanted(const Entity &entity, EntityKind kind) {
-    if (kind == EntityKind::Object) {
-        return isLooseObject(entity);
-    }
     if (!entity.isStreetLife()) {
         return false;
     }
@@ -48,8 +47,26 @@ bool isWanted(const Entity &entity, EntityKind kind) {
     return (entity.asPerson().isAnimal() ? clearing.animals : clearing.people) && isComplete(entity.object());
 }
 
+constexpr int32_t mostPerFrame = 6;
+
+/* An area has hundreds of objects, so this goes through their list over several frames. */
+void clearObjects() {
+    const Vec3 center = Player::current().position();
+    const EntityList list(EntityKind::Object);
+    int32_t left = mostPerFrame;
+    for (; clearing.nextObject < list.size() && left > 0; clearing.nextObject++) {
+        const uintptr_t object = list.at(clearing.nextObject);
+        if (!object || isRemoved(object) || objectPosition(object).distance(center) > clearing.radius) {
+            continue;
+        }
+        if (isLooseObject(object) && removeObject(object)) {
+            left--;
+        }
+    }
+    clearing.isClearingObjects = clearing.nextObject < list.size();
+}
+
 void clear(EntityKind kind) {
-    constexpr int32_t mostPerFrame = 6;
     const Vec3 center = Player::current().position();
     int32_t left = mostPerFrame;
     for (const uintptr_t object : EntityList(kind)) {
@@ -67,6 +84,9 @@ void clear(EntityKind kind) {
 }
 
 void frame() {
+    if (clearing.isClearingObjects) {
+        clearObjects();
+    }
     if (clearing.framesLeft == 0) {
         return;
     }
@@ -76,9 +96,6 @@ void frame() {
     }
     if (clearing.people || clearing.animals) {
         clear(EntityKind::Person);
-    }
-    if (clearing.objects) {
-        clear(EntityKind::Object);
     }
 }
 
@@ -92,8 +109,8 @@ void start() {
         .vehicles = vehicles,
         .people = people,
         .animals = animals,
-        .objects = objects,
         .framesLeft = clearFrames,
+        .isClearingObjects = objects,
     };
 }
 
@@ -111,7 +128,7 @@ constexpr Item items[] = {
     Toggle("Vehicles", vehicles).needs(needs<Entity::removeNeeds>),
     Toggle("Peds", people).needs(personNeeds),
     Toggle("Animals", animals).needs(personNeeds),
-    Toggle("Objects", objects).needs(needs<Entity::removeNeeds, menu::natives::entityAttached, doorNeeds>),
+    Toggle("Objects", objects).needs(needs<Entity::removeNeeds, menu::addresses::entityAttachment, doorNeeds>),
     Action("Clear area", start).needs(needs<nearbyNeeds>),
 };
 
@@ -123,7 +140,6 @@ void clearStreets() {
         .vehicles = true,
         .people = true,
         .animals = true,
-        .objects = false,
         .framesLeft = clearFrames,
     };
 }

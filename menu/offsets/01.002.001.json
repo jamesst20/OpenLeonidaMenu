@@ -295,6 +295,7 @@
     "crew_member": { "address": "0x9b45f0", "note": "from an entity id to what is known of them as a follower, or 0" },
     "map_marks": { "address": "0xeb69488", "note": "pointer to the list of all marks on the map" },
     "map_mark_followed": { "address": "0xb393110", "note": "the number of the mark that the game leads the player to, or 0" },
+    "entity_attachment": { "address": "0x417710", "note": "from an entity id to how it is attached, or 0; byte 0x14c tells whether it is" },
     "object_map_name": { "address": "0x23bc1e0", "note": "from an object to the 16 bytes that name it on the map; all 0 for one made while playing" },
     "door_number": { "address": "0x36b4e30", "note": "from a pointer to those 16 bytes to the number of the door it would be, or 0" },
     "door_find": { "address": "0x23bd310", "note": "from the number of a door to its data, or 0" },

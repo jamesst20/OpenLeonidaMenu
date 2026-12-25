@@ -60,7 +60,9 @@ std::array<const void *, 4> fragments;
 const void *drawableList = drawables.data();
 const void *fragmentList = fragments.data();
 std::array<int32_t, 4> deleted;
-uint64_t attached;
+int32_t attached; /* the slot of the one that somebody holds */
+constexpr size_t numberField = 0x9c;
+uint8_t attachment[0x150];
 
 struct Position {
     float x, y, z;
@@ -77,6 +79,7 @@ void put(int32_t slot, uint64_t model, float east) {
     Objects::set(slot, archetypeField, &archetype);
     Objects::set(slot, rightField, Position{.x = 1.0F, .y = 0.0F, .z = 0.0F});
     Objects::set(slot, forwardField, Position{.x = 0.0F, .y = 1.0F, .z = 0.0F});
+    Objects::set(slot, numberField, slot);
     Objects::set(slot, kindField, EntityKind::Object);
     Objects::set(
         slot, placeField,
@@ -110,7 +113,9 @@ void openPage() {
     test::put(values::entityRight, rightField);
     test::put(values::entityForward, forwardField);
     deleted = {};
-    attached = 0;
+    attached = -1;
+    attachment[0x14c] = 1;
+    test::put(values::entityId, numberField);
     test::put(values::entityArchetype, archetypeField);
     test::put(values::archetypeModel, 0);
     test::put(values::entityKind, kindField);
@@ -123,8 +128,9 @@ void openPage() {
             }
         });
     test::put(
-        menu::natives::entityAttached,
-        +[](NativeContext *context) { context->result[0].u = context->args[0].u == attached ? 1 : 0; });
+        menu::addresses::entityAttachment, +[](uint32_t number) {
+            return static_cast<int32_t>(number) == attached ? reinterpret_cast<uintptr_t>(attachment) : 0;
+        });
     test::put(
         natives::surfaceHeight, +[](NativeContext *context) {
             constexpr float height = 42.0F;
@@ -178,7 +184,7 @@ TEST(deletesOneOrAllOfAKind) {
 
 TEST(leavesWhatSomeoneHoldsAlone) {
     openPage();
-    attached = Objects::handle(2).lo;
+    attached = 2;
     CHECK(test::choose("Objects around me"));
     CHECK(test::shows("Traffic cone"));
     CHECK(test::shows("Go there (20 m)"));

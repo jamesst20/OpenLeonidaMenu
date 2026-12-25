@@ -21,9 +21,8 @@ uintptr_t entryOf(AddressId list, uint32_t place) {
     return entry >= lowestPointer ? entry : 0;
 }
 
-/* What the entity is drawn with, or 0. */
-uintptr_t drawableOf(const Entity &entity) {
-    const uintptr_t object = entity.object();
+/* What the object is drawn with, or 0. */
+uintptr_t drawableOf(uintptr_t object) {
     const uintptr_t archetype = object ? memory::readPointer(object + values::entityArchetype.get()) : 0;
     if (!archetype) {
         return 0;
@@ -68,12 +67,12 @@ const char *withoutPrefix(const char *name) {
 
 } // namespace
 
-bool writeModelName(TextWriter &out, const Entity &entity) {
+bool writeModelName(TextWriter &out, uintptr_t object) {
     char name[64] = {};
-    const uintptr_t drawable = areKnown(needs<modelNameNeeds>) ? drawableOf(entity) : 0;
+    const uintptr_t drawable = areKnown(needs<modelNameNeeds>) ? drawableOf(object) : 0;
     copyName(name, drawable ? memory::readPointer(drawable + menu::values::drawableName.get()) : 0);
     /* The name must be the one that the model's hash was made from. */
-    if (name[0] == '\0' || hashOf(name) != entity.model()) {
+    if (name[0] == '\0' || hashOf(name) != modelOf(object)) {
         return false;
     }
     const char *const rest = withoutPrefix(name);
