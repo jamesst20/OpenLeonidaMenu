@@ -45,6 +45,7 @@ struct PadState {
     Atomic<uint32_t> hidden; /* from the game */
     Atomic<HideRule> hideRule;
     Atomic<float> rightStickPart{wholeStick}; /* that the game sees */
+    Atomic<int32_t> readsSinceTick;
 };
 
 enum class Startup : uint8_t { Waiting, Running, Done };
@@ -205,6 +206,7 @@ void runFrame() {
     nextStickPart = wholeStick;
     runFeatures();
     pad.rightStickPart.store(nextStickPart);
+    pad.readsSinceTick.store(0);
 
     /* The open menu takes over the controller, so it may only be open while it is on screen. */
     const bool canShow = isInPlay() && isRenderReady();
@@ -285,6 +287,7 @@ void startCore(const Host *host) {
     pad.hidden.store(0);
     pad.hideRule.store({});
     pad.rightStickPart.store(wholeStick);
+    pad.readsSinceTick.store(0);
     menuOpen.store(false);
     menuButtons.store(navigationButtons);
     renderSeen.store(false);
@@ -384,7 +387,12 @@ PadAnswer ol_core_pad(uint32_t held, int8_t leftX, int8_t leftY, int8_t rightX, 
     /* A hidden button stays hidden until it is released, so that the game does not see the press that
      * closes the menu. */
     pad.hidden.store(hidden & held);
-    return answerPad(hidden, right, pad.rightStickPart.load());
+
+    /* Without frames, such as while the game loads, nobody would give the stick back. */
+    constexpr int32_t mostReads = 60;
+    const int32_t reads = pad.readsSinceTick.load();
+    pad.readsSinceTick.store(reads < mostReads ? reads + 1 : reads);
+    return answerPad(hidden, right, reads < mostReads ? pad.rightStickPart.load() : wholeStick);
 }
 }
 

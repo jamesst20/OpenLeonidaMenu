@@ -172,6 +172,12 @@ TEST(aSlowedStickGoesTheSameWay) {
     CHECK_EQUAL(test::game.seenStick.x, 24);
     CHECK_EQUAL(test::game.seenStick.y, -32);
 
+    PadAnswer answer = {};
+    for (int32_t i = 0; i < 61; i++) { /* the game loads, without frames */
+        answer = ol_core_pad(0, 0, 0, 90, -120);
+    }
+    CHECK_EQUAL(answer.rightX, 90 + 128);
+
     test::onFrame = nullptr;
     test::game.rightStick = {.x = 90, .y = -120};
     test::frame();
