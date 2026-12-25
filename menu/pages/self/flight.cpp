@@ -353,15 +353,27 @@ constexpr auto floorNeeds = listOf<propNeeds, Entity::removeNeeds, natives::enti
 constexpr const OffsetId *floatNeeds = needs<nearbyNeeds, natives::entitySetVelocity>;
 
 constexpr Item items[] = {
-    Choice("Walk on", walkOn, walkNames).needs(needs<floorNeeds, natives::surfaceHeight>),
-    Toggle("Magic carpet (air + board)", carpet).needs(needs<floorNeeds>),
+    Choice("Walk on", walkOn, walkNames)
+        .needs(needs<floorNeeds, natives::surfaceHeight>)
+        .about("You walk on the water, or in the air at the height where you are now"),
+    Toggle("Magic carpet (air + board)", carpet)
+        .needs(needs<floorNeeds>)
+        .about("You stand on a surfboard and walk through the air"),
     Action("Smash (lift, then slam)", [] { smash.start(); })
-        .needs(needs<Entity::moveNeeds, nearbyNeeds, natives::entityFreeze, natives::explosion>),
-    Toggle("Psychokinesis (cars float round me)", psychokinesis).needs(floatNeeds),
-    Action("Throw the floating cars", throwAll).needs(floatNeeds),
+        .needs(needs<Entity::moveNeeds, nearbyNeeds, natives::entityFreeze, natives::explosion>)
+        .about("You rise, crash down and throw away everything within 25 m; on foot only"),
+    Toggle("Psychokinesis (cars float round me)", psychokinesis)
+        .needs(floatNeeds)
+        .about("Up to 8 vehicles within 20 m float in a circle around you"),
+    Action("Throw the floating cars", throwAll)
+        .needs(floatNeeds)
+        .about("Throws them to where you look and switches the row above off"),
     Toggle("Sink in water (infinite breath)", sinking)
-        .needs(needs<Entity::moveNeeds, menu::natives::pedSwimming, menu::natives::pedMaxBreath>),
-    Toggle("Walk under water", walksUnderWater).needs(needs<menu::addresses::entityWater, values::entityId>),
+        .needs(needs<Entity::moveNeeds, menu::natives::pedSwimming, menu::natives::pedMaxBreath>)
+        .about("While you swim, you go down to the bottom and do not run out of air"),
+    Toggle("Walk under water", walksUnderWater)
+        .needs(needs<menu::addresses::entityWater, values::entityId>)
+        .about("You walk on the bottom as if there were no water"),
 };
 
 } // namespace

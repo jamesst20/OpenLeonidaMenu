@@ -351,10 +351,15 @@ void showControls();
 constexpr const char *controlNames[] = {"Classic", "Fine sliders", nullptr};
 int32_t controls;
 
-constexpr Item controlsItem = Choice("Controls", controls, controlNames).icon(icons::dumbbell).onChange(showControls);
+constexpr Item controlsItem =
+    Choice("Controls", controls, controlNames)
+        .icon(icons::dumbbell)
+        .onChange(showControls)
+        .about("The rows of Classic can stay in your save, Fine sliders last until a restart");
 constexpr Item resetItem = Action("Reset body", resetBody).icon(icons::hanger).needs(partNeeds);
-constexpr Item savedItem = saved(Info("Kept in your save", nullptr));
-constexpr Item lostItem = lost(Info("Until game restart", nullptr));
+constexpr Item savedItem = saved(Info("Kept in your save", nullptr).about("Rows with this mark stay in your save"));
+constexpr Item lostItem =
+    lost(Info("Until game restart", nullptr).about("Rows with this mark are normal again after a restart of the game"));
 
 constexpr Item partItems[] = {
     controlsItem,

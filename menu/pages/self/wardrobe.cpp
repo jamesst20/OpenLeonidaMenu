@@ -636,17 +636,26 @@ constexpr Item items[] = {
     groupItem<6>(),
     Submenu("Tattoos", tattoosPage).icon(icons::named("blip_store_tattoo")).needs(clothesNeeds),
     Submenu("Face Editor", faceEditorPage).icon(icons::person),
-    Submenu("Take off", wornPage).needs(clothesNeeds),
+    Submenu("Take off", wornPage).needs(clothesNeeds).about("Shows what you wear; Cross takes it off"),
     wardrobeCamItem,
     Action("Random outfit", wearRandomOutfit).needs(clothesNeeds),
-    Choice("Random outfit every", surprises.chosen(), surpriseNames).withoutPosition().needs(clothesNeeds),
-    Action("Undo last change", [] { dresser.undo(); }).needs(clothesNeeds),
-    Toggle("Lock outfit", lock.isOn()).needs(clothesNeeds),
+    Choice("Random outfit every", surprises.chosen(), surpriseNames)
+        .withoutPosition()
+        .needs(clothesNeeds)
+        .about("Changes your clothes again and again; Off gives back what you wore before"),
+    Action("Undo last change", [] { dresser.undo(); })
+        .needs(clothesNeeds)
+        .about("Puts on what you wore before the last change"),
+    Toggle("Lock outfit", lock.isOn())
+        .needs(clothesNeeds)
+        .about("Puts your clothes back on when the game changes them, such as after a mission"),
     Section("Saved outfits"),
-    Number("Slot", outfitNumber, outfitRange),
+    Number("Slot", outfitNumber, outfitRange).about("20 places for outfits, kept in the settings of the menu"),
     Info("In this slot", writeOutfit),
-    Action("Save current outfit here", saveOutfit).needs(clothesNeeds),
-    Action("Wear saved outfit", loadOutfit).needs(clothesNeeds),
+    Action("Save current outfit here", saveOutfit).needs(clothesNeeds).about("Replaces what is in this slot"),
+    Action("Wear saved outfit", loadOutfit)
+        .needs(clothesNeeds)
+        .about("An outfit for women only fits a woman, and one for men only a man"),
     Action("Clear this slot", [] { chosenOutfit().clear(); }),
 };
 
