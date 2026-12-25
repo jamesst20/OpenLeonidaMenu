@@ -82,10 +82,12 @@ TEST(takesAllBloodAwayAndGivesItBack) {
     constexpr float usual = 0.75F;
     using CleanBlood = test::Recorded<menu::natives::pedCleanBlood>;
     using CleanMarks = test::Recorded<menu::natives::pedCleanMarks>;
+    using CleanGround = test::Recorded<menu::natives::groundCleanMarks>;
     openWorld("Chaos & Zombies");
     useBlood(usual);
     CleanBlood::use();
     CleanMarks::use();
+    CleanGround::use();
     test::Recorded<natives::pedMaxHealth>::use();
     test::Recorded<natives::pedMaxHealth>::result = 200;
     People::set(0, fake::kindField, EntityKind::Person);
@@ -98,12 +100,16 @@ TEST(takesAllBloodAwayAndGivesItBack) {
     CHECK_EQUAL(wounds.isLess[0], 1);
     CHECK_EQUAL(wounds.isLess[1], 1);
     CHECK(sprayScale < usual);
+    CleanBlood::count = 0;
     test::frames(30);
-    CHECK_EQUAL(CleanBlood::count, 0);
+    CHECK_EQUAL(CleanBlood::count, 2); /* only the player */
     Health::result = 150;
+    CleanBlood::count = 0;
+    CleanGround::count = 0;
     test::frames(30);
-    CHECK(CleanBlood::count > 0);
+    CHECK_EQUAL(CleanBlood::count, 4);
     CHECK(CleanMarks::count > 0);
+    CHECK_EQUAL(CleanGround::count, 4);
     CHECK_EQUAL(Start::count, 0);
 
     test::press(buttons::padRight);
