@@ -60,3 +60,4 @@ extern const ol::Feature stealthFeature;
 /* Possess and clone */
 extern const ol::Page possessPage;
 extern const ol::Feature possessFeature;
+bool isInAnotherBody(); /* while their own stands around */
