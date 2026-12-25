@@ -163,24 +163,37 @@ constexpr Setting settings[] = {
 };
 
 constexpr Item items[] = {
-    Toggle("Superman (R1 up, L1 down, L3 fast)", superman).needs(needs<Entity::moveNeeds, natives::entityFreeze>),
+    Toggle("Superman (R1 up, L1 down, L3 fast)", superman)
+        .needs(needs<Entity::moveNeeds, natives::entityFreeze>)
+        .about("Fly with the left stick to where you look; walls and the ground stop you"),
     Toggle("Jetpack (R1 up, L1 down, L3 fast)", jetpack)
-        .needs(needs<Entity::moveNeeds, natives::entityFreeze, natives::entityHeight, particleNeeds>),
-    Toggle("Freeze position", positionFrozen).needs(needs<natives::entityFreeze, natives::entityMove>),
+        .needs(needs<Entity::moveNeeds, natives::entityFreeze, natives::entityHeight, particleNeeds>)
+        .about("Hold R1 to take off and steer with the left stick; you land on the ground"),
+    Toggle("Freeze position", positionFrozen)
+        .needs(needs<natives::entityFreeze, natives::entityMove>)
+        .about("You stay where you are and nothing moves you; not in a vehicle"),
     Choice("Fast swim", swimSpeed, swimNames)
         .withoutPosition()
         .needs(needs<Entity::moveNeeds, menu::natives::pedSwimming>),
-    Action("Ragdoll now", fallOver).needs(needs<natives::explosion>),
-    Toggle("Seatbelt", seatbelt).needs(needs<natives::pedKeepSeat, natives::pedSetFlag>),
+    Action("Ragdoll now", fallOver).needs(needs<natives::explosion>).about("You fall over; only works on foot"),
+    Toggle("Seatbelt", seatbelt)
+        .needs(needs<natives::pedKeepSeat, natives::pedSetFlag>)
+        .about("You stay in your seat in a crash"),
     Submenu("Walk on water / air, flight", flightPage),
     Submenu("Body, look, sound", lookPage),
     Section("Powers"),
-    Toggle("Ghost rider", ghostRider).needs(needs<particleNeeds>),
-    Choice("Explode myself (deadly)", explosion, explosionNames).onConfirm(explode).needs(needs<natives::pedExplosion>),
+    Toggle("Ghost rider", ghostRider)
+        .needs(needs<particleNeeds>)
+        .about("Flames on you and on your vehicle; they burn nothing"),
+    Choice("Explode myself (deadly)", explosion, explosionNames)
+        .onConfirm(explode)
+        .needs(needs<natives::pedExplosion>)
+        .about("Cross makes this explosion where you stand"),
     Toggle("Hulk: god, jump, punch", hulk)
-        .needs(needs<Entity::invincibleNeeds, Entity::moveNeeds, menu::natives::pedJumping,
-                     menu::natives::pedMeleeTarget>),
-    Choice("Light aura", aura, auraNames).needs(needs<menu::natives::light>),
+        .needs(
+            needs<Entity::invincibleNeeds, Entity::moveNeeds, menu::natives::pedJumping, menu::natives::pedMeleeTarget>)
+        .about("Nothing hurts you, you jump high and your punches throw people and cars"),
+    Choice("Light aura", aura, auraNames).needs(needs<menu::natives::light>).about("A light that moves with you"),
     Number("Aura range (m)", auraRange, auraRanges).needs(needs<menu::natives::light>),
 };
 
