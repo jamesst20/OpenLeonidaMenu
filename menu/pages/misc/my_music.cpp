@@ -204,7 +204,8 @@ class MyMusic {
             begin(State::On);
         } else if (hasWaited()) {
             turnOff();
-            showHelp("The radio did not change to your music.");
+            showHelp(Player::current().vehicle() ? "The radio did not change to your music."
+                                                 : "On foot this works once a radio has played in a vehicle.");
         }
     }
 
