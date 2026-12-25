@@ -261,26 +261,38 @@ const Setting settings[] = {
 constexpr const OffsetId *effectNeeds = needs<particleNeeds>;
 
 constexpr Item moreItems[] = {
-    Choice("One-shot target", burstTarget, targetNames),
-    Toggle("Repeat one-shot", repeat).needs(effectNeeds),
-    Number("Repeat every (0.1 s)", repeatEvery, repeatRange),
-    Choice("Looped on last aimed", aimedEffect, loopNames).needs(needs<particleNeeds, cameraRayNeeds>),
+    Choice("One-shot target", burstTarget, targetNames).about("Last aimed: whoever or whatever you aimed at with L2"),
+    Toggle("Repeat one-shot", repeat).needs(effectNeeds).about("Shows One-shot FX again and again"),
+    Number("Repeat every (0.1 s)", repeatEvery, repeatRange).about("10 is one second"),
+    Choice("Looped on last aimed", aimedEffect, loopNames)
+        .needs(needs<particleNeeds, cameraRayNeeds>)
+        .about("Stays on whoever or whatever you aimed at with L2"),
     Choice("Looped on my vehicle", vehicleEffect, loopNames).needs(effectNeeds),
-    Choice("Loop colour", color, particleColors).needs(needs<natives::particleColor>),
+    Choice("Loop colour", color, particleColors)
+        .needs(needs<natives::particleColor>)
+        .about("Not every effect can change its colour"),
     Choice("Place looped FX here", placedEffect, loopNames)
         .onConfirm([] { isPlaceWanted = true; })
-        .needs(needs<particleNeeds, natives::particlePlace>),
+        .needs(needs<particleNeeds, natives::particlePlace>)
+        .about("Cross leaves it where you stand; up to 8 of them"),
     Action("Remove placed FX", [] { placedEffects.removeAll(); }).needs(needs<natives::particleStop>),
 };
 
 constexpr Page morePage = {.title = "More particles", .items = moreItems};
 
 constexpr Item items[] = {
-    Choice("One-shot FX", burst, burstNames).onConfirm([] { isBurstWanted = true; }).needs(effectNeeds),
-    Choice("One-shot on", burstBone, burstBoneNames),
-    Choice("Looped body FX", bodyEffect, loopNames).needs(effectNeeds),
+    Choice("One-shot FX", burst, burstNames)
+        .onConfirm([] { isBurstWanted = true; })
+        .needs(effectNeeds)
+        .about("Cross shows it once"),
+    Choice("One-shot on", burstBone, burstBoneNames).about("The part of the body where One-shot FX appears"),
+    Choice("Looped body FX", bodyEffect, loopNames)
+        .needs(effectNeeds)
+        .about("Stays on your head and hands until you choose Off"),
     Choice("Car wheel trail", wheelEffect, loopNames).needs(effectNeeds),
-    Choice("Exhaust FX", exhaustEffect, exhaustNames).needs(effectNeeds),
+    Choice("Exhaust FX", exhaustEffect, exhaustNames)
+        .needs(effectNeeds)
+        .about("Backfire pops when you let go of R2; Coal roll while you hold it"),
     Number("FX scale (10 = normal)", scale, scaleRange),
     Submenu("More particles", morePage),
 };
