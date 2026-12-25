@@ -51,6 +51,10 @@ void drawLine(const ScreenPoint &from, const ScreenPoint &to, uint32_t color, fl
     drawBar(middle, length, thickness, headingOf(onSquare.y, onSquare.x), color);
 }
 
+void drawDot(const ScreenPoint &middle, float size, uint32_t color) {
+    drawBar(middle, size / stageWidth, size / stageHeight, 0.0F, color);
+}
+
 void drawCircle(const ScreenPoint &middle, float radius, uint32_t color, float line) {
     constexpr int32_t corners = 12;
     const float across = radius * stageHeight / stageWidth;
