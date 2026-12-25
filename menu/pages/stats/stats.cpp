@@ -133,35 +133,42 @@ constexpr Item items[] = {
     Choice("Relationship", relationship::tier, relationship::tierNames)
         .icons(relationship::tierIcons)
         .onChange(relationship::changeTier)
-        .needs(needs<relationshipNeeds>),
+        .needs(needs<relationshipNeeds>)
+        .about("Changes the points below too"),
     Number("Relationship points", relationship::points, relationship::pointRange)
         .icon(icons::arrowUp)
         .onChange(relationship::changePoints)
-        .needs(needs<relationshipNeeds>),
+        .needs(needs<relationshipNeeds>)
+        .about("The stage above follows the points"),
     Section("Cash"),
     Choice("Add cash", amount, amountNames)
         .withoutPosition()
         .onConfirm([] { deposit.start(Account::Cash, amounts[amount]); })
-        .needs(moneyNeeds),
+        .needs(moneyNeeds)
+        .about("Cross adds this much; large amounts come in parts"),
     Choice("Remove cash", amount, amountNames)
         .withoutPosition()
         .onConfirm([] { take(Account::Cash, cash); })
-        .needs(moneyNeeds),
-    Toggle("Lock cash", lockCash).needs(moneyNeeds),
+        .needs(moneyNeeds)
+        .about("Cross takes this much away"),
+    Toggle("Lock cash", lockCash).needs(moneyNeeds).about("Gives back what you spend"),
     Choice("Drop a bag of cash", amount, amountNames)
         .withoutPosition()
         .onConfirm([] { bags::drop(amounts[amount]); })
-        .needs(needs<Player::moneyNeeds, bagNeeds>),
+        .needs(needs<Player::moneyNeeds, bagNeeds>)
+        .about("Cross puts a bag in front of you; walk over it to get the money"),
     Section("Bank"),
     Choice("Add bank", amount, amountNames)
         .withoutPosition()
         .onConfirm([] { deposit.start(Account::Bank, amounts[amount]); })
-        .needs(moneyNeeds),
+        .needs(moneyNeeds)
+        .about("Cross adds this much; large amounts come in parts"),
     Choice("Remove bank", amount, amountNames)
         .withoutPosition()
         .onConfirm([] { take(Account::Bank, bank); })
-        .needs(moneyNeeds),
-    Toggle("Lock bank (BuckMe)", lockBank).needs(moneyNeeds),
+        .needs(moneyNeeds)
+        .about("Cross takes this much away"),
+    Toggle("Lock bank (BuckMe)", lockBank).needs(moneyNeeds).about("Gives back what you spend"),
 };
 
 } // namespace
