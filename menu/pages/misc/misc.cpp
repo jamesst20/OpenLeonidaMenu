@@ -107,22 +107,30 @@ constexpr Setting settings[] = {
 };
 
 constexpr Item items[] = {
-    Choice("Slow motion while menu is open", slowMenu, slowMenuNames).needs(needs<menu::natives::timeScale>),
-    Toggle("QTE assist (buttons & sticks)", quickEventAssist).needs(needs<quickEventNeeds>),
+    Choice("Slow motion while menu is open", slowMenu, slowMenuNames)
+        .needs(needs<menu::natives::timeScale>)
+        .about("The game runs slower as long as you see the menu"),
+    Toggle("QTE assist (buttons & sticks)", quickEventAssist)
+        .needs(needs<quickEventNeeds>)
+        .about("Presses the buttons for you when a scene asks for them"),
     Submenu("Radio Menu", radioPage),
     Submenu("Missions", missionsPage).icon(icons::trophy),
     Section("HUD & map"),
     Toggle("Always show HUD", alwaysHud)
         .needs(needs<menu::addresses::hudReasons, menu::addresses::hudAddReason, addresses::lockEnter,
-                     addresses::lockLeave>),
-    Submenu("Overlay Menu", overlayPage).icon(icons::screen),
+                     addresses::lockLeave>)
+        .about("The map and the rest stay on the screen when the game would hide them"),
+    Submenu("Overlay Menu", overlayPage)
+        .icon(icons::screen)
+        .about("Frame rate, temperatures and police status on the screen"),
     Submenu("Map Menu", mapPage).icon(icons::pin),
-    Submenu("ESP Menu", espPage).icon(icons::people),
-    Submenu("Inspector Menu", inspectorPage),
+    Submenu("ESP Menu", espPage).icon(icons::people).about("Marks people and vehicles around you, also behind walls"),
+    Submenu("Inspector Menu", inspectorPage)
+        .about("Tells you what something is, and lets you change what is around you"),
     Section("Camera & effects"),
     Submenu("View & Camera", viewPage),
-    Submenu("Effects Menu", picturePage),
-    Submenu("Clean Picture", cleanPicturePage),
+    Submenu("Effects Menu", picturePage).about("Colours, light and sharpness of the picture"),
+    Submenu("Clean Picture", cleanPicturePage).about("Takes away what the game puts over the picture"),
     Submenu("Screen Effects", effectsPage).icon(icons::screen),
 };
 
