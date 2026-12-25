@@ -88,7 +88,11 @@ class PulledObjects {
         constexpr float reach = 40.0F; /* metres */
         if (frameNumber() % framesBetween == 0) {
             forgetGone();
-            eachObjectNear(EntityKind::Object, reach, [](uintptr_t object) { pulled().add(object); });
+            nearest_.clear();
+            eachObjectNear(EntityKind::Object, reach, [](uintptr_t object) { pulled().consider(object); });
+            for (const Near &each : nearest_) {
+                add(each.object);
+            }
         }
         for (const Pulled &each : objects_) {
             menu::natives::entityWake.call(each.entity); /* the game leaves them asleep until something touches them */
@@ -109,6 +113,11 @@ class PulledObjects {
         uintptr_t object = 0;
     };
 
+    struct Near {
+        uintptr_t object = 0;
+        float distance = 0.0F;
+    };
+
     void forgetGone() {
         for (int32_t i = objects_.size() - 1; i >= 0; i--) {
             if (objects_[i].entity.object() != objects_[i].object || isRemoved(objects_[i].object)) {
@@ -117,23 +126,46 @@ class PulledObjects {
         }
     }
 
-    /* What somebody holds stays with them. */
-    void add(uintptr_t object) {
-        if (objects_.isFull() || isAttached(object)) {
-            return;
-        }
+    bool has(uintptr_t object) const {
         // NOLINTNEXTLINE(readability-use-anyofallof): there is no standard library here
         for (const Pulled &each : objects_) {
             if (each.object == object) {
-                return;
+                return true;
             }
+        }
+        return false;
+    }
+
+    /* What somebody holds stays with them. */
+    void consider(uintptr_t object) {
+        const float distance = objectPosition(object).distance(Player::current().position());
+        if ((nearest_.isFull() && distance >= nearest_[nearest_.size() - 1].distance) || isAttached(object) ||
+            has(object)) {
+            return;
+        }
+        int32_t place = nearest_.size();
+        while (place > 0 && nearest_[place - 1].distance > distance) {
+            place--;
+        }
+        if (nearest_.isFull()) {
+            nearest_.remove(nearest_.size() - 1);
+        }
+        nearest_.insert(place, {.object = object, .distance = distance});
+    }
+
+    void add(uintptr_t object) {
+        if (objects_.isFull()) {
+            return;
         }
         if (const Entity entity = Entity::of(object); entity.handle()) {
             objects_.add({.entity = entity, .object = object});
         }
     }
 
-    FixedList<Pulled, 128> objects_;
+    static constexpr int32_t most = 128;
+
+    FixedList<Pulled, most> objects_;
+    FixedList<Near, most> nearest_; /* those that are not pulled yet */
 };
 
 /* Where the player looks, but not in the ground. */
