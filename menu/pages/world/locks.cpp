@@ -191,9 +191,11 @@ constexpr Item items[] = {
     Toggle("Master key (opens locked doors)", masterKey)
         .needs(
             needs<nearbyNeeds, menu::natives::doorLocked, menu::natives::doorSetLocked, menu::addresses::objectMapName,
-                  menu::addresses::doorNumber, menu::addresses::doorFind, menu::values::doorWish>),
+                  menu::addresses::doorNumber, menu::addresses::doorFind, menu::values::doorWish>)
+        .about("Unlocks doors within 6 m; switching it off locks them again"),
     Action("Learn all safe codes (for good)", [] { safeCodes.press(); })
-        .needs(needs<menu::natives::safeCodeKnown, menu::natives::safeCodeLearn, menu::addresses::safeCodes>),
+        .needs(needs<menu::natives::safeCodeKnown, menu::natives::safeCodeLearn, menu::addresses::safeCodes>)
+        .about("It stays in your save, so you have to press it twice"),
 };
 
 } // namespace
