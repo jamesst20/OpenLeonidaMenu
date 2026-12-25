@@ -290,15 +290,22 @@ constexpr Item items[] = {
     Number("Top speed", topSpeed, speedRange, "%").needs(needs<menu::natives::vehicleTopSpeed>),
     Number("Brake force", brakes, strongRange, "%").needs(numberNeeds),
     Number("Handbrake", handbrake, strongRange, "%").needs(numberNeeds),
-    Number("Grip", grip, gripRange, "%").needs(numberNeeds),
-    Number("Slide grip", slideGrip, gripRange, "%").needs(numberNeeds),
-    Number("Steering lock", steering, steeringRange, "%").needs(numberNeeds),
-    Number("Mass", mass, massRange, "%").needs(numberNeeds),
+    Number("Grip", grip, gripRange, "%").needs(numberNeeds).about("How well the tyres hold the road"),
+    Number("Slide grip", slideGrip, gripRange, "%")
+        .needs(numberNeeds)
+        .about("How well the tyres hold while the car slides; low is good for drifting"),
+    Number("Steering lock", steering, steeringRange, "%").needs(numberNeeds).about("How far the front wheels can turn"),
+    Number("Mass", mass, massRange, "%").needs(numberNeeds).about("A heavy car pushes others away more easily"),
     Section("Grip, brakes and steering of another vehicle"),
-    Action("Copy this vehicle's handling", copyHandling).needs(numberNeeds),
-    Toggle("Use copied handling", useCopied).onChange(changeUseCopied).needs(numberNeeds),
+    Action("Copy this vehicle's handling", copyHandling)
+        .needs(numberNeeds)
+        .about("Remembers how it drives, to use it in another vehicle"),
+    Toggle("Use copied handling", useCopied)
+        .onChange(changeUseCopied)
+        .needs(numberNeeds)
+        .about("Every vehicle you drive gets the grip, brakes and steering you copied"),
     Section("Back to normal"),
-    Action("Reset handling", reset),
+    Action("Reset handling", reset).about("Everything on this page back to 100 %, and Drift mode off"),
 };
 
 } // namespace
