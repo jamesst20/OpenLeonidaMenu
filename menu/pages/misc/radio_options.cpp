@@ -44,10 +44,11 @@ class FootRadio {
 /* Tunes each vehicle once, so that its driver or the player can still choose another station. */
 class StreetRadios {
   public:
-    static void update() {
+    void update() {
         constexpr uint32_t checkFrames = 30;
         if (station() != 0 && frameNumber() % checkFrames == 0) {
             eachNear(EntityKind::Vehicle, reach, [](const Entity &vehicle) { radios().tuneNew(vehicle); });
+            tuneMine();
         }
     }
 
@@ -59,8 +60,11 @@ class StreetRadios {
                 tune(vehicle, isOff ? stations()[randomBelow(stations().size())] : station());
             }
         }
+        mine_ = {};
         if (isOff) {
             tuned_.clear();
+        } else {
+            tuneMine();
         }
     }
 
@@ -84,6 +88,14 @@ class StreetRadios {
         menu::natives::radioRequestFor.call(vehicle, &request);
     }
 
+    /* The one that the player sits in only listens to the other request, and not before its radio is on. */
+    void tuneMine() {
+        const Entity vehicle = Player::current().vehicle();
+        if (vehicle != mine_ && (!vehicle || (stationNow() != 0 && askRadio({.station = station()})))) {
+            mine_ = vehicle;
+        }
+    }
+
     void tuneNew(const Entity &vehicle) {
         if (tuned_.has(vehicle)) {
             return;
@@ -96,6 +108,7 @@ class StreetRadios {
     }
 
     FixedList<Entity, 128> tuned_;
+    Entity mine_; /* the vehicle of the player, once it is tuned */
 };
 
 /* --- Volume ---------------------------------------------------------------------------------- */
@@ -180,7 +193,7 @@ void changeEveryCar() {
 }
 
 void updateEveryCar() {
-    StreetRadios::update();
+    StreetRadios::radios().update();
 }
 
 void updateRadioVolume() {
