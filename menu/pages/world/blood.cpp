@@ -120,12 +120,18 @@ void keepNoBlood() {
     }
 }
 
-void clean(const Entity &entity) {
+void clean(const Person &person) {
     constexpr int32_t allMarks = 17;
+    constexpr float aroundThem = 3.0F; /* metres; marks of other things farther away stay */
+    menu::natives::pedCleanBlood.call(person);
+    menu::natives::pedCleanMarks.call(person, allMarks, 0);
+    menu::natives::groundCleanMarks.call(person.position(), aroundThem);
+}
+
+void cleanTheHurt(const Entity &entity) {
     const Person person = entity.asPerson();
     if (person.health() < person.maxHealth()) {
-        menu::natives::pedCleanBlood.call(person);
-        menu::natives::pedCleanMarks.call(person, allMarks, 0);
+        clean(person);
     }
 }
 
@@ -136,8 +142,8 @@ void removeBlood() {
     }
     keepNoBlood();
     if (blood::amount == blood::none && frameNumber() % framesBetween == 0) {
-        eachNear(EntityKind::Person, reach, clean);
-        clean(Player::current());
+        eachNear(EntityKind::Person, reach, cleanTheHurt);
+        clean(Player::current()); /* who may lose nothing in god mode, but still bleeds */
     }
 }
 
