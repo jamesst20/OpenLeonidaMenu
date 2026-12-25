@@ -21,7 +21,7 @@ namespace {
 constexpr uint64_t regionHint = 0x10000000;
 
 /* The game has about 4 MB left for this. Some of it stays free, for the settings file and for the game. */
-constexpr size_t mostMemory = 0x3a0000;
+constexpr size_t mostMemory = 0x3c0000;
 static_assert(image::memorySize + sizeof(Host) + sizeof(SharedBlock) + sizeof artwork::headerPixels +
                       sizeof artwork::footerPixels <
                   mostMemory,
