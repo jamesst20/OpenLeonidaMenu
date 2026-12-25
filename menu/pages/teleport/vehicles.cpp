@@ -204,4 +204,5 @@ const Page toVehiclesPage = {
     .title = "Teleport to vehicles",
     .items = items,
     .opened = [](const Page & /*page*/) { personalVehicles.collect(); },
+    .hasFixedRows = true,
 };
