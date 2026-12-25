@@ -61,7 +61,8 @@ void open(const Page & /*page*/) {
         writeLabel(i);
         items[i] = Action(labels[i], choose).with(&places[i]).needs(needs<Player::teleportNeeds>);
     }
-    items[count(places)] = Toggle("Save over the next one I choose", replace);
+    items[count(places)] =
+        Toggle("Save over the next one I choose", replace).about("The next place you choose gets your position now");
 }
 
 constexpr IntRange range = {.min = -200000, .max = 200000, .step = 1, .initial = 0};
