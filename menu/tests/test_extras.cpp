@@ -19,6 +19,8 @@ using Attach = test::Recorded<menu::natives::entityAttach>;
 using Detach = test::Recorded<menu::natives::entityDetach>;
 using Attached = test::Recorded<menu::natives::entityAttached>;
 using SetVelocity = test::Recorded<natives::entitySetVelocity>;
+using Move = test::Recorded<natives::entityMove>;
+using Freeze = test::Recorded<natives::entityFreeze>;
 using Light = test::Recorded<menu::natives::light>;
 using Bullet = test::Recorded<menu::natives::bullet>;
 using Burn = test::Recorded<menu::natives::entityBurn>;
@@ -190,6 +192,38 @@ TEST(dropsACarFromAnEarlierStart) {
     CHECK_EQUAL(Detach::args[0].u, Cars::handle(other).lo);
     test::frame();
     CHECK_EQUAL(Detach::count, 1);
+}
+
+TEST(holdsAFrozenVehicleInPlace) {
+    static Vec3 place;
+    place = fake::playerPosition;
+    openPage("Extras");
+    Move::use();
+    Freeze::use();
+    test::putRest(needs<natives::entitySpin, natives::entityVelocity>);
+    test::put(
+        natives::entityPosition, +[](NativeContext *context) { std::memcpy(context->result, &place, sizeof place); });
+    CHECK(test::choose("Freeze vehicle"));
+    test::frame();
+    CHECK_EQUAL(Freeze::args[2].u, 1);
+    CHECK_EQUAL(Move::count, 0);
+
+    place.x += 0.1F; /* the engine */
+    test::frame();
+    CHECK_EQUAL(Move::count, 1);
+    CHECK_EQUAL(Move::argument<Vec3>(2).x, fake::playerPosition.x);
+
+    place.x += 50.0F; /* a teleport */
+    test::frame();
+    CHECK_EQUAL(Move::count, 1);
+
+    CHECK(test::choose("Freeze vehicle"));
+    test::frame();
+    SetVelocity::count = 0;
+    place.x += 0.1F;
+    test::frame();
+    CHECK_EQUAL(Move::count, 1);
+    CHECK_EQUAL(SetVelocity::count, 0);
 }
 
 TEST(firesAMachineGun) {
