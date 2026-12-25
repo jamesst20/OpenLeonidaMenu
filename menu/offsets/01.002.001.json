@@ -407,7 +407,7 @@
     "drawable_name": { "value": "0xa8", "note": "pointer to the name of the model, then a dot and the kind of file" },
     "area_names": { "value": "0x1408", "note": "in that list: the areas around somebody, one of each kind, from the state to a single place" },
     "area_on_water": { "value": "0x158c", "note": "a bit: whether the name of the water counts" },
-    "picture_colors": { "value": "0x3d8", "note": "whether the next numbers count; red, green and blue are 0x10 further, the saturation 0x13" },
+    "picture_colors": { "value": "0x3d8", "note": "whether the next numbers count; red, green and blue are 8 further, the saturation 0x13" },
     "picture_warp": { "value": "0x333", "note": "the first of nine that the change borrowed for the colors sets" },
     "meter_state": { "value": "0xb9", "note": "a byte: the first bit for whether it can be used" },
     "presence_heard": { "value": "0x144", "note": "metres; the game moves it towards the next one, a little every frame" },
