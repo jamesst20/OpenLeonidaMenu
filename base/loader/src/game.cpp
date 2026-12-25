@@ -1,7 +1,10 @@
 #include "ol_loader/game.hpp"
 
+#include <algorithm>
+#include <iterator>
 #include <vector>
 
+#include "ol_loader/kstuff.hpp"
 #include "ol_loader/log.hpp"
 #include "ol_loader/verify.hpp"
 
@@ -37,10 +40,42 @@ bool isInPlace(const Game &game, const Build &build, uint32_t index) {
     return hasUid(game.process, build.entry(index, game.base), offsetEntries[index].uid);
 }
 
+/* A slot in the game's data and the routine that is in it when no other tool has changed it. */
+struct KnownSlot {
+    const char *name;
+    AddressId place;
+    AddressId routine;
+};
+
+constexpr KnownSlot knownSlots[] = {
+    {"render", addresses::acquireSlot, addresses::acquireRoutine},
+    {"image", addresses::imageSlot, addresses::imageRoutine},
+    {"sound", addresses::soundSlot, addresses::soundRoutine},
+};
+
+/* Another tool's routine is outside the game, and is called in turn. */
+bool holdsKnown(const Game &game, const Build &build, const KnownSlot &slot) {
+    const uint64_t routine = game.process.read<uint64_t>(build.entry(slot.place.index, game.base)).value_or(0);
+    return routine == build.entry(slot.routine.index, game.base) || (routine != 0 && !isInImage(game.base, routine));
+}
+
+/* The code cannot be read, but its size is different in each version. */
+bool hasCodeOf(const Game &game, const Build &build) {
+    constexpr int executable = 4;
+    const uint64_t end = build.entry(addresses::codeEnd.index, game.base);
+    const std::vector<Process::Mapping> all = game.process.mappings();
+    return std::ranges::any_of(all, [&](const Process::Mapping &mapping) {
+        return mapping.start == game.base && (mapping.protection & executable) != 0 &&
+               mapping.end == game.base + kstuff::wholePages(end - game.base);
+    });
+}
+
 /* Without a version to go by, the build whose code fits. */
 const Build *guessBuild(const Game &game) {
     for (const Build &build : builds) {
-        if (build.hasTitle(game.title) && isInPlace(game, build, natives::playerHandle.index)) {
+        const bool isFitting =
+            game.process.hidesCode() ? hasCodeOf(game, build) : isInPlace(game, build, natives::playerHandle.index);
+        if (build.hasTitle(game.title) && isFitting) {
             return &build;
         }
     }
@@ -79,6 +114,21 @@ void checkCode(GameCheck &check) {
                         ", slot ", isSlotGood ? "ok" : "not ready", isPadLoaded ? "" : " (scePadReadState not found)");
 }
 
+/* Whether the size of the code and the slots are as expected. */
+void checkSlots(GameCheck &check) {
+    Game &game = check.game;
+    const auto matched =
+        std::ranges::count_if(knownSlots, [&](const KnownSlot &slot) { return holdsKnown(game, *game.build, slot); });
+    const bool isCodeGood = hasCodeOf(game, *game.build);
+    const auto pad = game.process.read<uint64_t>(game.address(addresses::padSlot));
+    const bool isPadGood = pad && isImportLoaded(*pad, game.base, game.address(addresses::padStub));
+
+    check.state = isCodeGood && matched == std::ssize(knownSlots) && isPadGood ? GameState::Ready : GameState::NotReady;
+    check.detail = join(game.title, " ", game.build->version, ", pid ", game.process.id(), ", base ", Hex{game.base},
+                        ": code size ", isCodeGood ? "ok" : "MISMATCH", ", slots ", int32_t(matched), "/",
+                        int32_t(std::ssize(knownSlots)), ", controller ", isPadGood ? "ok" : "not ready");
+}
+
 } // namespace
 
 GameCheck checkGame() {
@@ -112,6 +162,7 @@ GameCheck checkGame() {
         check.detail = join("pid ", game.process.id(), " has no known map base");
         return check;
     }
+    game.process.lookAtCode(game.base);
     if (!game.build) {
         game.build = guessBuild(game);
     }
@@ -119,12 +170,24 @@ GameCheck checkGame() {
         check.detail = join(game.title, ": could not read the game version, and its code matches no supported one");
         return check;
     }
-    checkCode(check);
+    if (game.process.hidesCode()) {
+        checkSlots(check);
+    } else {
+        checkCode(check);
+    }
     return check;
 }
 
 void logMismatches(const Game &game) {
     if (!game.build || game.base == 0) {
+        return;
+    }
+    if (game.process.hidesCode()) {
+        for (const KnownSlot &slot : knownSlots) {
+            const uint64_t place = game.address(slot.place);
+            log("probe: the ", slot.name, " slot ", Hex{place}, " holds ",
+                Hex{game.process.read<uint64_t>(place).value_or(0)}, ", expected ", Hex{game.address(slot.routine)});
+        }
         return;
     }
     for (uint32_t i = 0; i < offsetCount; i++) {

@@ -7,6 +7,8 @@ small C++ API for pages, game memory, natives, on-screen text and saved settings
 ![The main menu, the settings and the layout page of the base](base/docs/images/menu.png)
 
 - **Supported:** `PPSA01547` and `PPSA38500`, game versions `01.002.001` and `01.003.001`.
+  On firmware where the game hides its code, such as 14.40 and 14.42, kstuff has to be loaded, and a few options
+  [do nothing](base/docs/FIRMWARE.md).
 - **License:** MIT, see `LICENSE`.
 
 > For your own console and game, in single player only. Back up your story save first.
@@ -53,5 +55,6 @@ unless changed in the settings. The log and settings are in `/data/openleonida/`
 - [API.md](base/docs/API.md): what a page or feature can use
 - [OFFSETS.md](base/docs/OFFSETS.md): game addresses, and supporting another game version
 - [LOADER.md](base/docs/LOADER.md): how the menu gets into the game
+- [FIRMWARE.md](base/docs/FIRMWARE.md): how it does on newer firmware, also in [Turkish](base/docs/FIRMWARE.tr.md)
 - [RENDERING.md](base/docs/RENDERING.md): how it is drawn
 - [NATIVES.md](base/docs/NATIVES.md) and [HOOKS.md](base/docs/HOOKS.md): facts about the game

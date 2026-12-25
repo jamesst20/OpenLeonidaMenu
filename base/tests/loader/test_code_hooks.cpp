@@ -57,3 +57,13 @@ TEST(leavesUnknownCodeAlone) {
     CHECK(place->box.requests[0].state == State::Refused);
     CHECK(place->code == before);
 }
+
+TEST(refusesHooksWhereCodeCannotBeChanged) {
+    const auto place = std::make_unique<Place>();
+    const auto before = place->code;
+    place->ask(1);
+    CodeHooks(Process(1), reinterpret_cast<uint64_t>(&place->box), 0).refuse();
+    CHECK(place->box.requests[0].state == State::Free);
+    CHECK(place->box.requests[1].state == State::Refused);
+    CHECK(place->code == before);
+}

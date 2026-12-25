@@ -17,6 +17,7 @@ SYMBOLS = {
     "image": "ol_core_image",
     "sound": "ol_core_sound",
     "bootHost": "ol_boot_host",
+    "textEnd": "ol_text_end",
     "relocationsStart": "ol_relocations_start",
     "relocationsEnd": "ol_relocations_end",
     "memorySize": "ol_image_end",

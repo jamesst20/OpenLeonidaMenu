@@ -1,12 +1,16 @@
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <optional>
 
 #include "ol_loader/game.hpp"
+#include "ol_loader/stub.hpp"
 
-/* The steps that put the core into the game, in order. Each logs what it did or what went wrong. */
+/* The steps that put the core into the game, in order. Each logs what it did or what went wrong. There are two ways,
+ * for a game whose code can be changed and for one that hides it. */
 
 namespace ol::loader {
 
@@ -37,5 +41,37 @@ std::optional<LoadedCore> loadCore(const Game &game);
 /* Points the game's frame, controller, render, image and sound calls at the core. If one fails, those
  * already in place are undone. */
 bool installHooks(const Game &game, const LoadedCore &core);
+
+/* The code for the start of the core's memory, which can only be written before it can be run. */
+using TrampolineMaker = std::function<MachineCode(const LoadedCore &)>;
+
+/* The same as loadCore for a game that hides its code. kstuff makes the system calls in the game that this needs. The
+ * core's code can be run but not written, and the host table and the images are in memory that the loader shares. */
+std::optional<LoadedCore> loadHiddenCore(const Game &game, const TrampolineMaker &trampolines);
+
+/* The hooks for such a game: only the four in its data. The frames come from the controller's. */
+class DataHooks {
+  public:
+    /* Reads what is in the slots now. Returns nothing when something is not as expected. */
+    static std::optional<DataHooks> prepare(const Game &game);
+
+    [[nodiscard]] MachineCode trampolines(const LoadedCore &core);
+
+    /* If one fails, those already in place are undone. */
+    [[nodiscard]] bool install(const Process &process) const;
+
+  private:
+    struct Slot {
+        const char *name = "";
+        uint64_t address = 0;
+        uint64_t before = 0;
+        uint64_t after = 0;
+    };
+
+    void undo(const Process &process, size_t count) const;
+
+    std::array<Slot, 4> slots_; /* controller, render, image and sound */
+    FrameCalls frame_ = {};
+};
 
 } // namespace ol::loader

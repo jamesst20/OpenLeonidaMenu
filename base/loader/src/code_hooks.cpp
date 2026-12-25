@@ -26,6 +26,19 @@ void CodeHooks::poll() const {
     }
 }
 
+void CodeHooks::refuse() const {
+    using State = CodeHookBox::State;
+    const auto box = process_.read<CodeHookBox>(box_);
+    for (size_t i = 0; box && i < std::size(box->requests); i++) {
+        if (box->requests[i].state == State::Asked) {
+            const size_t place = offsetof(CodeHookBox, requests) + (i * sizeof(CodeHookBox::Request)) +
+                                 offsetof(CodeHookBox::Request, state);
+            static_cast<void>(process_.write(box_ + place, bytesOf(State::Refused)));
+            log("hooks: this copy of the game does not allow the hook at ", Hex{box->requests[i].place});
+        }
+    }
+}
+
 bool CodeHooks::install(const CodeHookBox::Request &request, uint64_t trampoline) const {
     const Bytes expected(request.code, std::min<size_t>(request.codeSize, CodeHookBox::mostCode));
     std::vector<uint8_t> now(expected.size());

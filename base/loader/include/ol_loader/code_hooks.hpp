@@ -16,6 +16,9 @@ class CodeHooks {
 
     void poll() const;
 
+    /* Refuses them all, where code cannot be changed. The options that need them do nothing then. */
+    void refuse() const;
+
   private:
     [[nodiscard]] bool install(const CodeHookBox::Request &request, uint64_t trampoline) const;
 

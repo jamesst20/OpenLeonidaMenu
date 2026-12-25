@@ -10,6 +10,7 @@
 #include "ol_loader/code_hooks.hpp"
 #include "ol_loader/files.hpp"
 #include "ol_loader/inject.hpp"
+#include "ol_loader/kstuff.hpp"
 #include "ol_loader/log.hpp"
 #include "ol_loader/music_player.hpp"
 #include "ol_loader/verify.hpp"
@@ -139,6 +140,36 @@ bool isOnlyLoader() {
     return file < 0 || flock(file, LOCK_EX | LOCK_NB) == 0;
 }
 
+/* The system calls in the game need it. It may start a moment after the loader. */
+bool waitForKstuff() {
+    constexpr int mostSeconds = 120;
+    for (int i = 0; i < mostSeconds; i++) {
+        if (kstuff::isAvailable()) {
+            return true;
+        }
+        if (i == 0) {
+            log("wait: the game hides its code, and kstuff does not answer yet");
+        }
+        sleep(1);
+    }
+    return false;
+}
+
+/* Puts the core into the game and points the hooks at it. */
+std::optional<LoadedCore> inject(const Game &game) {
+    if (!game.process.hidesCode()) {
+        const std::optional<LoadedCore> core = loadCore(game);
+        return core && installHooks(game, *core) ? core : std::nullopt;
+    }
+    std::optional<DataHooks> hooks = DataHooks::prepare(game);
+    if (!hooks) {
+        return std::nullopt;
+    }
+    const std::optional<LoadedCore> core =
+        loadHiddenCore(game, [&](const LoadedCore &loaded) { return hooks->trampolines(loaded); });
+    return core && hooks->install(game.process) ? core : std::nullopt;
+}
+
 } // namespace
 
 int main() {
@@ -153,14 +184,20 @@ int main() {
     if (!game) {
         return 0;
     }
+    const bool hidesCode = game->process.hidesCode();
+    if (hidesCode && !waitForKstuff()) {
+        log("wait: no kstuff; nothing was written");
+        notify("This firmware needs kstuff. Nothing was changed.");
+        return 1;
+    }
     if (!waitForStoryMode(*game)) {
         log("wait: never reached story mode; nothing was written");
         notify("Story mode did not start. Send the menu again.");
         return 0;
     }
 
-    const std::optional<LoadedCore> core = loadCore(*game);
-    if (!core || !installHooks(*game, *core)) {
+    const std::optional<LoadedCore> core = inject(*game);
+    if (!core) {
         notify("The menu could not be loaded. See loader.log.");
         return 1;
     }
@@ -173,7 +210,11 @@ int main() {
         const bool isPollDue = step % stepsBetweenPolls == 0;
         if (isPollDue) {
             mailbox.poll();
-            codeHooks.poll();
+            if (hidesCode) {
+                codeHooks.refuse();
+            } else {
+                codeHooks.poll();
+            }
         }
         if (isPollDue || music.isPlaying()) {
             music.poll();

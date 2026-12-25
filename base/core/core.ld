@@ -7,6 +7,11 @@ SECTIONS {
     . = 0;
 
     .text : { *(.text .text.*) }
+    ol_text_end = .;
+
+    /* The console protects memory in pages of 16 KB. Where memory cannot be written and run at once, only the code may
+     * run. */
+    . = ALIGN(0x4000);
     .rodata : { *(.rodata .rodata.*) }
     .data.rel.ro : { *(.data.rel.ro .data.rel.ro.*) }
     .data : { *(.data .data.*) }

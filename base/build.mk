@@ -166,12 +166,18 @@ $(eval $(call TEST_BINARY,base,$(TEST_CORE) $(SUPPORT) base/tests/support/menu.c
 $(eval $(call TEST_BINARY,menu,$(TEST_CORE) $(SUPPORT) $(MENU_SRC) \
     $(call find,menu/tests,*.cpp),))
 $(eval $(call TEST_BINARY,loader,$(addprefix base/loader/src/,verify.cpp stub.cpp builds.cpp relocations.cpp song.cpp \
-    mp3_decoder.cpp flac_decoder.cpp vorbis_decoder.cpp music_player.cpp code_hooks.cpp) base/core/src/text.cpp \
+    mp3_decoder.cpp flac_decoder.cpp vorbis_decoder.cpp music_player.cpp code_hooks.cpp page_tables.cpp) base/core/src/text.cpp \
     base/tests/support/main.cpp $(wildcard base/tests/loader/*.cpp),-Ibase/loader/include -isystem base/third_party))
 
-test-base: $(BUILD)/tests/base $(BUILD)/tests/loader
+# With the real offsets, and a game that hides its code.
+$(eval $(call TEST_BINARY,hidden,$(addprefix base/loader/src/,verify.cpp stub.cpp builds.cpp tables.cpp game.cpp \
+    data_hooks.cpp) base/core/src/text.cpp base/tests/support/main.cpp base/tests/loader/fake_process.cpp \
+    $(wildcard base/tests/hidden/*.cpp),-Ibase/loader/include -Ibase/tests/loader))
+
+test-base: $(BUILD)/tests/base $(BUILD)/tests/loader $(BUILD)/tests/hidden
 	$(BUILD)/tests/base
 	$(BUILD)/tests/loader
+	$(BUILD)/tests/hidden
 	$(PY) -m unittest discover -s base/tests/tools
 
 test-menu: $(BUILD)/tests/menu

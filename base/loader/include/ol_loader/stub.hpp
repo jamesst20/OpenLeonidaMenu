@@ -13,7 +13,20 @@ using MachineCode = std::vector<uint8_t>;
 
 /* Each calls the routine that the game had there, and the core. */
 MachineCode frameTrampoline(uint64_t lockAcquire, uint64_t tick);
-MachineCode padTrampoline(uint64_t previous, uint64_t corePad);
+
+/* What it takes to run the tick from a call that is not the frame hook's. All of them are addresses. */
+struct FrameCalls {
+    uint64_t tick;
+    uint64_t lock; /* the one that the frame hook's call takes */
+    uint64_t lockEnter;
+    uint64_t lockLeave;
+    uint64_t player; /* of the pointer to the local player */
+};
+
+/* The game reads the controller once in each frame. With `frame`, that also runs the tick, with the lock, as long as
+ * there is a player. */
+MachineCode padTrampoline(uint64_t previous, uint64_t corePad, const FrameCalls *frame = nullptr);
+
 MachineCode renderTrampoline(uint64_t previous, uint64_t coreRender);
 MachineCode imageTrampoline(uint64_t previous, uint64_t coreImage);
 MachineCode soundTrampoline(uint64_t previous, uint64_t coreSound);

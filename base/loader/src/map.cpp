@@ -8,6 +8,7 @@
 #include "core_image.hpp"
 #include "ol_loader/code_hooks.hpp"
 #include "ol_loader/files.hpp"
+#include "ol_loader/kstuff.hpp"
 #include "ol_loader/log.hpp"
 #include "ol_loader/relocations.hpp"
 #include "ol_version.hpp"
@@ -27,6 +28,17 @@ static_assert(image::memorySize + sizeof(Host) + sizeof(SharedBlock) + sizeof ar
                       sizeof artwork::footerData <
                   mostMemory,
               "the menu needs more memory than the game has: make its arrays or images smaller");
+
+/* For a game that hides its code, the core gets memory of its own:
+ *
+ *     trampolines and the code of the core     can be run, but not written
+ *     constants and variables of the core      can be written, but not run
+ *
+ * All that follows it in the other case is in memory shared with the loader. */
+constexpr size_t trampolinePages = kstuff::wholePages(LoadedCore::trampolinesSize);
+constexpr size_t runnableSize = trampolinePages + kstuff::wholePages(image::textEnd);
+constexpr size_t hiddenSize = trampolinePages + kstuff::wholePages(image::memorySize);
+static_assert(hiddenSize < mostMemory, "the menu needs more memory than the game has: make its arrays smaller");
 
 /* Gives out parts of the region one after the other. */
 class RegionPlan {
@@ -48,7 +60,7 @@ class RegionPlan {
     size_t size_;
 };
 
-/* Where each part goes in the region, after the core itself. */
+/* Where each part goes in the region, which may start with the core itself. */
 struct Layout {
     size_t host;
     size_t version;
@@ -61,8 +73,8 @@ struct Layout {
     size_t footer;
     size_t size;
 
-    static Layout of(const Game &game, size_t settingsSize) {
-        RegionPlan plan(image::memorySize);
+    static Layout of(const Game &game, size_t settingsSize, size_t coreSize) {
+        RegionPlan plan(coreSize);
         Layout at = {};
         at.host = plan.reserve(sizeof(Host));
         at.version = plan.reserve(std::strlen(game.build->version) + 1);
@@ -121,7 +133,6 @@ bool writeHost(const Game &game, const std::string &settings, uint64_t region, c
     const auto shared = std::make_unique<SharedBlock>();
     shared->magic = SharedBlock::expectedMagic;
 
-    log("map: core at ", Hex{region}, ", settings ", settings.size(), " bytes");
     return process.write(region + at.version, bytesOfText(game.build->version)) &&
            process.write(region + at.title, bytesOfText(game.title.c_str())) &&
            process.write(region + at.shared, bytesOf(*shared)) &&
@@ -129,13 +140,45 @@ bool writeHost(const Game &game, const std::string &settings, uint64_t region, c
            process.writeVerified(region + at.host, bytesOf(*host));
 }
 
+std::string readSettings() {
+    std::string settings = readFile(files::settings).value_or("");
+    settings.resize(std::min(settings.size(), size_t{SharedBlock::settingsCapacity}));
+    return settings;
+}
+
+bool writeImages(const Process &process, uint64_t region, const Layout &at) {
+    if (process.writeVerified(region + at.header, artwork::headerData) &&
+        process.writeVerified(region + at.footer, artwork::footerData)) {
+        return true;
+    }
+    log("map: could not write the menu images");
+    return false;
+}
+
+/* Puts the trampolines and the core in new memory of the game. Nothing leads there yet. */
+bool placeHiddenCore(const Process &process, uint64_t memory, const LoadedCore &loaded,
+                     const TrampolineMaker &trampolines) {
+    const uint64_t core = memory + trampolinePages;
+    const MachineCode code = trampolines(loaded);
+    if (code.empty() || code.size() > LoadedCore::trampolinesSize || !process.writeVerified(memory, code) ||
+        !process.writeVerified(core, coreFor(core))) {
+        log("map: could not write the core at ", Hex{core});
+        return false;
+    }
+    if (!process.makeRunnable(memory, runnableSize)) {
+        log("map: could not make ", Hex{memory}, " runnable");
+        return false;
+    }
+    log("map: ", Hex{hiddenSize}, " bytes at ", Hex{memory}, ", core at ", Hex{core});
+    return true;
+}
+
 } // namespace
 
 std::optional<LoadedCore> loadCore(const Game &game) {
     const Process &process = game.process;
-    std::string settings = readFile(files::settings).value_or("");
-    settings.resize(std::min(settings.size(), size_t{SharedBlock::settingsCapacity}));
-    const Layout at = Layout::of(game, settings.size());
+    const std::string settings = readSettings();
+    const Layout at = Layout::of(game, settings.size(), image::memorySize);
     const std::optional<uint64_t> allocated = allocateInGame(game, regionHint, at.size);
     if (!allocated) {
         log("map: could not allocate ", Hex{at.size}, " bytes in pid ", process.id());
@@ -150,9 +193,8 @@ std::optional<LoadedCore> loadCore(const Game &game) {
         log("map: could not write the core at ", Hex{region});
         return std::nullopt;
     }
-    if (!process.writeVerified(region + at.header, artwork::headerData) ||
-        !process.writeVerified(region + at.footer, artwork::footerData)) {
-        log("map: could not write the menu images");
+    log("map: core at ", Hex{region}, ", settings ", settings.size(), " bytes");
+    if (!writeImages(process, region, at)) {
         return std::nullopt;
     }
     /* The core starts by itself on the first hooked call once it sees the host table. */
@@ -172,6 +214,51 @@ std::optional<LoadedCore> loadCore(const Game &game) {
         .image = region + image::image,
         .sound = region + image::sound,
     };
+}
+
+std::optional<LoadedCore> loadHiddenCore(const Game &game, const TrampolineMaker &trampolines) {
+    const Process &process = game.process;
+    const std::string settings = readSettings();
+    const Layout at = Layout::of(game, settings.size(), 0);
+    const std::optional<kstuff::SharedMemory> shared = kstuff::SharedMemory::create(at.size);
+    const std::optional<uint64_t> region = shared ? shared->mapInto(process.id()) : std::nullopt;
+    if (shared) {
+        shared->unlinkName();
+    }
+    if (!region) {
+        log("map: could not share ", Hex{at.size}, " bytes with pid ", process.id());
+        return std::nullopt;
+    }
+    Process::useSharedMemory(*region, shared->data(), shared->size());
+    log("map: shared ", Hex{shared->size()}, " bytes at ", Hex{*region}, ", settings ", settings.size(), " bytes");
+    if (!writeImages(process, *region, at) || !writeHost(game, settings, *region, at)) {
+        log("map: could not write the host table");
+        return std::nullopt;
+    }
+
+    const std::optional<uint64_t> memory = kstuff::allocate(process.id(), hiddenSize);
+    if (!memory) {
+        return std::nullopt;
+    }
+    const uint64_t core = *memory + trampolinePages;
+    const LoadedCore loaded = {
+        .trampolines = *memory,
+        .codeHooks = 0,
+        .shared = *region + at.shared,
+        .tick = core + image::tick,
+        .pad = core + image::pad,
+        .render = core + image::render,
+        .image = core + image::image,
+        .sound = core + image::sound,
+    };
+    /* The core starts by itself on the first hooked call once it sees the host table. */
+    const uint64_t host = *region + at.host;
+    if (!placeHiddenCore(process, *memory, loaded, trampolines) ||
+        !process.writeVerified(core + image::bootHost, bytesOf(host))) {
+        kstuff::release(process.id(), *memory, hiddenSize);
+        return std::nullopt;
+    }
+    return loaded;
 }
 
 } // namespace ol::loader

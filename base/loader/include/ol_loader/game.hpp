@@ -34,10 +34,10 @@ struct GameCheck {
 };
 
 /* Finds the game, picks the offsets for its title and version, and checks that they fit the running
- * code. Only reads. */
+ * code or, where that cannot be read, its size and the game's data. Only reads. */
 GameCheck checkGame();
 
-/* Logs the natives that are not where the offsets say. */
+/* Logs what is not where the offsets say. */
 void logMismatches(const Game &game);
 
 } // namespace ol::loader

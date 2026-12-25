@@ -1,6 +1,9 @@
 #include "ol_loader/process.hpp"
 
 #include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstring>
 #include <string_view>
 #include <vector>
 
@@ -14,6 +17,9 @@
 
 #include "ol_loader/builds.hpp"
 #include "ol_loader/files.hpp"
+#include "ol_loader/kstuff.hpp"
+#include "ol_loader/log.hpp"
+#include "ol_loader/physical.hpp"
 
 namespace ol::loader {
 
@@ -96,6 +102,18 @@ template <typename Copy> bool eachPage(uint64_t address, size_t size, Copy copy)
     return true;
 }
 
+/* A range of the game that this program has too. */
+struct SharedRange {
+    uint64_t address = 0;
+    uint8_t *here = nullptr;
+    size_t size = 0;
+
+    [[nodiscard]] uint8_t *find(uint64_t wanted, size_t wantedSize) const {
+        const bool isInside = here && wanted >= address && wantedSize <= size && wanted - address <= size - wantedSize;
+        return isInside ? here + (wanted - address) : nullptr;
+    }
+} sharedRange;
+
 } // namespace
 
 bool Process::isGone() const {
@@ -111,7 +129,26 @@ uint64_t Process::base() const {
     return id_ > 0 ? static_cast<uint64_t>(kernel_dynlib_mapbase_addr(id_, 0)) : 0;
 }
 
+void Process::useSharedMemory(uint64_t address, uint8_t *here, size_t size) {
+    sharedRange = {.address = address, .here = here, .size = size};
+}
+
+/* The debugger reports success for code that can only be run, but reads nothing or zeros. */
+void Process::lookAtCode(uint64_t address) {
+    std::array<uint8_t, 0x100> first;
+    std::array<uint8_t, 0x100> second;
+    first.fill(0xcc);
+    second.fill(0x33);
+    if (readBytes(address, first) && readBytes(address, second)) {
+        hidesCode_ = first != second || std::ranges::all_of(first, [](uint8_t byte) { return byte == 0; });
+    }
+}
+
 bool Process::readBytes(uint64_t address, std::span<uint8_t> out) const {
+    if (const uint8_t *here = sharedRange.find(address, out.size())) {
+        std::memcpy(out.data(), here, out.size());
+        return true;
+    }
     return eachPage(address, out.size(), [&](intptr_t at, size_t done, size_t size) {
         return mdbg_copyout(id_, at, out.data() + done, size) == 0;
     });
@@ -125,6 +162,13 @@ uint64_t Process::readPointer(uint64_t address) const {
 /* The debugger cannot write memory that was mapped a moment ago, as the core's is. The kernel's own copy can, and it
  * also works on the game's pages. */
 bool Process::write(uint64_t address, Bytes bytes) const {
+    if (uint8_t *here = sharedRange.find(address, bytes.size())) {
+        std::memcpy(here, bytes.data(), bytes.size());
+        return true;
+    }
+    if (hidesCode_) {
+        return writePhysical(*this, address, bytes);
+    }
     return eachPage(address, bytes.size(), [&](intptr_t at, size_t done, size_t size) {
         const uint8_t *from = bytes.data() + done;
         return mdbg_copyin(id_, from, at, size) == 0 || kernel_proc_copyin(id_, from, at, size) == 0;
@@ -141,6 +185,9 @@ bool Process::writeVerified(uint64_t address, Bytes bytes) const {
 }
 
 bool Process::patch(uint64_t address, Bytes bytes) const {
+    if (hidesCode_) {
+        return false;
+    }
     if (writeVerified(address, bytes)) {
         return true;
     }
@@ -186,6 +233,77 @@ bool Process::makeExecutable(uint64_t address, size_t size) const {
         usleep(pause);
     }
     return false;
+}
+
+bool Process::replacePointer(uint64_t address, uint64_t before, uint64_t after) const {
+    const uint64_t page = address / kstuff::pageSize * kstuff::pageSize;
+    const auto at = static_cast<intptr_t>(page);
+    if (address % sizeof(uint64_t) != 0 || !holds(address, bytesOf(before))) {
+        log("write: ", Hex{address}, " does not hold ", Hex{before});
+        return false;
+    }
+    const int protection = kernel_get_vmem_protection(id_, at, kstuff::pageSize);
+    if (protection < 0 || (protection & PROT_EXEC) != 0) {
+        log("write: ", Hex{address}, " is not data, protection ", protection);
+        return false;
+    }
+    const auto change = [&](int to) {
+        return kstuff::protect(id_, page, kstuff::pageSize, to) ||
+               kernel_set_vmem_protection(id_, at, kstuff::pageSize, to) == 0;
+    };
+    const bool isReadOnly = (protection & PROT_WRITE) == 0;
+    if (isReadOnly && !change(PROT_READ | PROT_WRITE)) {
+        return false;
+    }
+    static_cast<void>(kstuff::wire(id_, page, kstuff::pageSize));
+    const bool isWritten = writeVerified(address, bytesOf(after));
+    if (isReadOnly && !change(protection)) {
+        log("write: the page at ", Hex{page}, " stays writable");
+    }
+    return isWritten;
+}
+
+/* The system refuses to make written memory runnable, so its record of the mapping is changed. That record is for a
+ * whole mapping, which is why the pages are cut out of theirs first, by giving them a protection of their own. */
+bool Process::makeRunnable(uint64_t address, size_t size) const {
+    constexpr int runnable = PROT_READ | PROT_EXEC;
+    size = kstuff::wholePages(size);
+    if (!kstuff::protect(id_, address, size, PROT_READ)) {
+        return false;
+    }
+    const std::vector<Mapping> all = mappings();
+    const auto own = std::ranges::find_if(all, [&](const Mapping &mapping) { return mapping.start == address; });
+    if (own == all.end() || own->end != address + size) {
+        log("write: the pages at ", Hex{address}, " are not a mapping of their own");
+        return false;
+    }
+    const auto at = static_cast<intptr_t>(address);
+    return kernel_set_vmem_protection(id_, at, size, runnable) == 0 &&
+           kernel_get_vmem_protection(id_, at, size) == runnable;
+}
+
+std::vector<Process::Mapping> Process::mappings() const {
+    int query[] = {CTL_KERN, KERN_PROC, KERN_PROC_VMMAP, id_};
+    size_t size = 0;
+    if (sysctl(query, std::size(query), nullptr, &size, nullptr, 0) != 0 || size == 0) {
+        return {};
+    }
+    std::vector<uint8_t> records(size + (size / 3)); /* there may be more in the meantime */
+    size = records.size();
+    if (sysctl(query, std::size(query), records.data(), &size, nullptr, 0) != 0) {
+        return {};
+    }
+    std::vector<Mapping> all;
+    size_t at = 0;
+    while (at + offsetof(kinfo_vmentry, kve_path) <= size) {
+        const auto &entry = *reinterpret_cast<const kinfo_vmentry *>(records.data() + at);
+        if (entry.kve_structsize <= 0) {
+            break;
+        }
+        all.push_back({.start = entry.kve_start, .end = entry.kve_end, .protection = entry.kve_protection});
+        at += static_cast<size_t>(entry.kve_structsize);
+    }
+    return all;
 }
 
 uint64_t Process::systemFunction(const char *name) const {

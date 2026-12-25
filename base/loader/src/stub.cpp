@@ -42,6 +42,11 @@ class CodeWriter {
         return {.end = code_.size()};
     }
 
+    Jump jump() {
+        bytes({0xeb, 0x00});
+        return {.end = code_.size()};
+    }
+
     /* The jump goes to what is written next. */
     void land(Jump jump) { code_[jump.end - 1] = static_cast<uint8_t>(code_.size() - jump.end); }
 
@@ -70,7 +75,7 @@ MachineCode frameTrampoline(uint64_t lockAcquire, uint64_t tick) {
     return code.take();
 }
 
-MachineCode padTrampoline(uint64_t previous, uint64_t corePad) {
+MachineCode padTrampoline(uint64_t previous, uint64_t corePad, const FrameCalls *frame) {
     CodeWriter code;
     code.bytes({0x53});             /* push rbx */
     code.bytes({0x41, 0x54});       /* push r12 */
@@ -98,6 +103,19 @@ MachineCode padTrampoline(uint64_t previous, uint64_t corePad) {
     code.bytes({0x66, 0x89, 0x43, 0x06}); /* mov [rbx+6], ax (the right stick) */
 
     code.land(failed);
+    if (frame) {
+        code.loadRax(frame->player);
+        code.bytes({0x48, 0x8b, 0x00}); /* mov rax, [rax] */
+        code.bytes({0x48, 0x85, 0xc0}); /* test rax, rax */
+        code.bytes({0x75, 0x02});       /* jne over the next instruction */
+        const CodeWriter::Jump hasNone = code.jump();
+        code.with64({0x48, 0xbf}, frame->lock); /* mov rdi, lock */
+        code.call(frame->lockEnter);
+        code.call(frame->tick);
+        code.with64({0x48, 0xbf}, frame->lock);
+        code.call(frame->lockLeave);
+        code.land(hasNone);
+    }
     code.bytes({0x44, 0x89, 0xe8}); /* mov eax, r13d */
     code.bytes({0x41, 0x5d});       /* pop r13 */
     code.bytes({0x41, 0x5c});       /* pop r12 */

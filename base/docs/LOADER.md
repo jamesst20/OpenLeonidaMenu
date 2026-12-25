@@ -30,6 +30,11 @@ debugger with ptrace, because that breaks the game's pause menu.
 | Place the hooks | `hooks.cpp`, `stub.cpp` | Reads every write back. If one fails, all are undone. |
 | Stay | `main.cpp`, `music_player.cpp`, `code_hooks.cpp` | Copies new log lines and saved settings to `/data/<id>/`, plays songs from `/data/<id>/music/`, and places the hooks that a menu asks for. |
 
+## When the game hides its code
+
+On newer firmware the code of a game can only be run. The loader notices this and uses the game's data alone, see
+[FIRMWARE.md](FIRMWARE.md).
+
 ## Notifications
 
 The loader has no window, so it uses notifications of the console, from `notify` in `log.cpp`. The first one shows that it is
@@ -107,4 +112,5 @@ the game version and each step.
 | `another tool reads the controller` | it was there first, and both work |
 | `natives 3/4` | an address is wrong for this version; the next lines say which |
 | `the code at … is not the expected one` | a hook of the menu does not fit this version, or another tool changed the same place; only that option does not work |
+| `the game hides its code, and kstuff does not answer yet` | the firmware needs kstuff; load it first |
 | `another loader is already running` | it was sent twice; the first one goes on |
