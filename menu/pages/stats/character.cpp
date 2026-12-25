@@ -312,11 +312,16 @@ constexpr Item sheetItems[] = {
     Choice("Criminal profile", sheet.profile, profileNames)
         .icons(profileIcons)
         .onChange([] { sheet.changeProfile(); })
-        .needs(profileNeeds),
-    Toggle("Lock profile", sheet.lockProfile).icon(icons::lock).needs(profileNeeds),
+        .needs(profileNeeds)
+        .about("What the game thinks of how this character plays"),
+    Toggle("Lock profile", sheet.lockProfile)
+        .icon(icons::lock)
+        .needs(profileNeeds)
+        .about("The game cannot change the criminal profile"),
     Action("Reset profile", [] { sheet.resetProfile(); })
         .icon(icons::person, colors::teal, icons::disc)
-        .needs(profileNeeds),
+        .needs(profileNeeds)
+        .about("Gives back the usual profile and switches Lock profile off"),
     Section("Attributes"),
     healthBadge(attribute<sheet, 0>("Max health")),
     staminaBadge(attribute<sheet, 1>("Max stamina")),
@@ -324,18 +329,30 @@ constexpr Item sheetItems[] = {
     focusBadge(attribute<sheet, 3>("Max focus")),
     Section("Fitness"),
     level<sheet, Skill::Strength>("Strength level"),
-    progress<sheet, Skill::Strength>("Strength progress"),
-    window<sheet, Skill::Strength>("Strength window"),
+    progress<sheet, Skill::Strength>("Strength progress").about("How far it is to the next level, in percent"),
+    window<sheet, Skill::Strength>("Strength window")
+        .about("How long you can wait with training before you lose progress"),
     level<sheet, Skill::Cardio>("Cardio level"),
-    progress<sheet, Skill::Cardio>("Cardio progress"),
-    window<sheet, Skill::Cardio>("Cardio window"),
+    progress<sheet, Skill::Cardio>("Cardio progress").about("How far it is to the next level, in percent"),
+    window<sheet, Skill::Cardio>("Cardio window").about("How long you can wait with training before you lose progress"),
     level<sheet, Skill::Focus>("Focus level"),
-    progress<sheet, Skill::Focus>("Focus progress"),
+    progress<sheet, Skill::Focus>("Focus progress").about("How far it is to the next level, in percent"),
     Section("Training"),
-    Toggle("Lock fitness", sheet.lockFitness).icon(icons::lock).needs(skillNeeds),
-    Toggle("No training cooldown", sheet.noCooldown).icon(icons::weights).needs(skillNeeds),
-    healthBadge(Choice("Condition", sheet.condition, condition::names).needs(skillNeeds)),
-    Action("Max all", [] { sheet.maxAll(); }).icon(icons::arrowUp).needs(attributeNeeds),
+    Toggle("Lock fitness", sheet.lockFitness)
+        .icon(icons::lock)
+        .needs(skillNeeds)
+        .about("The levels, progress and windows above stay as they are"),
+    Toggle("No training cooldown", sheet.noCooldown)
+        .icon(icons::weights)
+        .needs(skillNeeds)
+        .about("You can train again at once"),
+    healthBadge(Choice("Condition", sheet.condition, condition::names)
+                    .needs(skillNeeds)
+                    .about("Good health: never tired or hungry")),
+    Action("Max all", [] { sheet.maxAll(); })
+        .icon(icons::arrowUp)
+        .needs(attributeNeeds)
+        .about("All attributes and fitness of this character"),
 };
 
 template <Sheet &sheet> void openSheet(const Page & /*page*/) {
