@@ -101,7 +101,7 @@ void spawnAhead(uint64_t personModel, PersonReady ready) {
     constexpr float distance = 2.0F; /* metres */
     const Player player = Player::current();
     const Vec3 forward = player.forward();
-    const Vec3 place = player.position() + (forward.horizontal() * distance);
+    const Vec3 place = openPlaceAlong(player, forward.horizontal() * distance);
     requestPerson({.model = personModel, .position = place, .forward = forward}, ready);
 }
 
