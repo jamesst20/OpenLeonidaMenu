@@ -1,5 +1,6 @@
 #include "ol/gfx.hpp"
 
+#include "ol/angle.hpp"
 #include "ol/log.hpp"
 #include "ol/native.hpp"
 #include "ol/offsets.hpp"
@@ -157,6 +158,11 @@ void Tint::set(uint32_t color) const {
     set(part(16), part(8), part(0));
 }
 
+void Tint::moveTo(const Object &object) {
+    owner_.release();
+    owner_.openMember(object, "transform");
+}
+
 /* --- Shapes ---------------------------------------------------------------------------------- */
 
 bool Shape::create(const Object &parent) {
@@ -197,10 +203,39 @@ void Shape::drawEllipse(const Box &box, uint32_t color, double alpha) const {
     graphics_.call("endFill");
 }
 
-void Shape::drawRound(const Box &box, float radius, const Gradient &gradient) const {
+void Shape::beginGradient(const Gradient &gradient) const {
     graphics_.call("beginGradientFill", "linear", gradient.colors_, gradient.alphas_, gradient.ratios_,
                    gradient.matrix_);
+}
+
+void Shape::drawRound(const Box &box, float radius, const Gradient &gradient) const {
+    beginGradient(gradient);
     finishRound(box, radius);
+}
+
+/* Along the outside and back along the inside, in straight lines that are too short to be seen. */
+void Shape::finishRingPart(const RingPart &part) const {
+    constexpr float longestLine = 5.0F * degree;
+    const auto lines = static_cast<int32_t>((part.to - part.from) / longestLine) + 1;
+    for (int32_t i = 0; i < 2 * (lines + 1); i++) {
+        const bool isOutside = i <= lines;
+        const float radius = isOutside ? part.outer : part.inner;
+        const float cut = radius > 0.0F ? part.gap * 0.5F / radius : 0.0F;
+        const float share = static_cast<float>(isOutside ? i : (2 * lines) + 1 - i) / static_cast<float>(lines);
+        const float angle = part.from + cut + ((part.to - part.from - (2.0F * cut)) * share);
+        graphics_.call(i == 0 ? "moveTo" : "lineTo", part.x + (sin(angle) * radius), part.y - (cos(angle) * radius));
+    }
+    graphics_.call("endFill");
+}
+
+void Shape::drawRingPart(const RingPart &part, uint32_t color, double alpha) const {
+    graphics_.call("beginFill", color, alpha);
+    finishRingPart(part);
+}
+
+void Shape::drawRingPart(const RingPart &part, const Gradient &gradient) const {
+    beginGradient(gradient);
+    finishRingPart(part);
 }
 
 void Shape::drawArrow(float x, float y, float width, float height, float thickness, uint32_t color,

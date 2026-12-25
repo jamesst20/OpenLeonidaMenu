@@ -126,6 +126,17 @@ class Gradient {
     Object matrix_;
 };
 
+/* A part of a ring around a point. Angles are in radians, clockwise from the top. */
+struct RingPart {
+    float x = 0.0F;
+    float y = 0.0F;
+    float inner = 0.0F; /* the radius */
+    float outer = 0.0F;
+    float from = 0.0F;
+    float to = 0.0F;
+    float gap = 0.0F; /* as wide everywhere, half of it at each end */
+};
+
 class Shape : public Object {
   public:
     bool create(const Object &parent);
@@ -143,11 +154,16 @@ class Shape : public Object {
     /* The gradient runs over the box it was placed at. */
     void drawRound(const Box &box, float radius, const Gradient &gradient) const;
 
+    void drawRingPart(const RingPart &part, uint32_t color, double alpha = 1.0) const;
+    void drawRingPart(const RingPart &part, const Gradient &gradient) const;
+
     /* A ">" whose tip is at (x, y), or a "<" when the width and thickness are negative. */
     void drawArrow(float x, float y, float width, float height, float thickness, uint32_t color, double alpha) const;
 
   private:
+    void beginGradient(const Gradient &gradient) const;
     void finishRound(const Box &box, float radius) const;
+    void finishRingPart(const RingPart &part) const;
 
     Object graphics_;
 };
@@ -169,6 +185,9 @@ class Tint {
     bool create(const Object &object);
     void set(double red, double green, double blue) const;
     void set(uint32_t color) const;
+
+    /* From now on, it is for another object. The one before keeps its colors. */
+    void moveTo(const Object &object);
 
   private:
     Object transform_;
@@ -194,6 +213,7 @@ class Text : public Object {
 
     /* Of the text itself, not of its box. */
     [[nodiscard]] float textWidth() const { return static_cast<float>(number("textWidth")); }
+    [[nodiscard]] float textHeight() const { return static_cast<float>(number("textHeight")); }
 };
 
 /* An image shown through a flash.display.Loader, which fills in asynchronously. */
