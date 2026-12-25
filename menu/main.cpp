@@ -191,6 +191,7 @@ const Feature *const features[] = {
     &guardLooksFeature,
     &companionsFeature,
     &hotkeysFeature,
+    &quickWheelFeature,
     &garageFeature, /* last, as its settings take the most room */
 };
 /* clang-format on */
