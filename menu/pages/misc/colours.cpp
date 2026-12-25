@@ -97,7 +97,7 @@ constexpr Setting settings[] = {
 
 constexpr Item items[] = {
     Action("Reset colours", reset),
-    Choice("Look", look, lookNames).needs(needs<colourNeeds>),
+    Choice("Look", look, lookNames).needs(needs<colourNeeds>).about("The three rows below change it further"),
     Number("Red", red, percentRange, "%").needs(needs<colourNeeds>),
     Number("Green", green, percentRange, "%").needs(needs<colourNeeds>),
     Number("Blue", blue, percentRange, "%").needs(needs<colourNeeds>),

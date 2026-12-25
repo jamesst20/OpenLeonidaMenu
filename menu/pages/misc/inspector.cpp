@@ -205,9 +205,11 @@ constexpr Setting settings[] = {
 constexpr auto findNeeds = listOf<nearbyNeeds, cameraRayNeeds, natives::entityHealth, natives::entityVelocity>;
 
 constexpr Item items[] = {
-    Choice("Look at", find, finds::names).needs(needs<findNeeds>),
-    Toggle("Keep this one", isKept).needs(needs<findNeeds>),
-    Toggle("Show on the screen", isOnScreen).needs(needs<findNeeds>),
+    Choice("Look at", find, finds::names).needs(needs<findNeeds>).about("What the rows below are about"),
+    Toggle("Keep this one", isKept).needs(needs<findNeeds>).about("Stays with it when you look at something else"),
+    Toggle("Show on the screen", isOnScreen)
+        .needs(needs<findNeeds>)
+        .about("Also shows it below the crosshair while the menu is closed"),
     Section("What it is"),
     about<writeKind>("Kind").needs(needs<findNeeds>),
     about<writeName>("Name").needs(needs<findNeeds>),
@@ -220,11 +222,15 @@ constexpr Item items[] = {
     Submenu("Vehicles nearby", nearbyVehiclesPage).icon(icons::car),
     Submenu("Objects nearby", nearbyObjectsPage),
     Section("What to do with it"),
-    Action("Make a copy", withTarget<copy>).needs(needs<findNeeds, vehicleNeeds, personNeeds, propNeeds>),
+    Action("Make a copy", withTarget<copy>)
+        .needs(needs<findNeeds, vehicleNeeds, personNeeds, propNeeds>)
+        .about("Puts the same one in front of you"),
     Action("Freeze", withTarget<[] { hold(true); }>)
-        .needs(needs<findNeeds, menu::natives::entityHold, natives::entityFreeze>),
+        .needs(needs<findNeeds, menu::natives::entityHold, natives::entityFreeze>)
+        .about("It cannot move until you choose Let go"),
     Action("Let go", withTarget<[] { hold(false); }>)
-        .needs(needs<findNeeds, menu::natives::entityHold, natives::entityFreeze>),
+        .needs(needs<findNeeds, menu::natives::entityHold, natives::entityFreeze>)
+        .about("It can move again after Freeze"),
     Action("Push away", withTarget<pushAway>).needs(needs<findNeeds, natives::entitySetVelocity>),
     Action("Delete", withTarget<remove>).needs(needs<findNeeds, Entity::removeNeeds>),
 };
