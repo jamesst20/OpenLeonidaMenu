@@ -232,7 +232,8 @@ void RowObjects::update(const RowPainter &painter, const RowStyle &style, int32_
              {.text = row.label, .size = size, .color = row.disabled ? disabledColor : style.label, .font = style.font})
             .text(),
         text);
-    updateValue(painter, style, index, row, text.x + label.textWidth());
+    const float labelEnd = text.x + label.textWidth();
+    updateValue(painter, style, index, row, row.changed ? painter.drawChangedDot(index, labelEnd) : labelEnd);
 }
 
 /* The three texts of a title bar. */

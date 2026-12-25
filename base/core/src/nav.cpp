@@ -94,20 +94,6 @@ bool adjust(const Item &item, int32_t direction) {
     }
 }
 
-/* The setting behind a number or a choice, which knows its normal value, or nullptr. */
-const Setting *settingOf(const Item &item) {
-    switch (item.kind()) {
-    case ItemKind::Number:
-        return settingFor(item.number().value);
-    case ItemKind::Decimal:
-        return settingFor(item.decimal().value);
-    case ItemKind::Choice:
-        return settingFor(item.choice().index);
-    default:
-        return nullptr;
-    }
-}
-
 } // namespace
 
 Navigation::Navigation(const Page &firstPage, int32_t visibleRows, uint32_t openCombo)
@@ -222,7 +208,7 @@ bool Navigation::canReset() const {
     const Level &level = top();
     const List<const Item> items = level.page->items;
     return isOpen_ && items.contains(level.cursor) && items[level.cursor].isAvailable() &&
-           settingOf(items[level.cursor]);
+           settingFor(items[level.cursor]);
 }
 
 uint32_t Navigation::usedButtons() const {
@@ -299,7 +285,7 @@ void Navigation::handlePage(const Input &input, NavigationEvents &events) {
         item.changeFunction()(item);
         events.changed = true;
     }
-    const Setting *const setting = input.isPressed(buttons::square) ? settingOf(item) : nullptr;
+    const Setting *const setting = input.isPressed(buttons::square) ? settingFor(item) : nullptr;
     if (setting) {
         setting->reset();
         item.changeFunction()(item);

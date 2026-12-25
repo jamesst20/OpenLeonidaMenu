@@ -308,6 +308,35 @@ TEST(rowsShowTheirControls) {
     CHECK_EQUAL(shownRow(6).choices, 0);
 }
 
+TEST(valuesThatAreNotNormalHaveADot) {
+    static constexpr IntRange range = {.min = 0, .max = 10, .step = 1, .initial = 0};
+    static constexpr FloatRange floatRange = {.min = 0.5F, .max = 2.0F, .step = 0.25F, .initial = 1.0F, .decimals = 2};
+    static int32_t other = 7;
+    static constexpr Item items[] = {
+        Number("Speed", test::speed, range),
+        Number("Size", test::size, floatRange),
+        Choice("Color", test::color, accentNames),
+        Number("Not a setting", other, range),
+        Toggle("Flag", test::flag),
+    };
+    static constexpr Page page = {.title = "Changed", .items = items};
+    test::startWithoutHud();
+    show(page);
+    for (int32_t i = 0; i < count(items); i++) {
+        CHECK(!shownRow(i).changed);
+    }
+    test::speed = 4;
+    test::size = 1.25F;
+    test::color = 2;
+    test::flag = !test::flag;
+    show(page);
+    CHECK(shownRow(0).changed);
+    CHECK(shownRow(1).changed);
+    CHECK(shownRow(2).changed);
+    CHECK(!shownRow(3).changed);
+    CHECK(!shownRow(4).changed);
+}
+
 TEST(aChoiceBetweenNumbersShowsOnlyItsName) {
     static const char *const names[] = {"x1", "x2", nullptr};
     static int32_t choice = 1;

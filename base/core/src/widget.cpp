@@ -75,6 +75,20 @@ void RowPainter::drawSwitch(int32_t row, bool on) const {
     }
 }
 
+float RowPainter::drawChangedDot(int32_t row, float labelEnd) const {
+    constexpr float gap = 12.0F;
+    const float size = panel_.content * 12.0F;
+    const Box dot = {
+        .x = labelEnd + (panel_.scale * gap),
+        .y = middleOf(row) - (size * 0.5F),
+        .width = size,
+        .height = size,
+    };
+    drawOutline(dot, size * 0.5F);
+    shape_.drawRound(dot, size * 0.5F, colors_.accent);
+    return dot.right();
+}
+
 void RowPainter::drawSlider(int32_t row, float labelEnd, float fill) const {
     constexpr float longest = 235.0F;
     constexpr float shortest = 100.0F;

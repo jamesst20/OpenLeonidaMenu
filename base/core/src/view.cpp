@@ -1,6 +1,7 @@
 #include "core/view.hpp"
 
 #include "core/preview.hpp"
+#include "core/store.hpp"
 #include "ol_version.hpp"
 
 namespace ol {
@@ -103,6 +104,8 @@ void fillRow(ViewRow &row, const Item &item, bool selected) {
     row.disabled = !item.isAvailable();
     if (!row.disabled) {
         fillControl(row, item);
+        const Setting *const setting = settingFor(item);
+        row.changed = setting && !setting->isNormal();
     }
 }
 

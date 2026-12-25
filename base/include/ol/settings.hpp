@@ -55,6 +55,9 @@ class Setting {
     /* Whether it keeps this variable. */
     [[nodiscard]] bool isFor(const void *value) const;
 
+    /* Whether it has the value that `reset` gives it. */
+    [[nodiscard]] bool isNormal() const;
+
     void reset() const;
 
     /* As text in the file. A text that is not a value changes nothing. */

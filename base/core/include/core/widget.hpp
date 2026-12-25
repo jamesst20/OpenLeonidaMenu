@@ -27,6 +27,9 @@ class RowPainter {
     void drawChoiceArrows(int32_t row) const;
     void drawSwitch(int32_t row, bool on) const;
 
+    /* A dot after the label. Returns where it ends. */
+    [[nodiscard]] float drawChangedDot(int32_t row, float labelEnd) const;
+
     /* The slider becomes shorter when the label, which ends at labelEnd, needs its place. */
     void drawSlider(int32_t row, float labelEnd, float fill) const;
     void drawHeadingLines(int32_t row, float textWidth) const;

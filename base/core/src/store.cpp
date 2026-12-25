@@ -216,6 +216,32 @@ bool Setting::isFor(const void *value) const {
     return false;
 }
 
+bool Setting::isNormal() const {
+    switch (kind_) {
+    case Kind::Toggle:
+        return *toggle_ == (initial_ != 0);
+    case Kind::Number:
+        return *number_.value == number_.range->initial;
+    case Kind::Decimal: {
+        const float nearby = decimal_.range->step * 0.5F; /* steps add up to almost the same */
+        const float away = *decimal_.value - decimal_.range->initial;
+        return -nearby < away && away < nearby;
+    }
+    case Kind::Choice:
+        return *choice_.index == initial_;
+    case Kind::Color:
+        return *color_ == noColor;
+    case Kind::Numbers:
+        for (int32_t i = 0; i < numbers_.size; i++) {
+            if (numbers_.first[i] != 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+    return true;
+}
+
 void Setting::reset() const {
     switch (kind_) {
     case Kind::Toggle:
@@ -312,6 +338,19 @@ const Setting *settingFor(const void *value) {
         return !found;
     });
     return found;
+}
+
+const Setting *settingFor(const Item &item) {
+    switch (item.kind()) {
+    case ItemKind::Number:
+        return settingFor(item.number().value);
+    case ItemKind::Decimal:
+        return settingFor(item.decimal().value);
+    case ItemKind::Choice:
+        return settingFor(item.choice().index);
+    default:
+        return nullptr;
+    }
 }
 
 void loadSettings(const char *text, size_t length) {

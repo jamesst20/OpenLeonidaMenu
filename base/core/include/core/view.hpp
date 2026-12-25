@@ -23,6 +23,7 @@ struct ViewRow {
     bool disabled = false;
     Control control = Control::None;
     bool on = false;      /* the switch */
+    bool changed = false; /* a number or a choice that is not at its normal value */
     float fill = 0.0F;    /* the slider, 0 to 1 */
     int32_t position = 0; /* the choice, from 1 */
     int32_t choices = 0;  /* how many there are, or 0 to show only the name */
