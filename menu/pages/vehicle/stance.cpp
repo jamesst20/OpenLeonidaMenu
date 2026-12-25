@@ -330,4 +330,4 @@ constexpr Item items[] = {
 
 const Feature stanceFeature = {.frame = frame};
 
-const Page stancePage = {.title = "Stance & Wheels", .items = items, .opened = open};
+const Page stancePage = {.title = "Stance & Wheels", .items = items, .opened = open, .hasFixedRows = true};
