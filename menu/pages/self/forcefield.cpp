@@ -88,8 +88,9 @@ constexpr Setting settings[] = {{"forcefield_speed", pushSpeed, speedRange}};
 constexpr Item items[] = {
     Choice("Forcefield", forcefield, names)
         .needs(needs<nearbyNeeds, natives::entitySetVelocity, natives::vehicleExplode, natives::entitySetHealth,
-                     natives::explosion>),
-    Number("Push speed (m/s)", pushSpeed, speedRange),
+                     natives::explosion>)
+        .about("Works on vehicles within 20 m and people within 6 m of you"),
+    Number("Push speed (m/s)", pushSpeed, speedRange).about("How hard Push throws them away"),
 };
 
 } // namespace

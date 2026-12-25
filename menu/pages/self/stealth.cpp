@@ -30,10 +30,16 @@ constexpr Setting settings[] = {
 constexpr const OffsetId *alphaNeeds = needs<menu::natives::entitySetAlpha, menu::natives::entityResetAlpha>;
 
 constexpr Item items[] = {
-    Toggle("Incognito mode", incognito).needs(needs<incognitoNeeds>),
+    Toggle("Incognito mode", incognito)
+        .needs(needs<incognitoNeeds>)
+        .about("People and police ignore you, and you never get wanted stars"),
     Section("Invisible"),
-    Toggle("Invisible", invisible).needs(alphaNeeds),
-    Number("Invisible alpha (%)", visibility, visibilityRange).needs(alphaNeeds),
+    Toggle("Invisible", invisible)
+        .needs(alphaNeeds)
+        .about("Only changes how you look; use Incognito mode so that nobody notices you"),
+    Number("Invisible alpha (%)", visibility, visibilityRange)
+        .needs(alphaNeeds)
+        .about("How much of you can still be seen: 0 is nothing"),
 };
 
 } // namespace

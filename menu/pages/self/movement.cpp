@@ -277,21 +277,31 @@ constexpr const OffsetId *airNeeds = needs<menu::natives::pedJumping, Entity::mo
 constexpr const OffsetId *noClipNeeds = needs<natives::entityFreeze, natives::entityMove, addresses::cameraForward>;
 
 constexpr Item items[] = {
-    Toggle("Super jump", superJump).needs(jumpNeeds),
+    Toggle("Super jump", superJump).needs(jumpNeeds).about("You jump as high as set below"),
     Number("Jump height (m)", jumpHeight, heightRange).needs(jumpNeeds),
-    Toggle("Super run", superRun).needs(runNeeds),
+    Toggle("Super run", superRun).needs(runNeeds).about("You run faster; walking and swimming stay the same"),
     Choice("Run speed", runSpeed, runNames).withoutPosition().needs(runNeeds),
     slowMotion::item,
     Section("No clip"),
-    Toggle("No clip (L1/R1 down/up, L3 fast)", noClip).needs(noClipNeeds),
+    Toggle("No clip (L1/R1 down/up, L3 fast)", noClip)
+        .needs(noClipNeeds)
+        .about("You or your vehicle fly through everything; steer with the left stick"),
     Choice("No clip speed", noClipSpeed, noClipNames).needs(noClipNeeds),
-    Toggle("Walk through walls", throughWalls).needs(runNeeds),
+    Toggle("Walk through walls", throughWalls).needs(runNeeds).about("Walk against a wall to go through it"),
     Section("In the air"),
-    Choice("Multi jump (jump in air)", airJumps, airJumpNames).needs(airNeeds),
-    Toggle("Air dash (Square in air)", airDash).needs(airNeeds),
+    Choice("Multi jump (jump in air)", airJumps, airJumpNames)
+        .needs(airNeeds)
+        .about("How many more times you can jump in the air"),
+    Toggle("Air dash (Square in air)", airDash)
+        .needs(airNeeds)
+        .about("Shoots you forward, or where the left stick points, once in each jump"),
     Number("Air dash power (m/s)", dashSpeed, dashRange).needs(airNeeds),
-    Toggle("Wingsuit glide", wingsuit).needs(needs<Entity::velocityNeeds, natives::entityHeight>),
-    Action("Sky drop", dropFromSky).needs(needs<Player::teleportNeeds, Inventory::itemNeeds>),
+    Toggle("Wingsuit glide", wingsuit)
+        .needs(needs<Entity::velocityNeeds, natives::entityHeight>)
+        .about("When you fall, you glide to where the camera looks; look down to dive"),
+    Action("Sky drop", dropFromSky)
+        .needs(needs<Player::teleportNeeds, Inventory::itemNeeds>)
+        .about("Puts you 1200 m up, with a parachute if you have none; on foot only"),
 };
 
 } // namespace
