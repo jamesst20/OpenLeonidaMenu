@@ -272,6 +272,7 @@
     "map_drawing_class": { "address": "0xa7be1c8", "note": "the same of what draws the map" },
     "map_settings": { "address": "0xb3aef78", "note": "pointer to how the game shows the minimap; what kind of record it is at +0x118" },
     "traffic_scale": { "address": "0xdbbb01c", "note": "the wanted moving cars of each road are multiplied by it; always 1" },
+    "game_limits": { "address": "0xeb99608", "note": "pointer to what holds the table with the most of everything" },
     "drops": { "address": "0xd82c030", "note": "what falls from the sky instead of what the weather has" },
     "drop_kinds": { "address": "0xd82bcc0", "note": "pointer to them; each starts with the hash of its name" },
     "drop_kind_count": "0xd82bcbc",
