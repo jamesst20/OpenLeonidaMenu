@@ -62,9 +62,9 @@ uint32_t findAreaName() {
 class Announcer {
   public:
     void update() {
-        constexpr float settleSeconds = 1.0F; /* or it flickers along a border */
-        constexpr float shownSeconds = 4.0F;
-        constexpr uint32_t framesBetween = 15; /* the name is searched for in all texts of the game */
+        constexpr float settleSeconds = 1.0F;     /* or it flickers along a border */
+        constexpr uint64_t shownTime = 4'000'000; /* microseconds, so that slow motion does not make it longer */
+        constexpr uint32_t framesBetween = 15;    /* the name is searched for in all texts of the game */
         if (frameNumber() % framesBetween == 0) {
             look();
         }
@@ -73,11 +73,12 @@ class Announcer {
             announced_ = seen_;
             if (const char *const text = gameText(announced_)) {
                 TextWriter(text_).append(text);
-                secondsLeft_ = shownSeconds;
+                shownAt_ = clockMicroseconds();
+                isShown_ = true;
             }
         }
-        if (secondsLeft_ > 0.0F) {
-            secondsLeft_ -= frameSeconds();
+        isShown_ = isShown_ && clockMicroseconds() - shownAt_ < shownTime;
+        if (isShown_) {
             show();
         }
     }
@@ -103,7 +104,8 @@ class Announcer {
     uint32_t announced_ = 0;
     char text_[96] = {};
     float stayed_ = 0.0F;
-    float secondsLeft_ = 0.0F;
+    uint64_t shownAt_ = 0; /* microseconds */
+    bool isShown_ = false;
 };
 
 Announcer announcer;
