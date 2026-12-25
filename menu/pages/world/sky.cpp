@@ -1,5 +1,7 @@
 #include "world/world.hpp"
 
+#include "common/entity_data.hpp"
+#include "common/fixed_list.hpp"
 #include "particles/particles.hpp"
 
 using namespace ol;
@@ -78,13 +80,61 @@ void pullPerson(const Entity &person) {
     pull(person);
 }
 
-/* The game leaves objects asleep until something touches them. What somebody holds stays with them. */
-void pullObject(const Entity &object) {
-    if (!menu::natives::entityAttached.call<bool>(object)) {
-        menu::natives::entityWake.call(object);
-        pull(object);
+/* The objects in the pull of the hole. There can be more around than the game has handles for, so only some. */
+class PulledObjects {
+  public:
+    void update() {
+        constexpr uint32_t framesBetween = 15;
+        constexpr float reach = 40.0F; /* metres */
+        if (frameNumber() % framesBetween == 0) {
+            forgetGone();
+            eachObjectNear(EntityKind::Object, reach, [](uintptr_t object) { pulled().add(object); });
+        }
+        for (const Pulled &each : objects_) {
+            menu::natives::entityWake.call(each.entity); /* the game leaves them asleep until something touches them */
+            pull(each.entity);
+        }
     }
-}
+
+    void clear() { objects_.clear(); }
+
+    static PulledObjects &pulled() {
+        static PulledObjects objects;
+        return objects;
+    }
+
+  private:
+    struct Pulled {
+        Entity entity;
+        uintptr_t object = 0;
+    };
+
+    void forgetGone() {
+        for (int32_t i = objects_.size() - 1; i >= 0; i--) {
+            if (objects_[i].entity.object() != objects_[i].object || isRemoved(objects_[i].object)) {
+                objects_.remove(i);
+            }
+        }
+    }
+
+    /* What somebody holds stays with them. */
+    void add(uintptr_t object) {
+        if (objects_.isFull() || isAttached(object)) {
+            return;
+        }
+        // NOLINTNEXTLINE(readability-use-anyofallof): there is no standard library here
+        for (const Pulled &each : objects_) {
+            if (each.object == object) {
+                return;
+            }
+        }
+        if (const Entity entity = Entity::of(object); entity.handle()) {
+            objects_.add({.entity = entity, .object = object});
+        }
+    }
+
+    FixedList<Pulled, 128> objects_;
+};
 
 /* Where the player looks, but not in the ground. */
 void placeHole() {
@@ -95,14 +145,14 @@ void placeHole() {
 }
 
 void updateHole() {
-    constexpr float reach = 80.0F;       /* metres */
-    constexpr float objectReach = 40.0F; /* there are many more of them */
+    constexpr float reach = 80.0F; /* metres */
     static bool isPlaced;
     if (holeOn && (!isPlaced || holeFollows)) {
         placeHole();
     }
     isPlaced = holeOn;
     if (!holeOn) {
+        PulledObjects::pulled().clear();
         return;
     }
     const bool isEverything = holePulls == pulls::everything;
@@ -113,7 +163,7 @@ void updateHole() {
         eachNear(EntityKind::Person, reach, pullPerson);
     }
     if (isEverything || holePulls == pulls::objects) {
-        eachNear(EntityKind::Object, objectReach, pullObject);
+        PulledObjects::pulled().update();
     }
 }
 
@@ -239,7 +289,7 @@ constexpr Setting settings[] = {
 
 constexpr const OffsetId *moveNeeds = needs<nearbyNeeds, Entity::velocityNeeds, natives::entityHeight>;
 constexpr const OffsetId *holeNeeds =
-    needs<nearbyNeeds, Entity::velocityNeeds, menu::natives::entityAttached, menu::natives::entityWake>;
+    needs<nearbyNeeds, Entity::velocityNeeds, menu::addresses::entityAttachment, menu::natives::entityWake>;
 
 constexpr Item items[] = {
     Toggle("No gravity (nearby)", noGravity).needs(moveNeeds),
