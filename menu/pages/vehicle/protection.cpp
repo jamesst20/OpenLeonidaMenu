@@ -46,18 +46,31 @@ const Setting settings[] = {
 };
 
 constexpr Item items[] = {
-    Toggle("God mode", godMode).needs(needs<natives::entityInvincible>),
+    Toggle("God mode", godMode)
+        .needs(needs<natives::entityInvincible>)
+        .about("The vehicle you are in cannot be damaged"),
     Toggle("No visual damage", noDents)
         .needs(needs<menu::natives::vehicleDents, menu::natives::vehicleSolid, menu::natives::vehicleBreakable,
-                     menu::natives::vehicleSolidParts, menu::natives::vehicleSoft>),
-    Toggle("Car forcefield (keep speed)", crowd::forcefield).needs(needs<crowdNeeds>),
+                     menu::natives::vehicleSolidParts, menu::natives::vehicleSoft>)
+        .about("No dents, and no parts that fall off"),
+    Toggle("Car forcefield (keep speed)", crowd::forcefield)
+        .needs(needs<crowdNeeds>)
+        .about("Vehicles in front of you fly out of the way while you drive"),
     Toggle("Bulletproof tyres", bulletproofTyres).needs(needs<menu::natives::vehicleTyresBurst>),
     Toggle("Infinite fuel", infiniteFuel).needs(needs<natives::vehicleSetFuel>),
-    Toggle("Auto flip", autoFlip).needs(needs<uprightNeeds>),
+    Toggle("Auto flip", autoFlip)
+        .needs(needs<uprightNeeds>)
+        .about("Puts your vehicle on its wheels when it lies on its side or roof"),
     Section("Stealing"),
-    Toggle("Remove tracker (no police)", noTracker).needs(needs<Vehicle::partNeeds>),
-    Action("Remove trackers on nearby cars", removeNearbyTrackers).needs(needs<Vehicle::partNeeds, nearbyNeeds>),
-    Toggle("Steal locked cars", opensLocked).needs(needs<openNeeds>),
+    Toggle("Remove tracker (no police)", noTracker)
+        .needs(needs<Vehicle::partNeeds>)
+        .about("The police cannot find a stolen car by its tracker"),
+    Action("Remove trackers on nearby cars", removeNearbyTrackers)
+        .needs(needs<Vehicle::partNeeds, nearbyNeeds>)
+        .about("All vehicles within 150 m, and the one you are in"),
+    Toggle("Steal locked cars", opensLocked)
+        .needs(needs<openNeeds>)
+        .about("Locked vehicles within 12 m open for you; Off locks them again"),
 };
 
 } // namespace

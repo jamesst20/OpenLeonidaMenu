@@ -119,7 +119,8 @@ void useOwn() {
     useEngineOf(vehicle, static_cast<VehicleModel>(vehicle.model()));
 }
 
-constexpr Item ownItem = Action("Its own sound", useOwn).needs(needs<soundNeeds>);
+constexpr Item ownItem =
+    Action("Its own sound", useOwn).needs(needs<soundNeeds>).about("Gives back the sound that belongs to your vehicle");
 
 void openGroups(const Page & /*page*/) {
     static Catalog vehicles;

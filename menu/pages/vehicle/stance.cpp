@@ -310,17 +310,20 @@ constexpr Item measureItem(const char *label, int32_t measure) {
 }
 
 constexpr Item items[] = {
-    Choice("Wheels", axle, axleNames).onChange(showValues).needs(partNeeds),
+    Choice("Wheels", axle, axleNames)
+        .onChange(showValues)
+        .needs(partNeeds)
+        .about("The wheels that the rows below change"),
     measureItem("Ride height", 0),
-    measureItem("Camber", 1),
-    measureItem("Track width", 2),
-    measureItem("Rim size", 3),
+    measureItem("Camber", 1).about("How far the wheels lean in or out"),
+    measureItem("Track width", 2).about("How far apart the left and right wheels are"),
+    measureItem("Rim size", 3).about("The metal part of the wheel, without the tyre"),
     measureItem("Wheel size", 4),
     measureItem("Wheel width", widthMeasure),
     Section("Tyres"),
     Choice("Tyre colour", tyreColour, tyreColourNames).onChange(changeTyreColour).needs(needs<Vehicle::partNeeds>),
     Section("Back to normal"),
-    Action("Reset stance & tyres", reset).needs(partNeeds),
+    Action("Reset stance & tyres", reset).needs(partNeeds).about("As your vehicle was before you changed it here"),
 };
 
 } // namespace

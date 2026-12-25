@@ -574,7 +574,9 @@ List<const Item> writeGroups() {
     int32_t used = 0;
     if (writeStyles().size() > 0) {
         stylesPage = {.title = "Styles", .items = {styleItems, 1}, .opened = openStyles};
-        groupItems[used++] = Submenu("Styles (whole car)", stylesPage).icon(icons::carSport);
+        groupItems[used++] = Submenu("Styles (whole car)", stylesPage)
+                                 .icon(icons::carSport)
+                                 .about("Complete looks of the game for this vehicle; other parts come off");
     }
     for (int32_t i = 0; i < count(groups); i++) {
         if (garage.offers(groups[i])) {
@@ -590,8 +592,9 @@ List<const Item> writeGroups() {
             groupItems[used++] = Submenu(groups[i].name, groupPages[i]).icon(groups[i].icon);
         }
     }
-    groupItems[used++] =
-        Toggle("Parts of all vehicles", everyVehicle).onChange([] { customizePage.opened(customizePage); });
+    groupItems[used++] = Toggle("Parts of all vehicles", everyVehicle)
+                             .onChange([] { customizePage.opened(customizePage); })
+                             .about("Also shows parts of other vehicles; many do not look right");
     return {groupItems, used};
 }
 
