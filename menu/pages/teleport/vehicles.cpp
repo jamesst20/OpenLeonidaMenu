@@ -170,19 +170,26 @@ constexpr Setting settings[] = {
 constexpr Item items[] = {
     Choice("Nearest vehicle", seatChoice, seatNames)
         .onConfirm(enterNearest)
-        .needs(needs<Person::enterNeeds, Vehicle::seatNeeds, nearbyNeeds>),
+        .needs(needs<Person::enterNeeds, Vehicle::seatNeeds, nearbyNeeds>)
+        .about("Cross puts you in it, on this seat"),
     Choice("Nearest: type", typeChoice, typeNames)
         .onConfirm(enterNearest)
-        .needs(needs<Person::enterNeeds, Vehicle::seatNeeds, nearbyNeeds>),
-    Number("Nearest: not closer than (m)", leastDistance, distanceRange),
+        .needs(needs<Person::enterNeeds, Vehicle::seatNeeds, nearbyNeeds>)
+        .about("Only this type; Cross puts you in the nearest one"),
+    Number("Nearest: not closer than (m)", leastDistance, distanceRange)
+        .about("Skips vehicles that are closer than this"),
     Choice("Last used vehicle", seatChoice, seatNames)
         .onConfirm([] { enter(Player::current().lastVehicle(), "You have not used a vehicle yet."); })
-        .needs(needs<Person::enterNeeds>),
+        .needs(needs<Person::enterNeeds>)
+        .about("Cross puts you in it, on this seat"),
     Choice("Personal vehicle", personalChoice, personalNames)
         .onConfirm([] { personalVehicles.go(); })
         .needs(needs<Person::enterNeeds, Vehicle::seatNeeds, nearbyNeeds, Player::teleportNeeds,
-                     menu::addresses::mapMarks>),
-    Action("Launch vehicle up", launch).needs(needs<Entity::velocityNeeds>),
+                     menu::addresses::mapMarks>)
+        .about("The ones that the map shows; Cross takes you there and puts you in"),
+    Action("Launch vehicle up", launch)
+        .needs(needs<Entity::velocityNeeds>)
+        .about("Shoots the vehicle you used last into the air"),
 };
 
 } // namespace
