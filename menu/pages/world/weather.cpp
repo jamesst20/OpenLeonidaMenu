@@ -164,12 +164,16 @@ constexpr Setting settings[] = {
 };
 
 constexpr Item items[] = {
-    Action("Natural weather", World::resetWeather).needs(needs<World::weatherNeeds>),
-    Toggle("Hold the picked weather", hold),
-    Choice("Ground", ground, groundNames).needs(groundNeeds),
+    Action("Natural weather", World::resetWeather)
+        .needs(needs<World::weatherNeeds>)
+        .about("The game chooses the weather again"),
+    Toggle("Hold the picked weather", hold).about("The weather you pick stays; otherwise the game changes it later"),
+    Choice("Ground", ground, groundNames).needs(groundNeeds).about("How wet the streets are"),
     Toggle("Snow on the ground", snowyGround).needs(needs<snowyGroundNeeds>),
     Choice("Snowfall", snowfall, snowfallNames).needs(needs<snowfallNeeds>),
-    Choice("Wind", wind, windNames).needs(needs<menu::natives::windSet>),
+    Choice("Wind", wind, windNames)
+        .needs(needs<menu::natives::windSet>)
+        .about("A strong wind of the weather itself stays"),
     Choice("Clouds", clouds, cloudNames).needs(needs<weatherTable::offsets>),
     Choice("Fog & haze", fog, fogNames).needs(needs<shownChangeNeeds>),
     Section("Weather"),

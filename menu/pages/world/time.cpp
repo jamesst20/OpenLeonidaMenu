@@ -109,10 +109,14 @@ constexpr Item items[] = {
     Number("Hour", hour, hourRange).onChange(pickTime).needs(setNeeds),
     Number("Minute", minute, minuteRange).onChange(pickTime).needs(setNeeds),
     Toggle("Freeze time", frozen).needs(speedNeeds),
-    Choice("Clock speed", speed, speedNames).withoutPosition().needs(speedNeeds),
+    Choice("Clock speed", speed, speedNames)
+        .withoutPosition()
+        .needs(speedNeeds)
+        .about("Real time: a minute in the game lasts as long as a real one"),
     Toggle("Follow the real time", followRealTime)
-        .needs(needs<menu::natives::realTime, World::minuteNeeds, World::timeNeeds>),
-    Number("Hours from UTC", timeZone, zoneRange),
+        .needs(needs<menu::natives::realTime, World::minuteNeeds, World::timeNeeds>)
+        .about("The clock of the game shows the real time; set your time zone below"),
+    Number("Hours from UTC", timeZone, zoneRange).about("For Follow the real time: your time zone"),
     addHours<1>("+1 hour"),
     addHours<-1>("-1 hour"),
     slowMotion::item,
