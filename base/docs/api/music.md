@@ -40,4 +40,4 @@ it has to play something itself: only sounds that the game makes can be replaced
 | `time()`, `length()` | in seconds |
 | `replaceStation(number)` | 0 gives the station back to the game |
 
-Files can be MP3, or WAV with 16, 24 or 32 bits.
+Files can be MP3, FLAC, OGG (Vorbis), or WAV with 16, 24 or 32 bits.

@@ -1,6 +1,8 @@
 #include "ol_loader/song.hpp"
 
+#include "ol_loader/flac_decoder.hpp"
 #include "ol_loader/mp3_decoder.hpp"
+#include "ol_loader/vorbis_decoder.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -160,6 +162,8 @@ struct FileKind {
 constexpr FileKind kinds[] = {
     {.ending = ".wav", .open = WaveDecoder::open},
     {.ending = ".mp3", .open = openMp3},
+    {.ending = ".flac", .open = openFlac},
+    {.ending = ".ogg", .open = openVorbis},
 };
 
 bool isSameLetter(char a, char b) {

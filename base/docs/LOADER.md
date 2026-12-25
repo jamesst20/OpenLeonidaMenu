@@ -86,7 +86,8 @@ one side only.
 - The core takes 256 frames from the ring each time the game makes sound, and says how far it is. When the station is
   not heard, nothing is taken and the song waits.
 - `song.cpp` reads the files. To support another kind, add a `SongDecoder` for it to the list `kinds`.
-- `base/third_party/` has the MP3 decoder. It is not our code, is in the public domain, and stays as it came.
+- `base/third_party/` has the decoders for MP3, FLAC and Ogg Vorbis. They are not our code, are in the public domain,
+  and stay as they came.
 
 ## Memory
 

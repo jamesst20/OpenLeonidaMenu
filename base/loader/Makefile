@@ -25,7 +25,7 @@ endif
 
 all: $(OUT)
 
-$(OUT): $(SRC) $(wildcard base/third_party/*/*.h base/loader/include/ol_loader/*.hpp base/core/include/core/*.hpp \
+$(OUT): $(SRC) $(wildcard base/third_party/*/* base/loader/include/ol_loader/*.hpp base/core/include/core/*.hpp \
         base/include/ol/*.hpp $(GENERATED)/*.hpp)
 	@echo '  CXX   $@'
 	@$(CXX) $(CXXFLAGS) -o $@ $(SRC)
