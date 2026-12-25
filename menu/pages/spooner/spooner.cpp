@@ -129,16 +129,23 @@ constexpr Item items[] = {
     Submenu("Spawn objects", objectsPage),
     Submenu("Spawn peds & animals", pedsPage),
     Submenu("Animals", animalsPage),
-    Submenu("Objects around me", aroundPage),
-    Submenu("Everything I spawned", madePage).needs(needs<menu::natives::entityAttached>),
+    Submenu("Objects around me", aroundPage).about("Shows what stands within 40 m; go there, copy it or delete it"),
+    Submenu("Everything I spawned", madePage)
+        .needs(needs<menu::natives::entityAttached>)
+        .about("Go to each one, bring it to you or delete it"),
     Section("Remove Entities"),
     Action("Delete last object", deleteLastObject).needs(removeNeeds),
     Action("Delete all objects", [] { placed.removeAll(); }).needs(removeNeeds),
     Action("Delete last ped", deleteLastSpawned).needs(removeNeeds),
-    Action("Delete spawned peds & animals", deleteSpawnedPeds).needs(removeNeeds),
-    Action("Delete everything spawned", deleteEverything).needs(removeNeeds),
+    Action("Delete spawned peds & animals", deleteSpawnedPeds).needs(removeNeeds).about("The raining animals too"),
+    Action("Delete everything spawned", deleteEverything)
+        .needs(removeNeeds)
+        .about("All objects, people and animals; vehicles stay"),
     Section("Settings"),
-    Toggle("Freeze spawned objects", isHeld).onChange(changeHold).needs(needs<menu::natives::entityHold>),
+    Toggle("Freeze spawned objects", isHeld)
+        .onChange(changeHold)
+        .needs(needs<menu::natives::entityHold>)
+        .about("They stay in place when something hits them"),
     Toggle("Show spawned things on the map", isOnMap).needs(needs<mapMarkNeeds>),
 };
 
