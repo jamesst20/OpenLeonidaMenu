@@ -178,22 +178,28 @@ TEST(aMessageTakesThePlaceOfTheExplanation) {
     CHECK(!says("quick wheel"));
 }
 
-TEST(nothingIsUsedWithTheStickInTheMiddle) {
+TEST(aSliceStaysChosenWithoutTheStick) {
     const Wheel wheel;
     Wheel::add("Flag");
     Wheel::open();
-    test::frame(left, up);
     for (int32_t i = 0; i < 10; i++) {
         test::frame(left);
     }
     test::frame();
     CHECK(!isQuickWheelOpen());
-    CHECK(test::flag);
+    CHECK(test::flag); /* nothing was chosen */
 
-    /* The stick is let go of just before the button. */
     Wheel::open();
     test::frame(left, up);
-    test::frame(left);
+    for (int32_t i = 0; i < 100; i++) {
+        test::frame(left);
+    }
+    CHECK(test::shows(">Let go to switch it off<"));
+    test::frame();
+    CHECK(!test::flag);
+
+    /* The next time, nothing is chosen at first. */
+    Wheel::open();
     test::frame();
     CHECK(!test::flag);
 }
@@ -325,12 +331,15 @@ TEST(theRingHasASliceForEachRow) {
     CHECK(test::flag);
 }
 
-TEST(theButtonThatIsHeldFirstStaysWithTheGame) {
+TEST(theWheelOpensInEitherOrder) {
     const Wheel wheel;
     Wheel::add("Flag");
-    CHECK_EQUAL(test::frame(left), 0U);
-    CHECK_EQUAL(test::frame(hold), 0U);
+    CHECK_EQUAL(test::frame(left), 0U); /* on its own it belongs to the game */
+    CHECK_EQUAL(test::frame(hold), hold);
+    CHECK(isQuickWheelOpen());
+    Wheel::pointAndLetGo(up);
     CHECK(!isQuickWheelOpen());
+    CHECK(!test::flag);
 }
 
 TEST(aFullWheelSaysSo) {

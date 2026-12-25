@@ -3,9 +3,9 @@
 `quick_wheel.hpp`
 
 Up to eight rows of the menu in a ring around the middle of the screen, to use one while playing. The player puts a row
-on it with **Triangle** in the menu, and takes it off the same way. **R3 + D-pad Left** shows the ring for as long as the
-D-pad button is held, the right stick points, and letting go uses the row. With the stick in the middle, or after
-Circle, nothing happens.
+on it with **Triangle** in the menu, and takes it off the same way. **R3 + D-pad Left**, in either order, shows the ring
+for as long as the D-pad button is held. The right stick points at a row, which stays chosen when the stick is let go of.
+Letting go of the D-pad button uses it, and Circle closes the ring without using anything.
 
 A menu has it when it lists the feature and links the page:
 

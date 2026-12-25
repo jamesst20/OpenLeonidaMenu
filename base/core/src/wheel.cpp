@@ -97,30 +97,15 @@ bool isTilted(const Stick &stick, int32_t least) {
     return (stick.x * stick.x) + (stick.y * stick.y) >= least * least;
 }
 
-class Pointer {
-  public:
-    void start() { *this = {}; }
+int32_t chosenSlice = none;
 
-    /* A stick that is let go of together with the button is back in the middle first. So the slice stays chosen for a
-     * moment. */
-    void move(const Stick &stick) {
-        constexpr int32_t pointing = 64;
-        constexpr int32_t inTheMiddle = 40;
-        constexpr int32_t graceFrames = 6;
-        if (isTilted(stick, pointing)) {
-            slice_ = sliceAt(stick);
-            framesInTheMiddle_ = 0;
-        } else if (!isTilted(stick, inTheMiddle) && ++framesInTheMiddle_ > graceFrames) {
-            slice_ = none;
-        }
+/* A slice stays chosen when the stick is let go of. */
+void point(const Stick &stick) {
+    constexpr int32_t pointing = 64;
+    if (isTilted(stick, pointing)) {
+        chosenSlice = sliceAt(stick);
     }
-
-    [[nodiscard]] int32_t slice() const { return slice_; }
-
-  private:
-    int32_t slice_ = none;
-    int32_t framesInTheMiddle_ = 0;
-};
+}
 
 /* --- Opening, using and closing -------------------------------------------------------------- */
 
@@ -129,7 +114,6 @@ constexpr uint32_t closeButtons = buttons::circle | buttons::options;
 bool isInMenu; /* whether the menu has the feature */
 bool isOpen;
 bool canOpen;
-Pointer pointer;
 uint32_t withheld;   /* buttons that nobody else sees before they are let go of */
 int32_t stickFrames; /* that the right stick may still stay with us after closing */
 uint64_t lastUpdate; /* microseconds */
@@ -148,11 +132,6 @@ bool isComboFree(const WheelConditions &conditions) {
 /* In this frame, the last of these buttons went down. */
 bool isCompleted(const Input &input, uint32_t combo) {
     return combo != 0 && (input.held & combo) == combo && input.isPressed(combo);
-}
-
-/* R3 comes first. Otherwise the game is already doing something with the other button. */
-bool isAskedFor(const Input &input) {
-    return isCompleted(input, combo()) && input.isPressed(wheelButtons[buttonChoice]);
 }
 
 bool isPlayerAlive() {
@@ -175,7 +154,7 @@ void open() {
             page.opened(page);
         }
     }
-    pointer.start();
+    chosenSlice = none;
     isOpen = true;
 }
 
@@ -396,15 +375,15 @@ WheelFrame updateWheel(const Input &controller, const WheelConditions &condition
     stickFrames = stickFrames > 0 && isTilted(controller.rightStick, 40) ? stickFrames - 1 : 0;
     canOpen = isComboFree(conditions);
     if (isOpen) {
-        pointer.move(controller.rightStick);
+        point(controller.rightStick);
         const bool isLetGo = !controller.isHeld(wheelButtons[buttonChoice]);
         if (isEnded || isLetGo) {
             close();
         }
-        if (isLetGo && !isEnded && pointer.slice() != none) {
-            useRow(wheelView.slices[pointer.slice()], frame);
+        if (isLetGo && !isEnded && chosenSlice != none) {
+            useRow(wheelView.slices[chosenSlice], frame);
         }
-    } else if (canShow && canOpen && isAskedFor(controller) && isPlayerAlive()) {
+    } else if (canShow && canOpen && isCompleted(controller, combo()) && isPlayerAlive()) {
         hasControl = true;
         findSlices();
         if (wheelView.size.load() == 0) {
@@ -413,7 +392,7 @@ WheelFrame updateWheel(const Input &controller, const WheelConditions &condition
             open();
         }
     }
-    wheelView.chosen.store(pointer.slice());
+    wheelView.chosen.store(chosenSlice);
     wheelView.isOpen.store(isOpen);
     endChanged();
     if (opensMenu) {

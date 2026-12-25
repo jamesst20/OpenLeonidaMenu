@@ -438,9 +438,8 @@ PadAnswer ol_core_pad(uint32_t held, int8_t leftX, int8_t leftY, int8_t rightX, 
     if (combo != 0 && (held & combo) == combo) {
         hidden |= combo;
     }
-    /* Only when R3 went down first. Otherwise the game is already doing something with the other button. */
     const uint32_t wheel = pad.wheelCombo.load();
-    if ((held & wheel) == wheel && (held & ~previous & wheel & ~buttons::r3) != 0) {
+    if ((held & wheel) == wheel && (held & ~previous & wheel) != 0) {
         hidden |= wheel;
     }
     hidden |= pad.wheelButtons.load();
