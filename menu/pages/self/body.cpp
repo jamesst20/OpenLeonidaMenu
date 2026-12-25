@@ -251,24 +251,37 @@ constexpr const OffsetId *cleanNeeds = needs<menu::natives::pedCleanBlood, menu:
 
 constexpr Item items[] = {
     Section("Health"),
-    Toggle("Infinite health (ragdoll)", infiniteHealth).needs(needs<Person::healthNeeds, natives::pedDamageScale>),
-    Toggle("No ragdoll", noRagdoll).needs(needs<menu::natives::pedCanRagdoll>),
-    Toggle("Infinite breath", infiniteBreath).needs(needs<menu::natives::pedMaxBreath>),
-    Number("Health (%)", health, healthRange),
+    Toggle("Infinite health (ragdoll)", infiniteHealth)
+        .needs(needs<Person::healthNeeds, natives::pedDamageScale>)
+        .about("Hits do not hurt you, but still knock you over"),
+    Toggle("No ragdoll", noRagdoll)
+        .needs(needs<menu::natives::pedCanRagdoll>)
+        .about("You never fall over, whatever hits you"),
+    Toggle("Infinite breath", infiniteBreath)
+        .needs(needs<menu::natives::pedMaxBreath>)
+        .about("You can stay under water as long as you want"),
+    Number("Health (%)", health, healthRange).about("How much health the row below gives you"),
     Action("Set health", setHealth).needs(healthNeeds),
     Action("Suicide", [] { Player::current().setHealth(0); }).needs(healthNeeds),
     Section("Stamina"),
     Toggle("Infinite stamina", infiniteStamina).needs(needs<menu::natives::pedRestoreStamina, natives::pedSetFlag>),
     Toggle("Infinite focus", infiniteFocus)
-        .needs(needs<addresses::entityObject, menu::addresses::pedMeters, menu::natives::pedSetFocus>),
+        .needs(needs<addresses::entityObject, menu::addresses::pedMeters, menu::natives::pedSetFocus>)
+        .about("Keeps the focus meter full"),
     Toggle("Focus with any model", focusForAll)
         .needs(needs<addresses::entityObject, menu::addresses::pedMeters, menu::natives::pedGiveMeter,
-                     menu::natives::pedMeterActive, menu::natives::pedStopMeter, menu::natives::pedSetFocus>),
+                     menu::natives::pedMeterActive, menu::natives::pedStopMeter, menu::natives::pedSetFocus>)
+        .about("Other models can use focus too, not only the two main characters"),
     Section("Body"),
-    Action("Clean player", cleanPlayer).needs(cleanNeeds),
-    Toggle("Auto-clean", autoClean).needs(cleanNeeds),
-    Toggle("Lock sweat", lockSweat).needs(needs<menu::natives::pedSetSweat>),
-    Number("Sweat (%)", sweat, sweatRange).onChange(changeSweat).needs(needs<menu::natives::pedSetSweat>),
+    Action("Clean player", cleanPlayer).needs(cleanNeeds).about("Removes blood, dirt, marks and water from you"),
+    Toggle("Auto-clean", autoClean).needs(cleanNeeds).about("Removes blood, dirt and water from you all the time"),
+    Toggle("Lock sweat", lockSweat)
+        .needs(needs<menu::natives::pedSetSweat>)
+        .about("Keeps your sweat at the number below"),
+    Number("Sweat (%)", sweat, sweatRange)
+        .onChange(changeSweat)
+        .needs(needs<menu::natives::pedSetSweat>)
+        .about("Changing it also switches Lock sweat on"),
     Submenu("Wet, wounded, on fire", conditionPage),
     Submenu("Hunger and thirst", hungerPage),
 };
