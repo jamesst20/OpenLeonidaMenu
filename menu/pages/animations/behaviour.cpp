@@ -228,8 +228,10 @@ constexpr Setting settings[] = {
 constexpr Item items[] = {
     Choice("Face", face, faceNames).needs(needs<menu::natives::pedMood, menu::natives::pedClearMood>),
     Choice("Walk", walk, walkNames).needs(needs<menu::natives::pedWalkStyle>),
-    Toggle("My bodyguards too", guardsToo),
-    Toggle("Ready to fight", isReadyToFight).needs(needs<menu::natives::pedFightStance>),
+    Toggle("My bodyguards too", guardsToo).about("They get the same face and walk"),
+    Toggle("Ready to fight", isReadyToFight)
+        .needs(needs<menu::natives::pedFightStance>)
+        .about("You stand with your fists up"),
 };
 
 } // namespace
