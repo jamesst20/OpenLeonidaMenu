@@ -15,6 +15,7 @@ bool findPoint(const ol::Vec3 &place, ScreenPoint &point);
 
 /* `line` is how thick it is on the stage. */
 void drawLine(const ScreenPoint &from, const ScreenPoint &to, uint32_t color, float line = 4.0F);
+void drawDot(const ScreenPoint &middle, float size, uint32_t color);
 void drawCircle(const ScreenPoint &middle, float radius, uint32_t color, float line = 4.0F);
 
 /* A part of the screen, from 0 to 1. */
