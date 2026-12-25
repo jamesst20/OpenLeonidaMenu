@@ -58,9 +58,15 @@ void start() {
     test::put(menu::values::areaOnWater, offsetof(Slot, isOnWater));
 }
 
+void frame() {
+    constexpr uint64_t frameTime = 16'667; /* microseconds */
+    test::game.clock += frameTime;
+    test::frame();
+}
+
 bool isShownSoon(const char *text) {
     for (int32_t i = 0; i < mostFrames; i++) {
-        test::frame();
+        frame();
         if (test::shows(text)) {
             return true;
         }
@@ -70,7 +76,7 @@ bool isShownSoon(const char *text) {
 
 bool isGoneSoon(const char *text) {
     for (int32_t i = 0; i < mostFrames; i++) {
-        test::frame();
+        frame();
         if (!test::shows(text)) {
             return true;
         }
