@@ -78,7 +78,8 @@ void reset() {
 constexpr Item items[] = {
     Choice("Walk me to waypoint", choice, walk::names)
         .onChange(changeWalk)
-        .needs(needs<natives::pedWalkTo, menu::natives::pedWander, natives::pedStopTasks, menu::addresses::waypoint>),
+        .needs(needs<natives::pedWalkTo, menu::natives::pedWander, natives::pedStopTasks, menu::addresses::waypoint>)
+        .about("Your character goes there alone; Wander just walks around"),
 };
 
 } // namespace

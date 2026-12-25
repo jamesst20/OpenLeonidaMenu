@@ -294,14 +294,22 @@ Page gunsPage = {
 constexpr IntRange guardRange = {.min = 0, .max = 16, .step = 1, .initial = 0};
 
 constexpr Item items[] = {
-    Number("Guard (0 = all)", chosenGuard, guardRange).onChange(listOutfits),
+    Number("Guard (0 = all)", chosenGuard, guardRange)
+        .onChange(listOutfits)
+        .about("Who the rows below are about; a yellow box shows you"),
     Section("Clothes"),
     Choice("Outfit", outfits.chosen, outfits.names).onConfirm(wearChosen).needs(needs<outfitNeeds>),
-    Action("Other clothes", [] { dresser.start(Dresser::anyVariant); }).needs(needs<outfitNeeds>),
-    Action("Look like me", dressLikeMe).needs(needs<Lookalike::needs>),
+    Action("Other clothes", [] { dresser.start(Dresser::anyVariant); })
+        .needs(needs<outfitNeeds>)
+        .about("Puts random clothes of their model on them"),
+    Action("Look like me", dressLikeMe)
+        .needs(needs<Lookalike::needs>)
+        .about("Gives them your clothes and body; not for animals"),
     Section("Guns"),
     Submenu("Weapon Editor", gunsPage).icon(icons::gun).needs(needs<Inventory::weaponNeeds, Gun::partNeeds>),
-    Action("Same weapon as mine", [] { weaponCopy.start(); }).needs(needs<Inventory::weaponNeeds, Gun::partNeeds>),
+    Action("Same weapon as mine", [] { weaponCopy.start(); })
+        .needs(needs<Inventory::weaponNeeds, Gun::partNeeds>)
+        .about("The one in your hand, with the same attachments"),
 };
 
 } // namespace
