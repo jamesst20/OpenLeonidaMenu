@@ -129,6 +129,7 @@ TEST(lendsFocusToOtherModels) {
     Health::result = 100;
     StopMeter::use();
     MeterActive::use();
+    SetFocus::use();
     others = {};
     fake::playerObject[0x9c] = personNumber;
     test::put(values::entityId, 0x9c);
@@ -139,14 +140,23 @@ TEST(lendsFocusToOtherModels) {
             const auto place = context->args[3].u;
             given[place][0x78] = static_cast<uint8_t>(context->args[2].u);
             given[place][0xb9] = 1;
+            constexpr float full = 20.0F;
+            std::memcpy(&given[place][0x50], &full, sizeof full);
+            std::memcpy(&given[place][0x54], &full, sizeof full);
             others.all[place] = given[place];
         });
     CHECK(test::choose("Health & body"));
     CHECK(test::choose("Focus with any model"));
-    test::frame();
+    test::frames(60); /* the game first has to know the body */
     CHECK_EQUAL(given[0][0x78], 2);
     CHECK_EQUAL(given[1][0x78], 9);
     CHECK_EQUAL(StopMeter::count, 0);
+
+    /* It is empty at first, so it gets filled once. */
+    test::frames(3);
+    CHECK_EQUAL(SetFocus::count, 1);
+    CHECK_EQUAL(SetFocus::args[2].i, 0);
+    CHECK_EQUAL(SetFocus::args[3].f, 1.0F);
 
     given[0][0xb9] = 3;
     MeterActive::result = 1;
@@ -175,7 +185,6 @@ TEST(leavesTheFocusOfAMainCharacterAlone) {
     StopMeter::use();
     own[0][0x78] = 2;
     own[1][0x78] = 9;
-    own[0][0xb9] = own[1][0xb9] = 1;
     fake::playerObject[0x9c] = personNumber;
     test::put(values::entityId, 0x9c);
     test::put(menu::values::meterState, 0xb9);
@@ -183,6 +192,8 @@ TEST(leavesTheFocusOfAMainCharacterAlone) {
     CHECK(test::choose("Health & body"));
     CHECK(test::choose("Focus with any model"));
     test::frame();
+    own[0][0xb9] = own[1][0xb9] = 1; /* the game does this a bit after the player gets the body */
+    test::frames(60);
     CHECK(test::choose("Focus with any model"));
     test::frame();
     CHECK_EQUAL(GiveMeter::count, 0);
