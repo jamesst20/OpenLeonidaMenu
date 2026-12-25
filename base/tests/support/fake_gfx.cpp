@@ -4,6 +4,7 @@
 
 #include <cstring>
 #include <map>
+#include <numeric>
 #include <set>
 #include <string_view>
 
@@ -283,7 +284,9 @@ uint64_t addFakeObject(uint64_t parent, const FakeObject &object) {
 }
 
 void installFakeGfx(Host &host) {
-    static const uint8_t pixels[2 * 2 * 3] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12};
+    /* Four pixels, each with a colour of its own. */
+    static uint8_t data[(Picture::colors * 3) + (2 * 2)] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12};
+    std::iota(std::end(data) - 4, std::end(data), uint8_t{0});
     fakeGfx = {};
     lastObject = 0;
     loaders.clear();
@@ -295,7 +298,7 @@ void installFakeGfx(Host &host) {
     test::put(addresses::gfxInvokeMember, invokeMember);
     test::put(addresses::gfxRelease, release);
     putLayout();
-    host.header = {.rgb = pixels, .width = 2, .height = 2};
+    host.header = {.data = data, .width = 2, .height = 2};
     host.footer = host.header;
 }
 

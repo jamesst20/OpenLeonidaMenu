@@ -91,8 +91,9 @@ one side only.
 
 ## Memory
 
-The game has about 4 MB left for the menu, and an allocation above that fails. The core with all its arrays, the two
-images and the shared block have to fit; `base/loader/src/map.cpp` checks it when the menu is built.
+The game has 3.4 to 4 MB left for the menu, depending on its version, and an allocation above that fails. The core with
+all its arrays, the two images and the shared block have to fit; `base/loader/src/map.cpp` checks it when the menu is
+built. The images get 256 colours each, which `base/tools/embed_images.py` chooses.
 
 ## When it does not work
 

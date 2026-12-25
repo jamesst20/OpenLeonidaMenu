@@ -35,18 +35,18 @@ void releaseImage(void *image) {
 }
 
 void write(const Picture &picture, uint8_t *data, uint64_t pitch) {
-    const uint8_t *from = picture.rgb;
+    const uint8_t *color = picture.data + (Picture::colors * 3);
     for (int32_t y = 0; y < picture.height; y++) {
         uint8_t *pixel = data + (static_cast<uint64_t>(y) * pitch);
-        for (int32_t x = 0; x < picture.width; x++, pixel += 4, from += 3) {
-            __builtin_memcpy(pixel, from, 3);
+        for (int32_t x = 0; x < picture.width; x++, pixel += 4, color++) {
+            __builtin_memcpy(pixel, picture.data + (uint64_t{*color} * 3), 3);
             pixel[3] = 255;
         }
     }
 }
 
 bool isUsable(const Picture &picture) {
-    return picture.rgb && picture.width > 0 && picture.height > 0;
+    return picture.data && picture.width > 0 && picture.height > 0;
 }
 
 /* One of our own that the loader brought, or an empty one. */

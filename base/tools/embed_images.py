@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Decode the UI PNG assets into a header with raw RGB rows for the loader."""
+"""Turn the PNG pictures of the menu into a header for the loader, with 256 colours each to save memory."""
 
 import argparse
 import struct
 import zlib
+from collections import Counter
 from pathlib import Path
+
+COLORS = 256
 
 
 def read_png(path):
@@ -62,13 +65,73 @@ def read_png(path):
     return width, height, bytes(rgb)
 
 
+def boxes_of(colors, most):
+    """Splits the colours into groups of similar ones: always the group that differs most, at its middle."""
+
+    def measured(box):
+        weight = sum(count for _, count in box)
+        middle = [sum(color[i] * count for color, count in box) / weight for i in range(3)]
+        spread = [sum((color[i] - middle[i]) ** 2 * count for color, count in box) for i in range(3)]
+        axis = spread.index(max(spread))
+        return spread[axis], axis, middle, box
+
+    boxes = [measured(list(colors.items()))]
+    while len(boxes) < most:
+        widest = max(boxes, key=lambda each: each[0])
+        spread, axis, middle, box = widest
+        if spread == 0:
+            break
+        boxes.remove(widest)
+        boxes.append(measured([each for each in box if each[0][axis] <= middle[axis]]))
+        boxes.append(measured([each for each in box if each[0][axis] > middle[axis]]))
+    return boxes
+
+
+def with_palette(width, height, rgb):
+    """The 256 colours that suit the picture best, and for each pixel the number of its colour.
+
+    What is lost of a pixel goes to the ones beside and below it, so that no edges show in a sky.
+    """
+    pixels = list(zip(rgb[0::3], rgb[1::3], rgb[2::3]))
+    palette = [tuple(round(part) for part in box[2]) for box in boxes_of(Counter(pixels), COLORS)]
+    known = {}
+
+    def nearest(color):
+        key = tuple(part >> 2 for part in color)
+        if key not in known:
+            r, g, b = color
+            known[key] = min(
+                range(len(palette)),
+                key=lambda i: (palette[i][0] - r) ** 2 + (palette[i][1] - g) ** 2 + (palette[i][2] - b) ** 2,
+            )
+        return known[key]
+
+    numbers = bytearray()
+    below = [[0.0] * 3 for _ in range(width + 2)]
+    for y in range(height):
+        lost, below = below, [[0.0] * 3 for _ in range(width + 2)]
+        for x in range(width):
+            wanted = [part + more for part, more in zip(pixels[y * width + x], lost[x + 1])]
+            number = nearest([min(max(round(part), 0), 255) for part in wanted])
+            numbers.append(number)
+            for i in range(3):
+                error = (wanted[i] - palette[number][i]) / 16
+                lost[x + 2][i] += error * 7
+                below[x][i] += error * 3
+                below[x + 1][i] += error * 5
+                below[x + 2][i] += error
+    palette += [(0, 0, 0)] * (COLORS - len(palette))
+    return bytes(part for color in palette for part in color) + bytes(numbers)
+
+
 def picture(name, path):
     width, height, rgb = read_png(path)
+    data = with_palette(width, height, rgb)
     return [
-        f"inline constexpr uint8_t {name}Pixels[] = {{",
-        *["    " + ",".join(str(b) for b in rgb[i : i + 24]) + "," for i in range(0, len(rgb), 24)],
+        f"inline constexpr uint8_t {name}Data[] = {{",
+        *["    " + ",".join(str(b) for b in data[i : i + 24]) + "," for i in range(0, len(data), 24)],
         "};",
-        f"inline constexpr Picture {name} = {{.rgb = {name}Pixels, .width = {width}, .height = {height}}};",
+        f"inline constexpr Picture {name} = {{.data = {name}Data, .width = {width}, .height = {height}}};",
         "",
     ]
 

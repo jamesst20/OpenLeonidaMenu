@@ -20,10 +20,11 @@ namespace {
 /* Next to the game image, so a call in the game can reach the trampolines. */
 constexpr uint64_t regionHint = 0x10000000;
 
-/* The game has about 4 MB left for this. Some of it stays free, for the settings file and for the game. */
-constexpr size_t mostMemory = 0x3c0000;
-static_assert(image::memorySize + sizeof(Host) + sizeof(SharedBlock) + sizeof artwork::headerPixels +
-                      sizeof artwork::footerPixels <
+/* The game has 3.4 to 4 MB left for this, depending on its version. Some of it stays free, for the settings file and
+ * for the game. */
+constexpr size_t mostMemory = 0x350000;
+static_assert(image::memorySize + sizeof(Host) + sizeof(SharedBlock) + sizeof artwork::headerData +
+                      sizeof artwork::footerData <
                   mostMemory,
               "the menu needs more memory than the game has: make its arrays or images smaller");
 
@@ -70,8 +71,8 @@ struct Layout {
         at.codeHooks = plan.reserve(CodeHooks::roomSize);
         at.settings = plan.reserve(settingsSize);
         at.shared = plan.reserve(sizeof(SharedBlock));
-        at.header = plan.reserve(sizeof artwork::headerPixels);
-        at.footer = plan.reserve(sizeof artwork::footerPixels);
+        at.header = plan.reserve(sizeof artwork::headerData);
+        at.footer = plan.reserve(sizeof artwork::footerData);
         at.size = plan.pages();
         return at;
     }
@@ -107,9 +108,9 @@ bool writeHost(const Game &game, const std::string &settings, uint64_t region, c
     host->imageBase = game.base;
     host->clock = reinterpret_cast<uint64_t (*)()>(clock);
     host->header = artwork::header;
-    host->header.rgb = reinterpret_cast<const uint8_t *>(region + at.header);
+    host->header.data = reinterpret_cast<const uint8_t *>(region + at.header);
     host->footer = artwork::footer;
-    host->footer.rgb = reinterpret_cast<const uint8_t *>(region + at.footer);
+    host->footer.data = reinterpret_cast<const uint8_t *>(region + at.footer);
     host->gameVersion = reinterpret_cast<const char *>(region + at.version);
     host->gameTitle = reinterpret_cast<const char *>(region + at.title);
     host->shared = reinterpret_cast<SharedBlock *>(region + at.shared);
@@ -149,8 +150,8 @@ std::optional<LoadedCore> loadCore(const Game &game) {
         log("map: could not write the core at ", Hex{region});
         return std::nullopt;
     }
-    if (!process.writeVerified(region + at.header, artwork::headerPixels) ||
-        !process.writeVerified(region + at.footer, artwork::footerPixels)) {
+    if (!process.writeVerified(region + at.header, artwork::headerData) ||
+        !process.writeVerified(region + at.footer, artwork::footerData)) {
         log("map: could not write the menu images");
         return std::nullopt;
     }

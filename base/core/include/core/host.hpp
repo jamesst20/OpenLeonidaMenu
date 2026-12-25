@@ -15,9 +15,11 @@ namespace ol {
 /* Stands for an entry the running game version does not have. */
 inline constexpr uint64_t unknownOffset = UINT64_MAX;
 
-/* Rows of RGB pixels. */
+/* The data starts with 256 RGB colours, and then has the number of its colour for each pixel. */
 struct Picture {
-    const uint8_t *rgb;
+    static constexpr uint64_t colors = 256;
+
+    const uint8_t *data;
     int32_t width;
     int32_t height;
 };
