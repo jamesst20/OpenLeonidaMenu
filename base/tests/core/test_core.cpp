@@ -186,6 +186,20 @@ TEST(aSlowedStickGoesTheSameWay) {
     CHECK_EQUAL(test::game.seenStick.y, -120);
 }
 
+TEST(aFeatureDoesNotSeeTheButtonsOfTheOpenMenu) {
+    static uint32_t seen;
+    test::start();
+    test::onFrame = [] { seen |= padInput().held | padInput().pressed; };
+    test::press(buttons::cross | buttons::l2);
+    CHECK_EQUAL(seen, buttons::cross | buttons::l2);
+    test::openMenu();
+    seen = 0;
+    test::press(buttons::padDown);
+    test::press(buttons::cross | buttons::l2);
+    CHECK_EQUAL(seen, buttons::l2);
+    test::onFrame = nullptr;
+}
+
 TEST(theGameSeesAPretendedStick) {
     test::start();
     test::game.rightStick = {.x = 5, .y = 90};

@@ -151,6 +151,13 @@ void readInput() {
     controller = nextInput(controller, pad.held.load(), pad.pressed.exchange(0), sticks.left, sticks.right);
 }
 
+Input withoutButtons(Input from, uint32_t buttons) {
+    from.held &= ~buttons;
+    from.pressed &= ~buttons;
+    from.released &= ~buttons;
+    return from;
+}
+
 void greet() {
     char text[160];
     TextWriter out(text);
@@ -240,7 +247,12 @@ void runFrame() {
     const bool usedWheel = updateQuickWheel(canShow);
     nextStickPart = wholeStick;
     nextPretendedStick = {};
+    const Input all = input;
+    if (navigation.isOpen()) {
+        input = withoutButtons(input, navigation.usedButtons());
+    }
     runFeatures();
+    input = all;
     pad.rightStickPart.store(nextStickPart);
     pad.pretendedStick.store(nextPretendedStick);
     pad.readsSinceTick.store(0);

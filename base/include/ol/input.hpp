@@ -46,7 +46,7 @@ struct Input {
     [[nodiscard]] constexpr bool isPressed(uint32_t buttons) const { return (pressed & buttons) != 0; }
 };
 
-/* The controller in this frame. The menu reads the same input while it is open. */
+/* The controller in this frame. While the menu is open, a feature does not see the buttons that the menu uses. */
 const Input &padInput();
 
 /* While `holder` is down, the game does not see `hidden`. For buttons that do something of yours together: the game
