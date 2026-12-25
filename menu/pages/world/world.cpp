@@ -115,7 +115,9 @@ constexpr Item items[] = {
         .about("City puts out the lights of the city, Everything all the others too"),
     Section("People & traffic"),
     Submenu("Traffic", trafficPage).icon(icons::car),
-    Number("People density (%)", peoplePercent, peopleRange).needs(needs<peopleDensityNeeds>),
+    Number("People density (%)", peoplePercent, peopleRange)
+        .needs(needs<peopleDensityNeeds>)
+        .about("Over 100 also raises the game's limit for people, which can cost frames"),
     Toggle("Packed streets", packedStreets)
         .needs(needs<trafficDensityNeeds, fillNeeds>)
         .about("As many cars as the game allows"),
