@@ -77,8 +77,23 @@ using TrafficFill = test::Recorded<menu::natives::trafficFill>;
 
 float trafficScale;
 
+/* The most people, among the other limits of the game. */
+struct {
+    int32_t others[23];
+    int32_t people;
+} limitTable;
+
+struct {
+    uint8_t unknown[0x20];
+    void *table;
+} limits;
+
+const void *limitsPointer = &limits;
+
 void openStreets(const char *page) {
     trafficScale = 1.0F;
+    limitTable.people = 300;
+    limits.table = &limitTable;
     openWorld(page);
     PeopleDensity::use();
     StreetPeopleDensity::use();
@@ -86,6 +101,7 @@ void openStreets(const char *page) {
     PeopleFill::use();
     TrafficFill::use();
     test::put(menu::addresses::trafficScale, &trafficScale);
+    test::put(menu::addresses::gameLimits, &limitsPointer);
 }
 
 } // namespace
@@ -144,11 +160,39 @@ TEST(thinsOutThePeople) {
     CHECK_EQUAL(PeopleDensity::count, count);
 }
 
+TEST(raisesTheLimitForPeople) {
+    openStreets("Traffic");
+    test::press(buttons::circle);
+    CHECK(test::select("People density (%)"));
+    test::press(buttons::padRight);
+    CHECK_EQUAL(limitTable.people, 360);
+    CHECK_EQUAL(PeopleDensity::args[0].f, 1.2F);
+    CHECK_EQUAL(StreetPeopleDensity::count, 0);
+    test::press(buttons::padRight);
+    test::press(buttons::padRight);
+    CHECK_EQUAL(limitTable.people, 480);
+    test::press(buttons::padLeft);
+    test::press(buttons::padLeft);
+    test::press(buttons::padLeft);
+    CHECK_EQUAL(limitTable.people, 300);
+}
+
+TEST(leavesALimitItDoesNotKnow) {
+    openStreets("Traffic");
+    limitTable.people = 5000;
+    test::frame();
+    CHECK_EQUAL(limitTable.people, 5000);
+    limits.table = nullptr;
+    test::frame();
+}
+
 TEST(undoesWhatTheLastMenuLeft) {
     openStreets("Traffic");
     trafficScale = 3.0F;
+    limitTable.people = 480;
     test::frame();
     CHECK_EQUAL(trafficScale, 1.0F);
+    CHECK_EQUAL(limitTable.people, 300);
 }
 
 /* --- The real time --------------------------------------------------------------------------- */
