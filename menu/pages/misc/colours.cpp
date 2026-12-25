@@ -39,8 +39,8 @@ constexpr Colours looks[] = {
 };
 static_assert(count(lookNames) == count(looks) + 1, "one name for each look");
 
-/* A test of the game that is never shown. */
-BorrowedChange change(0xe475e852, 24);
+/* Only the screen for calibrating the TV needs this one. The game keeps writing to some of the others. */
+BorrowedChange change(0x4d613fa2, 7);
 
 constexpr auto colourNeeds = listOf<borrowedChangeNeeds, menu::values::pictureColors>;
 
@@ -56,9 +56,9 @@ void show(const Colours &colours) {
     const PictureChange::Number isUsed = numberAt(0, 1.0F);
     change.show({
         isUsed,
-        numberAt(0x10, colours.red),
-        numberAt(0x11, colours.green),
-        numberAt(0x12, colours.blue),
+        numberAt(0x8, colours.red),
+        numberAt(0x9, colours.green),
+        numberAt(0xa, colours.blue),
         /* This is left to its own slider unless a look changes it. */
         colours.saturation == 1.0F ? isUsed : numberAt(0x13, colours.saturation),
     });
