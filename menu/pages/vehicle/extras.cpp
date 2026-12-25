@@ -204,6 +204,7 @@ constexpr Item items[] = {
     Toggle("Spin", stunts::spin).needs(moveNeeds),
     Section("Look"),
     Choice("See-through", transparency, transparencyNames)
+        .withoutPosition()
         .onChange(changeTransparency)
         .needs(needs<menu::natives::entitySetAlpha, menu::natives::entityResetAlpha>),
     Choice("Tyre smoke colour", tyreSmoke::color, tyreSmoke::colorNames).needs(needs<tyreSmoke::needed>),

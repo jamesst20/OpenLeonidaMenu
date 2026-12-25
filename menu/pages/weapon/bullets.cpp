@@ -92,7 +92,7 @@ const Setting settings[] = {
 
 constexpr Item items[] = {
     Choice("Explosive bullets", explosive, explosionNames).needs(needs<shotNeeds, natives::pedExplosion>),
-    Choice("Explosion size", size, sizeNames),
+    Choice("Explosion size", size, sizeNames).withoutPosition(),
     Toggle("One shot kill", oneShot).needs(needs<shotNeeds, natives::entitySetHealth, natives::vehicleExplode>),
     Toggle("Rapid fire (hold R2)", rapid).needs(needs<cameraRayNeeds, bulletNeeds>),
     Toggle("Fire ammo (hit point burns)", fire).needs(needs<shotNeeds, natives::pedExplosion>),

@@ -109,7 +109,7 @@ constexpr Item items[] = {
     Number("Hour", hour, hourRange).onChange(pickTime).needs(setNeeds),
     Number("Minute", minute, minuteRange).onChange(pickTime).needs(setNeeds),
     Toggle("Freeze time", frozen).needs(speedNeeds),
-    Choice("Clock speed", speed, speedNames).needs(speedNeeds),
+    Choice("Clock speed", speed, speedNames).withoutPosition().needs(speedNeeds),
     Toggle("Follow the real time", followRealTime)
         .needs(needs<menu::natives::realTime, World::minuteNeeds, World::timeNeeds>),
     Number("Hours from UTC", timeZone, zoneRange),
