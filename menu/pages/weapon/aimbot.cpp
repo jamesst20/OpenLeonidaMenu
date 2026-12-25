@@ -101,8 +101,8 @@ class Assist {
     static constexpr float fastest = 60.0F * degree;  /* for each second, at full strength */
     static constexpr float farthestPart = 0.3F;       /* of that speed for who is far from the crosshair */
     static constexpr float settling = 10.0F;          /* the last bit takes about a third of a second */
-    static constexpr float mostFriction = 0.5F;       /* what the stick loses at full strength */
-    static constexpr float calmSeconds = 0.4F;        /* until the pull is back after the stick was used */
+    static constexpr float mostFriction = 0.3F; /* what the stick loses at full strength; slow turns lose twice that */
+    static constexpr float calmSeconds = 0.4F;  /* until the pull is back after the stick was used */
     static constexpr float nearEnough = 0.05F * degree;
 
     static void pull(const Gaze &gaze, const Target &target, float most, float seconds) {
