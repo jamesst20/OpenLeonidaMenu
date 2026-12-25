@@ -20,7 +20,9 @@ const Feature jumpFeature = {.frame = jumpAhead};
 
 While the menu is open, the game does not see the D-pad, Cross and Circle, nor R3 when that searches, nor Square on a
 row that it can reset. It keeps the sticks and all other buttons. `hideWhileHeld(buttons::r3, buttons::padUp)` keeps a
-button of your own from the game while another one is held.
+button of your own from the game while another one is held. `slowRightStick(0.5F)` lets the game see the right stick
+moved half as far in this frame, such as near something that the player wants to look at. Small movements stay as they
+are.
 
 ## Typing a text
 

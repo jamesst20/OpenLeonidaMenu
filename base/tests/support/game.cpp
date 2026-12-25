@@ -119,7 +119,11 @@ void start(const char *settings) {
 
 uint32_t frame(uint32_t buttons) {
     const uint32_t saves = shared.settingsSequence;
-    const uint32_t hidden = ol_core_pad(buttons, 0, 0, 0, 0);
+    const PadAnswer answer = ol_core_pad(buttons, 0, 0, game.rightStick.x, game.rightStick.y);
+    game.seenStick = {
+        .x = static_cast<int8_t>(answer.rightX - 128),
+        .y = static_cast<int8_t>(answer.rightY - 128),
+    };
     game.frameIndex++;
     shared.cpuTemperature = game.cpuTemperature;
     shared.chipTemperature = game.chipTemperature;
@@ -133,7 +137,7 @@ uint32_t frame(uint32_t buttons) {
         game.saved.assign(shared.settings, shared.settingsLength);
         game.saves++;
     }
-    return hidden;
+    return answer.hidden;
 }
 
 void frames(int32_t count) {

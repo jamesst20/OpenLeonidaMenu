@@ -148,6 +148,38 @@ TEST(theSticksReachTheMenu) {
     CHECK_EQUAL(padInput().rightStick.y, -128);
 }
 
+TEST(theGameSeesTheWholeStick) {
+    test::start();
+    for (const int8_t way : {-128, -127, -1, 0, 1, 127}) {
+        const PadAnswer answer = ol_core_pad(0, 0, 0, way, static_cast<int8_t>(-1 - way));
+        CHECK_EQUAL(answer.rightX, way + 128);
+        CHECK_EQUAL(answer.rightY, 127 - way);
+    }
+}
+
+TEST(aSlowedStickGoesTheSameWay) {
+    test::start();
+    test::game.rightStick = {.x = 90, .y = -120};
+    test::onFrame = [] { slowRightStick(0.5F); };
+    test::frame();
+    test::frame();
+    CHECK_EQUAL(test::game.seenStick.x, 57);
+    CHECK_EQUAL(test::game.seenStick.y, -76);
+    CHECK_EQUAL(padInput().rightStick.x, 90);
+
+    test::game.rightStick = {.x = 24, .y = -32}; /* a small movement */
+    test::frame();
+    CHECK_EQUAL(test::game.seenStick.x, 24);
+    CHECK_EQUAL(test::game.seenStick.y, -32);
+
+    test::onFrame = nullptr;
+    test::game.rightStick = {.x = 90, .y = -120};
+    test::frame();
+    test::frame();
+    CHECK_EQUAL(test::game.seenStick.x, 90);
+    CHECK_EQUAL(test::game.seenStick.y, -120);
+}
+
 TEST(aTickInsideATickIsIgnored) {
     static uint32_t framesInside;
     test::start();
@@ -313,9 +345,9 @@ TEST(thePauseMenuGetsTheButtons) {
     CHECK(test::shows("Main Page"));
 
     test::game.clock += second; /* no ticks meanwhile */
-    CHECK_EQUAL(ol_core_pad(buttons::circle, 0, 0, 0, 0), 0);
-    CHECK_EQUAL(ol_core_pad(buttons::padDown, 0, 0, 0, 0), 0);
-    CHECK_EQUAL(ol_core_pad(0, 0, 0, 0, 0), 0);
+    CHECK_EQUAL(ol_core_pad(buttons::circle, 0, 0, 0, 0).hidden, 0);
+    CHECK_EQUAL(ol_core_pad(buttons::padDown, 0, 0, 0, 0).hidden, 0);
+    CHECK_EQUAL(ol_core_pad(0, 0, 0, 0, 0).hidden, 0);
     test::game.hud->render(1);
     CHECK(!test::shows("Main Page"));
 

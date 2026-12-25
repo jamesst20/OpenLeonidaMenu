@@ -54,9 +54,16 @@ extern "C" {
 /* From the per-frame hook. Does its work once per game frame. */
 void ol_core_tick();
 
-/* From the controller hook, possibly on another thread. Sticks are signed and centered at 0. Returns
- * the buttons to hide from the game. */
-uint32_t ol_core_pad(uint32_t held, int8_t leftX, int8_t leftY, int8_t rightX, int8_t rightY);
+/* What the game gets to see of the controller. The trampoline writes the stick over the one it read. */
+struct PadAnswer {
+    uint32_t hidden; /* buttons */
+    uint8_t rightX;  /* centered at 128 */
+    uint8_t rightY;
+};
+static_assert(sizeof(PadAnswer) == sizeof(uint64_t), "it must fit into one register");
+
+/* From the controller hook, possibly on another thread. Sticks are signed and centered at 0. */
+PadAnswer ol_core_pad(uint32_t held, int8_t leftX, int8_t leftY, int8_t rightX, int8_t rightY);
 
 /* From the render thread's Acquire hook, with the render holder. */
 void ol_core_render(void *holder);

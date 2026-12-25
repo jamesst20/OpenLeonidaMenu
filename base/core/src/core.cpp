@@ -30,6 +30,8 @@ struct Sticks {
     Stick right;
 };
 
+constexpr float wholeStick = 1.0F;
+
 struct HideRule {
     uint32_t holder = 0;
     uint32_t hidden = 0;
@@ -42,6 +44,7 @@ struct PadState {
     Atomic<Sticks> sticks;
     Atomic<uint32_t> hidden; /* from the game */
     Atomic<HideRule> hideRule;
+    Atomic<float> rightStickPart{wholeStick}; /* that the game sees */
 };
 
 enum class Startup : uint8_t { Waiting, Running, Done };
@@ -58,6 +61,7 @@ Atomic<bool> renderSeen;
 
 const Host *activeHost;
 int32_t lastFrameCount;
+float nextStickPart = wholeStick; /* what the features want in this frame */
 uint32_t frames;
 bool greeted;
 bool featuresReady;
@@ -118,6 +122,20 @@ void runFeatures() {
             feature->frame();
         }
     }
+}
+
+/* `part` is how much of a movement of the right stick the game sees. */
+PadAnswer answerPad(uint32_t hidden, Stick right, float part) {
+    constexpr float untouched = 40.0F;
+    constexpr float middle = 128.0F;
+    const Vec3 way = {.x = static_cast<float>(right.x), .y = static_cast<float>(right.y)};
+    const float length = way.length();
+    const float shown = length > untouched ? (untouched + ((length - untouched) * part)) / length : 1.0F;
+    return {
+        .hidden = hidden,
+        .rightX = static_cast<uint8_t>(middle + (way.x * shown)),
+        .rightY = static_cast<uint8_t>(middle + (way.y * shown)),
+    };
 }
 
 void readInput() {
@@ -184,7 +202,9 @@ void runFrame() {
     readInput();
     updatePlay();
     updateKeyboard();
+    nextStickPart = wholeStick;
     runFeatures();
+    pad.rightStickPart.store(nextStickPart);
 
     /* The open menu takes over the controller, so it may only be open while it is on screen. */
     const bool canShow = isInPlay() && isRenderReady();
@@ -250,6 +270,10 @@ void hideWhileHeld(uint32_t holder, uint32_t hidden) {
     pad.hideRule.store({.holder = holder, .hidden = hidden});
 }
 
+void slowRightStick(float part) {
+    nextStickPart = clamp(part, 0.0F, wholeStick);
+}
+
 void startCore(const Host *host) {
     activeHost = host;
     lastFrameCount = -1;
@@ -260,6 +284,7 @@ void startCore(const Host *host) {
     pad.sticks.store({});
     pad.hidden.store(0);
     pad.hideRule.store({});
+    pad.rightStickPart.store(wholeStick);
     menuOpen.store(false);
     menuButtons.store(navigationButtons);
     renderSeen.store(false);
@@ -333,15 +358,16 @@ void ol_core_sound(void *sound, bool hasSamples) {
     }
 }
 
-uint32_t ol_core_pad(uint32_t held, int8_t leftX, int8_t leftY, int8_t rightX, int8_t rightY) {
+PadAnswer ol_core_pad(uint32_t held, int8_t leftX, int8_t leftY, int8_t rightX, int8_t rightY) {
     const uint32_t previous = pad.held.exchange(held);
     pad.pressed.fetchOr(held & ~previous);
-    pad.sticks.store({.left = {.x = leftX, .y = leftY}, .right = {.x = rightX, .y = rightY}});
+    const Stick right = {.x = rightX, .y = rightY};
+    pad.sticks.store({.left = {.x = leftX, .y = leftY}, .right = right});
 
     if (isGamePaused()) {
         pad.pressed.store(0); /* they were for the pause menu */
         pad.hidden.store(0);
-        return 0;
+        return answerPad(0, right, wholeStick);
     }
 
     const uint32_t combo = openCombo.load();
@@ -358,7 +384,7 @@ uint32_t ol_core_pad(uint32_t held, int8_t leftX, int8_t leftY, int8_t rightX, i
     /* A hidden button stays hidden until it is released, so that the game does not see the press that
      * closes the menu. */
     pad.hidden.store(hidden & held);
-    return hidden;
+    return answerPad(hidden, right, pad.rightStickPart.load());
 }
 }
 

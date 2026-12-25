@@ -41,7 +41,7 @@ speaks up when it stops, with the reason. In story mode the menu itself shows wh
 | Hook | Place | Calls |
 |---|---|---|
 | Frame | the lock call inside the `playerHandle` native | `ol_core_tick` |
-| Controller | import slot of `scePadReadState` | `ol_core_pad`, then hides from the game what the menu uses |
+| Controller | import slot of `scePadReadState` | `ol_core_pad`, then hides from the game what the menu uses, and writes the right stick |
 | Render | `Acquire` in the render context's vtable | `ol_core_render` |
 | Image | `LoadProtocolImage` in the ImageCreator's vtable | `ol_core_image` |
 | Sound | the first routine in the vtable of a playing sound | `ol_core_sound`, on the audio threads |
