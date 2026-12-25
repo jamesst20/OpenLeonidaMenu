@@ -51,20 +51,32 @@ const Setting settings[] = {
 
 constexpr Item items[] = {
     Submenu("Give weapon", givePage).icon(icons::gun),
-    Submenu("Special weapons", variantsPage).icon(icons::gun),
-    Submenu("Weapon Editor (held gun)", editorPage).icon(icons::gunSwap),
+    Submenu("Special weapons", variantsPage)
+        .icon(icons::gun)
+        .about("Weapons with a look of their own, such as those of the characters"),
+    Submenu("Weapon Editor (held gun)", editorPage)
+        .icon(icons::gunSwap)
+        .about("Attachments, colours and finishes for the gun in your hand"),
     Submenu("Inventory", inventoryPage),
     Submenu("Aimbot", aimbotPage),
     Submenu("Bullets", bulletsPage),
     Submenu("Fun guns", funGunsPage),
     Submenu("Gun modes and aim", gunModesPage),
     Section("Ammo"),
-    Toggle("Infinite ammo", infiniteAmmo).needs(needs<menu::natives::pedInfiniteAmmo>),
-    Toggle("No reload", noReload).needs(needs<menu::natives::pedInfiniteClip>),
-    Action("Max ammo", fillHeldGun).needs(needs<ammoNeeds>),
-    Action("Refill clip", refillClip).needs(needs<ammoNeeds>),
+    Toggle("Infinite ammo", infiniteAmmo)
+        .needs(needs<menu::natives::pedInfiniteAmmo>)
+        .about("Your ammo never gets less, but you still have to reload"),
+    Toggle("No reload", noReload).needs(needs<menu::natives::pedInfiniteClip>).about("The clip never gets empty"),
+    Action("Max ammo", fillHeldGun)
+        .needs(needs<ammoNeeds>)
+        .about("Fills the ammo and the clip of the weapon in your hand"),
+    Action("Refill clip", refillClip)
+        .needs(needs<ammoNeeds>)
+        .about("Loads the gun in your hand without using your ammo"),
     Section("Crosshair"),
-    Choice("Crosshair style", crosshair, crosshairNames).needs(needs<crosshairNeeds>),
+    Choice("Crosshair style", crosshair, crosshairNames)
+        .needs(needs<crosshairNeeds>)
+        .about("For the weapon in your hand; Game gives back its own"),
 };
 
 } // namespace
