@@ -2,6 +2,7 @@
 
 #include "common/catalog_name.hpp"
 #include "common/entity_box.hpp"
+#include "common/entity_data.hpp"
 #include "common/fixed_list.hpp"
 #include "common/model_name.hpp"
 #include "ol/box.hpp"
@@ -14,13 +15,8 @@ namespace {
 
 constexpr float reach = 40.0F; /* metres */
 
-float distanceOf(const Entity &object) {
-    return objectPosition(object.object()).distance(Player::current().position());
-}
-
-/* What people hold or wear stays theirs. */
-bool isLoose(const Entity &object) {
-    return !menu::natives::entityAttached.call<bool>(object);
+float distanceOf(uintptr_t object) {
+    return objectPosition(object).distance(Player::current().position());
 }
 
 /* --- Showing where they are ------------------------------------------------------------------ */
@@ -39,7 +35,7 @@ void pointTo(const Entity &object) {
     const bool isRight = right.dot(objectPosition(object.object()) - cameraPosition()) > 0.0F;
     char text[24];
     TextWriter out(text);
-    out.append(isRight ? "" : "< ").append(static_cast<int32_t>(distanceOf(object))).append(" m");
+    out.append(isRight ? "" : "< ").append(static_cast<int32_t>(distanceOf(object.object()))).append(" m");
     out.append(isRight ? " >" : "");
     const TextBox place = {
         .x = (stageWidth - width) * 0.5F,
@@ -60,7 +56,7 @@ void markNearest(const Entity &object) {
         return;
     }
     char text[24];
-    TextWriter(text).append(static_cast<int32_t>(distanceOf(object)), " m");
+    TextWriter(text).append(static_cast<int32_t>(distanceOf(object.object())), " m");
     drawOutline(box, nearestColor, line);
     writeBelow(box, text, nearestColor);
 }
@@ -72,14 +68,14 @@ void markAll(uint64_t model) {
     static FixedList<Entity, most> found;
     wanted = model;
     found.clear();
-    eachNear(EntityKind::Object, reach, [](const Entity &object) {
-        if (object.model() == wanted && isLoose(object)) {
-            found.add(object);
+    eachObjectNear(EntityKind::Object, reach, [](uintptr_t object) {
+        if (modelOf(object) == wanted && !isAttached(object) && !found.isFull()) {
+            found.add(Entity::of(object));
         }
     });
     Entity nearest;
     for (const Entity &object : found) {
-        if (!nearest || distanceOf(object) < distanceOf(nearest)) {
+        if (!nearest || distanceOf(object.object()) < distanceOf(nearest.object())) {
             nearest = object;
         }
     }
@@ -101,9 +97,9 @@ class ObjectKinds {
   public:
     void collect() {
         kinds_.clear();
-        eachNear(EntityKind::Object, reach, [](const Entity &object) {
-            const uint64_t model = object.model();
-            if (model != 0 && isLoose(object)) {
+        eachObjectNear(EntityKind::Object, reach, [](uintptr_t object) {
+            const uint64_t model = modelOf(object);
+            if (model != 0 && !isAttached(object)) {
                 found().add(object, model, distanceOf(object));
             }
         });
@@ -132,7 +128,7 @@ class ObjectKinds {
     enum Act : uint8_t { Go, Copy, DeleteNearest, DeleteAll, End };
 
     struct Kind {
-        Entity nearest;
+        uintptr_t nearest = 0; /* when the list was made */
         uint64_t model = 0;
         float distance = 0.0F; /* of the nearest one */
         int32_t count = 0;
@@ -142,7 +138,7 @@ class ObjectKinds {
         const char *acts[End + 1] = {};
     };
 
-    void add(const Entity &object, uint64_t model, float distance) {
+    void add(uintptr_t object, uint64_t model, float distance) {
         int32_t count = 1;
         for (int32_t i = 0; i < kinds_.size(); i++) {
             if (kinds_[i].model != model) {
@@ -194,26 +190,26 @@ class ObjectKinds {
     /* Looks for them again, because the world has changed since the page was opened. */
     static Entity nearest(uint64_t model) {
         static uint64_t wanted;
-        static Entity best;
+        static uintptr_t best;
         static float distance;
         wanted = model;
-        best = {};
+        best = 0;
         distance = reach;
-        eachNear(EntityKind::Object, reach, [](const Entity &object) {
-            if (object.model() == wanted && distanceOf(object) < distance && isLoose(object)) {
+        eachObjectNear(EntityKind::Object, reach, [](uintptr_t object) {
+            if (modelOf(object) == wanted && distanceOf(object) < distance && !isAttached(object)) {
                 best = object;
                 distance = distanceOf(object);
             }
         });
-        return best;
+        return Entity::of(best);
     }
 
     static void removeAll(uint64_t model) {
         static uint64_t wanted;
         wanted = model;
-        eachNear(EntityKind::Object, reach, [](const Entity &object) {
-            if (object.model() == wanted && isLoose(object)) {
-                object.remove();
+        eachObjectNear(EntityKind::Object, reach, [](uintptr_t object) {
+            if (modelOf(object) == wanted && !isAttached(object)) {
+                removeObject(object);
             }
         });
     }
@@ -249,14 +245,14 @@ class ObjectKinds {
     }
 
     static constexpr const OffsetId *rowNeeds =
-        needs<nearbyNeeds, menu::natives::entityAttached, Entity::removeNeeds, Player::teleportNeeds, propNeeds>;
+        needs<nearbyNeeds, menu::addresses::entityAttachment, Entity::removeNeeds, Player::teleportNeeds, propNeeds>;
 
     FixedList<Kind, mostKinds> kinds_;
     Item items_[mostKinds + 1];
 };
 
 void frame() {
-    if (areKnown(needs<nearbyNeeds, screenBoxNeeds, menu::natives::entityAttached>)) {
+    if (areKnown(needs<nearbyNeeds, screenBoxNeeds, menu::addresses::entityAttachment>)) {
         ObjectKinds::found().markSelected();
     }
 }

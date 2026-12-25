@@ -48,19 +48,22 @@ Entity findAimed() {
 
 Entity findNearest(EntityKind kind) {
     constexpr float reach = 60.0F; /* metres */
-    static Entity nearest;
+    static uintptr_t nearest;
     static float distance;
-    nearest = {};
+    nearest = 0;
     distance = reach;
-    eachNear(kind, reach, [](const Entity &entity) {
-        const float away = objectPosition(entity.object()).distance(Player::current().position());
-        const bool isThere = entity.kind() != EntityKind::Person || entity.asPerson().isOut();
-        if (away < distance && isThere) {
-            nearest = entity;
+    eachObjectNear(kind, reach, [](uintptr_t object) {
+        const float away = objectPosition(object).distance(Player::current().position());
+        if (away >= distance) {
+            return;
+        }
+        const Person person = finds::kinds[find] == EntityKind::Person ? Entity::of(object).asPerson() : Person();
+        if (!person || person.isOut()) {
+            nearest = object;
             distance = away;
         }
     });
-    return nearest;
+    return Entity::of(nearest);
 }
 
 void look() {
@@ -93,7 +96,7 @@ void writeName(TextWriter &out) {
     const char *const name = listedName(target);
     if (name) {
         out.append(name);
-    } else if (target.kind() != EntityKind::Object || !writeModelName(out, target)) {
+    } else if (target.kind() != EntityKind::Object || !writeModelName(out, target.object())) {
         out.append("Not in the lists");
     }
 }

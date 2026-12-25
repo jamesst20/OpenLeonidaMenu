@@ -36,7 +36,7 @@ template <typename Fill> void openPage(const char *page, Fill fill) {
     SetVelocity::use();
     Move::use();
     test::putRest(
-        needs<nearbyNeeds, menu::natives::screenPosition, menu::natives::drawBar, menu::natives::entityAttached,
+        needs<nearbyNeeds, menu::natives::screenPosition, menu::natives::drawBar, menu::addresses::entityAttachment,
               menu::natives::pedSeat, menu::natives::pedLeaveVehicle, menu::natives::pedIgnoreEvents,
               Entity::velocityNeeds, natives::entitySpin, natives::rayStart, natives::rayResult,
               natives::cameraPosition, addresses::cameraForward, natives::entityHealth, natives::pedSetGroup,

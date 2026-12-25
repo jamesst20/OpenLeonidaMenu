@@ -1,5 +1,6 @@
 #include "misc/nearby_pick.hpp"
 
+#include "common/entity_data.hpp"
 #include "common/entity_name.hpp"
 #include "common/fight.hpp"
 #include "misc/misc.hpp"
@@ -16,20 +17,20 @@ int32_t radius = radiusRange.initial;
 
 namespace {
 
-float distanceOf(const Entity &entity) {
-    return objectPosition(entity.object()).distance(Player::current().position());
+float distanceOf(uintptr_t object) {
+    return objectPosition(object).distance(Player::current().position());
 }
 
 /* Who is on the player's side is left alone when it is about all of them. */
-bool canUse(const Entity &entity) {
-    switch (entity.kind()) {
+bool canUse(EntityKind kind, uintptr_t object) {
+    switch (kind) {
     case EntityKind::Person: {
-        const Person person = entity.asPerson();
+        const Person person = Entity::of(object).asPerson();
         const bool isSpared = nearbyPick::isAll() && groupOf(person) == PersonGroup::Player;
         return person.isOut() && !isSpared;
     }
     case EntityKind::Object:
-        return !menu::natives::entityAttached.call<bool>(entity); /* what people hold or wear stays theirs */
+        return !isAttached(object); /* what people hold or wear stays theirs */
     default:
         return true;
     }
@@ -40,21 +41,22 @@ class NearbyList {
   public:
     static NearbyPick::Entities find(EntityKind kind) {
         list().found_.clear();
-        eachNear(kind, static_cast<float>(nearbyPick::radius), [](const Entity &entity) {
-            if (canUse(entity)) {
-                list().add({.entity = entity, .distance = distanceOf(entity)});
+        list().kind_ = kind;
+        eachObjectNear(kind, static_cast<float>(nearbyPick::radius), [](uintptr_t object) {
+            if (canUse(list().kind_, object)) {
+                list().add({.object = object, .distance = distanceOf(object)});
             }
         });
         NearbyPick::Entities entities;
         for (const Found &each : list().found_) {
-            entities.add(each.entity);
+            entities.add(Entity::of(each.object));
         }
         return entities;
     }
 
   private:
     struct Found {
-        Entity entity;
+        uintptr_t object = 0;
         float distance = 0.0F;
     };
 
@@ -78,6 +80,7 @@ class NearbyList {
     }
 
     FixedList<Found, NearbyPick::most> found_;
+    EntityKind kind_ = EntityKind::None;
 };
 
 } // namespace
@@ -143,7 +146,7 @@ void NearbyPick::write(TextWriter &out) const {
         out.append("All ", around_.size());
     } else if (one_) {
         writeEntityName(out, one_);
-        out.append(" (", static_cast<int32_t>(distanceOf(one_)), " m)");
+        out.append(" (", static_cast<int32_t>(distanceOf(one_.object())), " m)");
     } else {
         out.append("-");
     }
