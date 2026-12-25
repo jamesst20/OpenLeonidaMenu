@@ -12,7 +12,8 @@ struct Slot {
     detail::TaskWork work;
     Wait wait;
     Wait left;
-    uint32_t number = 0; /* 0 while it is free. Later tasks have higher ones */
+    uint32_t number = 0;    /* 0 while it is free. Later tasks have higher ones */
+    uint32_t startedIn = 0; /* the frame, which does not count: events start tasks just before they are updated */
     bool repeats = false;
     bool isDue = false;
 };
@@ -89,7 +90,14 @@ Task Scheduler::start(const Wait &wait, bool repeats, const detail::TaskWork &wo
         wasFull = true;
         return {};
     }
-    *slot = {.work = work, .wait = wait, .left = wait, .number = ++lastNumber, .repeats = repeats};
+    *slot = {
+        .work = work,
+        .wait = wait,
+        .left = wait,
+        .number = ++lastNumber,
+        .startedIn = frameNumber(),
+        .repeats = repeats,
+    };
     return Task(slot->number);
 }
 
@@ -105,7 +113,7 @@ void resetTasks() {
 void updateTasks() {
     const float seconds = secondsPassed();
     for (Slot &slot : slots) {
-        if (slot.number != 0) {
+        if (slot.number != 0 && slot.startedIn != frameNumber()) {
             countDown(slot, seconds);
         }
     }

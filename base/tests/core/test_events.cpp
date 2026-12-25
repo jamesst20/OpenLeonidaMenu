@@ -184,3 +184,22 @@ TEST(looksUpOnlyWhatIsAwaited) {
     CHECK_EQUAL(WantedLevel::count, 0);
     stop();
 }
+
+TEST(aTaskFromAnEventStartsToWaitInTheNextFrame) {
+    start();
+    test::events.vehicleEntered = [](const Vehicle & /*vehicle*/) {
+        Scheduler::later({.frames = 1}, [] { hear("next"); });
+        Scheduler::later({.seconds = 0.2F}, [] { hear("later"); });
+    };
+    test::frame();
+    news();
+    PedVehicle::result = 5;
+    constexpr uint64_t gap = 100'000; /* microseconds */
+    const char *const expected[] = {"", "next ", "later ", ""};
+    for (const char *const now : expected) {
+        test::game.clock += gap;
+        test::frame();
+        CHECK_EQUAL(news(), now);
+    }
+    stop();
+}
