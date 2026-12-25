@@ -31,11 +31,13 @@ constexpr size_t placeField = 0x70;
 constexpr size_t originField = 0xe8;
 constexpr uint32_t outInWorld = 4;
 
-bool isHidden; /* a wall is in the way */
+bool isHidden;     /* a wall is in the way */
+bool isGunBlocked; /* something is in the way of the gun, but not of the camera */
 bool isDead[4];
 
 void rayResult(NativeContext *context) {
-    const int32_t hit = isHidden ? 1 : 0;
+    const bool isFromGun = RayStart::argument<Vec3>(0).distance(fake::playerPosition) > 0.1F; /* not the camera */
+    const int32_t hit = isHidden || (isGunBlocked && isFromGun) ? 1 : 0;
     std::memcpy(context->args[1].p, &hit, sizeof hit);
     std::memcpy(context->args[2].p, &fake::playerPosition, sizeof(Vec3));
     context->result[0].u = 2;
@@ -64,6 +66,7 @@ void openAimbot() {
     IsDown::use();
     Health::result = 200;
     isHidden = false;
+    isGunBlocked = false;
     People::use(EntityKind::Person);
     test::put(values::entityOrigin, originField);
     addPerson(0, ahead);
@@ -409,6 +412,19 @@ TEST(wallsAndDistanceLetGo) {
     }
 }
 
+TEST(leavesThoseAloneWhomTheGunCannotHit) {
+    for (const char *help : {"Assist", "Lock on"}) {
+        startAiming(help);
+        isGunBlocked = true;
+        addPersonAt(0, 3.0F);
+        Camera::run(0.5F);
+        CHECK_EQUAL(Camera::requests, 0);
+        isGunBlocked = false;
+        Camera::run(1.0F);
+        CHECK(isNear(Camera::right, 3.0F));
+    }
+}
+
 TEST(nothingTurnsTheCameraWithoutL2) {
     startAiming("Lock on");
     addPersonAt(0, 3.0F);
@@ -479,6 +495,14 @@ TEST(silentShotsCanOnlyKnockDown) {
     test::frames(30);
     CHECK_EQUAL(Push::count, 2);
     test::press(buttons::padLeft);
+}
+
+TEST(shotsFindWhomTheGunCannotHit) {
+    openSilentAim();
+    isGunBlocked = true;
+    Shooting::result = 1;
+    test::frame();
+    CHECK_EQUAL(Bullet::count, 1);
 }
 
 TEST(shotsDoNotFindWhoIsBehindAWall) {
