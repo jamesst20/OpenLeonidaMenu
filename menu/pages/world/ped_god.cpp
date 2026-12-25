@@ -143,9 +143,15 @@ void Picker::pick(const Item &item) {
 /* --- The page -------------------------------------------------------------------------------- */
 
 constexpr Item items[] = {
-    Toggle("Partner & mission allies", allies).onChange(changed).needs(needs<protectNeeds, friendNeeds>),
-    Toggle("All nearby peds", everyone).onChange(changed).needs(needs<protectNeeds>),
-    Submenu("Pick nearby peds", pickPage),
+    Toggle("Partner & mission allies", allies)
+        .onChange(changed)
+        .needs(needs<protectNeeds, friendNeeds>)
+        .about("People on your side cannot be hurt during missions"),
+    Toggle("All nearby peds", everyone)
+        .onChange(changed)
+        .needs(needs<protectNeeds>)
+        .about("Nobody within 100 m can be hurt"),
+    Submenu("Pick nearby peds", pickPage).about("Choose who cannot be hurt; a box shows you who it is"),
 };
 
 } // namespace
