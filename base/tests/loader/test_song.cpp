@@ -68,13 +68,33 @@ TEST(changesTheRateOfASong) {
     CHECK(worst < 5.0);
 }
 
+/* The file is a tone of 1000 Hz on one channel, 0.2 seconds long. */
+TEST(readsAnMp3File) {
+    std::optional<Song> song = Song::open("base/tests/loader/tone.mp3");
+    CHECK(song.has_value());
+    const std::vector<SoundFrame> frames = readAll(*song);
+    CHECK_EQUAL(frames.size(), 9600U);
+    int32_t loudest = 0;
+    int32_t crossings = 0;
+    for (size_t i = 2400; i < 7200; i++) {
+        CHECK_EQUAL(frames[i].left, frames[i].right);
+        loudest = std::max<int32_t>(loudest, std::abs(frames[i].left));
+        crossings += (frames[i - 1].left < 0) != (frames[i].left < 0) ? 1 : 0;
+    }
+    CHECK(loudest > 3000);
+    CHECK(std::abs(crossings - 200) <= 1);
+}
+
 TEST(refusesDamagedFiles) {
     const SongFolder folder;
     folder.write("empty.wav", "");
     folder.write("text.wav", "this is not a song, but it is long enough");
     folder.write("cut.wav", "RIFF____WAVEfmt ");
     folder.write("a.wav", {.channels = 0, .rate = 48000}, {1, 2});
-    for (const char *const name : {"empty.wav", "text.wav", "cut.wav", "a.wav", "missing.wav"}) {
+    folder.write("empty.mp3", "");
+    folder.write("text.mp3", "this is not a song, but it is long enough");
+    for (const char *const name :
+         {"empty.wav", "text.wav", "cut.wav", "a.wav", "missing.wav", "empty.mp3", "text.mp3", "missing.mp3"}) {
         CHECK(!Song::open(folder.path(name)).has_value());
     }
 }
@@ -91,13 +111,14 @@ TEST(endsWhereTheFileIsCutOff) {
 
 TEST(listsTheSongsOfAFolder) {
     const SongFolder folder;
-    for (const char *const name : {"b.WAV", "a.wav", "C.wav", "notes.txt", "._a.wav", ".wav"}) {
+    for (const char *const name : {"b.WAV", "a.wav", "C.wav", "d.Mp3", "notes.txt", "._a.wav", ".wav"}) {
         folder.write(name, "");
     }
     const std::vector<std::string> songs = songsIn(folder.path());
-    CHECK_EQUAL(songs.size(), 3U);
+    CHECK_EQUAL(songs.size(), 4U);
     CHECK_EQUAL(songs[0], "a.wav");
     CHECK_EQUAL(songs[1], "b.WAV");
     CHECK_EQUAL(songs[2], "C.wav");
+    CHECK_EQUAL(songs[3], "d.Mp3");
     CHECK(songsIn(folder.path("missing")).empty());
 }

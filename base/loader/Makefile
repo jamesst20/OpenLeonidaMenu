@@ -12,7 +12,7 @@ include $(PS5_PAYLOAD_SDK)/toolchain/prospero.mk
 
 SRC      := $(wildcard base/loader/src/*.cpp) base/core/src/text.cpp
 CXXFLAGS := -std=c++20 -fno-exceptions -fno-rtti -Wall -Wextra -Wno-missing-field-initializers -Werror -O2 \
-            -Ibase/loader/include -Ibase/core/include -Ibase/include -I$(GENERATED)
+            -Ibase/loader/include -Ibase/core/include -Ibase/include -I$(GENERATED) -isystem base/third_party
 
 # A release has neither debug information nor the folders of whoever built it.
 ifeq ($(RELEASE),1)
@@ -25,7 +25,7 @@ endif
 
 all: $(OUT)
 
-$(OUT): $(SRC) $(wildcard base/loader/include/ol_loader/*.hpp base/core/include/core/*.hpp \
+$(OUT): $(SRC) $(wildcard base/third_party/*/*.h base/loader/include/ol_loader/*.hpp base/core/include/core/*.hpp \
         base/include/ol/*.hpp $(GENERATED)/*.hpp)
 	@echo '  CXX   $@'
 	@$(CXX) $(CXXFLAGS) -o $@ $(SRC)

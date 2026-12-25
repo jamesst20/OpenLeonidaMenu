@@ -1,5 +1,7 @@
 #include "ol_loader/song.hpp"
 
+#include "ol_loader/mp3_decoder.hpp"
+
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -157,6 +159,7 @@ struct FileKind {
 
 constexpr FileKind kinds[] = {
     {.ending = ".wav", .open = WaveDecoder::open},
+    {.ending = ".mp3", .open = openMp3},
 };
 
 bool isSameLetter(char a, char b) {
