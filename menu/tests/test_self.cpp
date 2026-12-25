@@ -247,6 +247,42 @@ TEST(staysCrouchedUntilSwitchedOff) {
     CHECK_EQUAL(movement.isCrouched, 0);
 }
 
+TEST(makesTheStepsAsQuietAsChosen) {
+    struct Presence {
+        float heard;
+        float noise;
+    };
+    static Presence presence;
+    openSelf();
+    presence = {.heard = 20, .noise = 20};
+    fake::playerObject[0x9c] = personNumber;
+    test::put(values::entityId, 0x9c);
+    test::put(menu::values::presenceHeard, offsetof(Presence, heard));
+    test::put(menu::values::presenceNoise, offsetof(Presence, noise));
+    test::put(
+        menu::addresses::pedPresence, +[](uint32_t /*number*/) { return reinterpret_cast<uintptr_t>(&presence); });
+    CHECK(test::choose("Stealth & invisibility"));
+    test::frame();
+    CHECK_EQUAL(presence.heard, 20.0F);
+
+    CHECK(test::select("Noise of my steps (%)"));
+    for (int32_t i = 0; i < 5; ++i) {
+        test::press(buttons::padLeft);
+    }
+    CHECK_EQUAL(presence.heard, 10.0F);
+    presence.heard = 3; /* it only just started to grow */
+    test::frame();
+    CHECK_EQUAL(presence.heard, 3.0F);
+    CHECK_EQUAL(presence.noise, 20.0F);
+
+    for (int32_t i = 0; i < 5; ++i) {
+        test::press(buttons::padRight);
+    }
+    presence.heard = 20;
+    test::frame();
+    CHECK_EQUAL(presence.heard, 20.0F);
+}
+
 TEST(walksLikeTheOtherCharacter) {
     using WalkStyle = test::Recorded<menu::natives::pedWalkStyle>;
     using Health = test::Recorded<natives::entityHealth>;
