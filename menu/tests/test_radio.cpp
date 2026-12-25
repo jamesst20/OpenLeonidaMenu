@@ -295,6 +295,32 @@ TEST(tunesEachVehicleOnce) {
     CHECK_EQUAL(asked.size(), 4U); /* both at once for each of the two choices, and then no more */
 }
 
+TEST(tunesTheVehicleOfThePlayerOnce) {
+    test::start();
+    const RadioPage page;
+    test::put(menu::natives::radioRequestFor, +[](NativeContext * /*context*/) {});
+    RadioPage::open();
+    FakeCar::use({}, {});
+    CHECK(test::select("Station in every vehicle"));
+    constexpr int32_t noStation = 255;
+    Station::result = noStation;
+    asked.clear();
+    test::press(buttons::padRight);
+    test::frames(40);
+    CHECK(asked.empty()); /* its radio is not on yet */
+    Station::result = 0;
+    test::frames(70);
+    CHECK_EQUAL(asked.size(), 1U);
+    CHECK_EQUAL(asked.back().station, textKeyOf(rock));
+    CHECK(asked.back().inVehicle);
+
+    test::press(buttons::padRight);
+    CHECK_EQUAL(asked.size(), 2U);
+    CHECK_EQUAL(asked.back().station, textKeyOf(jazz));
+    test::press(buttons::padLeft);
+    test::press(buttons::padLeft);
+}
+
 TEST(turnsTheRadioDown) {
     static float control[0x9c / 4];
     static int removed;
