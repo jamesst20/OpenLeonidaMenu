@@ -195,16 +195,26 @@ constexpr Item items[] = {
     Choice("Model", model, modelNames),
     Number("Count", amount, amountRange),
     Action("Spawn attackers", [] { wanted = amount; }).needs(fighterNeeds),
-    Action("Attackers in a parked car", [] { attackVehicle.sendCar(); }).needs(needs<AttackVehicle::carNeeds>),
+    Action("Attackers in a parked car", [] { attackVehicle.sendCar(); })
+        .needs(needs<AttackVehicle::carNeeds>)
+        .about("Two of them take a parked car near you"),
     Action("Attackers in a helicopter", [] { attackVehicle.sendHelicopter(); })
-        .needs(needs<AttackVehicle::helicopterNeeds>),
-    Action("Sentry here", [] { spawnAhead(nextModel(), sentryAppeared); }).needs(fighterNeeds),
+        .needs(needs<AttackVehicle::helicopterNeeds>)
+        .about("A pilot and gunners who fly after you"),
+    Action("Sentry here", [] { spawnAhead(nextModel(), sentryAppeared); })
+        .needs(fighterNeeds)
+        .about("Somebody on your side who stays here and fights"),
     Action("Delete attackers", deleteAttackers).needs(removeNeeds),
     Section("Pet"),
-    Choice("Pet", pet, petNames).onConfirm(spawnPet).needs(needs<personNeeds, formationNeeds, fightNeeds>),
-    Toggle("Pet fights for me", petFights).needs(needs<fightNeeds>),
+    Choice("Pet", pet, petNames)
+        .onConfirm(spawnPet)
+        .needs(needs<personNeeds, formationNeeds, fightNeeds>)
+        .about("Cross brings it; it walks beside you, and there is one at a time"),
+    Toggle("Pet fights for me", petFights)
+        .needs(needs<fightNeeds>)
+        .about("It attacks the same people as your bodyguards do"),
     Section("Clean up"),
-    Action("Delete spawned peds", deleteAll).needs(removeNeeds),
+    Action("Delete spawned peds", deleteAll).needs(removeNeeds).about("Attackers, sentries and your pet"),
 };
 
 } // namespace
