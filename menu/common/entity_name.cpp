@@ -36,7 +36,7 @@ const char *kindOf(const Entity &entity) {
 void writeEntityName(TextWriter &out, const Entity &entity) {
     if (const char *const name = listedName(entity)) {
         out.append(name);
-    } else if (entity.kind() != EntityKind::Object || !writeModelName(out, entity)) {
+    } else if (entity.kind() != EntityKind::Object || !writeModelName(out, entity.object())) {
         out.append(kindOf(entity));
     }
 }
