@@ -55,7 +55,8 @@ constexpr Item items[] = {
         .needs(needs<incognitoNeeds>)
         .about("People and police ignore you, and you never get wanted stars"),
     Number("Noise of my steps (%)", stepNoise, noiseRange)
-        .needs(needs<addresses::entityObject, menu::addresses::pedPresence>)
+        .needs(needs<addresses::entityObject, menu::addresses::pedPresence, menu::values::presenceHeard,
+                     menu::values::presenceNoise>)
         .about("How far away others hear you walk and run: 100 is normal, 0 next to nothing"),
     Section("Invisible"),
     Toggle("Invisible", invisible)
