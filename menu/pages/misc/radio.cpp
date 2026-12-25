@@ -155,16 +155,21 @@ constexpr Item items[] = {
     Action("Next song", skipSong).needs(needs<radioNeeds, skipNeeds>),
     Action("Next station", [] { tuneBeside(1); }).needs(tuneNeeds),
     Action("Previous station", [] { tuneBeside(-1); }).needs(tuneNeeds),
-    Action("Radio off", switchOff).needs(tuneNeeds),
+    Action("Radio off", switchOff).needs(tuneNeeds).about("Also switches Radio on foot off"),
     Section("Songs"),
-    Submenu("Songs of this station", stationSongsPage).needs(needs<radioNeeds, songNeeds>),
-    Submenu("Songs of all stations", allSongsPage).needs(needs<radioNeeds, songNeeds>),
-    Submenu("My music", myMusicPage).needs(needs<myMusicNeeds>),
+    Submenu("Songs of this station", stationSongsPage)
+        .needs(needs<radioNeeds, songNeeds>)
+        .about("Choose a song to play it now"),
+    Submenu("Songs of all stations", allSongsPage)
+        .needs(needs<radioNeeds, songNeeds>)
+        .about("By the first letter of the artist; the radio changes to its station"),
+    Submenu("My music", myMusicPage).needs(needs<myMusicNeeds>).about("Your own songs from a folder on the console"),
     Section("Options"),
-    Toggle("Radio on foot", radioOnFoot).needs(needs<onFootNeeds>),
+    Toggle("Radio on foot", radioOnFoot).needs(needs<onFootNeeds>).about("The radio plays on when you get out"),
     Choice("Station in every vehicle", everyCarStation, everyCarNames)
         .onChange(changeEveryCar)
-        .needs(needs<everyCarNeeds>),
+        .needs(needs<everyCarNeeds>)
+        .about("All vehicles within 150 m play it; you can still change it"),
     Number("Radio volume", radioVolume, radioVolumeRange, "%").needs(needs<volumeNeeds>),
 };
 
