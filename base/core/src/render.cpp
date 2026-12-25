@@ -553,6 +553,7 @@ float MenuObjects::placeHints(const Box &line, const View &view, float size) {
 void MenuObjects::updateHints(const Panel &panel, const View &view) {
     constexpr float hintSize = 28.0F;
     constexpr float padding = 20.0F;
+    constexpr double stripAlpha = 0.88; /* the white texts are read against a bright sky too */
     for (int32_t i = view.hints.count; i < Hints::most; i++) {
         hints_[i].icon.hide();
         hints_[i].text.setVisible(false);
@@ -578,7 +579,7 @@ void MenuObjects::updateHints(const Panel &panel, const View &view) {
         strip.x += (panel.hints.width - strip.width) * 0.5F;
     }
     sheet_.drawRound(strip, clamp(panel.radius, 0.0F, strip.height * 0.5F),
-                     colorOf(view.theme, ColoredPart::Background), backdropAlpha);
+                     colorOf(view.theme, ColoredPart::Background), stripAlpha);
 }
 
 /* The title bar of the categories, with the buttons that go through them at its ends. */

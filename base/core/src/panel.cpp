@@ -16,7 +16,7 @@ constexpr int32_t anchorRight = 3609;
 constexpr int32_t anchorTop = 367;
 
 constexpr int32_t footerHeight = 65;
-constexpr float hintsHeight = 46.0F;
+constexpr float hintsHeight = 58.0F;
 constexpr float hintsGap = 8.0F;
 constexpr int32_t categoriesShare = 60; /* percent of the width of the page */
 constexpr int32_t categoriesGap = 14;
