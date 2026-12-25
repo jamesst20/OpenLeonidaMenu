@@ -261,4 +261,5 @@ const Page radioPage = {
     .title = "Radio Menu",
     .items = items,
     .opened = [](const Page & /*page*/) { readStations(); },
+    .hasFixedRows = true,
 };

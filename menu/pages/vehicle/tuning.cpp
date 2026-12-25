@@ -186,4 +186,4 @@ void maxOutNearby() {
 
 const Feature tuningFeature = {.settings = settings, .frame = frame};
 
-const Page paintPage = {.title = "Paint", .items = items, .opened = openPages};
+const Page paintPage = {.title = "Paint", .items = items, .opened = openPages, .hasFixedRows = true};
