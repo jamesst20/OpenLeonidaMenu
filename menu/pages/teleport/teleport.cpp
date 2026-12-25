@@ -85,21 +85,24 @@ constexpr Setting settings[] = {
 constexpr const OffsetId *waypointNeeds = needs<Player::teleportNeeds, menu::addresses::waypoint>;
 
 constexpr Item items[] = {
-    Action("Teleport to waypoint", toWaypoint).needs(waypointNeeds),
-    Toggle("Auto teleport to waypoint", automatic).needs(waypointNeeds),
+    Action("Teleport to waypoint", toWaypoint)
+        .needs(waypointNeeds)
+        .about("Set a waypoint on the map first; your vehicle comes with you"),
+    Toggle("Auto teleport to waypoint", automatic).needs(waypointNeeds).about("Takes you there as soon as you set one"),
     Action("Teleport to objective", toObjective)
-        .needs(needs<Player::teleportNeeds, menu::addresses::mapMarks, menu::addresses::mapMarkFollowed>),
+        .needs(needs<Player::teleportNeeds, menu::addresses::mapMarks, menu::addresses::mapMarkFollowed>)
+        .about("Where the mission wants you, or the start of the next one"),
     Submenu("Teleport to vehicles", toVehiclesPage),
     Submenu("Movement & height", heightPage),
     Section("Locations"),
     Submenu("Places", locationsPage),
     Submenu("Strip clubs", stripClubsPage),
     Submenu("Nightclubs", nightclubsPage),
-    Submenu("Map locations", mapLocationsPage),
-    Submenu("Secrets", secretsPage),
-    Submenu("Hidden maps", hiddenMapsPage),
+    Submenu("Map locations", mapLocationsPage).about("Everything the game shows on your map, with the nearest first"),
+    Submenu("Secrets", secretsPage).about("Hidden things, cards, wrecks, statues and views"),
+    Submenu("Hidden maps", hiddenMapsPage).about("Places that the game only shows in some missions"),
     Section("Saved position"),
-    Action("Save current position", savePosition),
+    Action("Save current position", savePosition).about("Only until the game closes; Saved locations stay"),
     Action("Teleport to saved position", toSavedPosition).needs(needs<Player::teleportNeeds>),
     Submenu("Saved locations", placesPage),
 };
