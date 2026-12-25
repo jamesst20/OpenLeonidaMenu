@@ -5,24 +5,21 @@ using namespace ol;
 namespace {
 
 constexpr Item items[] = {
-    Choice("Menu style", config.theme.style, menuStyleNames),
+    Choice("Menu style", config.theme.style, menuStyleNames)
+        .about("Categories shows the main pages on the left and their rows beside them"),
     Section("Size"),
     Number("Menu scale", config.theme.scale, layout::scale, "%"),
     Number("Menu width", config.theme.width, layout::width),
-    Number("Max visible options", config.theme.rows, layout::rows),
-    Number("Header height", config.theme.header, layout::header).shows(orOfTheme),
-    Number("Row height", config.theme.row, layout::row).shows(orOfTheme),
-    Number("Corner radius", config.theme.radius, layout::radius).shows(orOfTheme),
-    Number("Border", config.theme.border, layout::border).shows(orOfTheme).about("The edge around the menu"),
-    Number("Inner lines", config.theme.innerLines, layout::border)
-        .shows(orOfTheme)
-        .about("Under the header and above the button hints"),
+    Number("Max visible options", config.theme.rows, layout::rows).about("Longer pages scroll"),
+    Number("Header height", config.theme.header, layout::header),
+    Number("Row height", config.theme.row, layout::row),
+    Number("Corner radius", config.theme.radius, layout::radius).about("0 for sharp corners"),
     Section("Position"),
-    Choice("Anchor", config.theme.anchor, anchorNames),
+    Choice("Anchor", config.theme.anchor, anchorNames).about("The side of the screen where the menu is"),
     Number("Horizontal offset", config.theme.offsetX, layout::offsetX),
     Number("Vertical offset", config.theme.offsetY, layout::offsetY),
     Section("Show"),
-    Choice("Button hints", config.theme.hints, hintPlaceNames),
+    Choice("Button hints", config.theme.hints, hintPlaceNames).about("Shows what the buttons do"),
     Toggle("Header picture", config.theme.showsHeader),
     Toggle("Scroll bar", config.theme.showsScrollbar),
     Toggle("Icons on the rows", config.theme.showsIcons),
