@@ -288,13 +288,16 @@ constexpr Item items[] = {
     nearbyPick::radiusItem,
     nearbyPick::who<pick>,
     Section("Driving"),
-    Action("Drive to me", withRiders<driveToPlayer>).needs(needs<driverNeeds>),
-    Action("Drive away", withRiders<driveAway>).needs(needs<driverNeeds>),
+    Action("Drive to me", withRiders<driveToPlayer>).needs(needs<driverNeeds>).about("Only for vehicles with a driver"),
+    Action("Drive away", withRiders<driveAway>).needs(needs<driverNeeds>).about("Only for vehicles with a driver"),
     Action("Driver out", withRiders<ejectDriver>).needs(needs<getOutNeeds>),
     Action("Everyone out", withRiders<getOut>).needs(needs<getOutNeeds>),
     act<speedUp>("Speed up", moveNeeds),
     act<stopAtOnce>("Stop at once", moveNeeds),
-    Choice("Trick", trick, stunts::trickNames).onConfirm([] { pick.each(withVehicle<doTrick>); }).needs(moveNeeds),
+    Choice("Trick", trick, stunts::trickNames)
+        .onConfirm([] { pick.each(withVehicle<doTrick>); })
+        .needs(moveNeeds)
+        .about("Cross lets the vehicle do it"),
     act<bring>("Teleport to me", needs<needed, natives::entitySetPosition, natives::vehicleOnGround>),
     act<setOnWheels>("Set on its wheels", needs<needed, natives::vehicleOnGround>),
     Section("Destroy"),
@@ -302,7 +305,7 @@ constexpr Item items[] = {
     action<pick, nearbyActs::setOnFire>("Set on fire", needs<nearbyActs::burnNeeds>),
     action<pick, nearbyActs::putOut>("Put out the fire", needs<nearbyActs::burnNeeds>),
     act<launch>("Launch into the sky", moveNeeds),
-    act<crash>("Crash it", moveNeeds),
+    act<crash>("Crash it", moveNeeds).about("Shoots it forward very fast"),
     act<killEngine>("Kill the engine", needs<needed, natives::vehicleSetEngineHealth>),
     act<devices::burstTyres>("Burst the tyres", needs<needed, menu::natives::vehicleBreak>),
     act<devices::smashWindows>("Smash the windows", needs<needed, menu::natives::vehicleSmashWindow>),
@@ -314,11 +317,12 @@ constexpr Item items[] = {
     act<wash>("Wash", needs<needed, natives::vehicleWash>),
     Section("Look"),
     act<paintRandomly>("Random colour", partNeeds),
-    act<customise>("Random look", partNeeds),
-    act<maxOut>("Max out (chrome)", partNeeds),
+    act<customise>("Random look", partNeeds).about("Random parts, a random colour and the best performance"),
+    act<maxOut>("Max out (chrome)", partNeeds).about("The best parts and chrome"),
     Choice("Neon underglow", neon, devices::neonNames)
         .onConfirm([] { pick.each(withVehicle<useNeon>); })
-        .needs(partNeeds),
+        .needs(partNeeds)
+        .about("Cross puts it on"),
     act<makeDirty>("Make it dirty", needs<needed, menu::natives::vehicleSetDirt>),
     act<devices::lowerWindows>("Roll down the windows", needs<needed, menu::natives::vehicleLowerWindows>),
     act<devices::raiseWindows>("Roll up the windows", needs<needed, menu::natives::vehicleRaiseWindow>),
@@ -337,9 +341,9 @@ constexpr Item items[] = {
     NearbySwitch::item<honking>("Honk", needs<needed, menu::natives::vehicleHonk, menu::natives::vehicleStopHonking>),
     NearbySwitch::item<alarm>("Alarm", needs<needed, menu::natives::vehicleStartAlarm, menu::natives::vehicleSetAlarm>),
     NearbySwitch::item<siren>("Siren", needs<needed, menu::natives::vehicleSiren>),
-    NearbySwitch::item<floating>("No gravity", moveNeeds),
+    NearbySwitch::item<floating>("No gravity", moveNeeds).about("It floats where it is"),
     NearbySwitch::item<spinning>("Spin", moveNeeds),
-    NearbySwitch::item<pulled>("Pull to me", moveNeeds),
+    NearbySwitch::item<pulled>("Pull to me", moveNeeds).about("It flies to you and stops 5 m away"),
     Section("Other"),
     action<pick, nearbyActs::remove>("Delete", needs<needed, Entity::removeNeeds>),
 };
