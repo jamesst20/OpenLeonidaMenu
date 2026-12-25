@@ -31,6 +31,10 @@ inline constexpr auto areaNamesNeeds =
 extern const ol::Page heightPage;
 extern const ol::Feature heightFeature;
 
+/* Inside buildings: takes the player into a room */
+extern ol::Page buildingsPage;
+extern const ol::Feature buildingsFeature;
+
 /* Hidden maps: places that are only there in some missions */
 extern const ol::Page hiddenMapsPage;
 
