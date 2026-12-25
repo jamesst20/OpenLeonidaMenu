@@ -181,4 +181,9 @@ constexpr Item items[] = {
 
 const Feature conditionFeature = {.settings = settings, .frame = frame};
 
-const Page conditionPage = {.title = "Wet, wounded, on fire", .items = items, .opened = countMarks};
+const Page conditionPage = {
+    .title = "Wet, wounded, on fire",
+    .items = items,
+    .opened = countMarks,
+    .hasFixedRows = true,
+};
