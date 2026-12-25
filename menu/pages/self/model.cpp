@@ -448,19 +448,30 @@ constexpr const OffsetId *modelNeeds = needs<outfitNeeds>;
 
 constexpr Item items[] = {
     Submenu("Wardrobe Menu", wardrobePage).icon(icons::people),
-    Submenu("Game Ready Outfits", outfitsPage).needs(modelNeeds),
-    Action("Reset my outfit", [] { wear(visibleModel(), 0); }).needs(modelNeeds),
+    Submenu("Game Ready Outfits", outfitsPage)
+        .needs(modelNeeds)
+        .about("Complete outfits that the game has for your model"),
+    Action("Reset my outfit", [] { wear(visibleModel(), 0); })
+        .needs(modelNeeds)
+        .about("Puts on the first outfit of your model"),
     Submenu("Body shape", bodyShapePage),
     Section("Character"),
-    Submenu("Model Changer", modelsPage).needs(modelNeeds),
+    Submenu("Model Changer", modelsPage).needs(modelNeeds).about("Play as other people in the game"),
     Submenu("Favourite models", favouritesPage).needs(modelNeeds),
     Action("Add or remove my model as favourite", changeFavourite),
     Action("Random model", chooseRandom).needs(modelNeeds),
-    Action("Back to my character", restore).needs(modelNeeds),
-    Toggle("Keep my weapons in a new body", keepWeapons).needs(needs<carriedNeeds, Inventory::weaponNeeds>),
-    Toggle("Keep my model after death", keepAfterDeath).needs(needs<outfitNeeds, natives::entityHealth>),
+    Action("Back to my character", restore)
+        .needs(modelNeeds)
+        .about("Also gives back the clothes you wore before the change"),
+    Toggle("Keep my weapons in a new body", keepWeapons)
+        .needs(needs<carriedNeeds, Inventory::weaponNeeds>)
+        .about("Gives back the weapons that a new model does not have"),
+    Toggle("Keep my model after death", keepAfterDeath)
+        .needs(needs<outfitNeeds, natives::entityHealth>)
+        .about("When this is off, you are your own character again after you die"),
     Toggle("Always play as the model I choose", keepForGood)
-        .needs(needs<outfitNeeds, natives::entityHealth, addresses::entityObject>),
+        .needs(needs<outfitNeeds, natives::entityHealth, addresses::entityObject>)
+        .about("You also get it back after loading a save; each character has their own"),
 };
 
 } // namespace
