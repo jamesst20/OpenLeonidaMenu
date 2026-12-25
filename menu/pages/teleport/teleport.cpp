@@ -98,6 +98,8 @@ constexpr Item items[] = {
     Submenu("Places", locationsPage),
     Submenu("Strip clubs", stripClubsPage),
     Submenu("Nightclubs", nightclubsPage),
+    Submenu("Inside buildings", buildingsPage)
+        .about("Bases, offices, clubs and caves, also where the doors are locked"),
     Submenu("Map locations", mapLocationsPage).about("Everything the game shows on your map, with the nearest first"),
     Submenu("Secrets", secretsPage).about("Hidden things, cards, wrecks, statues and views"),
     Submenu("Hidden maps", hiddenMapsPage).about("Places that the game only shows in some missions"),
