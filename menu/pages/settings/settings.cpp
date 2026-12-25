@@ -8,9 +8,12 @@ constexpr Item items[] = {
     Choice("Theme", config.theme.accent, accentNames).icon(icons::brush),
     Submenu("Colours & Fonts", colorsPage).icon(icons::brush),
     Submenu("Layout", layoutPage).icon(icons::laptop),
-    Submenu("Hotkeys", hotkeysPage),
-    Toggle("Search with R3", config.search).needs(needs<typingNeeds>),
-    Action("Disable all mods", switchAllOff),
+    Submenu("Hotkeys", hotkeysPage).about("Hold R3 and press another button, without opening the menu"),
+    Toggle("Search with R3", config.search)
+        .needs(needs<typingNeeds>)
+        .about("Finds rows by their name, on this page and the pages below it"),
+    Action("Disable all mods", switchAllOff)
+        .about("Switches off everything that changes the game; the settings of the menu stay"),
     Section("Open menu"),
     Choice("Open menu: left button", config.openLeft, openLeftNames),
     Choice("Open menu: right button", config.openRight, openRightNames),
