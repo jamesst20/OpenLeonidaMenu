@@ -101,10 +101,11 @@ Task arrival;
 
 void goTo(const HiddenMap &map) {
     constexpr Vec3 middle = {.z = 1.0F}; /* of the player, above the floor */
+    constexpr float usualHeight = 20.0F; /* the world is loaded around it */
     if (map.floor.z > HiddenMap::noHeight) {
         Player::teleport(map.floor + middle, Arrival::OnFloor);
     } else {
-        Player::teleport(map.floor, Arrival::Ground);
+        Player::teleport({.x = map.floor.x, .y = map.floor.y, .z = usualHeight}, Arrival::Ground);
     }
 }
 
