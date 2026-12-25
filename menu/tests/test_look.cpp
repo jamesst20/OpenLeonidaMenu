@@ -46,7 +46,7 @@ struct FakeChange {
         const Change *change;
     };
 
-    static constexpr uint32_t name = 0xe475e852;
+    static constexpr uint32_t name = 0x4d613fa2;
     static constexpr uint32_t switchedOff = 0x4de35220; /* the effect "PartyMode 01" */
 
     static_assert(offsetof(Change, flags) == 0x48);
@@ -61,7 +61,7 @@ struct FakeChange {
     static inline uint64_t shown;
 
     static std::vector<Number> own() {
-        std::vector<Number> all(24);
+        std::vector<Number> all(7);
         for (Number &number : all) {
             number = {.id = 153 + static_cast<uint32_t>(&number - all.data()), .value = 0.5F, .unknown = 1.0F};
         }
@@ -77,9 +77,9 @@ struct FakeChange {
     static void use() {
         numbers = own();
         changes[0] = {.capacity = 9, .count = 0, .flags = 0x50};
-        changes[1] = {.capacity = 28, .count = 24, .numbers = numbers.data()};
-        entries[0] = {.name = switchedOff, .change = &changes[0]};
-        entries[1] = {.name = name, .change = &changes[1]};
+        changes[1] = {.capacity = 9, .count = 7, .numbers = numbers.data()};
+        entries[0] = {.name = name, .change = &changes[1]};
+        entries[1] = {.name = switchedOff, .change = &changes[0]};
         table = {.first = entries, .count = 2};
         shown = 0;
         test::put(menu::addresses::pictureChanges, &table);
@@ -103,8 +103,8 @@ TEST(changesTheColours) {
     test::frame();
     CHECK_EQUAL(FakeChange::shown, 1U);
     CHECK_EQUAL(FakeChange::valueOf(colours), 1.0F);
-    CHECK_EQUAL(FakeChange::valueOf(colours + 0x10), 1.5F);
-    CHECK_EQUAL(FakeChange::valueOf(colours + 0x11), 1.0F);
+    CHECK_EQUAL(FakeChange::valueOf(colours + 0x8), 1.5F);
+    CHECK_EQUAL(FakeChange::valueOf(colours + 0x9), 1.0F);
     CHECK_EQUAL(FakeChange::valueOf(colours + 0x13), -1.0F); /* left to its own slider */
 
     test::openMenu();
@@ -125,13 +125,13 @@ TEST(changesTheColours) {
 TEST(takesAwayColoursOfAnEarlierMenu) {
     test::start();
     FakeChange::use();
-    FakeChange::numbers.assign(24, {.id = colours, .value = 1.0F, .unknown = 1.0F});
-    FakeChange::numbers[1] = {.id = colours + 0x10, .value = 2.0F, .unknown = 0.0F};
+    FakeChange::numbers.assign(7, {.id = colours, .value = 1.0F, .unknown = 1.0F});
+    FakeChange::numbers[1] = {.id = colours + 0x8, .value = 2.0F, .unknown = 0.0F};
     FakeChange::shown = 1;
     test::frame();
     CHECK_EQUAL(FakeChange::shown, 0U);
     CHECK_EQUAL(FakeChange::valueOf(colours), 0.0F);
-    CHECK_EQUAL(FakeChange::valueOf(colours + 0x10), -1.0F);
+    CHECK_EQUAL(FakeChange::valueOf(colours + 0x8), -1.0F);
 }
 
 /* --- Lines ----------------------------------------------------------------------------------- */
