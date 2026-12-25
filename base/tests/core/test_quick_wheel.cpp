@@ -383,6 +383,24 @@ TEST(thePageOfTheWheel) {
     CHECK(test::flag);
 }
 
+TEST(aFoundRowOfTheWheelStaysInItsPlace) {
+    const Wheel wheel;
+    fake::Keyboard::use();
+    Wheel::add("Flag");
+    Wheel::add("Inner", false);
+    test::openMenu();
+    CHECK(test::choose("Wheel"));
+    test::press(buttons::r3);
+    fake::Keyboard::confirm("flag");
+    test::press(buttons::cross);
+    CHECK(says("Now press Cross on the row whose place it takes"));
+    test::press(buttons::cross);
+    test::press(test::openCombo);
+    Wheel::open();
+    Wheel::pointAndLetGo(up);
+    CHECK(!test::flag);
+}
+
 TEST(aRowThatIsGoneHasNoSlice) {
     const std::string saved = "quick_wheel=000001000001" + std::string(84, '0') + "\n";
     const Wheel wheel(saved.c_str());

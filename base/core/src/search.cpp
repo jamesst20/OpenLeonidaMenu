@@ -142,7 +142,7 @@ class Finder {
 
 PageRow originOf(const Page &page, const Item &item) {
     const int64_t row = &page == &results ? &item - found : -1;
-    if (row < 0 || !foundOn[row] || foundAt[row] < 0) {
+    if (row < 0 || !foundOn[row] || !foundOn[row]->items.contains(foundAt[row])) {
         return {.page = &page, .item = &item};
     }
     return {.page = foundOn[row], .item = &foundOn[row]->items[foundAt[row]]};

@@ -1,5 +1,6 @@
 #include "core/nav.hpp"
 
+#include "core/search.hpp"
 #include "core/store.hpp"
 
 namespace ol {
@@ -298,7 +299,8 @@ void Navigation::handlePage(const Input &input, NavigationEvents &events) {
         events.moved = true;
     }
 
-    const Item &item = level.page->items[level.cursor];
+    /* A page may work out which of its rows it is from the address, so it gets its own and not the one found. */
+    const Item &item = *originOf(*level.page, level.page->items[level.cursor]).item;
     const bool left = fires(input, Left);
     const bool right = fires(input, Right);
     if (!item.isAvailable()) {

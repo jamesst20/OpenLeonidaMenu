@@ -257,6 +257,9 @@ void fillPage();
 
 void move(const Item &item) {
     const auto place = static_cast<int32_t>(&item - items) - fixedRows;
+    if (place < 0 || place >= savedRows()) {
+        return; /* found by a search, and taken off since */
+    }
     if (moving == none) {
         moving = place;
         showNotice("Now press Cross on the row whose place it takes");
