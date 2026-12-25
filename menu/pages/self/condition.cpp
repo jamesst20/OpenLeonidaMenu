@@ -161,13 +161,20 @@ constexpr Item items[] = {
     Toggle("On fire, without harm", burning)
         .onChange(explainGodMode)
         .needs(needs<menu::natives::entityBurn, menu::natives::entityStopBurning, menu::natives::entityBurning,
-                     menu::natives::pedSwimming, natives::pedDamageScale>),
+                     menu::natives::pedSwimming, natives::pedDamageScale>)
+        .about("Does not work in water, in a vehicle or with god mode"),
     Choice("Wet clothes", wet, wetNames)
-        .needs(needs<menu::natives::pedWet, menu::natives::pedWetHeight, menu::natives::pedDry>),
+        .needs(needs<menu::natives::pedWet, menu::natives::pedWetHeight, menu::natives::pedDry>)
+        .about("How far up your clothes stay wet; Off dries them"),
     Section("Wounds and dirt"),
-    Number("Kind (X puts it on)", mark, markRange).onConfirm(putMark).needs(markNeeds),
-    Action("Any kind", putAnyMark).needs(markNeeds),
-    Action("Clean player", cleanPlayer).needs(needs<menu::natives::pedCleanBlood, menu::natives::pedCleanDirt>),
+    Number("Kind (X puts it on)", mark, markRange)
+        .onConfirm(putMark)
+        .needs(markNeeds)
+        .about("Every number is another wound, bruise or stain"),
+    Action("Any kind", putAnyMark).needs(markNeeds).about("Puts on a random wound, bruise or stain"),
+    Action("Clean player", cleanPlayer)
+        .needs(needs<menu::natives::pedCleanBlood, menu::natives::pedCleanDirt>)
+        .about("Removes blood, dirt, marks and water from you"),
 };
 
 } // namespace
