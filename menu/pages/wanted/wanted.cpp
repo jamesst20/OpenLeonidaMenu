@@ -158,8 +158,8 @@ constexpr Setting settings[] = {
 };
 
 constexpr const char *difficultyNames[] = {"Game", "Very easy", "Easy", "Normal", "Hard", "Very hard", nullptr};
-constexpr const char *limitNames[] = {"Game", "0", "1", "2", "3", "4", "5", "6", nullptr};
-constexpr const char *starNames[] = {"0", "1", "2", "3", "4", "5", "6", nullptr};
+constexpr const char *limitNames[] = {"Game", "0/6", "1/6", "2/6", "3/6", "4/6", "5/6", "6/6", nullptr};
+constexpr IntRange starRange = {.min = 0, .max = Player::mostStars, .step = 1, .initial = 0};
 
 constexpr const OffsetId *levelNeeds = needs<Player::wantedNeeds>;
 
@@ -170,12 +170,13 @@ constexpr Item items[] = {
         .icon(icons::star)
         .needs(levelNeeds),
     Section("Wanted level"),
-    Choice("Set wanted stars", stars, starNames).icon(icons::star).onChange(setStars).needs(levelNeeds),
+    Number("Set wanted stars", stars, starRange, "/6").icon(icons::star).onChange(setStars).needs(levelNeeds),
     Action("Clear wanted level", clear).icon(icons::starOutline).needs(levelNeeds),
     Toggle("Never wanted", neverWanted).icon(icons::cctvOff).needs(levelNeeds),
     Toggle("Freeze wanted level", frozen).icon(icons::cctv).needs(levelNeeds),
     Toggle("Crimes add no stars", noCrimes).needs(needs<menu::natives::crimesIgnore>),
     Choice("Max wanted level", limit, limitNames)
+        .withoutPosition()
         .needs(needs<natives::wantedMax, natives::wantedPoints, natives::wantedSetMaxPoints>),
     Section("Police"),
     Toggle("Police ignore me", ignored).icon(icons::policeStation).needs(needs<menu::natives::policeIgnore>),

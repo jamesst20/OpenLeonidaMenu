@@ -639,7 +639,7 @@ constexpr Item items[] = {
     Submenu("Take off", wornPage).needs(clothesNeeds),
     wardrobeCamItem,
     Action("Random outfit", wearRandomOutfit).needs(clothesNeeds),
-    Choice("Random outfit every", surprises.chosen(), surpriseNames).needs(clothesNeeds),
+    Choice("Random outfit every", surprises.chosen(), surpriseNames).withoutPosition().needs(clothesNeeds),
     Action("Undo last change", [] { dresser.undo(); }).needs(clothesNeeds),
     Toggle("Lock outfit", lock.isOn()).needs(clothesNeeds),
     Section("Saved outfits"),

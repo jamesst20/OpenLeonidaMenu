@@ -183,7 +183,7 @@ constexpr Item items[] = {
     Toggle("Target police", aimsAtPolice),
     Toggle("Target people in vehicles", aimsInVehicles),
     Toggle("Enemies only", enemiesOnly),
-    Choice("Aim FOV (from crosshair)", field, fieldNames),
+    Choice("Aim FOV (from crosshair)", field, fieldNames).withoutPosition(),
     Number("Max distance (m)", reach, reachRange),
     Section("Lock"),
     Number("Smoothness (0 = snap)", smoothness, smoothRange),

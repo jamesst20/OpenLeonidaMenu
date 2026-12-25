@@ -60,6 +60,7 @@ TEST(setsAndClearsTheStars) {
     test::press(buttons::padRight);
     CHECK_EQUAL(Set::args[2].u, 1);
     CHECK_EQUAL(SetMaxPoints::count, 0);
+    CHECK(test::shows("1/6"));
 
     CHECK(test::choose("Clear wanted level"));
     CHECK_EQUAL(Clear::count, 1);
