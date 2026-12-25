@@ -207,6 +207,7 @@ void ConvoyCar::board() {
     constexpr uint32_t patience = 240; /* frames */
     constexpr float near = 20.0F;      /* metres */
     const bool isLate = frameNumber() - since_ > patience;
+    droveAt_ = frameNumber(); /* nobody expects it to move yet */
     for (int32_t i = 0; i < mostRiders; i++) {
         const Person &rider = riders_[i];
         if (rider && !isSeated(i) && (isLate || rider.distanceTo(vehicle_) > near)) {
