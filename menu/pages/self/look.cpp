@@ -117,12 +117,21 @@ constexpr Setting settings[] = {
 };
 
 constexpr Item items[] = {
-    Toggle("Flash invisibility", flashing).needs(needs<natives::entityVisible>),
-    Toggle("Thin body (squeeze through gaps)", thin).needs(needs<menu::natives::pedThickness>),
+    Toggle("Flash invisibility", flashing)
+        .needs(needs<natives::entityVisible>)
+        .about("You appear and disappear several times a second"),
+    Toggle("Thin body (squeeze through gaps)", thin)
+        .needs(needs<menu::natives::pedThickness>)
+        .about("You look the same but fit through narrow gaps"),
     Toggle("Stay crouched", crouching)
-        .needs(needs<addresses::entityObject, menu::addresses::pedMovement, menu::addresses::pedSignalCrouch>),
-    Toggle("Walk like the other character", walksLikeOther).needs(needs<menu::natives::pedWalkStyle>),
-    Toggle("Mute pain sounds", silent).needs(needs<menu::natives::pedMutePain>),
+        .needs(needs<addresses::entityObject, menu::addresses::pedMovement, menu::addresses::pedSignalCrouch>)
+        .about("You keep crouching until you switch this off"),
+    Toggle("Walk like the other character", walksLikeOther)
+        .needs(needs<menu::natives::pedWalkStyle>)
+        .about("Your character walks the way the other main character does"),
+    Toggle("Mute pain sounds", silent)
+        .needs(needs<menu::natives::pedMutePain>)
+        .about("You make no sound when you get hurt"),
 };
 
 } // namespace
