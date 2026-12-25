@@ -4,6 +4,7 @@
 #include "self/body_shape.hpp"
 #include "self/body_sliders.hpp"
 #include "self/outfits.hpp"
+#include "self/self.hpp"
 #include "self/wardrobe.hpp"
 #include "weapon/carried.hpp"
 #include "weapon/weapon.hpp"
@@ -240,12 +241,13 @@ class ModelKeeper {
         friend bool operator==(const Body &a, const Body &b) = default;
     };
 
-    /* A change by this page may give the player a new body as well, which has the right model already. */
+    /* A change by this page may give the player a new body as well, which has the right model already.
+     * And somebody whom they took over keeps their looks. */
     void noticeBody(const Player &player) {
         constexpr uint32_t ownChangeFrames = 120;
         const Body now = {.handle = player.handle(), .object = player.object()};
         const bool isOwnChange = changedAt != 0 && frameNumber() - changedAt < ownChangeFrames;
-        if (isOwnChange) {
+        if (isOwnChange || isInAnotherBody()) {
             isNew_ = false;
             isWaiting_ = false;
         } else if (now != body_) {
