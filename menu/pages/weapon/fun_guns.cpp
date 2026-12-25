@@ -97,23 +97,34 @@ constexpr const OffsetId *punchNeeds =
     needs<menu::natives::pedCanRagdoll, nearbyNeeds, menu::natives::pedMeleeTarget, natives::entitySetVelocity>;
 
 constexpr Item items[] = {
-    Toggle("Teleport gun", teleportGun).needs(needs<shotNeeds, Player::teleportNeeds>),
-    Toggle("Shoot vehicles", shootVehicles).needs(needs<shotNeeds, vehicleNeeds>),
+    Toggle("Teleport gun", teleportGun)
+        .needs(needs<shotNeeds, Player::teleportNeeds>)
+        .about("Takes you to the place you shoot"),
+    Toggle("Shoot vehicles", shootVehicles)
+        .needs(needs<shotNeeds, vehicleNeeds>)
+        .about("Every shot also throws a random car"),
     Toggle("Gravity gun (hold R2)", gravityGun)
-        .needs(needs<cameraRayNeeds, natives::entitySetVelocity, addresses::entityObject>),
-    Choice("Shoot peds", shootPeople, shootPeopleNames).needs(needs<shotNeeds, personNeeds>),
+        .needs(needs<cameraRayNeeds, natives::entitySetVelocity, addresses::entityObject>)
+        .about("Lifts what you look at; let go of R2 to throw it; on foot only"),
+    Choice("Shoot peds", shootPeople, shootPeopleNames)
+        .needs(needs<shotNeeds, personNeeds>)
+        .about("Every shot also throws a person or an animal"),
     Section("Without limits"),
-    Toggle("Shoot anywhere (no-gun places too)", shootAnywhere).needs(needs<shootAnywhereNeeds>),
-    Toggle("Hurt protected people, vehicles", hurtProtected).needs(needs<hurtProtectedNeeds>),
+    Toggle("Shoot anywhere (no-gun places too)", shootAnywhere)
+        .needs(needs<shootAnywhereNeeds>)
+        .about("Lets you use weapons where the game forbids it"),
+    Toggle("Hurt protected people, vehicles", hurtProtected)
+        .needs(needs<hurtProtectedNeeds>)
+        .about("Lets you hurt those the game protects; aim at them first"),
     Section("Gravity gun"),
-    Number("Launch power", launchPower, powerRange),
-    Number("Grab reach (m)", grabReach, reachRange),
-    Toggle("Pull in / out (L1 / R1)", canPull),
+    Number("Launch power", launchPower, powerRange).about("How hard the gravity gun throws"),
+    Number("Grab reach (m)", grabReach, reachRange).about("How far away the gravity gun can grab something"),
+    Toggle("Pull in / out (L1 / R1)", canPull).about("Moves what you hold with the gravity gun closer or further away"),
     Section("Melee"),
-    Toggle("Super punch", superPunch).needs(punchNeeds),
-    Number("Punch power", punchPower, punchRange),
-    Toggle("Explosive punch", explosivePunch).needs(punchNeeds),
-    Toggle("One hit kill (melee)", deadlyPunch).needs(punchNeeds),
+    Toggle("Super punch", superPunch).needs(punchNeeds).about("Your punches send people and vehicles flying"),
+    Number("Punch power", punchPower, punchRange).about("How far Super punch and Explosive punch throw"),
+    Toggle("Explosive punch", explosivePunch).needs(punchNeeds).about("What you punch flies away and then explodes"),
+    Toggle("One hit kill (melee)", deadlyPunch).needs(punchNeeds).about("Whoever you hit in a fight dies"),
 };
 
 } // namespace

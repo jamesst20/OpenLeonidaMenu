@@ -244,22 +244,43 @@ const Setting settings[] = {
 
 constexpr Item items[] = {
     Section("Bullets"),
-    Toggle("Airstrike gun (shoot > 10 m)", airstrike).needs(needs<shotNeeds, natives::pedExplosion>),
-    Toggle("Tenfold bullets", tenfold).needs(needs<shotNeeds, bulletNeeds>),
+    Toggle("Airstrike gun (shoot > 10 m)", airstrike)
+        .needs(needs<shotNeeds, natives::pedExplosion>)
+        .about("Four rockets fall on the place you shoot"),
+    Toggle("Tenfold bullets", tenfold)
+        .needs(needs<shotNeeds, bulletNeeds>)
+        .about("Each shot fires nine more bullets around it"),
     Section("Gun modes"),
-    Choice("Gun mode", mode, shotModeNames).needs(needs<shotNeeds, Entity::moveNeeds, addresses::entityObject>),
-    Choice("Magnet pulls", magnetTarget, magnetTargetNames),
+    Choice("Gun mode", mode, shotModeNames)
+        .needs(needs<shotNeeds, Entity::moveNeeds, addresses::entityObject>)
+        .about("What your shots do; Magnet already works while you aim with L2"),
+    Choice("Magnet pulls", magnetTarget, magnetTargetNames)
+        .about("What comes from up to 60 m to the place you aim at with L2"),
     Section("Aim"),
-    Choice("Slow-mo aim", slowAim, slowNames).needs(needs<menu::natives::timeScale>),
+    Choice("Slow-mo aim", slowAim, slowNames)
+        .needs(needs<menu::natives::timeScale>)
+        .about("Slows the game down while you aim with L2, or only while you also shoot"),
     Toggle("Night vision on aim (L2)", aimNightVision).needs(needs<effectNeeds>),
-    Toggle("Invisible weapon", invisible).needs(needs<menu::natives::pedWeaponVisible>),
-    Toggle("Triggerbot (aim)", triggerbot).needs(needs<cameraRayNeeds, bulletNeeds>),
-    Toggle("Aim snap", aimSnap).needs(needs<aimbotNeeds>),
-    Toggle("Laser sight (L2)", laser).needs(needs<cameraRayNeeds, menu::natives::light>),
+    Toggle("Invisible weapon", invisible)
+        .needs(needs<menu::natives::pedWeaponVisible>)
+        .about("Only the look: it still shoots"),
+    Toggle("Triggerbot (aim)", triggerbot)
+        .needs(needs<cameraRayNeeds, bulletNeeds>)
+        .about("Shoots by itself when you aim at somebody with L2"),
+    Toggle("Aim snap", aimSnap)
+        .needs(needs<aimbotNeeds>)
+        .about("Turns the camera to the nearest target for a moment when you press L2"),
+    Toggle("Laser sight (L2)", laser)
+        .needs(needs<cameraRayNeeds, menu::natives::light>)
+        .about("A small light on the place you aim at"),
     Choice("Laser colour", laserColor, laserNames),
     Section("Effects"),
-    Choice("Impact FX", impact, impactNames).needs(needs<shotNeeds, particleNeeds, natives::particleStartAt>),
-    Toggle("Firework muzzle", firework).needs(needs<shotNeeds, particleNeeds>),
+    Choice("Impact FX", impact, impactNames)
+        .needs(needs<shotNeeds, particleNeeds, natives::particleStartAt>)
+        .about("An effect where your shots hit; it does no damage"),
+    Toggle("Firework muzzle", firework)
+        .needs(needs<shotNeeds, particleNeeds>)
+        .about("Fireworks at your hand with every shot"),
 };
 
 } // namespace

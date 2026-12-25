@@ -91,18 +91,36 @@ const Setting settings[] = {
 };
 
 constexpr Item items[] = {
-    Choice("Explosive bullets", explosive, explosionNames).needs(needs<shotNeeds, natives::pedExplosion>),
+    Choice("Explosive bullets", explosive, explosionNames)
+        .needs(needs<shotNeeds, natives::pedExplosion>)
+        .about("Your shots explode where they hit, but not close to you"),
     Choice("Explosion size", size, sizeNames).withoutPosition(),
-    Toggle("One shot kill", oneShot).needs(needs<shotNeeds, natives::entitySetHealth, natives::vehicleExplode>),
-    Toggle("Rapid fire (hold R2)", rapid).needs(needs<cameraRayNeeds, bulletNeeds>),
-    Toggle("Fire ammo (hit point burns)", fire).needs(needs<shotNeeds, natives::pedExplosion>),
-    Toggle("Forcefield bullets", pushing).needs(needs<shotNeeds, natives::entitySetVelocity>),
+    Toggle("One shot kill", oneShot)
+        .needs(needs<shotNeeds, natives::entitySetHealth, natives::vehicleExplode>)
+        .about("People you shoot die, and vehicles explode"),
+    Toggle("Rapid fire (hold R2)", rapid)
+        .needs(needs<cameraRayNeeds, bulletNeeds>)
+        .about("Aim with L2 and hold R2 to shoot many more bullets"),
+    Toggle("Fire ammo (hit point burns)", fire)
+        .needs(needs<shotNeeds, natives::pedExplosion>)
+        .about("Starts a fire where you hit, but not close to you"),
+    Toggle("Forcefield bullets", pushing)
+        .needs(needs<shotNeeds, natives::entitySetVelocity>)
+        .about("What you shoot is thrown away from you"),
     Section("Special"),
-    Choice("Bullet type", bulletType, bulletTypeNames).needs(needs<shotNeeds, specialBulletNeeds>),
-    Toggle("Guided rockets", guidedRockets).needs(needs<guidedRocketNeeds>),
-    Toggle("Flamethrower (hold R2)", flamethrower).needs(needs<flamethrowerNeeds>),
+    Choice("Bullet type", bulletType, bulletTypeNames)
+        .needs(needs<shotNeeds, specialBulletNeeds>)
+        .about("Your gun also fires a rocket or a stun bullet; rockets not within 10 m"),
+    Toggle("Guided rockets", guidedRockets)
+        .needs(needs<guidedRocketNeeds>)
+        .about("Turn the camera to steer your rockets while they fly"),
+    Toggle("Flamethrower (hold R2)", flamethrower)
+        .needs(needs<flamethrowerNeeds>)
+        .about("Fire comes from your hands, up to 12 m; also without a gun, on foot only"),
     Section("Explosions"),
-    Toggle("No explosion effects", noExplosionEffects).needs(needs<explosionNeeds>),
+    Toggle("No explosion effects", noExplosionEffects)
+        .needs(needs<explosionNeeds>)
+        .about("Explosions show no fire or smoke, but still do damage"),
     Toggle("No explosion camera shake", noExplosionShake).needs(needs<explosionNeeds>),
 };
 
