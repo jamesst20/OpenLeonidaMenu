@@ -75,6 +75,19 @@ TEST(neverWantedClearsNewStars) {
     CHECK_EQUAL(Clear::count, 1);
 }
 
+TEST(neverWantedEndsAChaseWithoutStars) {
+    using Active = test::Recorded<menu::natives::policeActive>;
+    openWanted(0);
+    CHECK(test::choose("Never wanted"));
+    Clear::use();
+    Active::use();
+    test::frames(120);
+    CHECK_EQUAL(Clear::count, 0);
+    Active::result = 1;
+    test::frame();
+    CHECK_EQUAL(Clear::count, 1);
+}
+
 TEST(givesTheGameItsOwnLimitBack) {
     openWanted(0);
     CHECK(test::select("Max wanted level"));
