@@ -125,10 +125,12 @@ using AllSettings = __make_integer_seq<Settings, int32_t, count(cars)>;
 
 constexpr Item items[] = {
     Section("Slots (10 banks of 10)"),
-    Number("Garage bank", bank, banks),
+    Number("Garage bank", bank, banks).about("10 banks with 10 slots each: room for 100 vehicles"),
     Number("Garage slot", slot, slots),
     Info("In this slot", writeChosen),
-    Action("Save current car here", save).needs(needs<Vehicle::partNeeds>),
+    Action("Save current car here", save)
+        .needs(needs<Vehicle::partNeeds>)
+        .about("Keeps the model and its parts in the menu settings; replaces what is there"),
     Action("Spawn saved car", spawn).needs(needs<vehicleNeeds, Vehicle::partNeeds>),
     Action("Clear this slot", [] { chosen().clear(); }),
 };
