@@ -53,6 +53,8 @@ void moveInto(const Person &person) {
     keep(person);
     if (!become(person)) {
         showHelp("You cannot possess them.");
+    } else if (person == own) {
+        own = {};
     } else if (!own.handle()) {
         own = before;
     }
