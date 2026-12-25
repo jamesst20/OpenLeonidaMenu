@@ -72,6 +72,9 @@ class ViewChanger {
             close();
             open(wanted);
         }
+        if (shown_ != View::None) {
+            stayAwake();
+        }
         if (shown_ == View::Free) {
             fly();
         } else if (shown_ == View::Orbit) {
@@ -118,6 +121,17 @@ class ViewChanger {
             freeze(player);
         }
         camera_.show();
+    }
+
+    /* The game shows its own idle camera when nobody touches the controller for half a minute. */
+    static void stayAwake() {
+        constexpr uint32_t every = 300; /* frames */
+        constexpr Stick aBit = {.x = 60};
+        constexpr Stick back = {.x = -60};
+        const uint32_t frame = frameNumber() % every;
+        if (frame < 2) {
+            pretendRightStick(frame == 0 ? aBit : back);
+        }
     }
 
     void freeze(const Player &player) {
