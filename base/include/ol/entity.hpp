@@ -31,7 +31,7 @@ class Entity {
     constexpr Entity() = default;
     explicit constexpr Entity(const Handle &handle) : handle_(handle) {}
 
-    /* From the game's object. */
+    /* From the game's object. This may use up a handle, see eachObjectNear in nearby.hpp. */
     static Entity of(uintptr_t object);
 
     explicit operator bool() const { return object() != 0; }

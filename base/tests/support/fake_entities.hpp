@@ -32,6 +32,9 @@ template <int32_t size> class FakeEntities {
     static void use(EntityKind kind) {
         std::memset(objects_, 0, sizeof objects_);
         std::memset(flags_, 0, sizeof flags_);
+        for (uint8_t *object : objects_) {
+            object[fake::presenceField] = 0x3;
+        }
         for (const void *&list : lists_) {
             list = nullptr;
         }
@@ -39,6 +42,7 @@ template <int32_t size> class FakeEntities {
         put(addresses::entityLists, lists_);
         put(addresses::entityObject, find);
         put(addresses::entityHandle, handleOf);
+        put(values::entityPresence, fake::presenceField);
     }
 
     /* Lists the same ones as another kind too. */

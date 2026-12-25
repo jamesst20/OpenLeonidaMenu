@@ -13,6 +13,20 @@ constexpr uint32_t mostSlots = 32768;
 constexpr uint32_t slotUsed = 0x1ffff;
 constexpr float cellSize = 32.0F; /* metres: positions are stored as a cell and a place in it */
 
+template <typename Visit> void visitNear(EntityKind kind, float radius, const Visit &visit) {
+    const Player player = Player::current();
+    const uintptr_t own = kind == EntityKind::Vehicle ? player.vehicle().object() : player.object();
+    const Vec3 center = player.position();
+    for (const uintptr_t object : EntityList(kind)) {
+        if (object == own || objectPosition(object).distanceSquared(center) > radius * radius) {
+            continue;
+        }
+        if (kind != EntityKind::Object || !isRemoved(object)) {
+            visit(object);
+        }
+    }
+}
+
 } // namespace
 
 EntityList::EntityList(EntityKind kind) {
@@ -48,22 +62,49 @@ uint64_t modelOf(uintptr_t object) {
     return archetype ? memory::read<uint64_t>(archetype + values::archetypeModel.get()) : 0;
 }
 
+uint32_t originOf(uintptr_t object) {
+    return object ? (memory::read<uint32_t>(object + values::entityOrigin.get()) >> 18U) & 0xfU : 0;
+}
+
 uint32_t numberOf(uintptr_t object) {
     return object ? memory::read<uint32_t>(object + values::entityId.get()) : 0;
 }
 
-void eachNear(EntityKind kind, float radius, void (*visit)(const Entity &entity)) {
+bool isRemoved(uintptr_t object) {
+    constexpr uint32_t presenceBits = 0x3;
+    return (memory::read<uint8_t>(object + values::entityPresence.get()) & presenceBits) == 0;
+}
+
+bool isFromMission(uintptr_t object) {
+    const uint32_t origin = originOf(object);
+    return origin == 6 || origin == 7;
+}
+
+bool removeObject(uintptr_t object) {
     const Player player = Player::current();
-    const uintptr_t own = kind == EntityKind::Vehicle ? player.vehicle().object() : player.object();
-    const Vec3 center = player.position();
-    for (const uintptr_t object : EntityList(kind)) {
-        if (object == own || objectPosition(object).distanceSquared(center) > radius * radius) {
-            continue;
-        }
+    if (!object || object == player.object() || object == player.vehicle().object()) {
+        return false;
+    }
+    const auto kind = static_cast<EntityKind>(memory::read<uint8_t>(object + values::entityKind.get()));
+    const AddressId source = kind == EntityKind::Vehicle ? addresses::vehicleDelete : addresses::entityDelete;
+    auto *const remove = source.function<void(uintptr_t object)>();
+    if (!remove) {
+        return false;
+    }
+    remove(object);
+    return true;
+}
+
+void eachObjectNear(EntityKind kind, float radius, void (*visit)(uintptr_t object)) {
+    visitNear(kind, radius, visit);
+}
+
+void eachNear(EntityKind kind, float radius, void (*visit)(const Entity &entity)) {
+    visitNear(kind, radius, [visit](uintptr_t object) {
         if (const Entity entity = Entity::of(object); entity.handle()) {
             visit(entity);
         }
-    }
+    });
 }
 
 } // namespace ol

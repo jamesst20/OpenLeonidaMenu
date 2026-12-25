@@ -57,7 +57,29 @@ class EntityList {
 /* Like Entity::position, but much faster for going through a list. */
 Vec3 objectPosition(uintptr_t object);
 
-/* Calls `visit` for each one within some metres of the player, without the player and their vehicle. */
+/* The model an object was made from, or 0. */
+uint64_t modelOf(uintptr_t object);
+
+/*
+ * Whether something of the map, like a chair of a café, was removed. The game keeps it in its list, to put it back
+ * when the player returns.
+ */
+bool isRemoved(uintptr_t object);
+
+/* Whether a mission made it. */
+bool isFromMission(uintptr_t object);
+
+/* Takes it out of the world. Returns false for the player and the vehicle they are in. */
+bool removeObject(uintptr_t object);
+
+/*
+ * Calls `visit` for each one within some metres of the player, without the player and their vehicle. The game has room
+ * for fewer than 2000 handles, shares them with its own scripts and keeps them for as long as the entity is there. An
+ * area can have more objects than that, so use this for them, and Entity::of for the few that turn out to matter.
+ */
+void eachObjectNear(EntityKind kind, float radius, void (*visit)(uintptr_t object));
+
+/* The same with handles, for vehicles and people. */
 void eachNear(EntityKind kind, float radius, void (*visit)(const Entity &entity));
 
 /* What an item that uses eachNear needs. */

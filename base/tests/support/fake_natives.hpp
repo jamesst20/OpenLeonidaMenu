@@ -22,6 +22,7 @@ inline constexpr Vec3 playerPosition = {1.5F, -2.25F, 30.0F};
 
 /* What the game keeps about the player: a person who looks to the north. The rest is zeros at first. */
 inline constexpr size_t kindField = 0x30;
+inline constexpr size_t presenceField = 0x34;
 inline constexpr size_t forwardField = 0x50;
 extern uint8_t playerObject[0x200];
 

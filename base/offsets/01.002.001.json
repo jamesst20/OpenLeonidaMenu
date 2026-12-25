@@ -260,6 +260,7 @@
     "archetype_model":   "0x60",
 
     "entity_kind":       "0x30",
+    "entity_presence":   { "value": "0x34", "note": "two bits, both 0 when it was removed but belongs to the map" },
     "vehicle_layout":    { "value": "0x668", "note": "what the vehicle's data says about its seats, changed ones 8 further" },
     "layout_seats":      { "value": "0x83d", "note": "how many there are" },
     "vehicle_seats":     { "value": "0x84", "note": "who sits where, the driver first" },

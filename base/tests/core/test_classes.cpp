@@ -71,6 +71,19 @@ Vehicle vehicle() {
 
 /* --- Entity ---------------------------------------------------------------------------------- */
 
+TEST(removedThingsOfTheMapAreNotNearby) {
+    static int32_t visited;
+    start();
+    const auto countNear = [] {
+        visited = 0;
+        eachNear(EntityKind::Object, 1000.0F, [](const Entity & /*entity*/) { visited++; });
+        return visited;
+    };
+    CHECK_EQUAL(countNear(), 3);
+    Entities::set(crate, fake::presenceField, uint8_t{0});
+    CHECK_EQUAL(countNear(), 2);
+}
+
 TEST(anEntityKnowsWhatItIs) {
     start();
     CHECK(Entities::entity(crate).kind() == EntityKind::Object);

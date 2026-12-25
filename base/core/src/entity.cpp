@@ -3,6 +3,7 @@
 #include "core/objects.hpp"
 #include "ol/game.hpp"
 #include "ol/memory.hpp"
+#include "ol/nearby.hpp"
 #include "ol/player.hpp"
 #include "ol/ray.hpp"
 #include "ol/vehicle.hpp"
@@ -34,12 +35,6 @@ Vec3 axis(const Entity &entity, ValueId place, const Vec3 &fallback) {
     Vec3 direction = memory::read<Vec3>(object + place.get());
     direction.w = 0.0F;
     return direction;
-}
-
-/* Who made it. */
-uint32_t originOf(const Entity &entity) {
-    const uintptr_t object = entity.object();
-    return object ? (memory::read<uint32_t>(object + values::entityOrigin.get()) >> 18U) & 0xfU : 0;
 }
 
 } // namespace
@@ -161,28 +156,16 @@ void Entity::setVisible(bool on) const {
 }
 
 bool Entity::isStreetLife() const {
-    const uint32_t origin = originOf(*this);
+    const uint32_t origin = originOf(object());
     return origin >= 1 && origin <= 5;
 }
 
 bool Entity::isFromMission() const {
-    const uint32_t origin = originOf(*this);
-    return origin == 6 || origin == 7;
+    return ol::isFromMission(object());
 }
 
 bool Entity::remove() const {
-    const uintptr_t object = this->object();
-    const Player player = Player::current();
-    if (!object || object == player.object() || object == player.vehicle().object()) {
-        return false;
-    }
-    const AddressId source = kind() == EntityKind::Vehicle ? addresses::vehicleDelete : addresses::entityDelete;
-    auto *const removeObject = source.function<void(uintptr_t object)>();
-    if (!removeObject) {
-        return false;
-    }
-    removeObject(object);
-    return true;
+    return removeObject(object());
 }
 
 void EntitySwitch::update(const Entity &entity) {
