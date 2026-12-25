@@ -1,5 +1,6 @@
 #include "spooner/peds.hpp"
 
+#include "common/open_place.hpp"
 #include "common/people.hpp"
 #include "common/spawned.hpp"
 
@@ -93,7 +94,7 @@ void spawnPed(uint64_t model) {
     const Vec3 forward = player.forward().horizontal();
     const PersonRequest request = {
         .model = model,
-        .position = player.position() + (forward * distance),
+        .position = openPlaceAlong(player, forward * distance),
         .forward = forward * -1.0F,
     };
     if (!requestPerson(request, appeared)) {
