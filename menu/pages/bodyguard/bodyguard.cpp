@@ -415,42 +415,58 @@ constexpr auto companionNeeds = listOf<nearbyNeeds, menu::addresses::crewMember>
 
 constexpr Item items[] = {
     Action("Spawn bodyguard(s)", [] { wanted = amount; })
-        .needs(needs<personNeeds, fightNeeds, Person::followNeeds, natives::pedAccuracy>),
+        .needs(needs<personNeeds, fightNeeds, Person::followNeeds, natives::pedAccuracy>)
+        .about("As many as Count says; up to 16 at the same time"),
     Number("Count", amount, amountRange),
     Section("Model"),
-    Submenu("Pick model", modelPage),
+    Submenu("Pick model", modelPage).about("Switches Random look per guard off"),
     Toggle("Random look per guard", randomLook),
     Section("Behaviour"),
     Toggle("Invincible", invincible).onChange(changeInvincible).needs(needs<Entity::invincibleNeeds>),
     Toggle("Follow me", following).onChange(changeFollowing).needs(needs<Person::followNeeds>),
-    Choice("They attack", targets, targetNames).needs(needs<fightNeeds, friendNeeds, nearbyNeeds>),
-    Toggle("Attack my target", attackTarget).needs(needs<fightNeeds, cameraRayNeeds>),
-    Toggle("Hold fire until I shoot", holdFire).needs(needs<menu::natives::pedShooting>),
-    Number("Max chase distance (m)", chaseDistance, chaseRange),
+    Choice("They attack", targets, targetNames)
+        .needs(needs<fightNeeds, friendNeeds, nearbyNeeds>)
+        .about("Whom they attack within 40 m, without being told"),
+    Toggle("Attack my target", attackTarget)
+        .needs(needs<fightNeeds, cameraRayNeeds>)
+        .about("Aim at somebody with L2 and they attack too"),
+    Toggle("Hold fire until I shoot", holdFire)
+        .needs(needs<menu::natives::pedShooting>)
+        .about("They stop again 10 seconds after your last shot"),
+    Number("Max chase distance (m)", chaseDistance, chaseRange)
+        .about("They come back when they are further away from you than this"),
     Choice("Formation", formation, formationNames).needs(needs<formationNeeds>),
-    Number("Spacing (m)", spacing, spacingRange),
+    Number("Spacing (m)", spacing, spacingRange).about("For Formation: the distance between them"),
     Section("Equipment"),
-    Choice("Weapon", weapon, weaponNames),
+    Choice("Weapon", weapon, weaponNames).about("For new guards; the row below gives it to those you have"),
     Action("Give weapon to guards", giveWeapon).needs(needs<Inventory::weaponNeeds>),
     Submenu("Clothes and guns", guardLooksPage),
     Submenu("Animations", animationsPage),
     Section("Vehicles"),
     Submenu("Convoy", convoyPage),
     Submenu("Chauffeur", chauffeurPage),
-    Action("Put guards in my car", takeAlong).needs(needs<Person::enterNeeds, Vehicle::seatNeeds>),
+    Action("Put guards in my car", takeAlong)
+        .needs(needs<Person::enterNeeds, Vehicle::seatNeeds>)
+        .about("They take the free seats at once"),
     Section("Other actions"),
     Submenu("Companions", companionsPage),
     Submenu("Other peds", otherPedsPage),
     Submenu("Player actions", playerActionsPage),
-    Action("Revive dead ped next to me", reviveNear).needs(needs<Person::reviveNeeds, nearbyNeeds>),
+    Action("Revive dead ped next to me", reviveNear)
+        .needs(needs<Person::reviveNeeds, nearbyNeeds>)
+        .about("Everybody dead within 5 m"),
     Section("Manage guards"),
     Action("Delete all bodyguards", deleteAll).needs(removeNeeds),
-    Number("Guard to delete", chosen, chosenRange),
+    Number("Guard to delete", chosen, chosenRange).about("1 is the first one you spawned"),
     Action("Delete this guard", deleteOne).needs(removeNeeds),
     Action("Kill all bodyguards", killAll).needs(needs<Person::healthNeeds>),
     Section("Everybody who follows me"),
-    Action("Send away", sendAway).needs(needs<companionNeeds, Person::followNeeds, menu::natives::pedWander>),
-    Action("Delete", deleteCompanions).needs(needs<companionNeeds, Entity::removeNeeds>),
+    Action("Send away", sendAway)
+        .needs(needs<companionNeeds, Person::followNeeds, menu::natives::pedWander>)
+        .about("They walk off and are normal people again; not those of a mission"),
+    Action("Delete", deleteCompanions)
+        .needs(needs<companionNeeds, Entity::removeNeeds>)
+        .about("Everybody who follows you; not those of a mission"),
 };
 
 } // namespace
