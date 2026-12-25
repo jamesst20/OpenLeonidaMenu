@@ -321,7 +321,9 @@ void openSongs(const Page & /*page*/) {
 }
 
 constexpr Item items[] = {
-    Toggle("My music on the radio", isOn).onChange(turnOnOrOff),
+    Toggle("My music on the radio", isOn)
+        .onChange(turnOnOrOff)
+        .about("Plays the songs of the folder below instead of a station"),
     Submenu("Choose a song", songsPage),
     Section("Now playing"),
     Info("Song", [](TextWriter &out) { out.append(music.songName()); }),
@@ -339,11 +341,11 @@ constexpr Item items[] = {
                    music.skip(-1);
                }
            }),
-    Toggle("Shuffle", myMusicShuffle).onChange([] { music.arrange(); }),
+    Toggle("Shuffle", myMusicShuffle).onChange([] { music.arrange(); }).about("Plays the songs in a random order"),
     Section("Folder"),
     Info("Folder", [](TextWriter &out) { out.append(files::music); }),
     Info("Songs", [](TextWriter &out) { out.append(Music::songCount()); }),
-    Action("Look for new songs", Music::readFolder),
+    Action("Look for new songs", Music::readFolder).about("Press this after you put songs in the folder"),
 };
 
 } // namespace
