@@ -90,7 +90,8 @@ bool isReplaceable(uintptr_t sounds) {
     return now.voice == 0 || memory::read<uint32_t>(now.voice + stateAt) == isPlaying;
 }
 
-void useEngineOf(const Vehicle &vehicle, VehicleModel model) {
+/* Tells the player when it worked. */
+void useEngineOf(const Vehicle &vehicle, VehicleModel model, const char *success) {
     auto *const set =
         menu::addresses::vehicleSoundSet.function<void(uintptr_t, SoundSource *, bool, uint32_t, void *)>();
     if (!vehicle) {
@@ -105,6 +106,7 @@ void useEngineOf(const Vehicle &vehicle, VehicleModel model) {
         showHelp("The sound of this vehicle cannot be changed now.");
     } else {
         set(sounds, &engine, false, 0, nullptr);
+        showHelp(success);
     }
 }
 
@@ -116,7 +118,13 @@ constexpr auto soundNeeds =
 
 void useOwn() {
     const Vehicle vehicle = Player::current().vehicle();
-    useEngineOf(vehicle, static_cast<VehicleModel>(vehicle.model()));
+    useEngineOf(vehicle, static_cast<VehicleModel>(vehicle.model()), "Your vehicle has its own sound again.");
+}
+
+void useEngineOf(const CatalogEntry &entry) {
+    char text[128];
+    TextWriter(text).append("Your vehicle now sounds like: ", entry.name);
+    useEngineOf(Player::current().vehicle(), vehicleOf(entry), text);
 }
 
 constexpr Item ownItem =
@@ -126,7 +134,7 @@ void openGroups(const Page & /*page*/) {
     static Catalog vehicles;
     vehicles = {
         .groups = vehicleGroups(),
-        .choose = [](const CatalogEntry &entry) { useEngineOf(Player::current().vehicle(), vehicleOf(entry)); },
+        .choose = useEngineOf,
         .needs = needs<soundNeeds>,
         .above = &ownItem,
     };
