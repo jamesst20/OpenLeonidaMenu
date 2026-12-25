@@ -76,6 +76,11 @@ void applyLimit() {
     }
 }
 
+/* The level is 0 during some chases. */
+bool isWanted(const Player &player) {
+    return player.wantedLevel() > 0 || menu::natives::policeActive.call<bool>(player, 0, 1);
+}
+
 void keepLevel(const Player &player) {
     const int32_t level = player.wantedLevel();
     if (frozenStars < 0) {
@@ -127,8 +132,7 @@ void frame() {
     applyLimit();
     applyDifficulty(player);
     if (neverWanted || incognito) {
-        /* The game says 0 during some chases, so this does not rely on the level only. */
-        if (player.wantedLevel() > 0 || frameNumber() % repeatFrames == 0) {
+        if (isWanted(player)) {
             player.setWantedLevel(0);
         }
     } else if (frozen) {
