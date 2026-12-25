@@ -57,4 +57,8 @@ void hideWhileHeld(uint32_t holder, uint32_t hidden);
  * are, so the player can always turn. Call it in every frame in which it should be so. padInput() has the real one. */
 void slowRightStick(float part);
 
+/* The game sees the right stick there in this frame, wherever the player holds it. While a camera of yours is shown, a
+ * short movement now and then keeps the game from switching to its own idle camera. */
+void pretendRightStick(Stick stick);
+
 } // namespace ol

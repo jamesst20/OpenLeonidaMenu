@@ -186,6 +186,23 @@ TEST(aSlowedStickGoesTheSameWay) {
     CHECK_EQUAL(test::game.seenStick.y, -120);
 }
 
+TEST(theGameSeesAPretendedStick) {
+    test::start();
+    test::game.rightStick = {.x = 5, .y = 90};
+    test::onFrame = [] { pretendRightStick({.x = 60}); };
+    test::frame();
+    test::frame();
+    CHECK_EQUAL(test::game.seenStick.x, 60);
+    CHECK_EQUAL(test::game.seenStick.y, 0);
+    CHECK_EQUAL(padInput().rightStick.y, 90);
+
+    test::onFrame = nullptr;
+    test::frame();
+    test::frame();
+    CHECK_EQUAL(test::game.seenStick.x, 5);
+    CHECK_EQUAL(test::game.seenStick.y, 90);
+}
+
 TEST(aTickInsideATickIsIgnored) {
     static uint32_t framesInside;
     test::start();

@@ -46,6 +46,7 @@ struct PadState {
     Atomic<uint32_t> hidden; /* from the game */
     Atomic<HideRule> hideRule;
     Atomic<float> rightStickPart{wholeStick}; /* that the game sees */
+    Atomic<Stick> pretendedStick;             /* that it sees instead of the right one, if any */
     Atomic<int32_t> readsSinceTick;
     Atomic<uint32_t> wheelCombo;   /* which opens the quick wheel, or 0 */
     Atomic<uint32_t> wheelButtons; /* that it uses while it is open */
@@ -67,6 +68,7 @@ Atomic<bool> renderSeen;
 const Host *activeHost;
 int32_t lastFrameCount;
 float nextStickPart = wholeStick; /* what the features want in this frame */
+Stick nextPretendedStick;
 uint32_t frames;
 bool greeted;
 bool featuresReady;
@@ -237,8 +239,10 @@ void runFrame() {
     const bool canShow = isInPlay() && isRenderReady();
     const bool usedWheel = updateQuickWheel(canShow);
     nextStickPart = wholeStick;
+    nextPretendedStick = {};
     runFeatures();
     pad.rightStickPart.store(nextStickPart);
+    pad.pretendedStick.store(nextPretendedStick);
     pad.readsSinceTick.store(0);
 
     const bool closed = updateNavigation(canShow);
@@ -307,6 +311,10 @@ void slowRightStick(float part) {
     nextStickPart = clamp(part, 0.0F, wholeStick);
 }
 
+void pretendRightStick(Stick stick) {
+    nextPretendedStick = stick;
+}
+
 void startCore(const Host *host) {
     activeHost = host;
     lastFrameCount = -1;
@@ -318,6 +326,7 @@ void startCore(const Host *host) {
     pad.hidden.store(0);
     pad.hideRule.store({});
     pad.rightStickPart.store(wholeStick);
+    pad.pretendedStick.store({});
     pad.readsSinceTick.store(0);
     pad.wheelCombo.store(0);
     pad.wheelButtons.store(0);
@@ -437,6 +446,9 @@ PadAnswer ol_core_pad(uint32_t held, int8_t leftX, int8_t leftY, int8_t rightX, 
         return answerPad(hidden, right, wholeStick);
     }
     pad.readsSinceTick.store(reads + 1);
+    if (const Stick pretended = pad.pretendedStick.load(); pretended.x != 0 || pretended.y != 0) {
+        return answerPad(hidden, pretended, wholeStick);
+    }
     return pad.wheelStick.load() ? answerPad(hidden, {}, wholeStick)
                                  : answerPad(hidden, right, pad.rightStickPart.load());
 }
