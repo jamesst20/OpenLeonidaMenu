@@ -9,7 +9,7 @@ constexpr Item items[] = {
     Submenu("Colours & Fonts", colorsPage).icon(icons::brush),
     Submenu("Layout", layoutPage).icon(icons::laptop),
     Submenu("Hotkeys", hotkeysPage),
-    Toggle("Search a page with R3", config.search).needs(needs<typingNeeds>),
+    Toggle("Search with R3", config.search).needs(needs<typingNeeds>),
     Action("Disable all mods", switchAllOff),
     Section("Open menu"),
     Choice("Open menu: left button", config.openLeft, openLeftNames),
