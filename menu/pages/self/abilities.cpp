@@ -167,7 +167,9 @@ constexpr Item items[] = {
     Toggle("Jetpack (R1 up, L1 down, L3 fast)", jetpack)
         .needs(needs<Entity::moveNeeds, natives::entityFreeze, natives::entityHeight, particleNeeds>),
     Toggle("Freeze position", positionFrozen).needs(needs<natives::entityFreeze, natives::entityMove>),
-    Choice("Fast swim", swimSpeed, swimNames).needs(needs<Entity::moveNeeds, menu::natives::pedSwimming>),
+    Choice("Fast swim", swimSpeed, swimNames)
+        .withoutPosition()
+        .needs(needs<Entity::moveNeeds, menu::natives::pedSwimming>),
     Action("Ragdoll now", fallOver).needs(needs<natives::explosion>),
     Toggle("Seatbelt", seatbelt).needs(needs<natives::pedKeepSeat, natives::pedSetFlag>),
     Submenu("Walk on water / air, flight", flightPage),
