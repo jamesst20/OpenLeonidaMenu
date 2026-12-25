@@ -220,6 +220,22 @@ TEST(aPassengerStaysInTheSeat) {
     CHECK_EQUAL(SetFlag::args[3].u, 1);
 }
 
+TEST(aPlayerOnFootStopsBeforeSittingOutsideAScript) {
+    using Stop = test::Recorded<natives::pedStopTasks>;
+    using IntoVehicle = test::Recorded<natives::pedIntoVehicle>;
+    start();
+    test::game.host.ticksOutsideScripts = true;
+    Stop::use();
+    IntoVehicle::use();
+    Player::current().enter(vehicle());
+    CHECK_EQUAL(Stop::count, 1);
+    CHECK_EQUAL(IntoVehicle::count, 0);
+    test::frames(2);
+    CHECK_EQUAL(IntoVehicle::count, 1);
+    CHECK_EQUAL(IntoVehicle::args[2].u, Entities::handle(car).lo);
+    CHECK_EQUAL(IntoVehicle::args[4].i, seats::driver);
+}
+
 TEST(followsThePlayer) {
     using Crew = test::Recorded<natives::playerCrew>;
     using Join = test::Recorded<natives::pedJoinCrew>;

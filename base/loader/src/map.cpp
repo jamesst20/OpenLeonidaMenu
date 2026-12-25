@@ -126,6 +126,7 @@ bool writeHost(const Game &game, const std::string &settings, uint64_t region, c
     host->gameVersion = reinterpret_cast<const char *>(region + at.version);
     host->gameTitle = reinterpret_cast<const char *>(region + at.title);
     host->shared = reinterpret_cast<SharedBlock *>(region + at.shared);
+    host->ticksOutsideScripts = process.hidesCode();
     if (!settings.empty()) {
         host->settings = reinterpret_cast<const char *>(region + at.settings);
         host->settingsLength = settings.size();

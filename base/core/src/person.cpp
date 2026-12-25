@@ -1,7 +1,9 @@
 #include "ol/person.hpp"
 
+#include "core/host.hpp"
 #include "ol/memory.hpp"
 #include "ol/player.hpp"
+#include "ol/scheduler.hpp"
 #include "ol/vehicle.hpp"
 
 namespace ol {
@@ -77,6 +79,16 @@ Vehicle Person::vehicle() const {
 
 void Person::enter(const Vehicle &vehicle, int32_t seat) const {
     setStaysInSeat(seat != seats::driver);
+    /* Outside a script, a player who is seated while on foot cannot walk after getting out. It works when what they do
+     * has ended before. */
+    if (host()->ticksOutsideScripts && *this == Player::current() && !this->vehicle()) {
+        constexpr Wait untilStopped = {.frames = 2};
+        stop();
+        if (Scheduler::later(untilStopped,
+                             [vehicle, seat] { natives::pedIntoVehicle.call(Player::current(), vehicle, seat); })) {
+            return;
+        }
+    }
     natives::pedIntoVehicle.call(handle(), vehicle, seat);
 }
 

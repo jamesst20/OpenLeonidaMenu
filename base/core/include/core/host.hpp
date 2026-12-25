@@ -40,6 +40,8 @@ struct Host {
     size_t settingsLength;
 
     SharedBlock *shared;
+
+    bool ticksOutsideScripts; /* the frames come from the controller, because the game hides its code */
 };
 
 /* The table given to startCore, or nullptr before it. */

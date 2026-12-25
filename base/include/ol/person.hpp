@@ -56,7 +56,8 @@ class Person : public Entity {
     /* The vehicle they are in, or an empty one. */
     [[nodiscard]] Vehicle vehicle() const;
 
-    /* Puts them in a seat at once. */
+    /* Puts them in a seat at once. On firmware where the game hides its code, a player on foot sits two
+     * frames later. */
     void enter(const Vehicle &vehicle, int32_t seat = seats::driver) const;
 
     /* A passenger moves over to a free driver's seat, unless this is on. enter() decides it for the new seat. */
@@ -78,7 +79,8 @@ class Person : public Entity {
         listOf<natives::entityHealth, natives::entitySetHealth, natives::pedMaxHealth, addresses::entityObject>;
     static constexpr auto armourNeeds = listOf<natives::pedMaxArmour, natives::pedSetArmour>;
     static constexpr auto reviveNeeds = listOf<healthNeeds, natives::pedResurrect, natives::pedStopTasks>;
-    static constexpr auto enterNeeds = listOf<natives::pedIntoVehicle, natives::pedSetFlag>;
+    static constexpr auto enterNeeds =
+        listOf<natives::pedIntoVehicle, natives::pedSetFlag, natives::pedStopTasks, natives::pedVehicle>;
     static constexpr auto followNeeds = listOf<natives::playerCrew, natives::pedJoinCrew, natives::pedNeverLeavesCrew,
                                                natives::pedSetGroup, natives::pedLeaveCrew, natives::pedStopTasks>;
 };
