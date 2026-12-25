@@ -77,10 +77,11 @@ Page trailersPage = {.title = "Spawn a trailer", .opened = openTrailers};
 
 constexpr Item items[] = {
     Action("Attach nearest trailer", attach)
-        .needs(needs<menu::natives::vehicleAttachTrailer, menu::natives::vehicleHasTrailer, nearbyNeeds>),
+        .needs(needs<menu::natives::vehicleAttachTrailer, menu::natives::vehicleHasTrailer, nearbyNeeds>)
+        .about("A trailer within 30 m; not every vehicle can pull every trailer"),
     Action("Detach trailer", detach)
         .needs(needs<menu::natives::vehicleDetachTrailer, menu::natives::vehicleHasTrailer>),
-    Submenu("Spawn a trailer", trailersPage),
+    Submenu("Spawn a trailer", trailersPage).about("Puts it 10 m in front of you"),
 };
 
 } // namespace

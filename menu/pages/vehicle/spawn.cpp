@@ -99,13 +99,19 @@ void openGroups(const Page & /*page*/) {
 }
 
 constexpr Item optionItems[] = {
-    Toggle("Spawn inside", spawnInside),
+    Toggle("Spawn inside", spawnInside).about("You sit in every vehicle that you spawn"),
     Toggle("Aircraft spawn in the air", spawnInAir)
-        .needs(needs<natives::entitySetVelocity, natives::vehicleKeepEngine, natives::vehicleStartEngine>),
-    Toggle("Delete previous spawn", deletePrevious),
-    Toggle("Random style", randomStyle).needs(needs<Vehicle::partNeeds>),
-    Toggle("Spawn customised", customised).needs(needs<Vehicle::partNeeds>),
-    Action("Delete last spawned", deleteLast).needs(needs<Entity::removeNeeds>),
+        .needs(needs<natives::entitySetVelocity, natives::vehicleKeepEngine, natives::vehicleStartEngine>)
+        .about("They start 100 m up and already fly; needs Spawn inside"),
+    Toggle("Delete previous spawn", deletePrevious)
+        .about("The last vehicle you spawned goes away when you spawn a new one"),
+    Toggle("Random style", randomStyle)
+        .needs(needs<Vehicle::partNeeds>)
+        .about("Every vehicle you spawn gets a random colour"),
+    Toggle("Spawn customised", customised)
+        .needs(needs<Vehicle::partNeeds>)
+        .about("With random parts, a random colour and the best performance"),
+    Action("Delete last spawned", deleteLast).needs(needs<Entity::removeNeeds>).about("Not while you sit in it"),
 };
 
 } // namespace
