@@ -98,10 +98,11 @@ class SongTexts {
 class MyMusic {
   public:
     void update() {
-        if (order_.size() != Music::songCount() || (wasReading_ && !Music::isReadingFolder())) {
+        const bool isReading = Music::isReadingFolder(); /* there are no songs meanwhile */
+        if (!isReading && (wasReading_ || order_.size() != Music::songCount())) {
             arrange();
         }
-        wasReading_ = Music::isReadingFolder();
+        wasReading_ = isReading;
         texts_.update(state_ == State::On && stationNow() == station);
         switch (state_) {
         case State::Off:
@@ -110,7 +111,9 @@ class MyMusic {
             waitForStation();
             break;
         case State::On:
-            goOn();
+            if (!isReading) {
+                goOn();
+            }
             break;
         case State::Leaving:
             if (stationNow() != station || hasWaited()) {
