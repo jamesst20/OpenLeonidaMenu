@@ -1,4 +1,5 @@
 #include "check.hpp"
+#include "fake_keyboard.hpp"
 #include "fake_radio.hpp"
 #include "recorded.hpp"
 
@@ -115,6 +116,23 @@ TEST(startsMyMusicWithTheChosenSong) {
     test::frames(2);
 }
 
+TEST(startsWithASongThatWasFound) {
+    test::start();
+    const MusicPage page;
+    fake::Keyboard::use();
+    page.addSongs({"First", "Second", "Third"});
+    MusicPage::open();
+    CHECK(test::choose("Choose a song"));
+    test::press(buttons::r3);
+    fake::Keyboard::confirm("second");
+    test::press(buttons::cross);
+    CHECK_EQUAL(page.song(), 2U);
+    test::press(buttons::circle);
+    test::press(buttons::circle);
+    CHECK(test::choose("My music on the radio"));
+    test::frames(2);
+}
+
 TEST(leavesOutSongsThatDoNotWork) {
     test::start();
     const MusicPage page;
@@ -160,6 +178,7 @@ TEST(findsTheSongAgainAfterTheFolderChanged) {
     page.answer(MusicBox::SongState::Playing);
     CHECK(test::choose("Look for new songs"));
     page.box.songCount = 0;
+    page.answer(MusicBox::SongState::Playing); /* a frame while the loader still writes */
     page.addSongs({"A", "B", "C"});
     page.box.list = page.box.wanted.list;
     test::frame();
