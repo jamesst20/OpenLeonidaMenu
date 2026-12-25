@@ -71,7 +71,7 @@ TEST(attackersDoNotAppearBehindAWall) {
         });
     CHECK(test::choose("Spawn attackers"));
     test::frame();
-    CHECK_EQUAL(rays, 4); /* until one was free */
+    CHECK_EQUAL(rays, 5); /* until one was free, and one to the ground */
 }
 
 TEST(nobodyGetsInAfterTheAttackersAreDeleted) {
@@ -98,4 +98,31 @@ TEST(theLastHelicopterStaysWhenAnotherDoesNotLoad) {
     CHECK_EQUAL(test::game.help, "The helicopter did not load. Try again.");
     CHECK(!Street::isGone(helicopter));
     CHECK(test::choose("Delete attackers"));
+}
+
+TEST(whoeverAppearsAheadStandsOnTheGround) {
+    openOtherPeds();
+    static int32_t rays;
+    static Vec3 ground;
+    static Vec3 place;
+    rays = 0;
+    ground = fake::playerPosition + Vec3{.y = 2.0F, .z = -3.0F};
+    test::put(
+        addresses::personCreate, +[](const void *options) -> uintptr_t {
+            constexpr size_t positionField = 0x40;
+            std::memcpy(&place, static_cast<const uint8_t *>(options) + positionField, 3 * sizeof(float));
+            return 0;
+        });
+    test::put(natives::rayStart, +[](NativeContext *context) { context->result[0].u = 1; });
+    test::put(
+        natives::rayResult, +[](NativeContext *context) {
+            const int32_t hit = ++rays == 2 ? 1 : 0; /* no wall, and then the ground */
+            std::memcpy(context->args[1].p, &hit, sizeof hit);
+            std::memcpy(context->args[2].p, &ground, sizeof ground);
+            context->result[0].u = 2;
+        });
+    CHECK(test::choose("Sentry here"));
+    test::frames(5);
+    CHECK_EQUAL(rays, 2);
+    CHECK_EQUAL(place.z, ground.z + 1.0F);
 }
