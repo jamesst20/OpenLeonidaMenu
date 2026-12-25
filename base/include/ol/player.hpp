@@ -16,7 +16,7 @@ enum class Account : uint8_t { Cash, Bank };
 /* Where a teleport ends. */
 enum class Arrival : uint8_t {
     Exact,   /* at the position, also in the air */
-    Ground,  /* on the ground there; the height of the position does not matter */
+    Ground,  /* on the ground or water there, or else back to the start; a height within 100 m or so is enough */
     OnFloor, /* only where there is something to stand on, or else back to the start */
 };
 

@@ -64,9 +64,7 @@ class Teleport {
         if (surfaceBelow(target_, height) && height > target_.z - floorReach) {
             finish();
         } else if (waited > mostFloorFrames) {
-            target_ = origin_;
-            finish();
-            showHelp("There is nothing to stand on there.");
+            goBack();
         }
     }
 
@@ -77,12 +75,22 @@ class Teleport {
                 target_.z = height + aboveGround;
             }
             finish();
-        } else if (waited > mostFrames || (arrival_ == Arrival::Exact && target_.z > origin_.z + highAbove)) {
+        } else if (arrival_ == Arrival::Ground) {
+            if (waited > mostFloorFrames) {
+                goBack();
+            }
+        } else if (waited > mostFrames || target_.z > origin_.z + highAbove) {
             finish();
         }
     }
 
     void place() const { natives::entitySetPosition.call(moved_, target_, 0.0F, 0, 0, 0, 0); }
+
+    void goBack() {
+        target_ = origin_;
+        finish();
+        showHelp("There is nothing to stand on there.");
+    }
 
     void finish() {
         place();

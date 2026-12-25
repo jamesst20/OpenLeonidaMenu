@@ -83,8 +83,10 @@ TEST(takesTheVehicleAlong) {
 TEST(doesNotWaitForeverForTheGround) {
     start();
     CHECK(Player::teleport(target, Arrival::Ground));
-    test::frames(200);
+    test::frames(310);
     CHECK_EQUAL(Place::count, 1);
+    CHECK_EQUAL(placedAt().x, fake::playerPosition.x);
+    CHECK_EQUAL(placedAt().z, fake::playerPosition.z);
     CHECK(!Player::isTeleporting());
 }
 
