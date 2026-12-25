@@ -546,14 +546,19 @@ constexpr auto convoyNeeds =
            menu::natives::pedLeaveVehicle, menu::natives::pedFollowVehicle, menu::natives::pedDriverSkill>;
 
 constexpr Item items[] = {
-    Toggle("Follow my car in their own", isOn).onChange(change).needs(needs<convoyNeeds>),
-    Choice("Car", model, modelNames),
+    Toggle("Follow my car in their own", isOn)
+        .onChange(change)
+        .needs(needs<convoyNeeds>)
+        .about("Your bodyguards drive behind you, and get out when you do"),
+    Choice("Car", model, modelNames).about("What they drive when the menu brings a car for them"),
     Info("In my garage", writeGarageSlot),
     Submenu("Choose from my garage", garagePage),
-    Action("Take the nearest empty car", addNearestCar).needs(needs<convoyNeeds, nearbyNeeds, Entity::moveNeeds>),
+    Action("Take the nearest empty car", addNearestCar)
+        .needs(needs<convoyNeeds, nearbyNeeds, Entity::moveNeeds>)
+        .about("They use a car from the street instead of a new one"),
     Number("Guards per car", ridersPerCar, ridersRange),
     Number("Distance between cars (m)", spacing, spacingRange),
-    Toggle("Catch up when they fall behind", catchesUp),
+    Toggle("Catch up when they fall behind", catchesUp).about("Puts them on the road behind you when they are lost"),
 };
 
 } // namespace

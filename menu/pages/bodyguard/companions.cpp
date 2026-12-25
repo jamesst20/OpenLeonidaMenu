@@ -239,15 +239,17 @@ constexpr Item items[] = {
     Section("Clone"),
     Choice("Clone of me", role, roleNames)
         .onConfirm(makeClone)
-        .needs(needs<personNeeds, fightNeeds, natives::pedAccuracy, Person::followNeeds, Lookalike::needs>),
+        .needs(needs<personNeeds, fightNeeds, natives::pedAccuracy, Person::followNeeds, Lookalike::needs>)
+        .about("Cross puts somebody with your model and clothes in front of you"),
     Action("Delete clones", deleteClones).needs(needs<Entity::removeNeeds>),
     Section("Passengers"),
     Choice("Who rides along", riderKind, riderNames),
-    Toggle("Also on the roof and hood", alsoOutside),
+    Toggle("Also on the roof and hood", alsoOutside).about("Some vehicles have places outside to hold on to"),
     Action("Passengers in my car", [] { passengers.fillSeats(); })
         .needs(needs<personNeeds, fightNeeds, Person::enterNeeds, Vehicle::seatNeeds, natives::pedVehicle,
                      Entity::removeNeeds, Entity::moveNeeds, natives::pedStopTasks, menu::natives::pedSeat,
-                     menu::natives::pedLeaveVehicle, menu::natives::pedWander>),
+                     menu::natives::pedLeaveVehicle, menu::natives::pedWander>)
+        .about("People take all free seats and stay until you let them out"),
     Action("Let them out",
            [] {
                if (passengers.isEmpty()) {
