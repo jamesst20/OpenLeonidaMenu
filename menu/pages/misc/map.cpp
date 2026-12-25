@@ -100,10 +100,18 @@ constexpr Setting settings[] = {
 
 constexpr Item items[] = {
     minimapShapeItem,
-    Choice("Minimap zoom", minimapZoom, minimapZoomNames).needs(needs<menu::natives::minimapZoom>),
-    Action("Reveal the whole map (for good)", [] { revealer.press(); }).needs(needs<menu::natives::mapReveal>),
-    Toggle("Show the name of each area", showsAreaNames).needs(needs<areaNamesNeeds>),
-    Action("Remove marks left by the menu", removeMarks).needs(needs<mapMarkNeeds, menu::addresses::mapMarks>),
+    Choice("Minimap zoom", minimapZoom, minimapZoomNames)
+        .needs(needs<menu::natives::minimapZoom>)
+        .about("Far shows more of the map; does nothing with the shape Circle"),
+    Action("Reveal the whole map (for good)", [] { revealer.press(); })
+        .needs(needs<menu::natives::mapReveal>)
+        .about("It stays in your save, so you have to press it twice"),
+    Toggle("Show the name of each area", showsAreaNames)
+        .needs(needs<areaNamesNeeds>)
+        .about("When you get to another part of the map"),
+    Action("Remove marks left by the menu", removeMarks)
+        .needs(needs<mapMarkNeeds, menu::addresses::mapMarks>)
+        .about("For marks that stayed on the map after the menu was closed"),
 };
 
 } // namespace
