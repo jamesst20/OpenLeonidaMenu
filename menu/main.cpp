@@ -11,7 +11,6 @@
 #include "misc/night_goggles.hpp"
 #include "misc/wireframe.hpp"
 #include "particles/particles.hpp"
-#include "quick/quick.hpp"
 #include "self/body_shape.hpp"
 #include "self/body_sliders.hpp"
 #include "self/condition.hpp"
@@ -62,7 +61,6 @@ using namespace ol;
 namespace {
 
 constexpr Item items[] = {
-    Submenu("Quick Access", quickPage).icon(icons::starWrench),
     Submenu("Self Menu", selfPage).icon(icons::heart),
     Submenu("Stats Menu", statsPage).icon(icons::weights),
     Submenu("Wanted Level Menu", wantedPage).icon(icons::star),
@@ -83,7 +81,6 @@ constexpr Page mainPage = {.title = "Main Menu", .items = items};
 
 /* clang-format off */
 const Feature *const features[] = {
-    &quickFeature,
     &selfFeature,
     &bodyFeature,
     &consumablesFeature,

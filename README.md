@@ -16,7 +16,6 @@ draws its menu with the game's own fonts and icons.
 
 | Menu | What it does |
 |---|---|
-| Quick Access | Easy mode (god mode, never wanted, infinite ammo and no reload at once), heal and repair, go to destination |
 | Self | God mode, health, consumables, movement, flying, abilities, forcefield, body and face shape, outfits and other characters |
 | Stats | Cash, bank, relationship, and the profile and fitness of Jason and Lucia |
 | Wanted Level | Set, clear or freeze the wanted level, and what the police do |
