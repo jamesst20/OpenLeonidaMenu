@@ -3,6 +3,7 @@
 #include "core/shared.hpp"
 #include "ol_loader/verify.hpp"
 
+#include <array>
 #include <cstring>
 
 using namespace ol;
@@ -91,4 +92,32 @@ TEST(keepsOnlyWholeSaves) {
     CHECK(!isWholeWith([](SettingsCopy &copy) { copy.text = ""; }));
     CHECK(!isWholeWith([](SettingsCopy &copy) { copy.sequenceAfter = 4; }));
     CHECK(!isWholeWith([](SettingsCopy &copy) { copy.sequence = copy.sequenceAfter = 3; })); /* still being written */
+}
+
+TEST(findsAFreePlaceWhereverTheGameIs) {
+    constexpr size_t size = 0x33d000;
+    const auto nothing = [](uint64_t) { return false; };
+    CHECK(findFreeRegion(0x6730c000, size, nothing) == 0x10000000);
+    CHECK(findFreeRegion(0x70834000, size, nothing) == 0x10000000);
+    /* What the console showed in a game where 0x10000000 was taken. */
+    const std::array<MemoryRange, 3> used = {
+        {{0x4b40000, 0x13308000}, {0x133c0000, 0x13400000}, {0x127a6c000, 0x127c0c000}}};
+    CHECK(isInside(used, 0x4b40000) && isInside(used, 0x133fffff));
+    CHECK(!isInside(used, 0x13308000) && !isInside({}, 0x4b40000));
+    CHECK(findFreeRegion(0x4b40000, size, [&](uint64_t at) { return isInside(used, at); }) == 0x18000000);
+    /* Here the game itself covers 0x10000000. */
+    const auto low = findFreeRegion(0x6234000, size, nothing);
+    CHECK(low.has_value());
+    CHECK(!isInImage(0x6234000, *low));
+    CHECK(!isInImage(0x6234000, *low + size));
+    /* A tool that has a page in the middle. */
+    const auto other = findFreeRegion(0x6730c000, size, [](uint64_t at) { return at == 0x10100000; });
+    CHECK(other == 0x14000000);
+    CHECK(!findFreeRegion(0x6730c000, size, [](uint64_t) { return true; }));
+    for (uint64_t base = 0x400000; base < 0x80000000; base += 0x1234000) {
+        const auto place = findFreeRegion(base, size, nothing);
+        CHECK(place.has_value());
+        CHECK(*place >= base + 0x10000000 || *place + size <= base);
+        CHECK(isReachable(base, *place) && isReachable(base + 0x10000000, *place));
+    }
 }

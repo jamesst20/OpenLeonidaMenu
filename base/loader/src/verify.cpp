@@ -81,9 +81,40 @@ bool isCall(const CallCode &code, uint64_t from, uint64_t to) {
     return code[0] == callOpcode && readDistance(&code[1]) == distanceOfCall(from, to);
 }
 
+namespace {
+constexpr uint64_t imageSpan = 0x10000000; /* more than any version needs */
+} // namespace
+
 bool isInImage(uint64_t base, uint64_t address) {
-    constexpr uint64_t span = 0x10000000; /* more than any version needs */
-    return address >= base && address < base + span;
+    return address >= base && address < base + imageSpan;
+}
+
+bool isInside(std::span<const MemoryRange> ranges, uint64_t address) {
+    return std::ranges::any_of(
+        ranges, [address](const MemoryRange &range) { return address >= range.start && address < range.end; });
+}
+
+std::optional<uint64_t> findFreeRegion(uint64_t base, size_t size, const std::function<bool(uint64_t)> &isUsed) {
+    constexpr uint64_t first = 0x10000000;
+    constexpr uint64_t last = 0xf0000000;
+    constexpr uint64_t step = 0x4000000;
+    constexpr uint64_t page = 0x4000;
+    for (uint64_t start = first; start <= last; start += step) {
+        const uint64_t end = start + size;
+        const bool overlaps = start < base + imageSpan && end > base;
+        if (overlaps || !isReachable(base, end) || !isReachable(base + imageSpan, start) ||
+            !isReachable(end, base) || !isReachable(start, base + imageSpan)) {
+            continue;
+        }
+        bool isFree = true;
+        for (uint64_t at = start; isFree && at < end; at += page) {
+            isFree = !isUsed(at);
+        }
+        if (isFree) {
+            return start;
+        }
+    }
+    return std::nullopt;
 }
 
 bool SettingsCopy::isWhole() const {

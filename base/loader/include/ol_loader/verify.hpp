@@ -3,6 +3,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <span>
 #include <string_view>
@@ -39,6 +40,19 @@ bool isCall(const CallCode &code, uint64_t from, uint64_t to);
 
 /* Whether an address is within the game's own image. */
 bool isInImage(uint64_t base, uint64_t address);
+
+/* Memory from `start` up to, but not including, `end`. */
+struct MemoryRange {
+    uint64_t start = 0;
+    uint64_t end = 0;
+};
+
+/* Whether an address is in any of them. */
+bool isInside(std::span<const MemoryRange> ranges, uint64_t address);
+
+/* A place for `size` bytes that calls in the game can reach, outside its image and where nothing is yet. The game is
+ * at another address each time, so no fixed place is always free. */
+std::optional<uint64_t> findFreeRegion(uint64_t base, size_t size, const std::function<bool(uint64_t)> &isUsed);
 
 /* What was read from the shared block for one save, in this order. */
 struct SettingsCopy {

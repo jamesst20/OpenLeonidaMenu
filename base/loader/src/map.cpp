@@ -10,15 +10,13 @@
 #include "ol_loader/files.hpp"
 #include "ol_loader/log.hpp"
 #include "ol_loader/relocations.hpp"
+#include "ol_loader/verify.hpp"
 #include "ol_version.hpp"
 #include "ui_images.hpp"
 
 namespace ol::loader {
 
 namespace {
-
-/* Next to the game image, so a call in the game can reach the trampolines. */
-constexpr uint64_t regionHint = 0x10000000;
 
 /* The game has 3.4 to 4 MB left for this, depending on its version. Some of it stays free, for the settings file and
  * for the game. */
@@ -136,7 +134,18 @@ std::optional<LoadedCore> loadCore(const Game &game) {
     std::string settings = readFile(files::settings).value_or("");
     settings.resize(std::min(settings.size(), size_t{SharedBlock::settingsCapacity}));
     const Layout at = Layout::of(game, settings.size());
-    const std::optional<uint64_t> allocated = allocateInGame(game, regionHint, at.size);
+    const std::vector<MemoryRange> used = process.memory();
+    if (!isInside(used, game.base)) {
+        log("map: cannot tell what memory pid ", process.id(), " uses");
+        return std::nullopt;
+    }
+    const std::optional<uint64_t> place =
+        findFreeRegion(game.base, at.size, [&used](uint64_t address) { return isInside(used, address); });
+    if (!place) {
+        log("map: no free place near the game at ", Hex{game.base});
+        return std::nullopt;
+    }
+    const std::optional<uint64_t> allocated = allocateInGame(game, *place, at.size);
     if (!allocated) {
         log("map: could not allocate ", Hex{at.size}, " bytes in pid ", process.id());
         return std::nullopt;

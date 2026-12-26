@@ -70,7 +70,10 @@ std::optional<Slot> readSlot(const Game &game, const char *name, AddressId place
 /* A slot must hold the game's own routine, or one outside the game that another tool put there and that the trampoline
  * will call in turn. */
 bool isExpected(const Game &game, const Slot &slot, AddressId routine) {
-    if (slot.routine == game.address(routine) || (slot.routine != 0 && !isInImage(game.base, slot.routine))) {
+    /* Other tools map their code right behind the image: Radio 305 for example at 0xe880000 of it. */
+    constexpr uint64_t behindImage = 0xe880000;
+    if (slot.routine == game.address(routine) ||
+        (slot.routine != 0 && (!isInImage(game.base, slot.routine) || slot.routine >= game.base + behindImage))) {
         return true;
     }
     log("hooks: the ", slot.name, " slot ", Hex{slot.address}, " holds ", Hex{slot.routine});
