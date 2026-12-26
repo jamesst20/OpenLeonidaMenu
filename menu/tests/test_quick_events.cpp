@@ -74,8 +74,8 @@ class FakeEvents {
         buttonsPointer_ = buttons_.address();
         sticksPointer_ = sticks_->address();
         test::put(addresses::inventoryLock, &lock_);
-        test::put(addresses::lockEnter, +[](void * /*lock*/) { locks++; });
-        test::put(addresses::lockLeave, +[](void * /*lock*/) { locks--; });
+        test::put(addresses::lockEnter, +[](uintptr_t /*lock*/) { locks++; });
+        test::put(addresses::lockLeave, +[](uintptr_t /*lock*/) { locks--; });
         test::put(menu::addresses::buttonPrompts, &buttonsPointer_);
         test::put(menu::addresses::scenePrompt, &scene_);
         test::put(menu::addresses::stickPrompts, &sticksPointer_);
