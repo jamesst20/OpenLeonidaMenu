@@ -169,8 +169,8 @@ class FakeMissions {
         catalogue_.list = pointers_.data();
         catalogue_.count = static_cast<uint16_t>(pointers_.size());
         ol::test::put(ol::addresses::inventoryLock, &lock_);
-        ol::test::put(ol::addresses::lockEnter, +[](int32_t *lock) { ++*lock; });
-        ol::test::put(ol::addresses::lockLeave, +[](int32_t *lock) { --*lock; });
+        ol::test::put(ol::addresses::lockEnter, +[](uintptr_t lock) { ++*reinterpret_cast<int32_t *>(lock); });
+        ol::test::put(ol::addresses::lockLeave, +[](uintptr_t lock) { --*reinterpret_cast<int32_t *>(lock); });
         ol::test::put(menu::addresses::missionRecords, &records_.header);
         ol::test::put(menu::addresses::missionScripts, &known_.header);
         ol::test::put(menu::addresses::missionScriptsOn, &on_.header);

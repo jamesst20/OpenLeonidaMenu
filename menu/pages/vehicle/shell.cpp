@@ -1,4 +1,5 @@
 #include "vehicle/shell.hpp"
+#include "vehicle/control_abi.hpp"
 
 #include "common/entity_data.hpp"
 
@@ -8,7 +9,7 @@ namespace {
 
 /* People are hidden with the vehicle they sit in, and would still be when they get out. */
 void showRiders(const Vehicle &vehicle) {
-    enum class Who : int32_t { Script = 2 };
+    using menu::abi::Who;
     constexpr uint32_t slotPart = 0x1ffff;
     auto *const show = menu::addresses::entityShow.function<void(uintptr_t object, Who who, bool on, bool attached)>();
     const uintptr_t riders = dataOf(vehicle, addresses::vehicleRiders);
