@@ -71,9 +71,6 @@ make check                        # everything that must pass before a commit
 make help                         # the other commands
 ```
 
-For the SDK pin and scope of the community-tested firmware 14.23 build, see
-[BUILD_1423.md](base/docs/BUILD_1423.md).
-
 On macOS, put Homebrew's LLVM on the path first: `export PATH="$PATH:/opt/homebrew/opt/llvm/bin"`.
 `make check` also needs `clang-format`, `clang-tidy` and `ruff`.
 
