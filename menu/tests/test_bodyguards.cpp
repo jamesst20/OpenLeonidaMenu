@@ -1,4 +1,5 @@
 #include "check.hpp"
+#include "core/outfit_abi.hpp"
 #include "fake_gun.hpp"
 #include "fake_street.hpp"
 
@@ -26,6 +27,8 @@ Person meet(PersonGroup group) {
     test::start();
     Street::use();
     groups.clear();
+    static uintptr_t emptyGroupTable = 0;
+    test::put(menu::addresses::personGroups, &emptyGroupTable);
     test::put(menu::natives::pedGroup, answerGroup);
     test::putRest(needs<personNeeds, fightNeeds, friendNeeds, Person::followNeeds, natives::pedAccuracy>);
     test::openMenu();
@@ -133,7 +136,7 @@ void currentWeapon(NativeContext *context) {
 }
 
 /* Everybody has two everyday outfits. */
-Outfit findOutfit(uint64_t /*model*/, uint32_t variant) {
+detail::GameOutfit findOutfit(uint64_t /*model*/, uint32_t variant) {
     const bool isThere = variant == outfitNames[1].variant || variant == outfitNames[2].variant;
     return {.id = isThere ? variant : 1, .variant = variant};
 }
@@ -141,6 +144,7 @@ Outfit findOutfit(uint64_t /*model*/, uint32_t variant) {
 /* The page about two guards. */
 void openLooks() {
     meet(PersonGroup::None);
+    test::put(addresses::inventoryOf, +[](uint32_t) -> uintptr_t { return 0; });
     test::putRest(needs<outfitNeeds, Inventory::weaponNeeds, Gun::partNeeds>);
     CHECK(test::choose("Spawn bodyguard(s)"));
     test::frames(10);
