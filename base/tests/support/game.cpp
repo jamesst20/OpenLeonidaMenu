@@ -21,8 +21,8 @@ uint64_t readClock() {
     return game.clock;
 }
 
-void showHelpBox(void *manager, const char *text) {
-    if (manager == game.helpManager) {
+void showHelpBox(uintptr_t manager, const char *text) {
+    if (manager == reinterpret_cast<uintptr_t>(game.helpManager)) {
         game.help = text;
         game.helpCalls++;
     }

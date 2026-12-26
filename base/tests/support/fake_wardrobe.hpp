@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/outfit_abi.hpp"
 #include "fake_natives.hpp"
 #include "fake_texts.hpp"
 #include "game.hpp"
@@ -178,9 +179,7 @@ class FakeWardrobe {
         uint8_t unknown2[0x28];
     };
 
-    struct UnusedOptions {
-        uint64_t zero[8];
-    };
+    using UnusedOptions = detail::OutfitLoadOptions;
 
     static_assert(sizeof(DescribedEntry) == 0x30);
     static_assert(sizeof(Entry) == 0x68);
@@ -244,7 +243,9 @@ class FakeWardrobe {
         test::put(addresses::itemCatalog, &catalogPointer_);
         test::put(addresses::outfitPieces, &table_);
         test::put(addresses::outfitPieceFind, find);
-        test::put(addresses::personLook, +[](uint32_t) -> const void * { return &current_->look_; });
+        test::put(
+            addresses::personLook,
+            +[](uint32_t) -> uintptr_t { return reinterpret_cast<uintptr_t>(&current_->look_); });
         test::put(addresses::outfitDrafts, drafts_);
         test::put(addresses::outfitDraftLoad, load);
         test::put(natives::outfitDraftCreate, create);
@@ -259,9 +260,9 @@ class FakeWardrobe {
         test::put(natives::pedWear, dress);
     }
 
-    static const Piece *find(const Table * /*table*/, uint32_t id) {
+    static uintptr_t find(uintptr_t /*table*/, uint32_t id) {
         const auto piece = std::ranges::find(current_->pieces_, id, &Piece::id);
-        return piece == current_->pieces_.end() ? nullptr : &*piece;
+        return piece == current_->pieces_.end() ? 0 : reinterpret_cast<uintptr_t>(&*piece);
     }
 
     static void create(NativeContext *context) {
@@ -284,7 +285,7 @@ class FakeWardrobe {
         std::erase_if(current_->draft_, [piece](const StyledPiece &other) { return other.id == piece.id; });
         current_->draft_.push_back(piece);
         current_->connect();
-        context->result[0].u = find(nullptr, piece.id) != nullptr;
+        context->result[0].u = find(0, piece.id) != 0;
     }
 
     static void removeFromDraft(NativeContext *context) {

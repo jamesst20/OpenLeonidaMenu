@@ -55,7 +55,7 @@ void entityPosition(NativeContext *context) {
     }
 }
 
-int32_t requestTexture(const void * /*request*/) {
+int32_t requestTexture(const detail::TextureRequest * /*request*/) {
     return textureRequests++;
 }
 

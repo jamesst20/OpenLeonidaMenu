@@ -3,6 +3,7 @@
 #include "game.hpp"
 #include "menu.hpp"
 
+#include "core/image_abi.hpp"
 #include "core/render.hpp"
 #include "core/view.hpp"
 #include "ol/gfx.hpp"
@@ -421,9 +422,7 @@ struct Texture {
     uint8_t *data;
 };
 
-struct Vec2 {
-    float x, y;
-};
+using Vec2 = detail::ImageVec2;
 
 uint8_t pixels[512 * 4 * 4];
 Texture shownTexture;
@@ -432,17 +431,20 @@ Vec2 blurSize;
 /* The game's image object, with its texture at 0x38. */
 alignas(8) uint8_t image[0x40];
 
-void *fakeCreateImage(uint64_t /*a*/, uint64_t /*b*/, const uint32_t *size, uint64_t /*c*/, uint64_t /*d*/,
+void *fakeCreateImage(uint64_t /*a*/, uint64_t /*b*/, detail::ImageSize *size, uint64_t /*c*/, uint64_t /*d*/,
                       uint64_t /*e*/) {
-    shownTexture = {
-        .width = size[0], .height = size[1], .pitch = uint64_t{size[0]} * 4, .size = sizeof pixels, .data = pixels};
+    shownTexture = {.width = size->width,
+                    .height = size->height,
+                    .pitch = uint64_t{size->width} * 4,
+                    .size = sizeof pixels,
+                    .data = pixels};
     putPointer(image, 0x38, &shownTexture);
     return image;
 }
 
-void *fakeWrapTexture(const void *manager, uint64_t /*dictionary*/, uint32_t texture, uint32_t flags, uint32_t /*a*/,
+void *fakeWrapTexture(uint64_t manager, uint64_t /*dictionary*/, uint32_t texture, uint32_t flags, uint32_t /*a*/,
                       uint32_t /*b*/, Vec2 /*origin*/, Vec2 size) {
-    CHECK(manager == image);
+    CHECK(manager == reinterpret_cast<uint64_t>(image));
     CHECK_EQUAL(texture, 0xdd31fa76);
     CHECK_EQUAL(flags, 7);
     blurSize = size;
@@ -503,4 +505,17 @@ TEST(asksForBlurOnlyWhileOpen) {
     CHECK_EQUAL(test::game.blurRequests, 3);
     test::press(test::openCombo);
     CHECK_EQUAL(test::game.blurRequests, 2);
+}
+
+TEST(numberReleasesAnUnexpectedCountedValue) {
+    test::start();
+    static gfx::Object object;
+    object.forget();
+    CHECK(object.create("flash.display.Sprite"));
+    CHECK_EQUAL(object.number("unexpectedObject"), 0.0);
+    test::game.hud->render(1);
+    CHECK_EQUAL(fakeGfx.movedValues, 0);
+    CHECK_EQUAL(object.number("name"), 0.0);
+    CHECK_EQUAL(fakeGfx.unreleasedTexts, 0);
+    object.release();
 }

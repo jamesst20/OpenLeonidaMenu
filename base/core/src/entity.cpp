@@ -46,7 +46,7 @@ uintptr_t Entity::object() const {
 
 Entity Entity::of(uintptr_t object) {
     enum Mode : int32_t { Find = 0, Make = 2 };
-    auto *const find = addresses::entityHandle.function<void(uintptr_t object, Handle *out, Mode mode)>();
+    auto *const find = addresses::entityHandle.function<void(uintptr_t object, Handle *out, int32_t mode)>();
     Handle handle;
     if (find && object) {
         find(object, &handle, Find);

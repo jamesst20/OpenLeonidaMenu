@@ -1,4 +1,5 @@
 #pragma once
+#include "core/texture_abi.hpp"
 
 #include "ol/native.hpp"
 
@@ -38,7 +39,7 @@ extern std::set<uint64_t> loadedTextures;
 extern int32_t textureRequests;
 extern int32_t textureReleases;
 
-int32_t requestTexture(const void *request);
+int32_t requestTexture(const detail::TextureRequest *request);
 void releaseTexture(int32_t request);
 void textureLoaded(NativeContext *context);
 

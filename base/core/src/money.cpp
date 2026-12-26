@@ -1,3 +1,4 @@
+#include "core/money_abi.hpp"
 #include "core/request.hpp"
 #include "ol/memory.hpp"
 #include "ol/player.hpp"
@@ -41,51 +42,11 @@ const AccountInfo &infoOf(Account account) {
     return account == Account::Bank ? bank : cash;
 }
 
-struct Reward {
-    uint32_t item;
-    float amount;
-    uint32_t unknown;
-};
-
-struct Deposit {
-    uintptr_t type;
-    uint64_t unknown1;
-    uint64_t reason;
-    uint64_t source;
-    uint32_t count;
-    uint32_t capacity;
-    const Reward *rewards;
-    uint64_t unknown2[2];
-};
-
-/* A stack of money in the inventory, and how much to take of it. */
-struct Stack {
-    uint64_t unknown1[2];
-    uint64_t id[2];
-    int64_t amount;
-    uint64_t unknown2;
-    uint32_t used;
-    uint32_t unknown3;
-};
-
-/* What to take from which stacks. The game moves the list to its own memory when there are more than fit in here. */
-struct Plan {
-    static constexpr uint32_t room = 4;
-
-    uint32_t capacity;
-    uint32_t count;
-    Stack *stacks;
-    Stack first[room];
-};
-
-struct Withdrawal {
-    uintptr_t type;
-    uint64_t unknown;
-    uint64_t reason;
-    uint64_t id[2];
-    int64_t amount;
-    uint64_t kind;
-};
+using detail::Deposit;
+using detail::Plan;
+using detail::Reward;
+using detail::Stack;
+using detail::Withdrawal;
 
 struct CatalogItem {
     uint32_t id;
@@ -93,10 +54,6 @@ struct CatalogItem {
     uint8_t definition[0x18];
 };
 
-static_assert(sizeof(Deposit) == 0x40, "deposits must match the game");
-static_assert(sizeof(Stack) == 0x38, "stacks must match the game");
-static_assert(offsetof(Plan, first) == 0x10, "plans must match the game");
-static_assert(sizeof(Withdrawal) == 0x38, "withdrawals must match the game");
 static_assert(sizeof(CatalogItem) == 0x20, "the item catalog must match the game");
 
 using ReadBalance = int64_t(const InventoryData *from, uint32_t kind, uint32_t balance);

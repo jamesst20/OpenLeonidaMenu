@@ -89,19 +89,24 @@ void Object::setValue(const char *name, Value value) const {
 
 double Object::number(const char *name) const {
     Value value;
-    if (!engine.getMember(engine.context, value_.data, name, &value, 0, 0)) {
-        return 0.0;
+    double number = 0.0;
+    if (engine.getMember(engine.context, value_.data, name, &value, 0, 0)) {
+        switch (value.type) {
+        case Value::Type::Int:
+            number = static_cast<int32_t>(value.data);
+            break;
+        case Value::Type::UInt:
+            number = static_cast<uint32_t>(value.data);
+            break;
+        case Value::Type::Number:
+            number = __builtin_bit_cast(double, value.data);
+            break;
+        default:
+            break;
+        }
     }
-    switch (value.type) {
-    case Value::Type::Int:
-        return static_cast<int32_t>(value.data);
-    case Value::Type::UInt:
-        return static_cast<uint32_t>(value.data);
-    case Value::Type::Number:
-        return __builtin_bit_cast(double, value.data);
-    default:
-        return 0.0;
-    }
+    value.release();
+    return number;
 }
 
 bool Object::invoke(const char *name, Value *args, uint32_t count, Value *result) const {

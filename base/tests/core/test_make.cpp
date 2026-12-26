@@ -1,4 +1,6 @@
 #include "check.hpp"
+#include "core/outfit_abi.hpp"
+#include "core/spawn_abi.hpp"
 #include "fake_entities.hpp"
 #include "recorded.hpp"
 
@@ -78,38 +80,42 @@ void putObject(int32_t slot, uint32_t id) {
 
 /* --- The game's functions --- */
 
-Outfit findOutfit(uint64_t wanted, uint32_t variant) {
+detail::GameOutfit findOutfit(uint64_t wanted, uint32_t variant) {
     return {.id = wanted == model ? outfit : 0, .variant = variant};
 }
 
-void loadOutfit(const Outfit *clothes) {
+void loadOutfit(const detail::GameOutfit *clothes, int32_t, void *, detail::OutfitLoadOptions) {
     CHECK_EQUAL(clothes->id, outfit);
 }
 
-void releaseOutfit(const Outfit * /*clothes*/) {
+void releaseOutfit(const detail::GameOutfit * /*clothes*/) {
     made.outfitsReleased++;
 }
 
-uintptr_t createPerson(const uint8_t *options) {
+uintptr_t createPerson(const detail::PersonOptions *request) {
+    const auto *options = reinterpret_cast<const uint8_t *>(request);
     std::memcpy(&made.place, options + 0xc, sizeof made.place);
     std::memcpy(&made.position, options + 0x40, sizeof made.position);
     return Entities::object(1);
 }
 
-void addPerson(uintptr_t object) {
+void addPerson(uintptr_t object, uint32_t, bool, uintptr_t, int32_t, int32_t, bool, bool, bool) {
     CHECK_EQUAL(object, Entities::object(1));
 }
 
-int32_t createObject(const void *queue, const uint8_t *options) {
+int32_t createObject(uintptr_t queue, const detail::PropOptions *request, const void *, const void *, void *,
+                     detail::PropUnusedOptions) {
+    const auto *options = reinterpret_cast<const uint8_t *>(request);
     uint64_t wanted = 0;
     std::memcpy(&wanted, options + 0x60, sizeof wanted);
-    CHECK(queue == objectQueue);
+    CHECK(queue == reinterpret_cast<uintptr_t>(objectQueue));
     CHECK_EQUAL(wanted, model);
     putObject(1, 9);
     return 0;
 }
 
-int32_t createVehicle(const uint8_t *options, const void * /*extras*/, int32_t *answer) {
+int32_t createVehicle(const detail::VehicleOptions *request, const void * /*extras*/, detail::VehicleAnswer *answer) {
+    const auto *options = reinterpret_cast<const uint8_t *>(request);
     std::memcpy(&made.model, options, sizeof made.model);
     std::memcpy(&made.position, options + 0x20, sizeof made.position);
     std::memcpy(&made.isWholeVariant, options + 0x46, sizeof made.isWholeVariant);
@@ -120,7 +126,7 @@ int32_t createVehicle(const uint8_t *options, const void * /*extras*/, int32_t *
     std::memcpy(&details, options + 0x60, sizeof details);
     made.details.assign(details, details + detailCount);
     made.requests++;
-    *answer = made.vehicleAnswer;
+    *answer = static_cast<detail::VehicleAnswer>(made.vehicleAnswer);
     return made.vehicleAnswer == vehicleQueued ? 9 : -1;
 }
 

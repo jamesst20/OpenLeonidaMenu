@@ -203,7 +203,7 @@ class FakeGun {
         test::put(values::entityId, 0x9c);
         test::put(addresses::itemCatalog, &catalogPointer_);
         test::put(addresses::noRequest, &refusedRequest_);
-        test::put(addresses::inventoryOf, +[](uint32_t) { return static_cast<const uint8_t *>(current_->component_); });
+        test::put(addresses::inventoryOf, +[](uint32_t) { return reinterpret_cast<uintptr_t>(current_->component_); });
         test::put(natives::inventoryChangeBegin, begin);
         test::put(natives::inventoryChangeAdd, add);
         test::put(natives::inventoryChangeCommit, commit);

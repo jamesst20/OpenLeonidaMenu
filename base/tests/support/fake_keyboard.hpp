@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/keyboard_abi.hpp"
 #include "game.hpp"
 
 #include <cstring>
@@ -47,14 +48,7 @@ class Keyboard {
     static inline std::u16string start;
 
   private:
-    struct Request {
-        int32_t kind;
-        int32_t user;
-        const char16_t *title;
-        uint64_t reserved;
-        const char16_t *start;
-        int32_t mostLetters;
-    };
+    using Request = detail::KeyboardRequest;
 
     static void open(const Request *request) {
         opened++;
