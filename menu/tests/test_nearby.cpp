@@ -1,4 +1,5 @@
 #include "check.hpp"
+#include "common/door_abi.hpp"
 #include "fake_entities.hpp"
 #include "fake_natives.hpp"
 #include "recorded.hpp"
@@ -332,9 +333,7 @@ TEST(protectsThePeopleThatThePlayerPicks) {
 
 TEST(clearsObjectsButNotDoors) {
     static constexpr uint64_t doorSlot = 1;
-    struct MapName {
-        uint64_t halves[2];
-    };
+    using MapName = menu::abi::MapName;
     openPage(EntityKind::Object, "World Menu", "Clear area");
     test::put(
         addresses::entityDelete, +[](uintptr_t object) {

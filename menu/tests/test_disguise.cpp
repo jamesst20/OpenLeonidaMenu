@@ -1,6 +1,8 @@
 #include "check.hpp"
+#include "core/spawn_abi.hpp"
 #include "fake_entities.hpp"
 #include "recorded.hpp"
+#include "vehicle/control_abi.hpp"
 
 #include "ol/ol.hpp"
 
@@ -51,7 +53,9 @@ void setBounds(int32_t slot, const Vec3 &least, const Vec3 &most) {
     Things::set(slot, archetypeField, static_cast<const uint8_t *>(archetypes[slot]));
 }
 
-int32_t createObject(const void * /*queue*/, const uint8_t *options) {
+int32_t createObject(uintptr_t /*queue*/, const detail::PropOptions *request, const void *, const void *, void *,
+                     detail::PropUnusedOptions) {
+    const auto *options = reinterpret_cast<const uint8_t *>(request);
     std::array<float, 3> place;
     std::memcpy(place.data(), options + placeInProp, sizeof place);
     std::memcpy(archetypes[object] + modelField, options + modelInProp, sizeof(uint64_t));
@@ -82,7 +86,7 @@ void openVehicles() {
     test::put(addresses::objectQueue, &queuePointer);
     test::put(addresses::objectNumber, +[](uint32_t *number) { *number = 1; });
     test::put(addresses::entityDelete, +[](uintptr_t /*object*/) { objectsDeleted++; });
-    test::put(addresses::vehicleRiders, +[](uint32_t /*number*/) { return seats.data(); });
+    test::put(addresses::vehicleRiders, +[](uint32_t /*number*/) { return reinterpret_cast<uintptr_t>(seats.data()); });
     test::put(
         addresses::vehicleData, +[](uint32_t /*number*/) {
             static const uint8_t layout = 4; /* seats */
@@ -91,7 +95,7 @@ void openVehicles() {
         });
     test::put(
         menu::addresses::entityShow,
-        +[](uintptr_t person, int32_t /*who*/, bool /*on*/, bool /*attached*/) { shown = person; });
+        +[](uintptr_t person, menu::abi::Who /*who*/, bool /*on*/, bool /*attached*/) { shown = person; });
     test::put(values::entityArchetype, archetypeField);
     test::put(values::entityKind, kindField);
     test::put(values::entityForward, fake::forwardField);
