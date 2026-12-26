@@ -1,4 +1,5 @@
 #include "check.hpp"
+#include "core/outfit_abi.hpp"
 #include "fake_natives.hpp"
 #include "recorded.hpp"
 
@@ -43,7 +44,9 @@ void openModels(const char *settings) {
     test::put(natives::outfitLoaded, +[](NativeContext *context) { context->result[0].u = 1; });
     test::put(
         addresses::outfitFind,
-        +[](uint64_t wanted, uint32_t variant) { return Outfit{.id = wanted, .variant = variant}; });
+        +[](uint64_t wanted, uint32_t variant) { return detail::GameOutfit{.id = wanted, .variant = variant}; });
+    test::put(addresses::outfitLoad, +[](const detail::GameOutfit *, int32_t, void *, detail::OutfitLoadOptions) {});
+    test::put(addresses::outfitRelease, +[](const detail::GameOutfit *) {});
     test::putRest(needs<outfitNeeds>);
     become(jason);
     test::openMenu();
