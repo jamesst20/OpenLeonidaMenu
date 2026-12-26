@@ -13,7 +13,7 @@ RELEASE_FILE = $(BUILD)/release/$(MENU_NAME)Menu-v$(shell cat menu/VERSION)-$(CO
 
 PY       ?= python3
 CXX_CORE ?= clang++
-CXX_TEST ?= c++
+CXX_TEST ?= $(firstword $(wildcard /opt/homebrew/opt/llvm/bin/clang++) c++)
 LD_CORE  ?= ld.lld
 OBJCOPY  ?= llvm-objcopy
 NM       ?= llvm-nm
