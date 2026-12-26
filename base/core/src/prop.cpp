@@ -1,4 +1,5 @@
 #include "ol/prop.hpp"
+#include "core/spawn_abi.hpp"
 
 #include "core/objects.hpp"
 #include "core/spawn.hpp"
@@ -14,30 +15,7 @@ namespace {
 constexpr uint32_t waitFrames = 300;
 constexpr float samePlace = 3.0F; /* metres */
 
-struct PropOptions {
-    uint8_t unknown1[0x10];
-    float right[4];
-    float forward[4];
-    float up[4];
-    float position[4];
-    uint8_t unknown2; /* 2 */
-    uint8_t unknown3[3];
-    uint32_t unknown4[3]; /* 0x3fffff, -1, 0x3fffff */
-    uint64_t model;
-    uint64_t unknown5; /* 0x1ffff */
-    uint32_t origin;   /* 5 */
-    uint32_t unknown6;
-    float unknown7; /* 1 */
-    uint32_t number;
-    uint8_t unknown8[8];
-    uint64_t unknown9[3]; /* -1, -1, 0xdffffffff */
-    uint8_t unknown10;
-    uint8_t unknown11[2]; /* 0x21, 8 */
-    uint8_t unknown12[0x15];
-    uint16_t unknown13; /* 1 */
-    uint8_t unknown14[6];
-    uint8_t extras[0x10];
-};
+using PropOptions = detail::PropOptions;
 
 static_assert(offsetof(PropOptions, position) == 0x40, "prop options must match the game ABI");
 static_assert(offsetof(PropOptions, unknown4) == 0x54, "prop options must match the game ABI");
@@ -48,9 +26,7 @@ static_assert(offsetof(PropOptions, unknown11) == 0xa1, "prop options must match
 static_assert(offsetof(PropOptions, unknown13) == 0xb8, "prop options must match the game ABI");
 static_assert(offsetof(PropOptions, extras) == 0xc0, "prop options must match the game ABI");
 
-struct UnusedOptions {
-    uint64_t zero[16];
-}; /* passed by value */
+using UnusedOptions = detail::PropUnusedOptions;
 
 using CreateProp = int32_t(uintptr_t queue, const PropOptions *options, const void *, const void *extras, void *result,
                            UnusedOptions unused);
@@ -162,7 +138,7 @@ bool PropSpawner::create() {
     alignas(32) static PropOptions options;
     alignas(32) static uint8_t result[0x20];
     auto *const make = addresses::objectCreate.function<CreateProp>();
-    auto *const nextNumber = addresses::objectNumber.function<void(uint32_t *number)>();
+    auto *const nextNumber = addresses::objectNumber.function<void(uint32_t * number)>();
     const uintptr_t queue = memory::readPointer(addresses::objectQueue.get());
     if (!make || !nextNumber || !queue || isQueueFull(queue)) {
         return false;

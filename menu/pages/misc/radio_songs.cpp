@@ -2,6 +2,7 @@
 
 #include "common/game_lock.hpp"
 #include "common/natural_order.hpp"
+#include "misc/radio_abi.hpp"
 #include "misc/song_list.hpp"
 
 using namespace ol;
@@ -43,18 +44,7 @@ class SongPlayer {
 
     static constexpr uint32_t patience = 120; /* frames */
 
-    /* What the game wants to know about a song to play. */
-    struct Request {
-        uint32_t kind = 0xaaaaaa12;
-        uint32_t unknown1 = 0xaa;
-        uint32_t track = 0;
-        uint32_t otherTrack = 0xffffffff;
-        uint32_t list = 0;
-        float start = 0.0F;
-        uint32_t unknown2[10] = {};
-    };
-
-    static_assert(offsetof(Request, list) == 0x10, "it must match the game");
+    using Request = menu::detail::SongRequest;
 
     /* What the station plays right now, or 0 while nobody listens to it. */
     [[nodiscard]] uintptr_t stream() const {

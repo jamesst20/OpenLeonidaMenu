@@ -1,4 +1,5 @@
 #include "core/preview.hpp"
+#include "core/texture_abi.hpp"
 
 #include "core/panel.hpp"
 #include "ol/game.hpp"
@@ -9,14 +10,7 @@ namespace ol {
 namespace {
 
 /* The game's list of textures to load, here always with one. */
-struct TextureRequest {
-    uint64_t reserved;
-    uint32_t count;
-    uint32_t reserved2;
-    uint32_t stride;
-    uint32_t reserved3[5];
-    uint64_t texture;
-};
+using TextureRequest = detail::TextureRequest;
 
 static_assert(offsetof(TextureRequest, texture) == 0x28, "texture requests must match the game");
 

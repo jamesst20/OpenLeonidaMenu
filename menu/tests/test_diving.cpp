@@ -1,6 +1,7 @@
 #include "check.hpp"
 #include "fake_car.hpp"
 #include "recorded.hpp"
+#include "vehicle/control_abi.hpp"
 
 #include "ol/ol.hpp"
 
@@ -52,12 +53,12 @@ void openDriving() {
     damage.count = 1;
     std::memcpy(damage.engines, &first, sizeof first);
     test::put(addresses::vehicleRiders, riders);
-    test::put(menu::addresses::entityWater, +[](uint32_t /*number*/) { return &water; });
-    test::put(menu::addresses::vehicleSeal, +[](uint32_t /*number*/) { return &damage; });
+    test::put(menu::addresses::entityWater, +[](uint32_t /*number*/) { return reinterpret_cast<uintptr_t>(&water); });
+    test::put(menu::addresses::vehicleSeal, +[](uint32_t /*number*/) { return reinterpret_cast<uintptr_t>(&damage); });
     test::put(
-        menu::addresses::vehicleSetStopped, +[](uintptr_t /*riders*/, uint32_t reason, bool on) {
+        menu::addresses::vehicleSetStopped, +[](uintptr_t /*riders*/, menu::abi::Stopped reason, bool on) {
             CHECK(!on);
-            cleared.push_back(reason);
+            cleared.push_back(static_cast<uint32_t>(reason));
         });
     test::put(menu::values::vehicleEngines, 0);
     test::put(menu::values::engineBroken, offsetof(Engine, isBroken));

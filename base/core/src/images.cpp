@@ -1,4 +1,5 @@
 #include "core/images.hpp"
+#include "core/image_abi.hpp"
 
 #include "core/host.hpp"
 #include "ol/log.hpp"
@@ -9,14 +10,9 @@ namespace ol {
 namespace {
 
 /* The game passes it by value as two packed floats in one register. */
-struct Vec2 {
-    float x, y;
-};
+using Vec2 = detail::ImageVec2;
 
-struct ImageSize {
-    uint32_t width;
-    uint32_t height;
-};
+using ImageSize = detail::ImageSize;
 
 using CreateImage = void *(uint64_t, uint64_t, ImageSize *size, uint64_t, uint64_t, uint64_t);
 

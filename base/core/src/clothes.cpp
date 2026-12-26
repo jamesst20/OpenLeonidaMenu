@@ -1,4 +1,5 @@
 #include "ol/clothes.hpp"
+#include "core/outfit_abi.hpp"
 
 #include "core/item_catalog.hpp"
 #include "core/item_text.hpp"
@@ -245,9 +246,7 @@ struct Draft {
 static_assert(offsetof(Draft, count) == 0x4c, "outfit drafts must match the game");
 static_assert(sizeof(Draft) == 0x80, "outfit drafts must match the game");
 
-struct UnusedOptions {
-    uint64_t zero[8];
-}; /* passed by value */
+using UnusedOptions = detail::OutfitLoadOptions;
 
 constexpr ClothesSlot tops[] = {
     ClothesSlot::TShirts, ClothesSlot::TankTops,    ClothesSlot::CropTops, ClothesSlot::Corsets,

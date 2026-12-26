@@ -1,5 +1,6 @@
 #include "ol/inventory.hpp"
 
+#include "core/inventory_abi.hpp"
 #include "core/item_catalog.hpp"
 #include "core/objects.hpp"
 #include "core/request.hpp"
@@ -16,20 +17,7 @@ constexpr uint32_t nothing = 0xa1212100;
 constexpr uint32_t bareHands = 0xa2719263;
 constexpr uint32_t emptyHands = 0x5595784f;
 
-struct NewItem {
-    uint8_t unknown1[0x60];
-    uint32_t variant; /* or else the weapon */
-    Weapon weapon;
-    uint8_t unknown2[0x8];
-    uint32_t reason;
-    int32_t amount;
-    uint32_t unknown3;
-    uint8_t unknown4[0xc];
-};
-
-static_assert(offsetof(NewItem, weapon) == 0x64, "items must match the game");
-static_assert(offsetof(NewItem, reason) == 0x70, "items must match the game");
-static_assert(sizeof(NewItem) == 0x88, "items must match the game");
+using detail::NewItem;
 
 using AddItem = void(uint32_t *request, void *contents, const NewItem *item, const void *options);
 using GiveItem = void(uint32_t *request, InventoryData *to, ItemId item, int64_t amount, uint32_t reason,

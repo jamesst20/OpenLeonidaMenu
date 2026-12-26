@@ -1,4 +1,5 @@
 #include "check.hpp"
+#include "core/spawn_abi.hpp"
 #include "fake_entities.hpp"
 #include "fake_natives.hpp"
 #include "recorded.hpp"
@@ -49,7 +50,9 @@ int32_t removals;
 int32_t given;
 bool isFull;
 
-int32_t createObject(const void * /*queue*/, const uint8_t *options) {
+int32_t createObject(uintptr_t /*queue*/, const detail::PropOptions *request, const void *, const void *, void *,
+                     detail::PropUnusedOptions) {
+    const auto *options = reinterpret_cast<const uint8_t *>(request);
     std::memcpy(archetype + modelField, options + modelField, sizeof(uint64_t));
     Objects::set(1, archetypeField, static_cast<const uint8_t *>(archetype));
     Objects::set(1, numberField, 9U);
@@ -96,8 +99,9 @@ void openConsumables() {
     test::put(addresses::inventoryOf, +[](uint32_t /*number*/) { return reinterpret_cast<uintptr_t>(&component); });
     test::put(addresses::noRequest, &refused);
     test::put(
-        addresses::inventoryGive, +[](uint32_t *request, const void * /*to*/, uint32_t item, int64_t amount) {
-            CHECK_EQUAL(item, apple);
+        addresses::inventoryGive, +[](uint32_t *request, InventoryData * /*to*/, ItemId item, int64_t amount,
+                                      uint32_t /*reason*/, const void * /*options*/) {
+            CHECK_EQUAL(static_cast<uint32_t>(item), apple);
             *request = isFull ? refused : 1;
             given += isFull ? 0 : static_cast<int32_t>(amount);
         });

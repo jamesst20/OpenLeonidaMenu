@@ -321,7 +321,8 @@ void startWithInventory() {
             return 4;
         });
     test::put(
-        addresses::inventoryGive, +[](uint32_t *request, const InventoryData *to, ItemId item, int64_t amount) {
+        addresses::inventoryGive, +[](uint32_t *request, InventoryData *to, ItemId item, int64_t amount,
+                                      uint32_t /*reason*/, const void * /*extra*/) {
             CHECK(to == &bag);
             CHECK(item == ItemId::Parachute);
             CHECK_EQUAL(amount, 1);

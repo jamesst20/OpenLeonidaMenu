@@ -131,7 +131,9 @@ Vehicle startWithCar() {
     test::put(values::entityArchetype, archetypeField);
     test::put(values::archetypeModel, modelField);
     test::put(values::lookParts, lookParts);
-    test::put(addresses::vehicleLook, +[](uint32_t number) { return number == 7 ? look : nullptr; });
+    test::put(
+        addresses::vehicleLook,
+        +[](uint32_t number) { return number == 7 ? reinterpret_cast<uintptr_t>(look) : uintptr_t{0}; });
     memcpy(archetype + modelField, &ownModel, sizeof ownModel);
     Entities::set(0, kindField, EntityKind::Vehicle);
     Entities::set(0, numberField, 7U);

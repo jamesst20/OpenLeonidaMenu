@@ -1,4 +1,5 @@
 #include "check.hpp"
+#include "core/spawn_abi.hpp"
 #include "fake_entities.hpp"
 #include "fake_natives.hpp"
 #include "recorded.hpp"
@@ -46,13 +47,15 @@ void appear(int32_t slot, EntityKind kind, const void *model) {
     Things::set(slot, idField, 100 + slot);
 }
 
-int32_t createVehicle(const void *options, const void * /*extras*/, int32_t *answer) {
+int32_t createVehicle(const detail::VehicleOptions *options, const void * /*extras*/, detail::VehicleAnswer *answer) {
     appear(helicopter, EntityKind::Vehicle, options);
-    *answer = queued;
+    *answer = static_cast<detail::VehicleAnswer>(queued);
     return 9;
 }
 
-int32_t createObject(const void * /*queue*/, const uint8_t *options) {
+int32_t createObject(uintptr_t /*queue*/, const detail::PropOptions *request, const void *, const void *, void *,
+                     detail::PropUnusedOptions) {
+    const auto *options = reinterpret_cast<const uint8_t *>(request);
     float place[3];
     std::memcpy(place, options + placeInProp, sizeof place);
     appear(saucer, EntityKind::Object, options + modelInProp);
@@ -71,6 +74,7 @@ void openVehicles() {
     auto *const lists = reinterpret_cast<const void **>(addresses::entityLists.get());
     lists[static_cast<int32_t>(EntityKind::Object)] = lists[static_cast<int32_t>(EntityKind::Vehicle)];
     test::put(addresses::vehicleCreate, createVehicle);
+    test::put(addresses::vehicleRiders, +[](uint32_t) -> uintptr_t { return 0; });
     test::put(addresses::objectCreate, createObject);
     test::put(addresses::objectQueue, &queuePointer);
     test::put(addresses::objectNumber, +[](uint32_t *number) { *number = 1; });

@@ -1,5 +1,6 @@
 #include "core/objects.hpp"
 #include "core/spawn.hpp"
+#include "core/spawn_abi.hpp"
 #include "ol/angle.hpp"
 #include "ol/game.hpp"
 #include "ol/nearby.hpp"
@@ -13,26 +14,7 @@ constexpr uint32_t waitFrames = 300;
 constexpr float shapeDistance = 3.0F;
 constexpr uint32_t mostSlots = mostVehicles;
 
-struct VehicleOptions {
-    uint64_t model;
-    uint8_t unknown1[0x14];
-    int32_t unknown2; /* -1 */
-    float position[3];
-    uint32_t unknown3;
-    float heading;
-    uint8_t unknown4[6];
-    uint8_t unknown5; /* 1 */
-    uint8_t unknown6[10];
-    uint8_t unknown7;    /* 1 */
-    bool isWholeVariant; /* the model is a variant then, for this one and the next */
-    bool isVariant;
-    uint8_t unknown8[12];
-    float shapeDistance;
-    uint8_t unknown9[4];
-    int32_t detailCount;
-    const uint32_t *details;
-    uint8_t unknown10[0x48];
-};
+using VehicleOptions = detail::VehicleOptions;
 
 static_assert(offsetof(VehicleOptions, position) == 0x20, "vehicle options must match the game ABI");
 static_assert(offsetof(VehicleOptions, unknown5) == 0x3a, "vehicle options must match the game ABI");
@@ -43,7 +25,7 @@ static_assert(offsetof(VehicleOptions, detailCount) == 0x5c, "vehicle options mu
 static_assert(sizeof(VehicleOptions) == 0xb0, "vehicle options must match the game ABI");
 
 /* What the game answers. */
-enum class Answer : int32_t { None = 0, Busy = 1, Queued = 5 };
+using Answer = detail::VehicleAnswer;
 
 using CreateVehicle = int32_t(const VehicleOptions *options, const void *extras, Answer *answer);
 

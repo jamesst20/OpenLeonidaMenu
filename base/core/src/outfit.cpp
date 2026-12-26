@@ -1,18 +1,12 @@
 #include "ol/outfit.hpp"
+#include "core/outfit_abi.hpp"
 
 namespace ol {
 
 namespace {
 
-/* An outfit as the game's own functions use it. */
-struct GameOutfit {
-    uint64_t id;
-    uint32_t variant;
-};
-
-struct UnusedOptions {
-    uint64_t zero[8];
-}; /* passed by value */
+using GameOutfit = detail::GameOutfit;
+using UnusedOptions = detail::OutfitLoadOptions;
 
 using FindOutfit = GameOutfit(uint64_t model, uint32_t variant);
 

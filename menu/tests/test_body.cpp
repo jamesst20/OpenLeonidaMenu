@@ -1,4 +1,6 @@
 #include "check.hpp"
+#include "common/parts_abi.hpp"
+#include "core/outfit_abi.hpp"
 #include "fake_natives.hpp"
 #include "fake_shapes.hpp"
 #include "recorded.hpp"
@@ -94,8 +96,8 @@ void addPart(uint32_t id, uint32_t group, const Property *property = nullptr) {
     part.propertyCount = property ? 1 : 0;
 }
 
-uintptr_t findPart(const PartTable *in, uint32_t id) {
-    CHECK(in == &table);
+uintptr_t findPart(uintptr_t in, uint32_t id) {
+    CHECK(in == reinterpret_cast<uintptr_t>(&table));
     const Part *const end = parts + partCount;
     const Part *const part =
         std::find_if(static_cast<const Part *>(parts), end, [id](const Part &each) { return each.id == id; });
@@ -201,7 +203,7 @@ void removeFromList(NativeContext *context) {
     }
 }
 
-bool loadList(uint32_t number, int32_t flags) {
+bool loadList(uint32_t number, int32_t flags, menu::abi::PartListLoadOptions) {
     CHECK_EQUAL(flags, 6);
     PartListData &list = lists[number & 1U];
     list.outfit = loadedOutfit;
@@ -241,7 +243,6 @@ using Wear = test::Recorded<natives::pedWear>;
 using SaveParts = test::Recorded<menu::natives::characterSaveParts>;
 
 void openBody() {
-    constexpr auto nothing = [] {};
     test::start();
     makeParts();
     makePerson();
@@ -252,9 +253,9 @@ void openBody() {
     Wear::use();
     SaveParts::use();
     test::put(natives::outfitLoaded, +[](NativeContext *context) { context->result[0].u = canLoad ? 1 : 0; });
-    test::put(addresses::outfitFind, +nothing);
-    test::put(addresses::outfitLoad, +nothing);
-    test::put(addresses::outfitRelease, +nothing);
+    test::put(addresses::outfitFind, +[](uint64_t, uint32_t) { return detail::GameOutfit{}; });
+    test::put(addresses::outfitLoad, +[](const detail::GameOutfit *, int32_t, void *, detail::OutfitLoadOptions) {});
+    test::put(addresses::outfitRelease, +[](const detail::GameOutfit *) {});
     test::put(menu::natives::partListOpen, openList);
     test::put(menu::natives::partListClose, closeList);
     test::put(menu::natives::partListCopyWorn, copyWorn);

@@ -1,4 +1,5 @@
 #include "check.hpp"
+#include "core/money_abi.hpp"
 #include "fake_natives.hpp"
 #include "game.hpp"
 
@@ -17,19 +18,8 @@ constexpr uint32_t refusedRequest = 7;
 constexpr uint32_t cashItem = 0x64c35a35;
 constexpr uint32_t cashBalance = 0x96f2de61;
 
-struct Stack {
-    uint8_t unknown1[0x20];
-    int64_t amount;
-    uint8_t unknown2[8];
-    uint64_t used;
-};
-
-struct Plan {
-    uint32_t capacity;
-    uint32_t count;
-    Stack *stacks;
-    Stack first[4];
-};
+using Stack = detail::Stack;
+using Plan = detail::Plan;
 
 int64_t cash;
 int64_t bank;
@@ -57,12 +47,13 @@ template <typename T> void putAt(uint8_t *data, size_t place, const T &value) {
     std::memcpy(data + place, &value, sizeof value);
 }
 
-int64_t readBalance(const void *from, uint32_t /*kind*/, uint32_t account) {
+int64_t readBalance(const InventoryData *from, uint32_t /*kind*/, uint32_t account) {
     CHECK(from == &bag);
     return account == cashBalance ? cash : bank;
 }
 
-void add(uint32_t *request, const void *to, const uint8_t *what) {
+void add(uint32_t *request, InventoryData *to, const detail::Deposit *deposit) {
+    const auto *what = reinterpret_cast<const uint8_t *>(deposit);
     const auto *reward = fieldAt<const uint8_t *>(what, 0x28);
     const auto amount = static_cast<int64_t>(fieldAt<float>(reward, 4));
     CHECK(to == &bag);
@@ -77,7 +68,8 @@ void add(uint32_t *request, const void *to, const uint8_t *what) {
     }
 }
 
-bool makePlan(void * /*from*/, uint32_t /*kind*/, int64_t amount, Plan *out, const void *item, int32_t /*unknown*/) {
+bool makePlan(InventoryData * /*from*/, uint32_t /*kind*/, int64_t amount, Plan *out, const void *item,
+              int32_t /*unknown*/) {
     CHECK(item == &catalogItems[1][2]);
     CHECK_EQUAL(out->capacity, 4);
     CHECK(out->stacks == out->first);
@@ -115,14 +107,17 @@ void start() {
     test::put(addresses::moneyReward, component);
     test::put(addresses::moneyChange, component);
     test::put(addresses::moneyPlan, makePlan);
-    test::put(addresses::moneyTransaction, +[](void *, int32_t, uint32_t, int32_t) -> void * { return &transaction; });
     test::put(
-        addresses::moneyApply, +[](void *to, const uint8_t *what, int32_t) {
+        addresses::moneyTransaction,
+        +[](InventoryData *, int32_t, uint32_t, int32_t) -> void * { return &transaction; });
+    test::put(
+        addresses::moneyApply, +[](void *to, const detail::Withdrawal *withdrawal, int32_t) {
+            const auto *what = reinterpret_cast<const uint8_t *>(withdrawal);
             CHECK(to == &transaction);
             taken = fieldAt<int64_t>(what, 0x28);
         });
     test::put(
-        addresses::moneyCommit, +[](void *, void *what) {
+        addresses::moneyCommit, +[](InventoryData *, void *what) {
             hasCommitted = what == &transaction;
             cash -= taken;
             return true;

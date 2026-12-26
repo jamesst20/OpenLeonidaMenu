@@ -1,4 +1,6 @@
 #include "check.hpp"
+#include "core/money_abi.hpp"
+#include "core/spawn_abi.hpp"
 #include "fake_entities.hpp"
 #include "recorded.hpp"
 
@@ -18,10 +20,7 @@ constexpr uint32_t refusedRequest = 7;
 constexpr uint32_t cashBalance = 0x96f2de61;
 constexpr uint32_t cashItem = 0x64c35a35;
 
-struct Reward {
-    uint32_t item;
-    float amount;
-};
+using Reward = detail::Reward;
 
 int64_t cash;
 int64_t bank;
@@ -31,13 +30,12 @@ bool refuses;
 InventoryData bag;
 const void *component[4] = {nullptr, nullptr, nullptr, &bag};
 
-int64_t readBalance(const void * /*from*/, uint32_t /*kind*/, uint32_t account) {
+int64_t readBalance(const InventoryData * /*from*/, uint32_t /*kind*/, uint32_t account) {
     return account == cashBalance ? cash : bank;
 }
 
-void add(uint32_t *request, const void * /*to*/, const uint8_t *what) {
-    const Reward *reward = nullptr;
-    std::memcpy(&reward, what + 0x28, sizeof reward);
+void add(uint32_t *request, InventoryData * /*to*/, const detail::Deposit *what) {
+    const Reward *reward = what->rewards;
     const auto amount = static_cast<int64_t>(reward->amount);
     adds++;
     *request = refuses ? refusedRequest : acceptedRequest;
@@ -134,7 +132,9 @@ Vec3 bagPlace;
 int32_t removals;
 bool hasRoom;
 
-int32_t createObject(const void * /*queue*/, const uint8_t *options) {
+int32_t createObject(uintptr_t /*queue*/, const detail::PropOptions *request, const void *, const void *, void *,
+                     detail::PropUnusedOptions) {
+    const auto *options = reinterpret_cast<const uint8_t *>(request);
     std::memcpy(archetype + modelField, options + modelField, sizeof(uint64_t));
     Entities::set(1, archetypeField, static_cast<const uint8_t *>(archetype));
     Entities::set(1, numberField, 9U);

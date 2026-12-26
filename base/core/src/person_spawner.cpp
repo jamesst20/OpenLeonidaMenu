@@ -1,3 +1,4 @@
+#include "core/spawn_abi.hpp"
 #include "ol/person.hpp"
 
 #include "core/spawn.hpp"
@@ -11,33 +12,7 @@ namespace {
 constexpr uint32_t waitFrames = 300;
 constexpr uint32_t noModel = 0x3fffff;
 
-struct PersonOptions {
-    uint16_t unknown1; /* 1 */
-    uint32_t origin;   /* 7 for scripts */
-    uint16_t unknown2; /* 6 */
-    uint32_t model;    /* its place in the list of models */
-    float right[4];
-    float forward[4];
-    float up[4];
-    float position[4];
-    uint8_t unknown3[4];
-    uint32_t outfit[3];
-    uint8_t unknown4[4];
-    uint8_t unknown5[4]; /* 1 */
-    uint8_t unknown6;
-    uint8_t unknown7[3]; /* 1 */
-    uint8_t unknown8[0xc];
-    uint64_t unknown9; /* 0xdffffffff */
-    uint8_t unknown10[0x24];
-    uint32_t unknown11; /* 16 */
-    uint8_t unknown12[0x64];
-    uint32_t unknown13; /* 0x1ffff */
-    uint8_t unknown14[0x18];
-    uint64_t unknown15; /* 0xffffffff0001ffff */
-    uint8_t unknown16[0x2c];
-    uint32_t unknown17[4]; /* 0x1ffff, 0, 0x1ffff, -1 */
-    uint8_t unknown18[0x294];
-};
+using PersonOptions = detail::PersonOptions;
 
 static_assert(offsetof(PersonOptions, model) == 0xc, "person options must match the game ABI");
 static_assert(offsetof(PersonOptions, position) == 0x40, "person options must match the game ABI");

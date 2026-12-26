@@ -1,6 +1,7 @@
 #include "fake_gfx.hpp"
 
 #include "game.hpp"
+#include "ol/gfx.hpp"
 
 #include <cstring>
 #include <map>
@@ -96,7 +97,7 @@ double textWidthOf(std::string_view html) {
     return letters * fakeGfx.letterWidth;
 }
 
-uint8_t invoke(void *context, void *result, const char *name, const void * /*args*/, uint32_t /*count*/,
+uint8_t invoke(void *context, gfx::Value *result, const char *name, const gfx::Value * /*args*/, uint32_t /*count*/,
                uint64_t /*extra*/) {
     if (!fakeGfx.hasButtonIcons && std::string_view(name).ends_with(".InputIconV2")) {
         return 0;
@@ -110,13 +111,14 @@ uint8_t invoke(void *context, void *result, const char *name, const void * /*arg
     return success;
 }
 
-uint8_t setMember(void *context, uint64_t object, const char *member, void *value, uint32_t /*a*/, uint32_t /*b*/) {
+uint8_t setMember(void *context, uint64_t object, const char *member, gfx::Value *value, uint32_t /*a*/,
+                  uint32_t /*b*/) {
     const std::string_view name = member;
     if (loaders.contains(object) && (name == "width" || name == "height")) {
         fakeGfx.loaderResizes++;
     }
     uint32_t type = 0;
-    std::memcpy(&type, static_cast<const uint8_t *>(value) + typePlace, sizeof type);
+    std::memcpy(&type, reinterpret_cast<const uint8_t *>(value) + typePlace, sizeof type);
     if (type == numberType) {
         fakeGfx.objects[object].numbers[member] = readData<double>(value);
     }
@@ -137,7 +139,8 @@ uint8_t setMember(void *context, uint64_t object, const char *member, void *valu
     return success;
 }
 
-uint8_t getVariable(void *context, void * /*out*/, const char *name, uint32_t /*a*/, uint32_t /*b*/, uint32_t /*c*/) {
+uint8_t getVariable(void *context, gfx::Value * /*out*/, const char *name, uint32_t /*a*/, uint32_t /*b*/,
+                    uint32_t /*c*/) {
     fakeGfx.lastContext = context;
     if (std::string_view(name) != "root") {
         return success;
@@ -147,7 +150,7 @@ uint8_t getVariable(void *context, void * /*out*/, const char *name, uint32_t /*
     return fakeGfx.isBroken ? 0 : success;
 }
 
-uint8_t getMember(void *context, uint64_t object, const char *member, void *out, uint32_t /*a*/, uint32_t /*b*/) {
+uint8_t getMember(void *context, uint64_t object, const char *member, gfx::Value *out, uint32_t /*a*/, uint32_t /*b*/) {
     const std::string_view name = member;
     if (loaders.contains(object) && name == "width") {
         returnNumber(out, fakeGfx.imageWidth);
@@ -187,11 +190,12 @@ void changeChildren(uint64_t parent, std::string_view name, const void *args) {
     }
 }
 
-void release(void *value, uint64_t /*data*/) {
-    fakeGfx.unreleasedTexts -= linked.erase(static_cast<const uint8_t *>(value)) == 0 ? 1 : 0;
+void release(gfx::Value *value, uint64_t /*data*/) {
+    fakeGfx.unreleasedTexts -= linked.erase(reinterpret_cast<const uint8_t *>(value)) == 0 ? 1 : 0;
 }
 
-uint8_t invokeMember(void *context, uint64_t object, void *result, const char *member, void *args, uint32_t /*count*/) {
+uint8_t invokeMember(void *context, uint64_t object, gfx::Value *result, const char *member, gfx::Value *args,
+                     uint32_t /*count*/) {
     const std::string_view name = member;
     if (name == "getChildAt") {
         const auto place = static_cast<size_t>(readData<double>(args));
