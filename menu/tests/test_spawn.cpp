@@ -1,3 +1,4 @@
+#include "core/spawn_abi.hpp"
 #include "groups.hpp"
 
 #include "check.hpp"
@@ -40,13 +41,13 @@ uint64_t requested;
 Vec3 requestedPlace;
 uintptr_t deleted;
 
-int32_t create(const void *options, const void * /*extras*/, int32_t *answer) {
+int32_t create(const detail::VehicleOptions *options, const void * /*extras*/, detail::VehicleAnswer *answer) {
     requests++;
     constexpr size_t placeField = 0x20;
     std::memcpy(&requested, options, sizeof requested);
-    std::memcpy(&requestedPlace, static_cast<const uint8_t *>(options) + placeField, sizeof requestedPlace);
+    std::memcpy(&requestedPlace, reinterpret_cast<const uint8_t *>(options) + placeField, sizeof requestedPlace);
     std::memcpy(archetype + modelField, options, sizeof requested);
-    *answer = queued;
+    *answer = static_cast<detail::VehicleAnswer>(queued);
     return 9;
 }
 

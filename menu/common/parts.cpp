@@ -1,4 +1,5 @@
 #include "common/parts.hpp"
+#include "common/parts_abi.hpp"
 
 using namespace ol;
 
@@ -183,9 +184,7 @@ void PartList::remove(uint32_t part) const {
 
 Outfit PartList::startLoading() const {
     constexpr int32_t loadFlags = 6;
-    struct UnusedOptions {
-        uint64_t zeros[8] = {};
-    };
+    using UnusedOptions = menu::abi::PartListLoadOptions;
     using Load = bool(uint32_t list, int32_t flags, UnusedOptions unused);
     Load *const load = menu::addresses::partListLoad.function<Load>();
     if (!load || !load(number_, loadFlags, {})) {
