@@ -42,11 +42,11 @@ const AccountInfo &infoOf(Account account) {
     return account == Account::Bank ? bank : cash;
 }
 
-using Reward = detail::Reward;
-using Deposit = detail::Deposit;
-using Stack = detail::Stack;
-using Plan = detail::Plan;
-using Withdrawal = detail::Withdrawal;
+using detail::Deposit;
+using detail::Plan;
+using detail::Reward;
+using detail::Stack;
+using detail::Withdrawal;
 
 struct CatalogItem {
     uint32_t id;
@@ -54,10 +54,6 @@ struct CatalogItem {
     uint8_t definition[0x18];
 };
 
-static_assert(sizeof(Deposit) == 0x40, "deposits must match the game");
-static_assert(sizeof(Stack) == 0x38, "stacks must match the game");
-static_assert(offsetof(Plan, first) == 0x10, "plans must match the game");
-static_assert(sizeof(Withdrawal) == 0x38, "withdrawals must match the game");
 static_assert(sizeof(CatalogItem) == 0x20, "the item catalog must match the game");
 
 using ReadBalance = int64_t(const InventoryData *from, uint32_t kind, uint32_t balance);

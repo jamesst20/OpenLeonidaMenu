@@ -9,4 +9,6 @@ struct TextureRequest {
     uint32_t reserved3[5];
     uint64_t texture;
 };
+
+static_assert(offsetof(TextureRequest, texture) == 0x28, "texture requests must match the game");
 } // namespace ol::detail

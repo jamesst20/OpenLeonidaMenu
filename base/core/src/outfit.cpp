@@ -5,7 +5,7 @@ namespace ol {
 
 namespace {
 
-using GameOutfit = detail::GameOutfit;
+using detail::GameOutfit;
 using UnusedOptions = detail::OutfitLoadOptions;
 
 using FindOutfit = GameOutfit(uint64_t model, uint32_t variant);

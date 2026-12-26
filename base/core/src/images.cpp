@@ -12,7 +12,7 @@ namespace {
 /* The game passes it by value as two packed floats in one register. */
 using Vec2 = detail::ImageVec2;
 
-using ImageSize = detail::ImageSize;
+using detail::ImageSize;
 
 using CreateImage = void *(uint64_t, uint64_t, ImageSize *size, uint64_t, uint64_t, uint64_t);
 

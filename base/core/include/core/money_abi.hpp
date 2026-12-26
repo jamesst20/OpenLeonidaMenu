@@ -18,6 +18,8 @@ struct Deposit {
     uint64_t unknown2[2];
 };
 
+static_assert(sizeof(Deposit) == 0x40, "deposits must match the game");
+
 /* A stack of money in the inventory, and how much to take of it. */
 struct Stack {
     uint64_t unknown1[2];
@@ -27,6 +29,8 @@ struct Stack {
     uint32_t used;
     uint32_t unknown3;
 };
+
+static_assert(sizeof(Stack) == 0x38, "stacks must match the game");
 
 /* What to take from which stacks. The game moves the list to its own memory when there are more than fit in here. */
 struct Plan {
@@ -38,6 +42,8 @@ struct Plan {
     Stack first[room];
 };
 
+static_assert(offsetof(Plan, first) == 0x10, "plans must match the game");
+
 struct Withdrawal {
     uintptr_t type;
     uint64_t unknown;
@@ -46,5 +52,7 @@ struct Withdrawal {
     int64_t amount;
     uint64_t kind;
 };
+
+static_assert(sizeof(Withdrawal) == 0x38, "withdrawals must match the game");
 
 } // namespace ol::detail

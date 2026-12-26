@@ -15,16 +15,7 @@ namespace {
 constexpr uint32_t waitFrames = 300;
 constexpr float samePlace = 3.0F; /* metres */
 
-using PropOptions = detail::PropOptions;
-
-static_assert(offsetof(PropOptions, position) == 0x40, "prop options must match the game ABI");
-static_assert(offsetof(PropOptions, unknown4) == 0x54, "prop options must match the game ABI");
-static_assert(offsetof(PropOptions, model) == 0x60, "prop options must match the game ABI");
-static_assert(offsetof(PropOptions, number) == 0x7c, "prop options must match the game ABI");
-static_assert(offsetof(PropOptions, unknown9) == 0x88, "prop options must match the game ABI");
-static_assert(offsetof(PropOptions, unknown11) == 0xa1, "prop options must match the game ABI");
-static_assert(offsetof(PropOptions, unknown13) == 0xb8, "prop options must match the game ABI");
-static_assert(offsetof(PropOptions, extras) == 0xc0, "prop options must match the game ABI");
+using detail::PropOptions;
 
 using UnusedOptions = detail::PropUnusedOptions;
 
@@ -138,7 +129,7 @@ bool PropSpawner::create() {
     alignas(32) static PropOptions options;
     alignas(32) static uint8_t result[0x20];
     auto *const make = addresses::objectCreate.function<CreateProp>();
-    auto *const nextNumber = addresses::objectNumber.function<void(uint32_t * number)>();
+    auto *const nextNumber = addresses::objectNumber.function<void(uint32_t *number)>();
     const uintptr_t queue = memory::readPointer(addresses::objectQueue.get());
     if (!make || !nextNumber || !queue || isQueueFull(queue)) {
         return false;

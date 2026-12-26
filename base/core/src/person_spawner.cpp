@@ -12,19 +12,7 @@ namespace {
 constexpr uint32_t waitFrames = 300;
 constexpr uint32_t noModel = 0x3fffff;
 
-using PersonOptions = detail::PersonOptions;
-
-static_assert(offsetof(PersonOptions, model) == 0xc, "person options must match the game ABI");
-static_assert(offsetof(PersonOptions, position) == 0x40, "person options must match the game ABI");
-static_assert(offsetof(PersonOptions, outfit) == 0x54, "person options must match the game ABI");
-static_assert(offsetof(PersonOptions, unknown5) == 0x64, "person options must match the game ABI");
-static_assert(offsetof(PersonOptions, unknown7) == 0x69, "person options must match the game ABI");
-static_assert(offsetof(PersonOptions, unknown9) == 0x78, "person options must match the game ABI");
-static_assert(offsetof(PersonOptions, unknown11) == 0xa4, "person options must match the game ABI");
-static_assert(offsetof(PersonOptions, unknown13) == 0x10c, "person options must match the game ABI");
-static_assert(offsetof(PersonOptions, unknown15) == 0x128, "person options must match the game ABI");
-static_assert(offsetof(PersonOptions, unknown17) == 0x15c, "person options must match the game ABI");
-static_assert(sizeof(PersonOptions) == 0x400, "person options must match the game ABI");
+using detail::PersonOptions;
 
 /* The list of models is a hash table. */
 struct ModelBucket {

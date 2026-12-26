@@ -10,9 +10,7 @@ namespace ol {
 namespace {
 
 /* The game's list of textures to load, here always with one. */
-using TextureRequest = detail::TextureRequest;
-
-static_assert(offsetof(TextureRequest, texture) == 0x28, "texture requests must match the game");
+using detail::TextureRequest;
 
 /* What scripts drew in one frame. */
 struct DrawList {

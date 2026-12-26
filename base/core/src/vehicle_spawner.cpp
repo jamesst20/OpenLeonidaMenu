@@ -14,15 +14,7 @@ constexpr uint32_t waitFrames = 300;
 constexpr float shapeDistance = 3.0F;
 constexpr uint32_t mostSlots = mostVehicles;
 
-using VehicleOptions = detail::VehicleOptions;
-
-static_assert(offsetof(VehicleOptions, position) == 0x20, "vehicle options must match the game ABI");
-static_assert(offsetof(VehicleOptions, unknown5) == 0x3a, "vehicle options must match the game ABI");
-static_assert(offsetof(VehicleOptions, unknown7) == 0x45, "vehicle options must match the game ABI");
-static_assert(offsetof(VehicleOptions, isWholeVariant) == 0x46, "vehicle options must match the game ABI");
-static_assert(offsetof(VehicleOptions, shapeDistance) == 0x54, "vehicle options must match the game ABI");
-static_assert(offsetof(VehicleOptions, detailCount) == 0x5c, "vehicle options must match the game ABI");
-static_assert(sizeof(VehicleOptions) == 0xb0, "vehicle options must match the game ABI");
+using detail::VehicleOptions;
 
 /* What the game answers. */
 using Answer = detail::VehicleAnswer;

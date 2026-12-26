@@ -40,7 +40,7 @@ class WideText {
     char16_t letters_[longestTyped + 1];
 };
 
-using KeyboardRequest = detail::KeyboardRequest;
+using detail::KeyboardRequest;
 
 /* The console reads these while the keyboard is open. */
 WideText titleText;
