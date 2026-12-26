@@ -54,6 +54,13 @@ bool isInside(std::span<const MemoryRange> ranges, uint64_t address);
  * at another address each time, so no fixed place is always free. */
 std::optional<uint64_t> findFreeRegion(uint64_t base, size_t size, const std::function<bool(uint64_t)> &isUsed);
 
+/* Free in most games, for when the console does not tell what memory the game has. */
+inline constexpr uint64_t usualRegion = 0x10000000;
+
+/* The place for the menu next to a game with this memory. Without the game itself in the list, the list says nothing
+ * about what is free. */
+std::optional<uint64_t> chooseRegion(uint64_t base, size_t size, std::span<const MemoryRange> used);
+
 /* What was read from the shared block for one save, in this order. */
 struct SettingsCopy {
     uint32_t sequence = 0;

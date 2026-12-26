@@ -136,11 +136,9 @@ std::optional<LoadedCore> loadCore(const Game &game) {
     const Layout at = Layout::of(game, settings.size());
     const std::vector<MemoryRange> used = process.memory();
     if (!isInside(used, game.base)) {
-        log("map: cannot tell what memory pid ", process.id(), " uses");
-        return std::nullopt;
+        log("map: cannot tell what memory pid ", process.id(), " uses, trying ", Hex{usualRegion});
     }
-    const std::optional<uint64_t> place =
-        findFreeRegion(game.base, at.size, [&used](uint64_t address) { return isInside(used, address); });
+    const std::optional<uint64_t> place = chooseRegion(game.base, at.size, used);
     if (!place) {
         log("map: no free place near the game at ", Hex{game.base});
         return std::nullopt;

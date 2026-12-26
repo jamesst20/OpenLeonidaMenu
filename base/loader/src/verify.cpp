@@ -95,15 +95,14 @@ bool isInside(std::span<const MemoryRange> ranges, uint64_t address) {
 }
 
 std::optional<uint64_t> findFreeRegion(uint64_t base, size_t size, const std::function<bool(uint64_t)> &isUsed) {
-    constexpr uint64_t first = 0x10000000;
     constexpr uint64_t last = 0xf0000000;
     constexpr uint64_t step = 0x4000000;
     constexpr uint64_t page = 0x4000;
-    for (uint64_t start = first; start <= last; start += step) {
+    for (uint64_t start = usualRegion; start <= last; start += step) {
         const uint64_t end = start + size;
         const bool overlaps = start < base + imageSpan && end > base;
-        if (overlaps || !isReachable(base, end) || !isReachable(base + imageSpan, start) ||
-            !isReachable(end, base) || !isReachable(start, base + imageSpan)) {
+        if (overlaps || !isReachable(base, end) || !isReachable(base + imageSpan, start) || !isReachable(end, base) ||
+            !isReachable(start, base + imageSpan)) {
             continue;
         }
         bool isFree = true;
@@ -115,6 +114,13 @@ std::optional<uint64_t> findFreeRegion(uint64_t base, size_t size, const std::fu
         }
     }
     return std::nullopt;
+}
+
+std::optional<uint64_t> chooseRegion(uint64_t base, size_t size, std::span<const MemoryRange> used) {
+    if (!isInside(used, base)) {
+        return usualRegion;
+    }
+    return findFreeRegion(base, size, [used](uint64_t address) { return isInside(used, address); });
 }
 
 bool SettingsCopy::isWhole() const {

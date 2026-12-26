@@ -121,3 +121,13 @@ TEST(findsAFreePlaceWhereverTheGameIs) {
         CHECK(isReachable(base, *place) && isReachable(base + 0x10000000, *place));
     }
 }
+
+TEST(takesTheUsualPlaceWhenTheMemoryIsNotKnown) {
+    constexpr size_t size = 0x33d000;
+    constexpr uint64_t base = 0x400000;
+    CHECK(chooseRegion(base, size, {}) == usualRegion);
+    const std::array<MemoryRange, 1> withoutGame = {{{0x10000000, 0x20000000}}};
+    CHECK(chooseRegion(base, size, withoutGame) == usualRegion);
+    const std::array<MemoryRange, 2> all = {{{base, 0xec80000}, {0x14000000, 0x14004000}}};
+    CHECK(chooseRegion(base, size, all) == 0x18000000);
+}
