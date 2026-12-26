@@ -5,6 +5,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <vector>
 
 #include <sys/types.h>
 
@@ -12,6 +13,8 @@
  * The loader's window into the console and a running game: debugger rights, process lookup, memory
  * access through the system debugger, page protection and the functions of system libraries.
  */
+
+#include "ol_loader/verify.hpp"
 
 namespace ol::loader {
 
@@ -39,6 +42,10 @@ class Process {
     [[nodiscard]] uint64_t base() const;
 
     bool readBytes(uint64_t address, std::span<uint8_t> out) const;
+
+    /* All the memory it has, or nothing when the console does not tell. Reading an address does not tell whether
+     * anything is there: the debugger gives zeros for one without memory. */
+    [[nodiscard]] std::vector<MemoryRange> memory() const;
 
     template <typename T> [[nodiscard]] std::optional<T> read(uint64_t address) const {
         T value = {};

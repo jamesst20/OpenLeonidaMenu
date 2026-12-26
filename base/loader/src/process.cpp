@@ -1,6 +1,7 @@
 #include "ol_loader/process.hpp"
 
 #include <algorithm>
+#include <cstddef>
 #include <string_view>
 #include <vector>
 
@@ -115,6 +116,21 @@ bool Process::readBytes(uint64_t address, std::span<uint8_t> out) const {
     return eachPage(address, out.size(), [&](intptr_t at, size_t done, size_t size) {
         return mdbg_copyout(id_, at, out.data() + done, size) == 0;
     });
+}
+
+std::vector<MemoryRange> Process::memory() const {
+    const std::vector<uint8_t> records = processRecords(KERN_PROC_VMMAP, id_);
+    std::vector<MemoryRange> ranges;
+    constexpr size_t needed = offsetof(kinfo_vmentry, kve_end) + sizeof(uint64_t);
+    for (size_t at = 0; at + needed <= records.size();) {
+        const auto &entry = *reinterpret_cast<const kinfo_vmentry *>(records.data() + at);
+        if (entry.kve_structsize < static_cast<int>(needed)) {
+            break;
+        }
+        ranges.push_back({entry.kve_start, entry.kve_end});
+        at += static_cast<size_t>(entry.kve_structsize);
+    }
+    return ranges;
 }
 
 uint64_t Process::readPointer(uint64_t address) const {
