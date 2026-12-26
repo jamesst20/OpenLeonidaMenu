@@ -65,6 +65,10 @@ struct State {
     int32_t focus = 0;
     uint8_t warp = 0;
     int32_t blurRequests = 0;
+    uint8_t pauseSigns[5] = {};
+    int32_t lockDepth = 0;
+    int32_t locks = 0; /* how often it was taken */
+    bool isLockWrong = false;
     int32_t blurSize[2] = {};
 
     /* The help box. `onHelp` is called by it, to go into the core again from inside the game. */

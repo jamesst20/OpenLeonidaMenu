@@ -53,7 +53,7 @@ void resetHelp();
 /* The loader finds these by name. */
 extern "C" {
 
-/* From the per-frame hook. Does its work once per game frame. */
+/* Does the work of one game frame, on the first call in it. Natives must be allowed on this thread at this time. */
 void ol_core_tick();
 
 /* What the game gets to see of the controller. The trampoline writes the stick over the one it read. */
@@ -64,8 +64,12 @@ struct PadAnswer {
 };
 static_assert(sizeof(PadAnswer) == sizeof(uint64_t), "it must fit into one register");
 
-/* From the controller hook, possibly on another thread. Sticks are signed and centered at 0. */
+/* Possibly on another thread than the tick. Sticks are signed and centered at 0. */
 PadAnswer ol_core_pad(uint32_t held, int8_t leftX, int8_t leftY, int8_t rightX, int8_t rightY);
+
+/* From the controller hook: ol_core_pad and then, unless the game loads or is paused, ol_core_tick. The game reads the
+ * controller once per frame. */
+PadAnswer ol_core_controller(uint32_t held, int8_t leftX, int8_t leftY, int8_t rightX, int8_t rightY);
 
 /* From the render thread's Acquire hook, with the render holder. */
 void ol_core_render(void *holder);

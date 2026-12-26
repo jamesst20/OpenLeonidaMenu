@@ -11,14 +11,15 @@ import sys
 from pathlib import Path
 
 SYMBOLS = {
-    "tick": "ol_core_tick",
-    "pad": "ol_core_pad",
+    "controller": "ol_core_controller",
     "render": "ol_core_render",
     "image": "ol_core_image",
     "sound": "ol_core_sound",
     "bootHost": "ol_boot_host",
     "relocationsStart": "ol_relocations_start",
     "relocationsEnd": "ol_relocations_end",
+    "trampolines": "ol_trampolines",
+    "writableStart": "ol_writable_start",
     "memorySize": "ol_image_end",
 }
 

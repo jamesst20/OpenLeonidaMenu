@@ -73,6 +73,23 @@ void putOffsets() {
     put(addresses::helpEnabled, &game.helpEnabled);
     put(addresses::blurRequests, &game.blurRequests);
     put(addresses::blurSize, game.blurSize);
+    put(addresses::pausedA, &game.pauseSigns[0]);
+    put(addresses::pausedB, &game.pauseSigns[1]);
+    put(addresses::pausedC, &game.pauseSigns[2]);
+    put(addresses::pausedD, &game.pauseSigns[3]);
+    put(addresses::pausedE, &game.pauseSigns[4]);
+    put(addresses::inventoryLock, &game.lockDepth);
+    put(
+        addresses::lockEnter, +[](uintptr_t lock) {
+            game.isLockWrong = game.isLockWrong || lock != reinterpret_cast<uintptr_t>(&game.lockDepth);
+            game.lockDepth++;
+            game.locks++;
+        });
+    put(
+        addresses::lockLeave, +[](uintptr_t lock) {
+            game.isLockWrong = game.isLockWrong || lock != reinterpret_cast<uintptr_t>(&game.lockDepth) || game.lockDepth <= 0;
+            game.lockDepth--;
+        });
 }
 
 } // namespace

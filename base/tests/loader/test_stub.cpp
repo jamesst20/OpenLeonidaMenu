@@ -22,14 +22,6 @@ std::string hex(const MachineCode &code) {
 
 } // namespace
 
-TEST(theFrameTrampoline) {
-    CHECK_EQUAL(hex(frameTrampoline(first, second)), "4883ec0848b8"
-                                                     "8877665544332211"
-                                                     "ffd048b8"
-                                                     "00ffeeddccbbaa99"
-                                                     "ffd04883c408c3");
-}
-
 TEST(thePadTrampoline) {
     CHECK_EQUAL(hex(padTrampoline(first, second)),
                 "53415441554889f348b8"
@@ -76,13 +68,4 @@ TEST(theCodeTrampoline) {
                     "554889e54157"
                     "ff2500000000"
                     "00ffeeddccbbaa99");
-}
-
-TEST(theAllocationStub) {
-    CHECK_EQUAL(hex(allocationStub(first, 0x10000000, 0x18a000, second)),
-                "5748bf000000100000000048be00a0180000000000ba07000000b90210000049c7c0ffffffff4531c948b8"
-                "8877665544332211"
-                "ffd0483d00f0ffff73034889005f48b8"
-                "00ffeeddccbbaa99"
-                "ffe0");
 }

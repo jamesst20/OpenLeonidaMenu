@@ -375,6 +375,78 @@ TEST(theFirstPageCanStayBesideTheOthers) {
     CHECK(test::shows(">Speed<"));
 }
 
+/* One frame in which only the controller hook runs, as the frame hooks cannot be used on newer systems. */
+static uint32_t controllerFrame(uint32_t held = 0) {
+    constexpr uint64_t frameTime = 33'333;
+    test::game.clock += frameTime;
+    test::game.frameIndex++;
+    const PadAnswer answer = ol_core_controller(held, 0, 0, 0, 0);
+    CHECK_EQUAL(test::game.lockDepth, 0);
+    CHECK(!test::game.isLockWrong);
+    if (test::game.isHudVisible) {
+        test::game.hud->render(1);
+    }
+    return answer.hidden;
+}
+
+TEST(theControllerHookRunsTheMenu) {
+    test::start();
+    test::game.locks = 0;
+    controllerFrame(test::openCombo);
+    controllerFrame();
+    CHECK(isMenuOpen());
+    CHECK(test::shows("Main Page"));
+    CHECK_EQUAL(test::game.locks, 2); /* once per frame, around the natives */
+    CHECK((controllerFrame(buttons::circle) & buttons::circle) != 0);
+    CHECK(!isMenuOpen());
+}
+
+TEST(theMenuStopsWhenMostSignsSayPause) {
+    constexpr int32_t longPause = 15; /* frames */
+    test::start();
+    controllerFrame(test::openCombo);
+    controllerFrame();
+    CHECK(isMenuOpen());
+
+    test::game.pauseSigns[1] = 1;
+    test::game.pauseSigns[4] = 1; /* two of five may be wrong */
+    test::game.locks = 0;
+    controllerFrame();
+    CHECK_EQUAL(test::game.locks, 1);
+
+    test::game.pauseSigns[0] = 1;
+    test::game.locks = 0;
+    for (int32_t i = 0; i < longPause; i++) {
+        controllerFrame();
+    }
+    CHECK_EQUAL(controllerFrame(buttons::circle), 0U); /* the pause menu's button */
+    CHECK_EQUAL(test::game.locks, 0);
+    CHECK(!test::shows("Main Page"));
+
+    for (uint8_t &sign : test::game.pauseSigns) {
+        sign = 0;
+    }
+    controllerFrame();
+    controllerFrame();
+    CHECK(isMenuOpen());
+    CHECK(test::shows("Main Page"));
+}
+
+TEST(theControllerHookWaitsForTheGame) {
+    test::start();
+    test::game.locks = 0;
+    test::game.loading = 1;
+    controllerFrame();
+    test::game.loading = 0;
+    void *const player = test::game.player;
+    test::game.player = nullptr;
+    controllerFrame();
+    CHECK_EQUAL(test::game.locks, 0);
+    test::game.player = player;
+    controllerFrame();
+    CHECK_EQUAL(test::game.locks, 1);
+}
+
 TEST(thePauseMenuGetsTheButtons) {
     constexpr uint64_t second = 1'000'000;
     test::start();

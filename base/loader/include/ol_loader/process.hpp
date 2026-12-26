@@ -56,12 +56,8 @@ class Process {
     /* Reads the bytes back to see that they arrived. */
     [[nodiscard]] bool writeVerified(uint64_t address, Bytes bytes) const;
 
-    /* Changes a few bytes of the game's code or data, and checks that they arrived. Code pages cannot
-     * be written as they are, so their protection is opened for the write if need be. */
+    /* Changes a few bytes of the game and checks that they arrived. */
     [[nodiscard]] bool patch(uint64_t address, Bytes bytes) const;
-
-    /* Memory from mmap can be written but not run. This allows both. */
-    [[nodiscard]] bool makeExecutable(uint64_t address, size_t size) const;
 
     /* A function of the system's own library, or 0. */
     [[nodiscard]] uint64_t systemFunction(const char *name) const;
@@ -71,7 +67,6 @@ class Process {
 
   private:
     [[nodiscard]] bool holds(uint64_t address, Bytes bytes) const;
-    [[nodiscard]] bool patchOpened(uint64_t address, Bytes bytes) const;
 
     pid_t id_ = 0;
 };

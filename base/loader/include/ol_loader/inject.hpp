@@ -1,41 +1,30 @@
 #pragma once
 
-#include <cstddef>
 #include <cstdint>
-#include <optional>
 
 #include "ol_loader/game.hpp"
 
-/* The steps that put the core into the game, in order. Each logs what it did or what went wrong. */
+/* Puts the core into the game. */
 
 namespace ol::loader {
 
-/*
- * Allocates memory in the game near `hint`, which must be close enough to the game's code for a call.
- * A small stub in unused code space makes the game's own thread run mmap once, through the frame
- * hook; both are restored afterwards. Returns the address.
- */
-std::optional<uint64_t> allocateInGame(const Game &game, uint64_t hint, size_t size);
-
-/* Where the parts of the core are in the game. */
-struct LoadedCore {
-    static constexpr size_t trampolinesSize = 0x400;
-
-    uint64_t trampolines; /* room for them */
-    uint64_t codeHooks;   /* and for those of CodeHooks */
-    uint64_t shared;      /* the SharedBlock */
-    uint64_t tick;        /* the functions for the hooks */
-    uint64_t pad;
-    uint64_t render;
-    uint64_t image;
-    uint64_t sound;
+enum class LoadResult : uint8_t {
+    Loaded,
+    NotTried,    /* the log says why; nothing was changed */
+    Failed,      /* the log says where; everything is as before */
+    LeftOver,    /* some of it is still in the game */
+    NotReleased, /* still attached, so the game stands still */
+    NotRestored, /* the borrowed thread could not be put back, so the game must not go on */
 };
 
-/* Puts the core, its host table and the images in new memory inside the game. */
-std::optional<LoadedCore> loadCore(const Game &game);
+struct LoadedMenu {
+    LoadResult result = LoadResult::NotTried;
+    uint64_t shared = 0; /* the SharedBlock */
+};
 
-/* Points the game's frame, controller, render, image and sound calls at the core. If one fails, those
- * already in place are undone. */
-bool installHooks(const Game &game, const LoadedCore &core);
+/* While the game stands still for a moment: maps memory, copies the core with its host table and images, makes only its
+ * code executable, and points the game's controller, render and image slots at it. The game's own code is not changed.
+ * If a step fails, all are undone. */
+LoadedMenu loadMenu(const Game &game);
 
 } // namespace ol::loader

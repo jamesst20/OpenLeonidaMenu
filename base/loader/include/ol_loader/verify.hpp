@@ -6,6 +6,7 @@
 #include <optional>
 #include <span>
 #include <string_view>
+#include <vector>
 
 /* Checks and encodings that need neither the game nor the console, so the tests can run them. */
 
@@ -29,6 +30,16 @@ std::optional<size_t> findUnusedRoom(std::span<const uint8_t> code, size_t size)
 
 /* Whether the eight bytes of a native's uid are somewhere in its code. */
 bool containsUid(std::span<const uint8_t> code, uint64_t uid);
+
+/* A native that was recognized by its code. */
+struct FoundNative {
+    uint64_t uid = 0;
+    size_t start = 0; /* of its handler, in the code that was searched */
+};
+
+/* Every native in a piece of the game's code. A handler starts on 16 bytes and soon tests the sign of its argument
+ * count; when that is negative, it goes to code that writes the uid. */
+std::vector<FoundNative> findNatives(std::span<const uint8_t> code);
 
 /* Whether a call or jump at `from` can reach `to`. */
 bool isReachable(uint64_t from, uint64_t to);

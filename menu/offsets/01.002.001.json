@@ -1,0 +1,33 @@
+{
+  "natives": {
+    "ped_infinite_ammo": { "uid": "0xb97496400434a90c", "address": "0x717cbc0", "note": "person, on" },
+    "ped_infinite_clip": { "uid": "0x494358be0455e1f9", "address": "0x7183800", "note": "person, on" },
+    "ped_refill_clip": { "uid": "0x543faa0bf5d54848", "address": "0x717eb00", "note": "person" },
+    "ped_set_ammo": { "uid": "0xee189281a02e1e0f", "address": "0x717a720", "note": "person, kind of ammo, amount, 0" },
+    "ped_clear_blood": { "uid": "0x05a500b2e294d50d", "address": "0x703c290", "note": "person" },
+    "ped_clear_wetness": { "uid": "0xb8ccda65df27b438", "address": "0x70380a0", "note": "person" },
+    "ped_most_underwater": { "uid": "0x76d8df1ca5f2d215", "address": "0x704c920", "note": "person, seconds" },
+    "player_refill_breath": { "uid": "0x8362737567deb4d1", "address": "0x7084600", "note": "0" },
+    "ped_fill_stamina": { "uid": "0x76405de098a97f2f", "address": "0x7041890", "note": "person, 0 to 1" },
+    "ped_fill_ability": { "uid": "0x5c6f8422c801ae63", "address": "0x7089010", "note": "person, 0" },
+    "entity_collision": { "uid": "0x3bf3e1677c6f8ae2", "address": "0x6f54310", "note": "entity, on, keeps physics" },
+    "vehicle_siren": { "uid": "0xf53b75e6e7fc98e2", "address": "0x71954e0", "note": "vehicle, on" },
+    "vehicle_full_beam": { "uid": "0x7b50b435b407c389", "address": "0x71c5be0", "note": "vehicle, on" },
+    "vehicle_lock": { "uid": "0xa4b9f63e022f4289", "address": "0x71a3c20", "note": "vehicle, 1 open or 2 locked" },
+    "vehicle_shut_doors": { "uid": "0x3d1ee0a83ceb934a", "address": "0x719e3b0", "note": "vehicle, at once" },
+    "vehicle_has_door": { "uid": "0x4e89b4d540c6b28d", "address": "0x719b810", "note": "vehicle, door" },
+    "vehicle_open_door": { "uid": "0x5b98dbedaaf31c6d", "address": "0x719aa50", "note": "vehicle, door, loose, at once" },
+    "vehicle_lower": { "uid": "0x7a47df50f0b896f0", "address": "0x71a0b80", "note": "vehicle, on" },
+    "vehicle_tracker": { "uid": "0x04d0f85b323d4c0b", "address": "0x6edadd0", "note": "vehicle, on" },
+    "vehicle_alarm": { "uid": "0xaf1b44ade11a2ab3", "address": "0x7195290", "note": "vehicle, on" },
+    "vehicle_owner": { "uid": "0x5fc35e2c773b430b", "address": "0x71ad800", "note": "vehicle, person" },
+    "player_add_vehicle": { "uid": "0xb75562fc1afdd722", "address": "0x7084be0", "note": "0, vehicle, on" }
+  },
+  "addresses": {
+    "waypoint": { "address": "0xb392958", "note": "pointer to the mark that the player set on the map" }
+  },
+  "values": {
+    "waypoint_place": "0xd0",
+    "waypoint_hidden": "0x14a"
+  }
+}

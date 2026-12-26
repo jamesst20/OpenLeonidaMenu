@@ -1,5 +1,6 @@
 #include "ol_loader/stub.hpp"
 
+#include <cstddef>
 #include <initializer_list>
 #include <utility>
 
@@ -59,16 +60,6 @@ class CodeWriter {
 };
 
 } // namespace
-
-MachineCode frameTrampoline(uint64_t lockAcquire, uint64_t tick) {
-    CodeWriter code;
-    code.bytes({0x48, 0x83, 0xec, 0x08}); /* sub rsp, 8 (aligns the stack for the calls) */
-    code.call(lockAcquire);               /* rdi still has the lock */
-    code.call(tick);
-    code.bytes({0x48, 0x83, 0xc4, 0x08}); /* add rsp, 8 */
-    code.bytes({0xc3});                   /* ret */
-    return code.take();
-}
 
 MachineCode padTrampoline(uint64_t previous, uint64_t corePad) {
     CodeWriter code;
@@ -203,25 +194,50 @@ MachineCode codeTrampoline(uint64_t routine, std::span<const uint8_t> replaced, 
     return code.take();
 }
 
-MachineCode allocationStub(uint64_t mmap, uint64_t hint, size_t size, uint64_t lockAcquire) {
-    constexpr uint32_t readWriteExecute = 7;
-    constexpr uint32_t privateAnonymous = 0x1002;
-    constexpr uint32_t errorsStart = 0xfffff000; /* mmap returns -1 to -4095 when it fails */
+MachineCode padProbe(uint64_t previous, uint64_t probe, uint64_t lock, uint64_t lockEnter, uint64_t native, uint64_t lockLeave) {
+    static_assert(offsetof(PadProbe, calls) == 0x04 && offsetof(PadProbe, isBusy) == 0x08 && offsetof(PadProbe, rounds) == 0x0c);
+    static_assert(offsetof(PadProbe, stage) == 0x10 && offsetof(PadProbe, result) == 0x20 && offsetof(PadProbe, last) == 0x40);
+    static_assert(offsetof(PadProbe, context) == 0x60);
     CodeWriter code;
-    code.bytes({0x57});              /* push rdi (the lock; also aligns the stack for the call) */
-    code.with64({0x48, 0xbf}, hint); /* mov rdi, hint */
-    code.with64({0x48, 0xbe}, size); /* mov rsi, size */
-    code.with32({0xba}, readWriteExecute);
-    code.with32({0xb9}, privateAnonymous);
-    code.with32({0x49, 0xc7, 0xc0}, 0xffffffff); /* mov r8, -1 */
-    code.bytes({0x45, 0x31, 0xc9});              /* xor r9d, r9d */
-    code.call(mmap);
-    code.with32({0x48, 0x3d}, errorsStart); /* cmp rax, -4096 */
-    code.bytes({0x73, 0x03});               /* jae over the next instruction */
-    code.bytes({0x48, 0x89, 0x00});         /* mov [rax], rax */
-    code.bytes({0x5f});                     /* pop rdi */
-    code.loadRax(lockAcquire);
-    code.bytes({0xff, 0xe0}); /* jmp rax */
+    const auto setStage = [&code](uint32_t stage) { code.with32({0xc7, 0x43, 0x10}, stage); }; /* mov dword [rbx+0x10], stage */
+    code.bytes({0x53});                   /* push rbx */
+    code.bytes({0x41, 0x54});             /* push r12 */
+    code.bytes({0x48, 0x83, 0xec, 0x08}); /* sub rsp, 8 (aligns the stack for the calls) */
+    code.with64({0x48, 0xbb}, probe);     /* mov rbx, probe */
+    code.bytes({0xf0, 0xff, 0x03});       /* lock inc dword [rbx] */
+    code.call(previous);
+    code.bytes({0x41, 0x89, 0xc4});       /* mov r12d, eax (the result) */
+    code.bytes({0xf0, 0xff, 0x43, 0x04}); /* lock inc dword [rbx+4] */
+    code.with32({0xb8}, 1);               /* mov eax, 1 */
+    code.bytes({0x87, 0x43, 0x08});       /* xchg [rbx+8], eax */
+    code.bytes({0x85, 0xc0});             /* test eax, eax */
+    const CodeWriter::Jump busy = code.jumpIfNotZero();
+
+    setStage(1);
+    code.with64({0x48, 0xbf}, lock); /* mov rdi, lock */
+    code.call(lockEnter);
+    setStage(2);
+    code.bytes({0x31, 0xc0});             /* xor eax, eax */
+    code.bytes({0x48, 0x89, 0x43, 0x20}); /* mov [rbx+0x20], rax */
+    code.bytes({0x48, 0x89, 0x43, 0x28}); /* mov [rbx+0x28], rax */
+    code.bytes({0x48, 0x8d, 0x7b, 0x60}); /* lea rdi, [rbx+0x60] */
+    code.call(native);
+    setStage(3);
+    code.with64({0x48, 0xbf}, lock);
+    code.call(lockLeave);
+    code.bytes({0x0f, 0x10, 0x43, 0x20}); /* movups xmm0, [rbx+0x20] */
+    code.bytes({0x0f, 0x11, 0x43, 0x40}); /* movups [rbx+0x40], xmm0 */
+    code.bytes({0xff, 0x43, 0x0c});       /* inc dword [rbx+0xc] */
+    setStage(0);
+    code.with32({0xc7, 0x43, 0x08}, 0); /* mov dword [rbx+8], 0 */
+
+    code.land(busy);
+    code.bytes({0x44, 0x89, 0xe0});       /* mov eax, r12d */
+    code.bytes({0xf0, 0xff, 0x0b});       /* lock dec dword [rbx] */
+    code.bytes({0x48, 0x83, 0xc4, 0x08}); /* add rsp, 8 */
+    code.bytes({0x41, 0x5c});             /* pop r12 */
+    code.bytes({0x5b});                   /* pop rbx */
+    code.bytes({0xc3});                   /* ret */
     return code.take();
 }
 

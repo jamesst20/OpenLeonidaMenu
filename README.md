@@ -1,13 +1,13 @@
-# OpenLeonidaMenu
+# LeonidaPro
 
-An open-source base for making your own in-game menu for **Miami Simulator 6** story mode on a jailbroken PS5.
-It loads into the running game, draws a menu with the game's own fonts and icons, and gives you a
-small C++ API for pages, game memory, natives, on-screen text and saved settings.
+A story-mode menu for GTA VI on a jailbroken PS5: OpenLeonidaMenu 0.4 as the base, with the features of LeonidaX in English.
 
-![The main menu, the settings and the layout page of the base](base/docs/images/menu.png)
-
-- **Supported:** `PPSA01547` and `PPSA38500`, game versions `01.002.001` and `01.003.001`.
-- **License:** MIT, see `LICENSE`.
+- **Games:** `PPSA01547` and `PPSA38500`, versions `01.002.001` and `01.003.001`. On any other version it stops without writing to the game.
+- **Send** `LeonidaPro.elf` to port 9021, before the game starts or while you play. No ps5debug needed. Use no other menu at the same time.
+- **Open** with R3 + D-pad Right, in story mode.
+- **Files on the console:** `/data/leonidapro/loader.log` and `settings.ini`.
+- Rows that your game version does not support are grey.
+- **License:** MIT, see `LICENSE`. By James St-Pierre (OpenLeonidaMenu); tables and native ids from LeonidaX by a0yark (MIT).
 
 > For your own console and game, in single player only. Back up your story save first.
 

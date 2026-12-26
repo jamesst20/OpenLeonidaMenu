@@ -44,7 +44,7 @@ PRIVATE_INC := -Ibase/core/include
 LANGUAGE    := -std=c++20 -fconstexpr-steps=8000000
 WARNINGS    := -Wall -Wextra -Wno-missing-field-initializers -Werror
 
-.PHONY: payload debug release image test test-base test-menu test-docs check format format-check tidy lint deploy natives \
+.PHONY: payload debug release check-only write-test code-test slot-test hook-test image test test-base test-menu test-docs check format format-check tidy lint deploy natives \
         native-shapes clean help
 
 help:
@@ -131,16 +131,42 @@ $(GENERATED)/ui_images.hpp: menu/assets/header.png menu/assets/footer.png base/t
 PAYLOAD_PARTS := $(GENERATED_HDR) $(GENERATED)/core_image.hpp $(GENERATED)/ui_images.hpp
 
 payload: $(PAYLOAD_PARTS)
-	@$(MAKE) --no-print-directory -f base/loader/Makefile OUT=$(PAYLOAD) GENERATED=$(GENERATED)
+	+@$(MAKE) --no-print-directory -f base/loader/Makefile OUT=$(PAYLOAD) GENERATED=$(GENERATED)
 
 debug: payload
 
 release: $(PAYLOAD_PARTS)
 	@mkdir -p $(BUILD)/release
-	@$(MAKE) --no-print-directory -f base/loader/Makefile OUT=$(RELEASE_FILE) GENERATED=$(GENERATED) RELEASE=1
+	+@$(MAKE) --no-print-directory -f base/loader/Makefile OUT=$(RELEASE_FILE) GENERATED=$(GENERATED) RELEASE=1
+
+# Only looks at the game and writes a log. Send it before the menu on a new firmware or game version.
+check-only: $(PAYLOAD_PARTS)
+	@mkdir -p $(BUILD)/release
+	+@$(MAKE) --no-print-directory -f base/loader/Makefile OUT=$(BUILD)/release/$(MENU_NAME)-check.elf GENERATED=$(GENERATED) \
+	    RELEASE=1 CHECK_ONLY=1
+
+write-test: $(PAYLOAD_PARTS)
+	@mkdir -p $(BUILD)/release
+	+@$(MAKE) --no-print-directory -f base/loader/Makefile OUT=$(BUILD)/release/$(MENU_NAME)-test1b-write.elf \
+	    GENERATED=$(GENERATED) RELEASE=1 CHECK_ONLY=1 WRITE_TEST=1
+
+code-test: $(PAYLOAD_PARTS)
+	@mkdir -p $(BUILD)/release
+	+@$(MAKE) --no-print-directory -f base/loader/Makefile OUT=$(BUILD)/release/$(MENU_NAME)-test2-code.elf \
+	    GENERATED=$(GENERATED) RELEASE=1 CHECK_ONLY=1 CODE_TEST=1
+
+slot-test: $(PAYLOAD_PARTS)
+	@mkdir -p $(BUILD)/release
+	+@$(MAKE) --no-print-directory -f base/loader/Makefile OUT=$(BUILD)/release/$(MENU_NAME)-test3b-slot.elf \
+	    GENERATED=$(GENERATED) RELEASE=1 CHECK_ONLY=1 SLOT_TEST=1
+
+hook-test: $(PAYLOAD_PARTS)
+	@mkdir -p $(BUILD)/release
+	+@$(MAKE) --no-print-directory -f base/loader/Makefile OUT=$(BUILD)/release/$(MENU_NAME)-test4-hook.elf \
+	    GENERATED=$(GENERATED) RELEASE=1 CHECK_ONLY=1 HOOK_TEST=1
 
 deploy: payload
-	@$(MAKE) --no-print-directory -f base/loader/Makefile deploy OUT=$(PAYLOAD) \
+	+@$(MAKE) --no-print-directory -f base/loader/Makefile deploy OUT=$(PAYLOAD) \
 	    GENERATED=$(GENERATED)
 
 # --- Tests ---------------------------------------------------------------------------------------

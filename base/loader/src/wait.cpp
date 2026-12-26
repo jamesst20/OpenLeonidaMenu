@@ -74,7 +74,11 @@ std::optional<Game> waitForGame() {
         switch (check.state) {
         case GameState::Ready:
             log("probe: ", check.detail);
+#ifdef OL_CHECK_ONLY
+            notify("Game found. Go to story mode to finish the check.");
+#else
             notify("Game found. The menu loads in story mode.");
+#endif
             return check.game;
 
         case GameState::Unsupported:

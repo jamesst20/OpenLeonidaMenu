@@ -1,24 +1,32 @@
+/* Not in the test builds. */
+#ifndef OL_CHECK_ONLY
+
 #include "ol_loader/inject.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cstring>
 #include <memory>
+#include <span>
+#include <string>
+#include <vector>
+
+#include <sys/ptrace.h>
 
 #include "core/host.hpp"
 #include "core_image.hpp"
-#include "ol_loader/code_hooks.hpp"
+#include "ol_loader/borrowed_thread.hpp"
 #include "ol_loader/files.hpp"
 #include "ol_loader/log.hpp"
 #include "ol_loader/relocations.hpp"
+#include "ol_loader/stub.hpp"
+#include "ol_loader/verify.hpp"
 #include "ol_version.hpp"
 #include "ui_images.hpp"
 
 namespace ol::loader {
 
 namespace {
-
-/* Next to the game image, so a call in the game can reach the trampolines. */
-constexpr uint64_t regionHint = 0x10000000;
 
 /* The game has 3.4 to 4 MB left for this, depending on its version. Some of it stays free, for the settings file and
  * for the game. */
@@ -41,7 +49,7 @@ class RegionPlan {
     }
 
     [[nodiscard]] constexpr size_t pages() const {
-        return (size_ + Process::pageSize - 1) / Process::pageSize * Process::pageSize;
+        return (size_ + pageSize - 1) / pageSize * pageSize;
     }
 
   private:
@@ -53,8 +61,6 @@ struct Layout {
     size_t host;
     size_t version;
     size_t title;
-    size_t trampolines;
-    size_t codeHooks;
     size_t settings;
     size_t shared;
     size_t header;
@@ -67,8 +73,6 @@ struct Layout {
         at.host = plan.reserve(sizeof(Host));
         at.version = plan.reserve(std::strlen(game.build->version) + 1);
         at.title = plan.reserve(game.title.size() + 1);
-        at.trampolines = plan.reserve(LoadedCore::trampolinesSize);
-        at.codeHooks = plan.reserve(CodeHooks::roomSize);
         at.settings = plan.reserve(settingsSize);
         at.shared = plan.reserve(sizeof(SharedBlock));
         at.header = plan.reserve(sizeof artwork::headerData);
@@ -78,35 +82,105 @@ struct Layout {
     }
 };
 
+/* The routines that the menu's hooks lead to first, and the slots that get their addresses. */
+struct Slot {
+    const char *name;
+    uint64_t address;
+    uint64_t routine; /* in it before */
+    uint64_t trampoline = 0;
+};
+
+struct Slots {
+    Slot pad;
+    Slot render;
+    Slot image;
+};
+
+/* Everything that needs no look at the game while it stands still. */
+struct Plan {
+    Layout at;
+    Slots slots;
+    std::string settings;
+    uint64_t clock;
+};
+
+std::optional<Slots> readSlots(const Game &game) {
+    const auto read = [&game](const char *name, AddressId place) {
+        const uint64_t address = game.address(place);
+        return Slot{.name = name, .address = address, .routine = game.process.readPointer(address)};
+    };
+    const Slots slots = {.pad = read("controller", addresses::padSlot),
+                         .render = read("render", addresses::acquireSlot),
+                         .image = read("image", addresses::imageSlot)};
+    /* An own routine that is left from an earlier start would run the menu twice. */
+    if (slots.render.routine != game.address(addresses::acquireRoutine) ||
+        slots.image.routine != game.address(addresses::imageRoutine)) {
+        log("hooks: the render slot holds ", Hex{slots.render.routine}, " and the image slot ", Hex{slots.image.routine},
+            ": a menu is in the game already. Restart the game");
+        return std::nullopt;
+    }
+    if (isInImage(game.base, slots.pad.routine) ||
+        !isImportLoaded(slots.pad.routine, game.base, game.address(addresses::padStub))) {
+        log("hooks: the controller slot holds ", Hex{slots.pad.routine}, ", which is not a routine of the system");
+        return std::nullopt;
+    }
+    return slots;
+}
+
+/* Puts trampolines one after the other in the room that the core has for them. */
+class TrampolineWriter {
+  public:
+    TrampolineWriter(std::span<uint8_t> core, uint64_t region) : core_(core), region_(region) {}
+
+    void add(Slot &slot, const MachineCode &trampoline) {
+        constexpr size_t alignment = 16;
+        slot.trampoline = region_ + next_;
+        isFull_ = isFull_ || next_ + trampoline.size() > image::writableStart;
+        if (!isFull_) {
+            std::ranges::copy(trampoline, core_.begin() + static_cast<ptrdiff_t>(next_));
+        }
+        next_ = (next_ + trampoline.size() + alignment - 1) / alignment * alignment;
+    }
+
+    [[nodiscard]] bool isFull() const { return isFull_; }
+
+  private:
+    std::span<uint8_t> core_;
+    uint64_t region_;
+    size_t next_ = image::trampolines;
+    bool isFull_ = false;
+};
+
+template <typename T> void put(std::vector<uint8_t> &region, size_t place, const T &value) {
+    const Bytes bytes = bytesOf(value);
+    std::ranges::copy(bytes, region.begin() + static_cast<ptrdiff_t>(place));
+}
+
+void put(std::vector<uint8_t> &region, size_t place, const std::string &text) {
+    std::ranges::copy(text, region.begin() + static_cast<ptrdiff_t>(place)); /* zeros follow */
+}
+
 /* The core is linked at 0. This is a copy for the region that it goes to. */
-std::vector<uint8_t> coreFor(uint64_t region) {
-    std::vector<uint8_t> core(std::begin(image::bytes), std::end(image::bytes));
+std::vector<uint8_t> coreFor(uint64_t region, size_t size) {
+    std::vector<uint8_t> core(size);
+    std::ranges::copy(image::bytes, core.begin());
     std::vector<uint64_t> places((image::relocationsEnd - image::relocationsStart) / sizeof(uint64_t));
     std::memcpy(places.data(), image::bytes + image::relocationsStart, places.size() * sizeof(uint64_t));
     moveAddresses(core, places, region);
     return core;
 }
 
-/* With the zero at its end. */
-Bytes bytesOfText(const char *text) {
-    return {reinterpret_cast<const uint8_t *>(text), std::strlen(text) + 1};
-}
-
-/* Writes the host table and what it points to. */
-bool writeHost(const Game &game, const std::string &settings, uint64_t region, const Layout &at) {
-    const Process &process = game.process;
-    const uint64_t clock = process.systemFunction("sceKernelGetProcessTime");
-    if (clock == 0) {
-        log("map: sceKernelGetProcessTime not found, the menu has no clock");
-    }
-
-    const auto host = std::make_unique<Host>();
+/* The table that starts the core, with addresses in the game. */
+std::unique_ptr<Host> hostFor(const Game &game, const Plan &plan, uint64_t region) {
+    const Layout &at = plan.at;
+    auto host = std::make_unique<Host>();
     for (uint32_t i = 0; i < offsetCount; i++) {
-        host->offsets[i] = game.build->entry(i, game.base);
+        const bool isNative = offsetEntries[static_cast<int32_t>(i)].kind == OffsetKind::Native;
+        const uint64_t native = isNative && i < game.natives.size() ? game.natives[i] : 0;
+        host->offsets[i] = isNative ? (native != 0 ? native : unknownOffset) : game.build->entry(i, game.base);
     }
-    /* These are addresses in the game, not here. */
     host->imageBase = game.base;
-    host->clock = reinterpret_cast<uint64_t (*)()>(clock);
+    host->clock = reinterpret_cast<uint64_t (*)()>(plan.clock);
     host->header = artwork::header;
     host->header.data = reinterpret_cast<const uint8_t *>(region + at.header);
     host->footer = artwork::footer;
@@ -114,64 +188,130 @@ bool writeHost(const Game &game, const std::string &settings, uint64_t region, c
     host->gameVersion = reinterpret_cast<const char *>(region + at.version);
     host->gameTitle = reinterpret_cast<const char *>(region + at.title);
     host->shared = reinterpret_cast<SharedBlock *>(region + at.shared);
-    if (!settings.empty()) {
+    if (!plan.settings.empty()) {
         host->settings = reinterpret_cast<const char *>(region + at.settings);
-        host->settingsLength = settings.size();
+        host->settingsLength = plan.settings.size();
+    }
+    return host;
+}
+
+/* The whole new memory as it has to be, and the trampolines of the slots. Empty when they do not fit. */
+std::vector<uint8_t> regionFor(const Game &game, Plan &plan, uint64_t region) {
+    const Layout &at = plan.at;
+    std::vector<uint8_t> bytes = coreFor(region, at.size);
+    TrampolineWriter trampolines(bytes, region);
+    trampolines.add(plan.slots.pad, padTrampoline(plan.slots.pad.routine, region + image::controller));
+    trampolines.add(plan.slots.render, renderTrampoline(plan.slots.render.routine, region + image::render));
+    trampolines.add(plan.slots.image, imageTrampoline(plan.slots.image.routine, region + image::image));
+    if (trampolines.isFull()) {
+        return {};
     }
     const auto shared = std::make_unique<SharedBlock>();
     shared->magic = SharedBlock::expectedMagic;
+    put(bytes, at.host, *hostFor(game, plan, region));
+    put(bytes, at.version, std::string(game.build->version));
+    put(bytes, at.title, game.title);
+    put(bytes, at.settings, plan.settings);
+    put(bytes, at.shared, *shared);
+    put(bytes, at.header, artwork::headerData);
+    put(bytes, at.footer, artwork::footerData);
+    put(bytes, image::bootHost, region + at.host); /* with this, the core starts on the first call */
+    return bytes;
+}
 
-    log("map: core at ", Hex{region}, ", settings ", settings.size(), " bytes");
-    return process.write(region + at.version, bytesOfText(game.build->version)) &&
-           process.write(region + at.title, bytesOfText(game.title.c_str())) &&
-           process.write(region + at.shared, bytesOf(*shared)) &&
-           process.write(region + at.settings, {reinterpret_cast<const uint8_t *>(settings.data()), settings.size()}) &&
-           process.writeVerified(region + at.host, bytesOf(*host));
+/* All or none. */
+bool setSlots(Attached &debugger, const std::array<const Slot *, 3> &slots) {
+    for (const Slot *slot : slots) {
+        uint64_t now = 0;
+        if (!debugger.copy(PIOD_READ_D, slot->address, &now, sizeof now) || now != slot->routine) {
+            log("hooks: the ", slot->name, " slot has changed");
+            return false;
+        }
+    }
+    return std::ranges::all_of(slots, [&](const Slot *slot) { return setSlot(debugger, slot->address, slot->trampoline); });
+}
+
+/* Whether none of them leads to our memory any more. */
+bool resetSlots(Attached &debugger, const std::array<const Slot *, 3> &slots) {
+    bool isReset = true;
+    for (const Slot *slot : slots) {
+        uint64_t now = 0;
+        const bool isRead = debugger.copy(PIOD_READ_D, slot->address, &now, sizeof now);
+        isReset = isRead && (now != slot->trampoline || setSlot(debugger, slot->address, slot->routine)) && isReset;
+    }
+    return isReset;
 }
 
 } // namespace
 
-std::optional<LoadedCore> loadCore(const Game &game) {
-    const Process &process = game.process;
-    std::string settings = readFile(files::settings).value_or("");
-    settings.resize(std::min(settings.size(), size_t{SharedBlock::settingsCapacity}));
-    const Layout at = Layout::of(game, settings.size());
-    const std::optional<uint64_t> allocated = allocateInGame(game, regionHint, at.size);
-    if (!allocated) {
-        log("map: could not allocate ", Hex{at.size}, " bytes in pid ", process.id());
-        return std::nullopt;
+LoadedMenu loadMenu(const Game &game) {
+    static_assert(image::trampolines % 16 == 0 && image::writableStart % pageSize == 0 && image::bootHost >= image::writableStart);
+    const pid_t id = game.process.id();
+    const uint64_t systemCall = findSystemCall(game);
+    std::optional<Slots> slots = readSlots(game);
+    if (systemCall == 0 || !slots || mappingsOf(id).empty()) {
+        log("map: something the loader needs is missing; nothing was changed");
+        return {.result = LoadResult::NotTried};
     }
-    const uint64_t region = *allocated;
-    if (!process.makeExecutable(region, at.size)) {
-        log("map: could not make ", Hex{region}, " executable");
-        return std::nullopt;
+    Plan plan = {.at = {}, .slots = *slots, .settings = readFile(files::settings).value_or(""),
+                 .clock = game.process.systemFunction("sceKernelGetProcessTime")};
+    plan.settings.resize(std::min(plan.settings.size(), size_t{SharedBlock::settingsCapacity}));
+    plan.at = Layout::of(game, plan.settings.size() + 1);
+    if (plan.clock == 0) {
+        log("map: sceKernelGetProcessTime not found, and without a clock the menu cannot tell a pause");
+        return {.result = LoadResult::NotTried};
     }
-    if (!process.writeVerified(region, coreFor(region))) {
-        log("map: could not write the core at ", Hex{region});
-        return std::nullopt;
+
+    uint64_t region = 0;
+    log("map: about to pause the game and put in ", Hex{plan.at.size}, " bytes, ", Hex{image::writableStart}, " of them code");
+    const Visit visit = ol::loader::visit(game, systemCall, [&](Attached &debugger, BorrowedThread &thread, Visit &result) -> const char * {
+        region = thread.mapPages(plan.at.size);
+        if (region == 0) {
+            return "the game has no memory for it";
+        }
+        const std::array<const Slot *, 3> all = {&plan.slots.pad, &plan.slots.render, &plan.slots.image};
+        const auto put = [&]() -> const char * {
+            if (region % pageSize != 0) {
+                return "the new memory is not at the start of a page";
+            }
+            const std::vector<uint8_t> bytes = regionFor(game, plan, region);
+            /* Writing all of it, also the zeros, shows that the game really has that much memory. */
+            if (bytes.empty() || !writeWhileStopped(debugger, region, bytes)) {
+                return "the menu could not be written";
+            }
+            if (const char *problem = makeExecutable(thread, id, region, image::writableStart)) {
+                return problem;
+            }
+            log("hooks: about to change the slots");
+            return setSlots(debugger, all) ? nullptr : "the hooks could not be placed";
+        };
+        const char *problem = put();
+        if (problem) {
+            /* The game has not gone on, so nothing can be in the new code yet. */
+            result.isHooked = !resetSlots(debugger, all);
+            result.isClean = !result.isHooked && thread.unmapPages(id, region, plan.at.size);
+        }
+        return problem;
+    });
+
+    if (!visit.isRestored) {
+        log("map: the borrowed thread could NOT be put back", visit.problem ? ": " : "", visit.problem ? visit.problem : "");
+        return {.result = LoadResult::NotRestored};
     }
-    if (!process.writeVerified(region + at.header, artwork::headerData) ||
-        !process.writeVerified(region + at.footer, artwork::footerData)) {
-        log("map: could not write the menu images");
-        return std::nullopt;
+    if (visit.problem) {
+        log("map: ", visit.problem, ". Hooks gone ", visit.isHooked ? "NO" : "yes", ", memory given back ", visit.isClean ? "yes" : "NO",
+            ", let go ", visit.isFree ? "yes" : "NO");
     }
-    /* The core starts by itself on the first hooked call once it sees the host table. */
-    const uint64_t host = region + at.host;
-    if (!writeHost(game, settings, region, at) || !process.writeVerified(region + image::bootHost, bytesOf(host))) {
-        log("map: could not write the host table");
-        return std::nullopt;
+    if (!visit.isFree) {
+        return {.result = LoadResult::NotReleased};
     }
-    log("map: ", Hex{at.size}, " bytes at ", Hex{region});
-    return LoadedCore{
-        .trampolines = region + at.trampolines,
-        .codeHooks = region + at.codeHooks,
-        .shared = region + at.shared,
-        .tick = region + image::tick,
-        .pad = region + image::pad,
-        .render = region + image::render,
-        .image = region + image::image,
-        .sound = region + image::sound,
-    };
+    if (visit.problem) {
+        return {.result = visit.isHooked || !visit.isClean ? LoadResult::LeftOver : LoadResult::Failed};
+    }
+    log("map: core at ", Hex{region}, ", settings ", plan.settings.size(), " bytes; controller, render and image hooks in place");
+    return {.result = LoadResult::Loaded, .shared = region + plan.at.shared};
 }
 
 } // namespace ol::loader
+
+#endif

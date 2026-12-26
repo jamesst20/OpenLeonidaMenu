@@ -157,6 +157,11 @@
     "keyboard_busy":      { "address": "0xc6d9621", "note": "non-zero until the text is there" },
     "keyboard_text":      { "address": "0xc6d9630", "note": "what was typed" },
     "system_screen":      { "address": "0xe382648", "note": "non-zero while the console shows something over the game" },
+    "paused_a":           { "address": "0xb303048", "note": "non-zero in the pause menu; seen to change with it, but the code that uses it is not known" },
+    "paused_b":           { "address": "0xb72ed20", "note": "the same" },
+    "paused_c":           { "address": "0xc4c9d9c", "note": "the same" },
+    "paused_d":           { "address": "0xe872424", "note": "the same" },
+    "paused_e":           { "address": "0xea74e30", "note": "the same" },
 
     "texture_request":    { "address": "0x708cda0", "note": "loads a texture and returns its slot, or -1" },
     "texture_release":    { "address": "0x43e8f00", "note": "undoes one request, by slot" },

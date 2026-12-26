@@ -81,4 +81,4 @@ Two natives draw in a list of 400 entries that the game empties every frame:
 | `0x6ea1140` | `0xc55c0c33d58cec75` | anchor, 5 floats, r, g, b, a: a rectangle |
 | `0x6ea6090` | `0x8d4db9b0a2ce7065` | dictionary, texture, center x and y, width, height, angle, r, g, b, a, then left, top, right and bottom of the part to show, 0 to 1 |
 
-The game's text natives do not show anything when called from the frame hook. Use `showOverlayText`.
+The game's text natives do not show anything when called from the menu's hook. Use `showOverlayText`.

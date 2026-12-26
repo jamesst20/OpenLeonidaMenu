@@ -3,6 +3,7 @@
 #include <cstdio>
 
 #include <sys/stat.h>
+#include <unistd.h>
 
 #include <ps5/klog.h>
 
@@ -28,6 +29,8 @@ void logLine(const char *line) {
     mkdir(files::folder, 0777);
     if (FILE *file = std::fopen(files::log, "a")) {
         std::fprintf(file, "%s\n", line);
+        std::fflush(file);
+        fsync(fileno(file)); /* so that a crash of the console leaves it readable */
         std::fclose(file);
     }
 }

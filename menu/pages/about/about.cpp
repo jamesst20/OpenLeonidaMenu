@@ -12,6 +12,7 @@ constexpr Item items[] = {
     Info("Base", [](TextWriter &out) { out.append(version::base); }),
     Info("Game", [](TextWriter &out) { out.append(gameVersion()); }),
     Info("License", [](TextWriter &out) { out.append("MIT"); }),
+    Info("Made with", [](TextWriter &out) { out.append("OpenLeonidaMenu, LeonidaX"); }),
 };
 
 } // namespace

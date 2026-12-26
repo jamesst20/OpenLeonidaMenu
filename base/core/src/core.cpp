@@ -291,6 +291,56 @@ bool ensureStarted() {
     return true;
 }
 
+/* The lock that every native takes. A thread that has it can take it again. */
+class ScriptLock {
+  public:
+    ScriptLock() { addresses::lockEnter.function<Use>()(addresses::inventoryLock.get()); }
+    ~ScriptLock() { addresses::lockLeave.function<Use>()(addresses::inventoryLock.get()); }
+
+    ScriptLock(const ScriptLock &) = delete;
+    ScriptLock &operator=(const ScriptLock &) = delete;
+
+  private:
+    using Use = void(uintptr_t lock);
+};
+
+constexpr AddressId pauseSigns[] = {addresses::pausedA, addresses::pausedB, addresses::pausedC, addresses::pausedD,
+                                    addresses::pausedE};
+int32_t lastPauseSigns;
+int32_t pauseLines;
+
+/* What most of the signs say. No single one is sure, as nobody has seen the code that sets them. */
+bool isPauseMenuOpen() {
+    constexpr int32_t mostLines = 40;
+    int32_t known = 0;
+    int32_t set = 0;
+    for (const AddressId sign : pauseSigns) {
+        if (sign.isKnown()) {
+            known++;
+            set += sign.variable<uint8_t>() != 0 ? 1 : 0;
+        }
+    }
+    if (set != lastPauseSigns && pauseLines < mostLines) {
+        pauseLines++;
+        static_assert(sizeof pauseSigns / sizeof pauseSigns[0] < 10);
+        char line[] = "0 of 5 signs say that the game is paused";
+        line[0] = static_cast<char>('0' + set);
+        line[5] = static_cast<char>('0' + known);
+        log(line);
+    }
+    lastPauseSigns = set;
+    return set * 2 > known;
+}
+
+/* Whether the game's own scripts would run now. The controller is read at other times too. */
+bool doScriptsRun() {
+    if (addresses::playerPed.variable<uintptr_t>() == 0 || addresses::loading.variable<int32_t>() != 0) {
+        resetPlay();
+        return false;
+    }
+    return !isPauseMenuOpen();
+}
+
 } // namespace
 
 const Host *host() {
@@ -462,6 +512,18 @@ PadAnswer ol_core_pad(uint32_t held, int8_t leftX, int8_t leftY, int8_t rightX, 
     }
     return pad.wheelStick.load() ? answerPad(hidden, {}, wholeStick)
                                  : answerPad(hidden, right, pad.rightStickPart.load());
+}
+
+PadAnswer ol_core_controller(uint32_t held, int8_t leftX, int8_t leftY, int8_t rightX, int8_t rightY) {
+    if (!ensureStarted()) {
+        return answerPad(0, {.x = rightX, .y = rightY}, wholeStick);
+    }
+    const PadAnswer answer = ol_core_pad(held, leftX, leftY, rightX, rightY);
+    if (doScriptsRun()) {
+        const ScriptLock lock;
+        ol_core_tick();
+    }
+    return answer;
 }
 }
 

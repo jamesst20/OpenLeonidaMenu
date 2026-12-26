@@ -122,15 +122,6 @@ uint64_t Process::readPointer(uint64_t address) const {
     return address < lowest ? 0 : read<uint64_t>(address).value_or(0);
 }
 
-/* The debugger cannot write memory that was mapped a moment ago, as the core's is. The kernel's own copy can, and it
- * also works on the game's pages. */
-bool Process::write(uint64_t address, Bytes bytes) const {
-    return eachPage(address, bytes.size(), [&](intptr_t at, size_t done, size_t size) {
-        const uint8_t *from = bytes.data() + done;
-        return mdbg_copyin(id_, from, at, size) == 0 || kernel_proc_copyin(id_, from, at, size) == 0;
-    });
-}
-
 bool Process::holds(uint64_t address, Bytes bytes) const {
     std::vector<uint8_t> now(bytes.size());
     return readBytes(address, now) && std::ranges::equal(now, bytes);
@@ -140,53 +131,27 @@ bool Process::writeVerified(uint64_t address, Bytes bytes) const {
     return write(address, bytes) && holds(address, bytes);
 }
 
+#ifdef OL_CHECK_ONLY
+
+/* This build only looks. It has no code that could write to the game or change its memory. */
+bool Process::write(uint64_t /*address*/, Bytes /*bytes*/) const { return false; }
+bool Process::patch(uint64_t /*address*/, Bytes /*bytes*/) const { return false; }
+
+#else
+
+/* For memory that the game may write too. Newer systems refuse it: then this fails, and what the loader tells the running
+ * menu, such as temperatures, does not arrive. Everything else goes through Attached. */
+bool Process::write(uint64_t address, Bytes bytes) const {
+    return eachPage(address, bytes.size(), [&](intptr_t at, size_t done, size_t size) {
+        return mdbg_copyin(id_, bytes.data() + done, at, size) == 0;
+    });
+}
+
 bool Process::patch(uint64_t address, Bytes bytes) const {
-    if (writeVerified(address, bytes)) {
-        return true;
-    }
-    const auto at = static_cast<intptr_t>(address);
-    if (kernel_proc_copyin(id_, bytes.data(), at, bytes.size()) == 0 && holds(address, bytes)) {
-        return true;
-    }
-    /* The last resort: the page at the end of the code dislikes it. */
-    return patchOpened(address, bytes);
+    return writeVerified(address, bytes);
 }
 
-bool Process::patchOpened(uint64_t address, Bytes bytes) const {
-    struct Page {
-        intptr_t address;
-        int protection;
-    };
-    std::vector<Page> opened;
-    bool isOpen = true;
-    for (uint64_t at = pageOf(address); at < address + bytes.size() && isOpen; at += pageSize) {
-        const auto page = static_cast<intptr_t>(at);
-        const int protection = kernel_get_vmem_protection(id_, page, 1);
-        isOpen = protection >= 0 &&
-                 kernel_set_vmem_protection(id_, page, pageSize, protection | PROT_READ | PROT_WRITE) == 0;
-        if (isOpen) {
-            opened.push_back({.address = page, .protection = protection});
-        }
-    }
-    const bool isWritten = isOpen && writeVerified(address, bytes);
-    for (const Page &page : opened) {
-        kernel_set_vmem_protection(id_, page.address, pageSize, page.protection);
-    }
-    return isWritten;
-}
-
-/* The call can fail while the game changes its own memory, so it gets a few tries. */
-bool Process::makeExecutable(uint64_t address, size_t size) const {
-    constexpr int mostTries = 20;
-    constexpr useconds_t pause = 50'000;
-    for (int i = 0; i < mostTries; i++) {
-        if (kernel_mprotect(id_, static_cast<intptr_t>(address), size, PROT_READ | PROT_WRITE | PROT_EXEC) == 0) {
-            return true;
-        }
-        usleep(pause);
-    }
-    return false;
-}
+#endif
 
 uint64_t Process::systemFunction(const char *name) const {
     for (const char *library : {"libkernel.sprx", "libkernel_sys.sprx", "libkernel_web.sprx"}) {

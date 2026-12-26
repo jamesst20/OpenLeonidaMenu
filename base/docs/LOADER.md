@@ -8,14 +8,16 @@ game, and stays until the game closes to keep the log and the settings file, and
   ------------------------                  -----------------------------
   picks the offsets, checks them            core and its table of addresses
   maps memory, copies the core    ------>   header and footer images
-  points five calls at the core             trampolines for the five hooks
+  points three slots at the core            the core's trampolines
   saves log lines and settings    <------   shared block
-  turns songs into sound          ------>   music in the shared block
 ```
 
-The core runs inside the game, so a native call or a memory read is an ordinary call or read. The
-loader reaches the game through the kernel's debug interface only. It never attaches to it as a
-debugger with ptrace, because that breaks the game's pause menu.
+The core runs inside the game, so a native call or a memory read is an ordinary call or read.
+
+Newer systems (seen on 14.42) let nobody read or change the game's code, and refuse writes from outside while the game
+runs. So the loader attaches as a debugger once, for a moment, does everything while the game stands still, and lets go.
+It never changes the game's code, never makes memory both writable and executable, and never writes physical memory.
+From then on it only reads.
 
 ## What happens, in order
 
@@ -23,12 +25,10 @@ debugger with ptrace, because that breaks the game's pause menu.
 |---|---|---|
 | Wait for the game | `wait.cpp` | Up to two minutes for it to start, then a minute for its modules to load. A lock file stops a second loader. |
 | Pick the offsets | `game.cpp`, `builds.cpp` | By title id and the version in the game's `param.json`. If that cannot be read, by which file fits the code. |
-| Check them | `game.cpp`, `verify.cpp` | Every native has its uid at its address, and the controller import looks as expected. Only reads. |
+| Check them | `game.cpp`, `verify.cpp` | Every native has its uid at its address, and the controller import looks as expected. Where the code cannot be read: three known routines are in their slots, and natives without an address stay grey. Only reads. |
 | Wait for story mode | `wait.cpp`, `story.cpp` | The player exists, the HUD is loaded and frames advance. Loading earlier can leave a black screen. |
-| Map memory | `alloc.cpp` | Close to the game's code, so a 5-byte call reaches it. The game's own thread runs `mmap` once, through a small stub that is removed again. |
-| Copy the core | `map.cpp` | Adjusts its addresses and fills in the `Host`: live offsets, images, settings. |
-| Place the hooks | `hooks.cpp`, `stub.cpp` | Reads every write back. If one fails, all are undone. |
-| Stay | `main.cpp`, `music_player.cpp`, `code_hooks.cpp` | Copies new log lines and saved settings to `/data/<id>/`, plays songs from `/data/<id>/music/`, and places the hooks that a menu asks for. |
+| Put the menu in | `map.cpp`, `borrowed_thread.cpp`, `attached.cpp` | In one visit: borrows a thread of the game for `mmap`, writes the core with its table, images and settings, makes only its code executable, then changes the three slots. Everything is read back. If a step fails, all are undone before the game goes on. |
+| Stay | `main.cpp` | Copies new log lines and saved settings to `/data/<id>/`. |
 
 ## Notifications
 
@@ -36,23 +36,24 @@ The loader has no window, so it uses notifications of the console, from `notify`
 running: *Waiting 2 minutes for the game to start*, or *Game found* when the game is there. After that it only
 speaks up when it stops, with the reason. In story mode the menu itself shows which buttons open it.
 
-## The five hooks
+## The three hooks
 
 | Hook | Place | Calls |
 |---|---|---|
-| Frame | the lock call inside the `playerHandle` native | `ol_core_tick` |
-| Controller | import slot of `scePadReadState` | `ol_core_pad`, then hides from the game what the menu uses, and writes the right stick |
+| Controller | import slot of `scePadReadState` | `ol_core_controller`: hides from the game what the menu uses, writes the right stick, and runs `ol_core_tick` with the script lock |
 | Render | `Acquire` in the render context's vtable | `ol_core_render` |
 | Image | `LoadProtocolImage` in the ImageCreator's vtable | `ol_core_image` |
-| Sound | the first routine in the vtable of a playing sound | `ol_core_sound`, on the audio threads |
 
-The last four call what was in the slot before, so another tool's hook keeps working. The core starts
-by itself on the first hooked call after the loader has written the address of the table to
-`ol_boot_host`. Several calls can come per frame, so the tick compares the game's frame number.
+The slots are pointers in the game's data. The core starts by itself on the first hooked call. Several calls can come per
+frame, so the tick compares the game's frame number.
 
-A menu can add hooks of its own while the game runs, with [`CodeHook`](api/code-hooks.md). The core leaves the request in
-the shared block, as only the loader can change the game's code. The loader compares the code, writes a trampoline, and
-puts a jump to it in place of the code. The trampoline keeps all registers.
+The game goes on reading the controller in its pause menu, where its scripts stand still. So the core looks at five values
+(`paused_a` to `paused_e` in the offsets) and does not tick while most of them say that the game is paused. The log has a
+line each time their number changes.
+
+The core still has the sound hook, music and [`CodeHook`](api/code-hooks.md), but the loader does not serve them any more:
+songs need writes while the game runs, and code hooks need changes to its code. The temperatures are asked for once, and
+given up when the system refuses the write.
 
 ## When the menu appears
 
@@ -76,7 +77,7 @@ settings text between two steps of a counter, so the loader can tell a finished 
 progress. While the game closes, its memory reads as zeros; the loader checks that a save is whole
 before it replaces the file.
 
-## Music
+## Music (not served by this loader)
 
 `MusicBox` in `base/core/include/core/music_box.hpp` is the part of the shared block for songs. Each field is written by
 one side only.
@@ -104,7 +105,8 @@ the game version and each step.
 |---|---|
 | `is not supported` | there are no offsets for this game version; the supported ones are listed |
 | `slot not ready` | the game is still starting |
-| `another tool reads the controller` | it was there first, and both work |
+| `a menu is in the game already` | another menu, or this one from before: restart the game |
+| `nothing was changed` | the line before it says what was missing |
 | `natives 3/4` | an address is wrong for this version; the next lines say which |
-| `the code at … is not the expected one` | a hook of the menu does not fit this version, or another tool changed the same place; only that option does not work |
+| `Hooks gone yes, memory given back yes` | loading failed, and the game is as it was |
 | `another loader is already running` | it was sent twice; the first one goes on |

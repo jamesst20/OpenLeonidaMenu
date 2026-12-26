@@ -7,8 +7,8 @@ Every game version has one JSON file in base/offsets and may have one in menu/of
                  the base, menu::natives::x, menu::addresses::x and menu::values::x from the menu
   ol_builds.hpp  the loader's tables: what each of them is in each game version
 
-A name like entity_position becomes entityPosition. A base entry must exist in every base file. A
-menu entry may be missing from some versions; the menu can ask with isKnown() and is told so while
+A name like entity_position becomes entityPosition. A base entry must exist in every base file, with
+null when it is not known for that version and the core can do without it. A menu entry may be missing from some versions; the menu can ask with isKnown() and is told so while
 building.
 
 Usage: gen_offsets.py --base base/offsets --menu menu/offsets --out build/generated
@@ -43,7 +43,7 @@ class Entry:
     group: str
     name: str
     kind: str
-    value: dict[str, int] = field(default_factory=dict)  # by game version
+    value: dict[str, int | None] = field(default_factory=dict)  # by game version; None: not known
     uid: int = 0
 
     @property
@@ -86,6 +86,10 @@ def collect(files: dict[str, dict], area: str, folder: str) -> list[Entry]:
                 where = f"{folder}/{version}.json: {name}"
                 if not NAME.fullmatch(name):
                     raise OffsetsError(f"{where}: use lowercase letters, digits and _")
+                if spec is None and area == "ol" and group == "addresses":
+                    entry = Entry(area, group, camel_case(name), kind)
+                    entries.setdefault(entry.full_name, entry).value[version] = None
+                    continue
                 if not isinstance(spec, dict):
                     spec = {key: spec}
                 if key not in spec:
@@ -185,7 +189,8 @@ def builds_header(base: dict[str, dict], entries: list[Entry]) -> str:
             "            unknownOffset,",
         ]
         for entry in entries:
-            value = f"{entry.value[version]:#x}ULL" if version in entry.value else "unknownOffset"
+            known = entry.value.get(version)
+            value = "unknownOffset" if known is None else f"{known:#x}ULL"
             lines.append(f"            {value}, /* {entry.full_name} */")
         lines += ["        },", "    },"]
     lines += [

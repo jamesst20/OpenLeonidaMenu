@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <string>
+#include <vector>
 
 #include "ol_loader/builds.hpp"
 #include "ol_loader/process.hpp"
@@ -14,6 +15,7 @@ struct Game {
     std::string title;
     const Build *build = nullptr;
     uint64_t base = 0;
+    std::vector<uint64_t> natives; /* live addresses by OffsetId::index, from settleNatives; 0 for the others */
 
     [[nodiscard]] uint64_t address(AddressId id) const { return build->entry(id.index, base); }
     [[nodiscard]] uint64_t value(ValueId id) const { return build->entry(id.index, base); }
@@ -36,6 +38,10 @@ struct GameCheck {
 /* Finds the game, picks the offsets for its title and version, and checks that they fit the running
  * code. Only reads. */
 GameCheck checkGame();
+
+/* Decides where the natives of the menu are. Those that the files have no address for, or a wrong one, are looked for in
+ * the game's code by their uid. What cannot be found for sure stays unknown, and its items are grey. Only reads. */
+void settleNatives(Game &game);
 
 /* Logs the natives that are not where the offsets say. */
 void logMismatches(const Game &game);
