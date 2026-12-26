@@ -228,9 +228,9 @@ TEST(staysCrouchedUntilSwitchedOff) {
     test::put(
         menu::addresses::pedMovement, +[](uint32_t /*number*/) { return reinterpret_cast<uintptr_t>(&movement); });
     test::put(
-        menu::addresses::pedSignalCrouch, +[](uint32_t count, const void *signals, const bool *on) {
+        menu::addresses::pedSignalCrouch, +[](uint32_t count, uintptr_t signals, bool *on) {
             CHECK_EQUAL(count, 1);
-            CHECK(signals == movement.signals);
+            CHECK(signals == reinterpret_cast<uintptr_t>(movement.signals));
             movement.isCrouched = *on ? 1 : 0;
         });
     CHECK(test::choose("Abilities"));

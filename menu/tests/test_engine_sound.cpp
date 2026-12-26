@@ -1,4 +1,5 @@
 #include "groups.hpp"
+#include "vehicle/engine_sound_abi.hpp"
 
 #include "check.hpp"
 #include "fake_car.hpp"
@@ -32,11 +33,6 @@ struct Playing {
     const uint32_t *sound;
 };
 
-struct Source {
-    const uint32_t *sound;
-    const void *store;
-};
-
 const Sounds ownSounds = {.links = {1, OtherEngine, engineSlot, OwnEngine}};
 const Sounds otherSounds = {.links = {1, OwnEngine, engineSlot, OtherEngine}};
 const Model own = {.unknown = {}, .sounds = OwnList};
@@ -52,23 +48,24 @@ uint32_t voice[0x20];
 uint64_t otherModel;
 int32_t changes;
 
-const void *findModel(const void * /*store*/, uint64_t model, uint32_t kind) {
-    CHECK_EQUAL(kind, 9U);
-    return model == FakeCar::model ? &own : model == otherModel ? &other : nullptr;
+uintptr_t findModel(uintptr_t /*store*/, VehicleModel model, menu::abi::DataKind kind) {
+    CHECK_EQUAL(static_cast<uint32_t>(kind), 9U);
+    const uint64_t modelId = static_cast<uint64_t>(model);
+    return reinterpret_cast<uintptr_t>(modelId == FakeCar::model ? &own : modelId == otherModel ? &other : nullptr);
 }
 
-const void *at(const void *from, uint32_t place, uint32_t kind) {
-    CHECK(from == &store);
-    CHECK_EQUAL(kind, place < OwnEngine ? 168U : engineSound);
+uintptr_t at(uintptr_t from, uint32_t place, menu::abi::DataKind kind) {
+    CHECK(from == reinterpret_cast<uintptr_t>(&store));
+    CHECK_EQUAL(static_cast<uint32_t>(kind), place < OwnEngine ? 168U : engineSound);
     const void *const things[] = {&ownSounds, &otherSounds, &engines[0], &engines[1]};
-    return things[place];
+    return reinterpret_cast<uintptr_t>(things[place]);
 }
 
-void setSound(uint8_t *sounds, const Source *source, bool keep, uint32_t slot, const void *nothing) {
-    CHECK(sounds == audio + 0x10);
+void setSound(uintptr_t sounds, menu::abi::SoundSource *source, bool keep, uint32_t slot, void *nothing) {
+    CHECK(sounds == reinterpret_cast<uintptr_t>(audio + 0x10));
     CHECK(!keep && slot == 0 && nothing == nullptr);
-    CHECK(source->store == &store);
-    playing.sound = source->sound;
+    CHECK(source->store == reinterpret_cast<uintptr_t>(&store));
+    playing.sound = reinterpret_cast<const uint32_t *>(source->sound);
     changes++;
 }
 
@@ -81,14 +78,16 @@ void openSounds() {
     otherModel = groupOf(VehicleKind::Super).entries[0].id;
     const uintptr_t owner = Player::current().vehicle().object();
     std::memcpy(audio, &owner, sizeof owner);
-    test::put(menu::addresses::vehicleData, +[](uint32_t /*number*/) { return &audioPointer; });
+    test::put(
+        menu::addresses::vehicleData, +[](uint32_t /*number*/) { return reinterpret_cast<uintptr_t>(&audioPointer); });
     test::put(menu::addresses::modelData, &storePointer);
     test::put(menu::addresses::modelDataFind, findModel);
     test::put(menu::addresses::modelDataLatest, +[](uint32_t link) { return link; });
     test::put(menu::addresses::modelDataAt, at);
     test::put(
-        menu::addresses::vehicleSoundFind,
-        +[](uint8_t * /*sounds*/, uint32_t slot) { return slot == engineSlot ? &playing : nullptr; });
+        menu::addresses::vehicleSoundFind, +[](uintptr_t /*sounds*/, menu::abi::SoundSlot slot) {
+            return reinterpret_cast<uintptr_t>(static_cast<uint32_t>(slot) == engineSlot ? &playing : nullptr);
+        });
     test::put(menu::addresses::vehicleSoundSet, setSound);
     test::put(menu::values::vehicleAudio, 0);
     test::put(menu::values::audioOwner, 0);
