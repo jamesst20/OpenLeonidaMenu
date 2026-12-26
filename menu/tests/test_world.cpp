@@ -1,6 +1,7 @@
 #include "check.hpp"
 #include "fake_entities.hpp"
 #include "recorded.hpp"
+#include "world/water_abi.hpp"
 
 #include "ol/ol.hpp"
 
@@ -551,10 +552,10 @@ TEST(pushesTheWaterAwayInEveryFrame) {
     pushes = 0;
     openWorld("Water Menu");
     test::put(
-        menu::addresses::waterPush, +[](const uint8_t *request) {
+        menu::addresses::waterPush, +[](const menu::abi::WaterPush *request) {
             pushes++;
-            std::memcpy(&spread, request + 0x50, sizeof spread);
-            std::memcpy(&strength, request + 0x5c, sizeof strength);
+            spread = request->spread;
+            strength = request->strength;
         });
     test::frame();
     CHECK_EQUAL(pushes, 0);

@@ -3,6 +3,7 @@
 #include "fake_radio.hpp"
 #include "recorded.hpp"
 
+#include "misc/radio_abi.hpp"
 #include "misc/radio_songs.hpp"
 #include "ol/ol.hpp"
 
@@ -64,10 +65,12 @@ struct Played {
 };
 
 std::vector<Played> played;
+int32_t inventoryLockDepth;
 alignas(8) uint8_t stream[0x400];
 
-void play(uintptr_t station, const uint32_t *request, bool /*always*/) {
-    played.push_back({.station = station, .track = request[2], .list = request[4]});
+void play(uintptr_t station, const menu::detail::SongRequest *request, bool /*always*/) {
+    CHECK_EQUAL(inventoryLockDepth, 1);
+    played.push_back({.station = station, .track = request->track, .list = request->list});
     stream[0x3aa] = 1;
 }
 
@@ -76,6 +79,19 @@ struct RadioPage {
     FakeRadio radio;
 
     RadioPage() {
+        inventoryLockDepth = 0;
+        test::put(addresses::inventoryLock, &inventoryLockDepth);
+        test::put(
+            addresses::lockEnter, +[](uintptr_t lock) {
+                CHECK(lock == reinterpret_cast<uintptr_t>(&inventoryLockDepth));
+                inventoryLockDepth++;
+            });
+        test::put(
+            addresses::lockLeave, +[](uintptr_t lock) {
+                CHECK(lock == reinterpret_cast<uintptr_t>(&inventoryLockDepth));
+                CHECK(inventoryLockDepth > 0);
+                inventoryLockDepth--;
+            });
         radio.addStation(rock);
         radio.addStation(jazz);
         radio.addStation("The Vault", FakeRadio::Kind::Locked);
@@ -227,6 +243,7 @@ TEST(playsASongAndLetsTheStationGoOn) {
     CHECK_EQUAL(Release::count, 1);
     CHECK_EQUAL(Release::args[0].u, textKeyOf(jazz));
     CHECK_EQUAL(stream[0x3aa], 0);
+    CHECK_EQUAL(inventoryLockDepth, 0);
 }
 
 TEST(neverLeavesAStationHeld) {
@@ -242,6 +259,7 @@ TEST(neverLeavesAStationHeld) {
     CHECK_EQUAL(test::game.help, "This song cannot play now.");
     test::frames(130);
     CHECK_EQUAL(Release::count, 1);
+    CHECK_EQUAL(inventoryLockDepth, 0);
 }
 
 TEST(goesOnWithTheStationOnFoot) {
@@ -322,28 +340,29 @@ TEST(tunesTheVehicleOfThePlayerOnce) {
 }
 
 TEST(turnsTheRadioDown) {
-    static float control[0x9c / 4];
+    static menu::detail::SoundControl control;
     static int removed;
     static int manager;
     static void *pointer = &manager;
     removed = 0;
-    std::ranges::fill(control, 1.0F);
+    control = {
+        .unknown1 = {1.0F, 1.0F}, .volume = 1.0F, .volumeBefore = 1.0F, .target = 1.0F, .unknown2 = 1.0F, .time = 1.0F};
     test::start();
     const RadioPage page;
     test::put(menu::addresses::soundCategories, &pointer);
     test::put(
         menu::addresses::soundControlAdd, +[](uintptr_t, uint32_t kind) {
             CHECK_EQUAL(kind, 0x7cbec0fU);
-            return control;
+            return &control;
         });
-    test::put(menu::addresses::soundControlRemove, +[](uintptr_t, float *) { removed++; });
+    test::put(menu::addresses::soundControlRemove, +[](uintptr_t, menu::detail::SoundControl *) { removed++; });
     RadioPage::open();
     CHECK(test::select("Radio volume"));
     test::press(buttons::padLeft);
     test::frame();
-    CHECK(control[2] > 0.94F && control[2] < 0.96F);
-    CHECK_EQUAL(control[2], control[4]);
-    CHECK_EQUAL(control[6], 0.0F);
+    CHECK(control.volume > 0.94F && control.volume < 0.96F);
+    CHECK_EQUAL(control.volume, control.target);
+    CHECK_EQUAL(control.time, 0.0F);
     CHECK_EQUAL(removed, 0);
     test::press(buttons::padRight);
     test::frame();

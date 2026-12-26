@@ -106,8 +106,8 @@ class FakeShapes {
     static_assert(offsetof(Component, count) == 0x50, "shapes must match the game");
     static_assert(offsetof(Component, values) == 0x68, "shapes must match the game");
 
-    static void set(const Component *in, uint32_t name, float value) {
-        CHECK(in == &current_->component_);
+    static void set(uintptr_t in, uint32_t name, float value) {
+        CHECK(in == reinterpret_cast<uintptr_t>(&current_->component_));
         (*current_)[name] = value;
         current_->writes++;
     }

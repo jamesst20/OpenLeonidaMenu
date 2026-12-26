@@ -13,7 +13,7 @@ Water water;
 void openFlight() {
     test::start();
     test::put(values::entityId, 0);
-    test::put(menu::addresses::entityWater, +[](uint32_t /*number*/) { return &water; });
+    test::put(menu::addresses::entityWater, +[](uint32_t /*number*/) { return reinterpret_cast<uintptr_t>(&water); });
     test::openMenu();
     CHECK(test::choose("Self Menu"));
     CHECK(test::choose("Abilities"));

@@ -1,4 +1,6 @@
+#include "core/inventory_abi.hpp"
 #include "groups.hpp"
+#include "weapon/ammo_abi.hpp"
 #include "weapon/weapon.hpp"
 
 #include "check.hpp"
@@ -54,22 +56,22 @@ uint32_t storedId[4];
 
 /* --- The game's functions --- */
 
-void enterLock(int32_t *which) {
-    CHECK(which == &lock);
+void enterLock(uintptr_t which) {
+    CHECK(which == reinterpret_cast<uintptr_t>(&lock));
     lock++;
 }
 
-void leaveLock(int32_t *which) {
-    CHECK(which == &lock);
+void leaveLock(uintptr_t which) {
+    CHECK(which == reinterpret_cast<uintptr_t>(&lock));
     lock--;
 }
 
-void addItem(uint32_t *request, const void *contents, const uint8_t *item) {
+void addItem(uint32_t *request, void *contents, const detail::NewItem *item, const void * /*options*/) {
     CHECK(contents == bag.contents);
     CHECK_EQUAL(lock, 1);
-    std::memcpy(&addedVariant, item + 0x60, sizeof addedVariant);
-    std::memcpy(&added, item + 0x64, sizeof added);
-    std::memcpy(&amount, item + 0x74, sizeof amount);
+    addedVariant = item->variant;
+    added = item->weapon;
+    amount = item->amount;
     adds++;
     *request = isFull ? refused : 1;
 }
@@ -196,7 +198,9 @@ struct GunWithAmmo {
         clip[3] = rounds;
         gun = this;
         test::put(
-            menu::addresses::heldGun, +[](uint32_t /*number*/) -> const void * { return gun ? gun->data : nullptr; });
+            menu::addresses::heldGun, +[](uint32_t /*number*/) -> const menu::abi::HeldGun * {
+                return gun ? reinterpret_cast<const menu::abi::HeldGun *>(gun->data) : nullptr;
+            });
         test::put(
             addresses::inventoryAmount, +[](const void * /*contents*/, ItemId item) {
                 CHECK_EQUAL(static_cast<uint32_t>(item), rifleAmmo);

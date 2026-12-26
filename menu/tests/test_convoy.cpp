@@ -155,6 +155,7 @@ TEST(guardsTakeCarsFromTheGarage) {
     const std::string settings = "convoy_model=7\ngarage_slot=2\ngarage0=" + saved(VehicleModel::Granger) +
                                  "\ngarage1=" + saved(VehicleModel::Baller) + "\n";
     driveWithGuards(4, settings.c_str());
+    test::put(addresses::vehicleLook, +[](uint32_t) -> uintptr_t { return 0; });
     test::putRest(needs<Vehicle::partNeeds>);
     CHECK(test::choose("Convoy"));
     toggleConvoy();
@@ -217,7 +218,7 @@ TEST(guardsWalkOffWhenTheyAreSentAway) {
     Street::Entities::listAs(EntityKind::Person);
     member = {};
     member[0x18] = 1; /* in the crew with the number 0, like the player */
-    test::put(menu::addresses::crewMember, +[](uint32_t /*id*/) { return member.data(); });
+    test::put(menu::addresses::crewMember, +[](uint32_t /*id*/) { return reinterpret_cast<uintptr_t>(member.data()); });
     test::put(menu::values::crewMemberCrew, 0x14);
     test::put(menu::values::crewMemberCrews, 0x18);
     Leave::use();

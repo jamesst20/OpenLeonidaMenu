@@ -108,9 +108,9 @@ TEST(whoeverAppearsAheadStandsOnTheGround) {
     rays = 0;
     ground = fake::playerPosition + Vec3{.y = 2.0F, .z = -3.0F};
     test::put(
-        addresses::personCreate, +[](const void *options) -> uintptr_t {
+        addresses::personCreate, +[](const detail::PersonOptions *options) -> uintptr_t {
             constexpr size_t positionField = 0x40;
-            std::memcpy(&place, static_cast<const uint8_t *>(options) + positionField, 3 * sizeof(float));
+            std::memcpy(&place, reinterpret_cast<const uint8_t *>(options) + positionField, 3 * sizeof(float));
             return 0;
         });
     test::put(natives::rayStart, +[](NativeContext *context) { context->result[0].u = 1; });

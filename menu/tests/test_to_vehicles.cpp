@@ -56,8 +56,8 @@ void openPage() {
     test::put(values::vehicleSeats, seatsField);
     test::put(values::vehicleLayout, layoutField);
     test::put(values::layoutSeats, layoutSeats);
-    test::put(addresses::vehicleRiders, +[](uint32_t /*number*/) { return riders; });
-    test::put(addresses::vehicleData, +[](uint32_t /*number*/) { return data; });
+    test::put(addresses::vehicleRiders, +[](uint32_t /*number*/) { return reinterpret_cast<uintptr_t>(riders); });
+    test::put(addresses::vehicleData, +[](uint32_t /*number*/) { return reinterpret_cast<uintptr_t>(data); });
     test::put(natives::surfaceHeight, +[](NativeContext *context) { context->result[0].u = 1; });
     test::putRest(needs<Player::teleportNeeds, Person::enterNeeds>);
     test::openMenu();

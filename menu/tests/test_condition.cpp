@@ -133,8 +133,9 @@ TEST(hungerGrowsUntilSomethingIsEaten) {
     openPage("Hunger and thirst", "hunger_minutes=10\nthirst_minutes=10\n");
     test::put(addresses::inventoryOf, +[](uint32_t /*number*/) { return reinterpret_cast<uintptr_t>(&component); });
     test::put(
-        addresses::inventoryAmount,
-        +[](const void * /*inventory*/, uint32_t item) { return item == apple ? carried : 0; });
+        addresses::inventoryAmount, +[](const void * /*inventory*/, ItemId item) -> int32_t {
+            return static_cast<uint32_t>(item) == apple ? carried : 0;
+        });
     test::putRest(needs<Inventory::itemNeeds>);
     carried = 3;
     CHECK(test::choose("Hunger and thirst"));
@@ -157,7 +158,7 @@ TEST(hungerGrowsUntilSomethingIsEaten) {
 TEST(thirstHasItsOwnTimeAndWarns) {
     openPage("Hunger and thirst", "hunger_minutes=20\nthirst_minutes=10\nhunger_harm=10\nhunger_warn_below=50\n");
     test::put(addresses::inventoryOf, +[](uint32_t /*number*/) { return reinterpret_cast<uintptr_t>(&component); });
-    test::put(addresses::inventoryAmount, +[](const void * /*inventory*/, uint32_t /*item*/) { return 0; });
+    test::put(addresses::inventoryAmount, +[](const void * /*inventory*/, ItemId /*item*/) { return 0; });
     test::putRest(needs<Inventory::itemNeeds>);
     CHECK(test::choose("Hunger and thirst"));
     test::frames(3060);
@@ -173,7 +174,7 @@ TEST(thirstHasItsOwnTimeAndWarns) {
 TEST(hungerAloneDoesNotKill) {
     openPage("Hunger and thirst", "hunger_minutes=10\nthirst_minutes=10\nhunger_harm=20\n");
     test::put(addresses::inventoryOf, +[](uint32_t /*number*/) { return reinterpret_cast<uintptr_t>(&component); });
-    test::put(addresses::inventoryAmount, +[](const void * /*inventory*/, uint32_t /*item*/) { return 0; });
+    test::put(addresses::inventoryAmount, +[](const void * /*inventory*/, ItemId /*item*/) { return 0; });
     test::putRest(needs<Inventory::itemNeeds>);
     Health::result = 30;
     CHECK(test::choose("Hunger and thirst"));

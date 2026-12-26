@@ -103,7 +103,7 @@ void openCustomize(bool withCar = true) {
     test::put(addresses::vehicleParts, &partsPointer);
     test::put(addresses::vehicleVariants, &variantsPointer);
     test::put(addresses::assetMemory, &assetMemory);
-    test::put(addresses::vehicleLook, +[](uint32_t /*number*/) { return look; });
+    test::put(addresses::vehicleLook, +[](uint32_t /*number*/) { return reinterpret_cast<uintptr_t>(look); });
     test::putRest(needs<Vehicle::partNeeds>);
     for (int32_t i = 0; i < parts; i++) {
         assets[i] = {.unknown1 = {}, .data = &data[i], .unknown2 = 0, .isLoaded = 1, .unknown3 = {}, .id = ids[i]};

@@ -1,4 +1,5 @@
 #include "vehicle/diving.hpp"
+#include "vehicle/control_abi.hpp"
 
 #include "common/water.hpp"
 
@@ -6,11 +7,7 @@ using namespace ol;
 
 namespace {
 
-/* Why a vehicle does not drive. */
-enum class Stopped : uint32_t {
-    BrokenEngine = 2,
-    UnderWater = 5,
-};
+using menu::abi::Stopped;
 
 void letDrive(const Vehicle &vehicle, Stopped reason) {
     auto *const setStopped = menu::addresses::vehicleSetStopped.function<void(uintptr_t, Stopped, bool)>();
