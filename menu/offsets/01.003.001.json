@@ -1,0 +1,23 @@
+{
+  "natives": {
+    "ped_infinite_ammo": { "uid": "0xb97496400434a90c", "address": "0x70987c0", "note": "person, on" },
+    "ped_infinite_clip": { "uid": "0x494358be0455e1f9", "address": "0x709f1c0", "note": "person, on" },
+    "ped_refill_clip": { "uid": "0x543faa0bf5d54848", "address": "0x709a700", "note": "person" },
+    "ped_set_ammo": { "uid": "0xee189281a02e1e0f", "address": "0x7096340", "note": "person, kind of ammo, amount, 0" },
+    "ped_clear_blood": { "uid": "0x05a500b2e294d50d", "address": "0x6f59210", "note": "person" },
+    "ped_clear_wetness": { "uid": "0xb8ccda65df27b438", "address": "0x6f55010", "note": "person; the address is worked out from the natives around it" },
+    "ped_fill_stamina": { "uid": "0x76405de098a97f2f", "address": "0x6f5e8a0", "note": "person, 0 to 1" },
+    "vehicle_lock": { "uid": "0xa4b9f63e022f4289", "address": "0x70bf8f0", "note": "vehicle, 1 open or 2 locked" },
+    "vehicle_shut_doors": { "uid": "0x3d1ee0a83ceb934a", "address": "0x70b9eb0", "note": "vehicle, at once" },
+    "vehicle_open_door": { "uid": "0x5b98dbedaaf31c6d", "address": "0x70b6580", "note": "vehicle, door, loose, at once" },
+    "vehicle_lower": { "uid": "0x7a47df50f0b896f0", "address": "0x70bc670", "note": "vehicle, on; the address is worked out from the natives around it" },
+    "waypoint_is_set": { "uid": null, "address": "0x702fe30", "note": "whether the player set one on the map" },
+    "waypoint_place": { "uid": null, "address": "0x7031530", "note": "its x and y" }
+  },
+  "addresses": {
+    "relationship": { "address": "0xc682b30", "note": "pointer; now at +0x17c, most at +0x188, held at +0x190" },
+    "person_stats": { "address": "0xb49fc20", "note": "pointer to the list of what Lucia and Jason can do" },
+    "script_memory": { "address": "0xeae1ad0", "note": "pointer to the memory of the scripts" },
+    "script_memory_size": { "address": "0xeae1b08" }
+  }
+}

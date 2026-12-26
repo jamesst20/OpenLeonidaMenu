@@ -1,5 +1,5 @@
-/* Not in the builds that only look or need less. */
-#if !defined(OL_CHECK_ONLY) || defined(OL_CODE_TEST) || defined(OL_HOOK_TEST)
+/* Only in the test builds that need it: attaching breaks the loading of the game (docs/LOADER.md). */
+#if defined(OL_CODE_TEST) || defined(OL_HOOK_TEST)
 
 #include "ol_loader/borrowed_thread.hpp"
 
@@ -27,25 +27,6 @@ bool isSame(const reg &a, const reg &b) {
 }
 
 } // namespace
-
-/* The `syscall` instruction in the system's getpid, if that looks as it always did; or 0. */
-uint64_t findSystemCall(const Game &game) {
-    constexpr std::array<uint8_t, 12> expected = {0x48, 0xc7, 0xc0, 0x14, 0, 0, 0, 0x49, 0x89, 0xca, 0x0f, 0x05};
-    constexpr uint64_t place = 10;
-    const uint64_t function = game.process.systemFunction("getpid");
-    const auto bytes = function == 0 ? std::nullopt : game.process.read<std::array<uint8_t, expected.size()>>(function);
-    if (!bytes || *bytes != expected) {
-        log("getpid at ", Hex{function}, " is not as expected");
-        return 0;
-    }
-    return function + place;
-}
-
-bool isOwnEntry(pid_t id, uint64_t start, uint64_t size, int32_t protection) {
-    return std::ranges::any_of(mappingsOf(id), [&](const Mapping &mapping) {
-        return mapping.start == start && mapping.end == start + size && mapping.protection == protection;
-    });
-}
 
 bool isUnmapped(pid_t id, uint64_t start, uint64_t size) {
     const std::vector<Mapping> mappings = mappingsOf(id);

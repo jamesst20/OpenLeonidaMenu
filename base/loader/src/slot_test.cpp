@@ -20,7 +20,6 @@ namespace ol::loader {
 
 namespace {
 
-constexpr size_t pageSize = 0x4000;
 constexpr size_t testSize = 8;
 constexpr int32_t readOnly = 1;
 constexpr int32_t mostTries = 5;

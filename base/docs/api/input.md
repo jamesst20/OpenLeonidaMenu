@@ -18,6 +18,8 @@ const Feature jumpFeature = {.frame = jumpAhead};
 `isPressed` is true in the frame in which a button goes down, and `isHeld` for as long as it is down. The sticks go from
 -128 to 127, and up and left are negative.
 
+Circle goes back a page; holding it for half a second closes the menu, which opens on the same page again.
+
 While the menu is open, the game does not see the D-pad, Cross and Circle, nor R3 when that searches, nor Square on a
 row that it can reset, nor Triangle in a menu with the [quick wheel](quick-wheel.md). Your features do not see them
 either. The game keeps the sticks and all other buttons.

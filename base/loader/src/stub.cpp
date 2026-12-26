@@ -14,6 +14,7 @@ class CodeWriter {
     /* A jump whose distance is filled in later. */
     struct Jump {
         size_t end;
+        size_t size; /* of the distance */
     };
 
     CodeWriter &bytes(std::initializer_list<uint8_t> bytes) {
@@ -38,13 +39,25 @@ class CodeWriter {
     CodeWriter &loadRax(uint64_t number) { return with64({0x48, 0xb8}, number); }
     CodeWriter &call(uint64_t address) { return loadRax(address).bytes({0xff, 0xd0}); }
 
+    /* Over at most 127 bytes. */
     Jump jumpIfNotZero() {
         bytes({0x75, 0x00});
-        return {.end = code_.size()};
+        return {.end = code_.size(), .size = 1};
+    }
+
+    /* Over any distance. */
+    Jump jumpFarIfNotZero() {
+        with32({0x0f, 0x85}, 0);
+        return {.end = code_.size(), .size = 4};
     }
 
     /* The jump goes to what is written next. */
-    void land(Jump jump) { code_[jump.end - 1] = static_cast<uint8_t>(code_.size() - jump.end); }
+    void land(Jump jump) {
+        const size_t distance = code_.size() - jump.end;
+        for (size_t i = 0; i < jump.size; i++) {
+            code_[jump.end - jump.size + i] = static_cast<uint8_t>(distance >> (8 * i));
+        }
+    }
 
     MachineCode take() { return std::move(code_); }
 
@@ -191,6 +204,70 @@ MachineCode codeTrampoline(uint64_t routine, std::span<const uint8_t> replaced, 
     restoreRegisters(code);
     code.bytes(replaced);
     code.with64({0xff, 0x25, 0x00, 0x00, 0x00, 0x00}, next); /* jmp to the address that follows */
+    return code.take();
+}
+
+MachineCode memoryStub(uint64_t previous, uint64_t request, uint64_t systemCall, uint64_t size, uint64_t codeSize) {
+    static_assert(offsetof(MemoryRequest, inside) == 0x00 && offsetof(MemoryRequest, isTaken) == 0x04);
+    static_assert(offsetof(MemoryRequest, stage) == 0x08 && offsetof(MemoryRequest, protectResult) == 0x0c);
+    static_assert(offsetof(MemoryRequest, region) == 0x10);
+    constexpr uint32_t mmapNumber = 477;
+    constexpr uint32_t mprotectNumber = 74;
+    constexpr uint32_t readOnly = 1;
+    constexpr uint32_t readAndWrite = 3;
+    constexpr uint32_t privateAnonymous = 0x1002;
+    constexpr uint32_t wordSize = 8;
+    CodeWriter code;
+    const auto setStage = [&code](uint32_t stage) { code.with32({0xc7, 0x43, 0x08}, stage); }; /* mov dword [rbx+8], stage */
+    code.bytes({0x53});                   /* push rbx */
+    code.bytes({0x41, 0x54});             /* push r12 */
+    code.bytes({0x48, 0x83, 0xec, 0x08}); /* sub rsp, 8 (aligns the stack for the calls) */
+    code.with64({0x48, 0xbb}, request);   /* mov rbx, request */
+    code.bytes({0xf0, 0xff, 0x03});       /* lock inc dword [rbx] */
+    code.call(previous);
+    code.bytes({0x41, 0x89, 0xc4}); /* mov r12d, eax (the result) */
+    code.with32({0xb8}, 1);         /* mov eax, 1 */
+    code.bytes({0x87, 0x43, 0x04}); /* xchg [rbx+4], eax */
+    code.bytes({0x85, 0xc0});       /* test eax, eax */
+    const CodeWriter::Jump taken = code.jumpFarIfNotZero();
+
+    setStage(MemoryRequest::Asks);
+    code.bytes({0x31, 0xff});                                    /* xor edi, edi */
+    code.with32({0xbe}, static_cast<uint32_t>(size));            /* mov esi, size */
+    code.with32({0xba}, readAndWrite);                           /* mov edx, 3 */
+    code.with32({0x41, 0xba}, privateAnonymous);                 /* mov r10d, 0x1002 */
+    code.bytes({0x49, 0x83, 0xc8, 0xff});                        /* or r8, -1 */
+    code.bytes({0x45, 0x31, 0xc9});                              /* xor r9d, r9d */
+    code.with64({0x49, 0xbb}, systemCall);                       /* mov r11, systemCall */
+    code.with32({0xb8}, mmapNumber);                             /* mov eax, 477 */
+    code.bytes({0x41, 0xff, 0xd3});                              /* call r11 */
+    code.bytes({0x48, 0x89, 0x43, 0x10});                        /* mov [rbx+0x10], rax */
+    code.bytes({0xa9, 0xff, 0x0f, 0x00, 0x00});                  /* test eax, 0xfff (an error is not the start of a page) */
+    const CodeWriter::Jump refused = code.jumpFarIfNotZero();
+
+    setStage(MemoryRequest::Fills);
+    code.bytes({0x48, 0x89, 0xc7});                              /* mov rdi, rax */
+    code.with32({0xb9}, static_cast<uint32_t>(size / wordSize)); /* mov ecx, size / 8 */
+    code.bytes({0xfc, 0xf3, 0x48, 0xab});                        /* cld; rep stosq */
+
+    setStage(MemoryRequest::Protects);
+    code.bytes({0x48, 0x89, 0xc7});                       /* mov rdi, rax */
+    code.with32({0xbe}, static_cast<uint32_t>(codeSize)); /* mov esi, codeSize */
+    code.with32({0xba}, readOnly);                        /* mov edx, 1 */
+    code.with64({0x49, 0xbb}, systemCall);                /* mov r11, systemCall */
+    code.with32({0xb8}, mprotectNumber);                  /* mov eax, 74 */
+    code.bytes({0x41, 0xff, 0xd3});                       /* call r11 */
+    code.bytes({0x89, 0x43, 0x0c});                       /* mov [rbx+0xc], eax */
+
+    code.land(refused);
+    setStage(MemoryRequest::Done);
+    code.land(taken);
+    code.bytes({0x44, 0x89, 0xe0});       /* mov eax, r12d */
+    code.bytes({0xf0, 0xff, 0x0b});       /* lock dec dword [rbx] */
+    code.bytes({0x48, 0x83, 0xc4, 0x08}); /* add rsp, 8 */
+    code.bytes({0x41, 0x5c});             /* pop r12 */
+    code.bytes({0x5b});                   /* pop rbx */
+    code.bytes({0xc3});                   /* ret */
     return code.take();
 }
 

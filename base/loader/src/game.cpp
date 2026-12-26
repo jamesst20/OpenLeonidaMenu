@@ -38,8 +38,9 @@ bool isKnownNative(const Build &build, uint32_t index) {
     return offsetEntries[index].kind == OffsetKind::Native && build.value[index] != unknownOffset;
 }
 
+/* Also when nobody knows its uid, as then only the files say where it is. */
 bool isInPlace(const Game &game, const Build &build, uint32_t index) {
-    return hasUid(game.process, build.entry(index, game.base), offsetEntries[index].uid);
+    return offsetEntries[index].uid == 0 || hasUid(game.process, build.entry(index, game.base), offsetEntries[index].uid);
 }
 
 /* The base cannot work without its natives. The menu can: it has items that turn grey. */

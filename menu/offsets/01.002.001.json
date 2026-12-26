@@ -21,13 +21,14 @@
     "vehicle_tracker": { "uid": "0x04d0f85b323d4c0b", "address": "0x6edadd0", "note": "vehicle, on" },
     "vehicle_alarm": { "uid": "0xaf1b44ade11a2ab3", "address": "0x7195290", "note": "vehicle, on" },
     "vehicle_owner": { "uid": "0x5fc35e2c773b430b", "address": "0x71ad800", "note": "vehicle, person" },
-    "player_add_vehicle": { "uid": "0xb75562fc1afdd722", "address": "0x7084be0", "note": "0, vehicle, on" }
+    "player_add_vehicle": { "uid": "0xb75562fc1afdd722", "address": "0x7084be0", "note": "0, vehicle, on" },
+    "waypoint_is_set": { "uid": null, "address": "0x7115650", "note": "whether the player set one on the map" },
+    "waypoint_place": { "uid": null, "address": "0x7116cb0", "note": "its x and y" }
   },
   "addresses": {
-    "waypoint": { "address": "0xb392958", "note": "pointer to the mark that the player set on the map" }
-  },
-  "values": {
-    "waypoint_place": "0xd0",
-    "waypoint_hidden": "0x14a"
+    "relationship": { "address": "0xc71f340", "note": "pointer; now at +0x17c, most at +0x188, held at +0x190" },
+    "person_stats": { "address": "0xb543d30", "note": "pointer to the list of what Lucia and Jason can do" },
+    "script_memory": { "address": "0xebc5210", "note": "pointer to the memory of the scripts" },
+    "script_memory_size": { "address": "0xebc5248" }
   }
 }

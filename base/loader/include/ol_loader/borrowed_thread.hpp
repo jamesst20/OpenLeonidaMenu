@@ -14,15 +14,6 @@
 
 namespace ol::loader {
 
-constexpr uint64_t pageSize = 0x4000; /* of the console's memory mappings */
-
-/* The `syscall` instruction in the system's getpid, if that looks as it always did; or 0. */
-uint64_t findSystemCall(const Game &game);
-
-/* Whether the system lists exactly these pages, with this protection. A change of protection is for a whole entry of that
- * list, so it must not hold anything else. */
-bool isOwnEntry(pid_t id, uint64_t start, uint64_t size, int32_t protection);
-
 /* Whether nothing of these pages is listed. */
 bool isUnmapped(pid_t id, uint64_t start, uint64_t size);
 

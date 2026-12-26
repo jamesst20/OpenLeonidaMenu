@@ -38,7 +38,7 @@ constexpr Item items[] = {
 | `kill()`, `revive()` | |
 | `inventory()` | weapons and items: see [inventory.md](inventory.md) |
 | `clothes()`, `wear(outfit)` | see [clothes.md](clothes.md) |
-| `vehicle()`, `enter(vehicle, seat)`, `setStaysInSeat(on)` | |
+| `vehicle()`, `enter(vehicle, seat)`, `setStaysInSeat(on)` | For the player, `enter` takes some frames and tries again until they sit. |
 | `walkTo(place, pace)`, `attack(target)`, `stop()` | what they do next |
 | `followPlayer()`, `stopFollowing()` | |
 | `setAccuracy(percent)` | how often they hit something |

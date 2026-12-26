@@ -14,10 +14,21 @@ game, and stays until the game closes to keep the log and the settings file, and
 
 The core runs inside the game, so a native call or a memory read is an ordinary call or read.
 
-Newer systems (seen on 14.42) let nobody read or change the game's code, and refuse writes from outside while the game
-runs. So the loader attaches as a debugger once, for a moment, does everything while the game stands still, and lets go.
-It never changes the game's code, never makes memory both writable and executable, and never writes physical memory.
-From then on it only reads.
+Newer systems (seen on 14.42) let nobody read or change the game's code, and refuse the usual writes from outside while
+the game runs. Attaching as a debugger does allow writes, but it breaks the loading of the game: afterwards the map, the
+pause menu, cars and far places do not load any more, even when nothing is left in the game. So the loader **never
+attaches**, and the game never stands still:
+
+1. It writes a small routine to the last 256 bytes of the game's data, which nothing uses, and lets that data run for a
+   moment. This is the only time that memory is both writable and executable.
+2. It points the controller slot at the routine. The next time the game reads the controller, its own thread asks the
+   system for the menu's memory, fills it, and makes the part for the code read-only.
+3. It puts the slot, the room and the protection back, and waits until no thread is in the routine.
+4. It writes the menu to the new memory, makes its code executable, and changes the three slots.
+
+Writes go to the place that the game's page tables give for an address (`direct_memory.cpp`), and only to pages of the
+game's data or of the new memory that are there. Before the first one, the pages of the slots must look the same that way
+and through the system. Each part is compared before it is written, and read back after. The game's code is never changed.
 
 ## What happens, in order
 
@@ -27,7 +38,7 @@ From then on it only reads.
 | Pick the offsets | `game.cpp`, `builds.cpp` | By title id and the version in the game's `param.json`. If that cannot be read, by which file fits the code. |
 | Check them | `game.cpp`, `verify.cpp` | Every native has its uid at its address, and the controller import looks as expected. Where the code cannot be read: three known routines are in their slots, and natives without an address stay grey. Only reads. |
 | Wait for story mode | `wait.cpp`, `story.cpp` | The player exists, the HUD is loaded and frames advance. Loading earlier can leave a black screen. |
-| Put the menu in | `map.cpp`, `borrowed_thread.cpp`, `attached.cpp` | In one visit: borrows a thread of the game for `mmap`, writes the core with its table, images and settings, makes only its code executable, then changes the three slots. Everything is read back. If a step fails, all are undone before the game goes on. |
+| Put the menu in | `map.cpp`, `direct_memory.cpp`, `stub.cpp` | As above. If a step fails, the slots are put back; new memory stays until the game ends. |
 | Stay | `main.cpp` | Copies new log lines and saved settings to `/data/<id>/`. |
 
 ## Notifications
@@ -48,8 +59,8 @@ The slots are pointers in the game's data. The core starts by itself on the firs
 frame, so the tick compares the game's frame number.
 
 The game goes on reading the controller in its pause menu, where its scripts stand still. So the core looks at five values
-(`paused_a` to `paused_e` in the offsets) and does not tick while most of them say that the game is paused. The log has a
-line each time their number changes.
+(`paused_a` to `paused_e` in the offsets) and does not tick while all of them are set. Some are
+also set while the world loads. The log has a line each time the menu stops or goes on for this.
 
 The core still has the sound hook, music and [`CodeHook`](api/code-hooks.md), but the loader does not serve them any more:
 songs need writes while the game runs, and code hooks need changes to its code. The temperatures are asked for once, and
@@ -108,5 +119,7 @@ the game version and each step.
 | `a menu is in the game already` | another menu, or this one from before: restart the game |
 | `nothing was changed` | the line before it says what was missing |
 | `natives 3/4` | an address is wrong for this version; the next lines say which |
-| `Hooks gone yes, memory given back yes` | loading failed, and the game is as it was |
+| `memory: hooked yes, stage 0` | the game did not read the controller, or could not run the routine |
+| `memory: the game ended at stage 0` | the system does not let the game run code from its data |
+| `Hooks gone yes` | loading failed; restart the game to get its memory back |
 | `another loader is already running` | it was sent twice; the first one goes on |

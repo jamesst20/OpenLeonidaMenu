@@ -33,8 +33,8 @@ screens.
 
 ## Teleporting
 
-This loads the world there, and takes the vehicle along. `Arrival` says where it ends: at the exact place, on the
-ground, or only where there is something to stand on.
+This holds the player there while the world loads around them, and takes the vehicle along. `Arrival` says where it ends: at the exact place, on the
+ground, on the floor there, or on the street next to a building rather than on its roof.
 
 ```cpp
 Vec3 saved;

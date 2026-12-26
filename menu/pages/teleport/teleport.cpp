@@ -8,7 +8,9 @@ using namespace ol;
 namespace {
 
 int32_t arrival;
-constexpr const char *arrivalNames[] = {"At the exact place", "On the ground there", nullptr};
+constexpr int32_t exactPlace = 0;
+constexpr int32_t groundThere = 1;
+constexpr const char *arrivalNames[] = {"At the exact place", "On the ground there", "On top, such as a roof", nullptr};
 
 void go(const Vec3 &place, Arrival how) {
     if (!Player::teleport(place, how)) {
@@ -16,12 +18,52 @@ void go(const Vec3 &place, Arrival how) {
     }
 }
 
+constexpr float noHeight = -1000.0F;
+
+/* The height of the nearest place that has one. Nine of ten are right within 21 m, which is enough to load the world. */
+float guessHeight(const Vec3 &spot) {
+    float height = 0.0F;
+    float nearest = 1e12F;
+    for (const PlaceSection &section : placeSections) {
+        for (const CatalogGroup &group : section.groups) {
+            for (const CatalogEntry &entry : group.entries) {
+                const Vec3 other = spotOf(entry);
+                const float x = other.x - spot.x;
+                const float y = other.y - spot.y;
+                const float distance = (x * x) + (y * y);
+                if (other.z > noHeight && distance < nearest) {
+                    nearest = distance;
+                    height = other.z;
+                }
+            }
+        }
+    }
+    return height;
+}
+
+/* The marks for these can be in the middle of a building, and they have to be seen from outside. */
+bool isSeenFromOutside(const CatalogEntry &entry) {
+    for (const PlaceSection &section : placeSections) {
+        for (const CatalogGroup &group : section.groups) {
+            const bool isHere = &entry >= group.entries.begin() && &entry < group.entries.end();
+            if (isHere) {
+                return sameText(group.name, "Landmarks") || sameText(group.name, "Landmarks and Places") ||
+                       sameText(group.name, "Sculptures and Statues");
+            }
+        }
+    }
+    return false;
+}
+
 void goTo(const CatalogEntry &entry) {
-    constexpr float noHeight = -1000.0F;
     constexpr Vec3 standing = {.z = 1.0F};
-    const Vec3 spot = spotOf(entry);
-    const bool isExact = arrival == 0 && spot.z > noHeight;
-    go(spot + standing, isExact ? Arrival::OnFloor : Arrival::Ground);
+    Vec3 spot = spotOf(entry);
+    const bool isExact = arrival == exactPlace && spot.z > noHeight;
+    if (spot.z <= noHeight) {
+        spot.z = guessHeight(spot);
+    }
+    const bool isBeside = arrival == groundThere || (arrival == exactPlace && isSeenFromOutside(entry));
+    go(spot + standing, isExact ? Arrival::OnFloor : isBeside ? Arrival::Beside : Arrival::Ground);
 }
 
 /* --- Bookmarks --------------------------------------------------------------------------------- */
@@ -69,13 +111,18 @@ void writeBookmark(TextWriter &out) {
 /* --- Nearby ------------------------------------------------------------------------------------ */
 
 void goToWaypoint() {
-    const uintptr_t mark = memory::readPointer(menu::addresses::waypoint.get());
-    if (!mark || memory::read<uint8_t>(mark + menu::values::waypointHidden.get()) != 0) {
+    constexpr float edge = 20'000.0F; /* far outside the map */
+    if (!menu::natives::waypointIsSet.call<bool>()) {
         showHelp("Set a waypoint on the map first.");
         return;
     }
-    const auto place = memory::read<Vec3>(mark + menu::values::waypointPlace.get());
-    go({.x = place.x, .y = place.y}, Arrival::Ground);
+    const auto place = menu::natives::waypointPlace.call<Vec3>(); /* only x and y */
+    const bool isOnMap = place.x > -edge && place.x < edge && place.y > -edge && place.y < edge; /* not for a NaN */
+    if (!isOnMap || (place.x == 0.0F && place.y == 0.0F)) {
+        showHelp("The game did not say where the waypoint is.");
+        return;
+    }
+    go({.x = place.x, .y = place.y, .z = guessHeight(place)}, Arrival::Ground);
 }
 
 void goAhead() {
@@ -166,10 +213,10 @@ constexpr Setting settings[] = {
 constexpr Item items[] = {
     Action("To the waypoint", goToWaypoint)
         .icon(icons::pin)
-        .about("Grey when the menu does not know where your game version keeps the waypoint.")
-        .needs(needs<Player::teleportNeeds, menu::addresses::waypoint>),
+        .about("Set one on the map first. In a vehicle, it comes along.")
+        .needs(needs<Player::teleportNeeds, menu::natives::waypointIsSet, menu::natives::waypointPlace>),
     Submenu("Places and collectibles", placesPage).icon(icons::raceFlag),
-    Choice("Arrive", arrival, arrivalNames).about("Try the ground when a place inside a building does not work."),
+    Choice("Arrive", arrival, arrivalNames).about("Try the ground when a place inside a building does not work. It ends next to a building, and landmarks always do unless you choose the top."),
     Section("Nearby"),
     Action("25 m ahead", goAhead).needs(needs<Player::teleportNeeds>),
     Action("50 m up", goUp).needs(needs<natives::entityMove>),

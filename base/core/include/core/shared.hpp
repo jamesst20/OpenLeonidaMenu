@@ -31,6 +31,10 @@ struct SharedBlock {
     volatile int32_t fanSpeed; /* in percent, 0 while not known */
     MusicBox music;
     CodeHookBox codeHooks;
+    /* For the loader's log, to tell where the menu stands still. */
+    volatile uint32_t controllerCalls;
+    volatile uint32_t ticksStarted;
+    volatile uint32_t ticksDone;
 
     void log(const char *message);
     /* `write` returns the length of what it wrote. */

@@ -42,7 +42,8 @@ class ButtonTap {
  * Moving through the pages.
  *
  * Up/Down move the cursor (wrapping, past headings), Left/Right change a value, Cross activates,
- * Circle goes back and closes the menu from the first page. The open combo toggles the menu; while
+ * Circle goes back and closes the menu from the first page. Holding it closes the menu from any page, and the menu
+ * opens on that page again. The open combo toggles the menu; while
  * it fires, no other control is applied in the same frame. Held directions repeat after a short
  * delay.
  *
@@ -73,7 +74,11 @@ class Navigation {
     /* Applies one frame of input. */
     NavigationEvents update(const Input &input);
 
-    void close() { isOpen_ = false; }
+    /* The page stays, for the next time that the menu opens. */
+    void close() {
+        isOpen_ = false;
+        heldFrom_ = 0;
+    }
 
     /* Opens the menu as if the user chose these rows, from the first page on. */
     void openAt(List<const int32_t> rows);
@@ -131,6 +136,7 @@ class Navigation {
     bool fires(const Input &input, Direction direction);
     void cancelTaps();
     void releaseDirections();
+    bool keepsHoldingBack(const Input &input, NavigationEvents &events);
     void refreshPage() const;
     void finishFrame();
     void handlePage(const Input &input, NavigationEvents &events);
@@ -147,6 +153,8 @@ class Navigation {
     int32_t depth_ = 1;
     Level levels_[mostLevels];
     uint16_t heldFrames_[DirectionCount] = {};
+    int32_t heldFrom_ = 0; /* the depth that Circle went back from while it is still held, or 0 */
+    int32_t backFrames_ = 0;
     uint32_t searchButton_ = 0;
     uint32_t wheelButton_ = 0;
     ButtonTap searchTap_;

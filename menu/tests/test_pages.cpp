@@ -10,6 +10,7 @@
 #include "ol/ol.hpp"
 
 #include <cmath>
+#include <cstring>
 #include <set>
 #include <string>
 
@@ -29,7 +30,6 @@ using SetStars = test::Recorded<natives::wantedSet>;
 using Ammo = test::Recorded<menu::natives::pedInfiniteAmmo>;
 using Fuel = test::Recorded<natives::vehicleSetFuel>;
 using SetWeather = test::Recorded<natives::weatherSet>;
-using SetPosition = test::Recorded<natives::entitySetPosition>;
 
 uint64_t bitsOf(float number) {
     return __builtin_bit_cast(uint32_t, number);
@@ -54,7 +54,7 @@ void startWith(const char *settings) {
 TEST(everyPageOpensInBothKindsOfGame) {
     /* Without any of the extra natives, as when the search fails, and then with all. */
     for (const bool isComplete : {false, true}) {
-        for (const char *page : {"Player", "Weapons", "Vehicles", "Teleport", "Money", "People", "World", "Chaos",
+        for (const char *page : {"Player", "Fitness and relationship", "Weapons", "Vehicles", "Teleport", "Money", "People", "World", "Chaos",
                                  "Quick wheel", "Misc Menu", "Settings Menu", "About"}) {
             test::start();
             test::putRest(needs<menu::natives::pedInfiniteAmmo, menu::natives::vehicleTracker>);
@@ -178,15 +178,15 @@ TEST(bookmarksAreKept) {
     CHECK(saved.find("teleport_bookmarks=") != std::string::npos);
 
     test::start(saved.c_str());
-    SetPosition::use();
+    Move::use();
     test::putRest(needs<Player::teleportNeeds>);
-    SetPosition::use();
+    Move::use();
     test::openMenu();
     CHECK(test::choose("Teleport"));
     CHECK(test::choose("Go there"));
     test::frames(400);
-    CHECK(SetPosition::count >= 1);
-    CHECK(SetPosition::argument<Vec3>(2).distance({.x = 1.5F, .y = -2.25F, .z = 30.0F}) < 0.01F);
+    CHECK(Move::count >= 1);
+    CHECK(Move::argument<Vec3>(2).distance({.x = 1.5F, .y = -2.25F, .z = 30.0F}) < 0.01F);
 }
 
 TEST(placesAreInTheWorld) {
@@ -211,13 +211,13 @@ TEST(placesAreInTheWorld) {
 
 TEST(everyPlaceListOpensAndTeleports) {
     startWith("");
-    SetPosition::use();
+    Move::use();
     test::putRest(needs<Player::teleportNeeds>);
     for (const PlaceSection &section : placeSections) {
         for (const CatalogGroup &group : section.groups) {
             test::start("");
             test::putRest(needs<Player::teleportNeeds>);
-            SetPosition::use();
+            Move::use();
             test::openMenu();
             CHECK(test::choose("Teleport"));
             CHECK(test::choose("Places and collectibles"));
@@ -228,16 +228,102 @@ TEST(everyPlaceListOpensAndTeleports) {
             test::frames(3);
             const Vec3 spot = spotOf(group.entries[0]);
             if (spot.z < -1000.0F) { /* waits for the ground, and goes back as this world has none */
-                CHECK_EQUAL(SetPosition::count, 0);
-                test::frames(400);
-                CHECK(SetPosition::count > 0);
+                CHECK_EQUAL(Move::count, 1);
+                const Vec3 loaded = Move::argument<Vec3>(2);
+                CHECK(loaded.z > -100.0F && loaded.z < 400.0F); /* the world only loads near its surface */
+                CHECK(std::fabs(loaded.x - spot.x) < 0.1F && std::fabs(loaded.y - spot.y) < 0.1F);
+                test::frames(700);
+                CHECK_EQUAL(Move::count, 5);
                 continue;
             }
-            CHECK(SetPosition::count > 0);
-            const Vec3 sent = SetPosition::argument<Vec3>(2);
+            CHECK(Move::count > 0);
+            const Vec3 sent = Move::argument<Vec3>(2);
             CHECK(std::fabs(sent.x - spot.x) < 0.1F && std::fabs(sent.y - spot.y) < 0.1F);
         }
     }
+}
+
+/* A tower at the first landmark, and a street around it. */
+TEST(landmarksAreSeenFromTheStreet) {
+    static Vec3 middle;
+    const CatalogEntry &landmark = placeSections[0].groups[0].entries[0];
+    middle = spotOf(landmark);
+    for (const bool isOnTop : {false, true}) {
+        startWith(isOnTop ? "teleport_arrival=2\n" : "");
+        test::putRest(needs<Player::teleportNeeds>);
+        Move::use();
+        test::put(
+            natives::surfaceHeight, +[](NativeContext *context) {
+                Vec3 from;
+                std::memcpy(&from, context->args, sizeof from);
+                const float height = (from - middle).horizontalLength() < 25.0F ? 40.0F : 4.0F;
+                std::memcpy(context->args[3].p, &height, sizeof height);
+                context->result[0].u = 1;
+            });
+        test::openMenu();
+        CHECK(test::choose("Teleport"));
+        CHECK(test::choose("Places and collectibles"));
+        CHECK(test::choose(placeSections[0].name));
+        CHECK(test::choose("Landmarks (32)"));
+        CHECK(test::choose(landmark.name));
+        test::frames(200);
+        CHECK(!Player::isTeleporting());
+        const Vec3 landed = Move::argument<Vec3>(2);
+        CHECK_EQUAL(landed.z, isOnTop ? 41.0F : 5.0F);
+        CHECK((landed - middle).horizontalLength() < (isOnTop ? 0.1F : 60.0F));
+    }
+}
+
+TEST(teleportsToTheWaypoint) {
+    using IsSet = test::Recorded<menu::natives::waypointIsSet>;
+    using Mark = test::Recorded<menu::natives::waypointPlace>;
+    startWith("");
+    test::putRest(needs<Player::teleportNeeds>);
+    Move::use();
+    IsSet::use();
+    Mark::use();
+    test::openMenu();
+    CHECK(test::choose("Teleport"));
+    CHECK(test::choose("To the waypoint"));
+    test::frames(3);
+    CHECK_EQUAL(IsSet::count, 1);
+    CHECK_EQUAL(Mark::count, 0); /* not asked for when there is none */
+    CHECK_EQUAL(Move::count, 0);
+
+    IsSet::result = 1;
+    test::frames(3);
+    CHECK(test::choose("To the waypoint")); /* the game says 0, 0 */
+    Mark::result = bitsOf(-1234.0F) | (0x7fc00000ULL << 32); /* not a number */
+    CHECK(test::choose("To the waypoint"));
+    test::frames(3);
+    CHECK_EQUAL(Move::count, 0);
+
+    Mark::result = bitsOf(-1234.0F) | (bitsOf(567.0F) << 32);
+    CHECK(test::choose("To the waypoint"));
+    test::frames(3);
+    CHECK_EQUAL(Move::count, 1);
+    const Vec3 sent = Move::argument<Vec3>(2);
+    CHECK(std::fabs(sent.x + 1234.0F) < 0.1F && std::fabs(sent.y - 567.0F) < 0.1F);
+    CHECK(sent.z > -100.0F && sent.z < 400.0F);
+}
+
+TEST(doorsOpenWithoutKnowingWhichThereAre) {
+    using Door = test::Recorded<menu::natives::vehicleOpenDoor>;
+    using LastVehicle = test::Recorded<natives::lastVehicle>;
+    startWith("");
+    using Cars = test::FakeEntities<1>;
+    Cars::use(EntityKind::Vehicle);
+    Cars::set(0, 0x100, 1);
+    LastVehicle::use();
+    LastVehicle::result = Cars::firstHandle;
+    Door::use();
+    test::openMenu();
+    CHECK(test::choose("Vehicles"));
+    CHECK(test::choose("Open all doors"));
+    test::frames(2);
+    CHECK_EQUAL(Door::count, 6);
+    CHECK_EQUAL(Door::args[2].i, 5);
+    CHECK_EQUAL(Door::args[0].u, Cars::firstHandle);
 }
 
 TEST(placesAreFoundFromTheTop) {

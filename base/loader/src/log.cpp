@@ -2,6 +2,8 @@
 
 #include <cstdio>
 
+#include <ctime>
+
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -24,11 +26,21 @@ static_assert(sizeof(NotificationRequest) == 3120, "the request must match the s
 
 extern "C" int sceKernelSendNotificationRequest(int device, NotificationRequest *request, size_t size, int blocking);
 
+/* Seconds since the first line. */
+static double secondsSoFar() {
+    static double first = -1;
+    timespec now = {};
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    const double seconds = static_cast<double>(now.tv_sec) + (static_cast<double>(now.tv_nsec) * 1e-9);
+    first = first < 0 ? seconds : first;
+    return seconds - first;
+}
+
 void logLine(const char *line) {
     klog_printf("%s\n", line);
     mkdir(files::folder, 0777);
     if (FILE *file = std::fopen(files::log, "a")) {
-        std::fprintf(file, "%s\n", line);
+        std::fprintf(file, "%8.1f  %s\n", secondsSoFar(), line);
         std::fflush(file);
         fsync(fileno(file)); /* so that a crash of the console leaves it readable */
         std::fclose(file);

@@ -1,5 +1,5 @@
-/* Not in the build that only looks. */
-#if !defined(OL_CHECK_ONLY) || defined(OL_WRITE_TEST) || defined(OL_CODE_TEST) || defined(OL_SLOT_TEST) || defined(OL_HOOK_TEST)
+/* Only in the test builds that need it: attaching breaks the loading of the game (docs/LOADER.md). */
+#if defined(OL_WRITE_TEST) || defined(OL_CODE_TEST) || defined(OL_SLOT_TEST) || defined(OL_HOOK_TEST)
 
 #include "ol_loader/attached.hpp"
 
@@ -7,11 +7,8 @@
 #include <chrono>
 #include <csignal>
 #include <cstddef>
-#include <cstring>
-#include <iterator>
 
 #include <sys/ptrace.h>
-#include <sys/sysctl.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -29,36 +26,6 @@ caddr_t whereItIs() {
 }
 
 } // namespace
-
-std::vector<Mapping> mappingsOf(pid_t id) {
-    constexpr int kind = 32; /* KERN_PROC_VMMAP */
-    constexpr size_t smallest = 136;
-    int query[] = {CTL_KERN, KERN_PROC, kind, id};
-    size_t size = 0;
-    if (sysctl(query, std::size(query), nullptr, &size, nullptr, 0) != 0 || size == 0) {
-        return {};
-    }
-    std::vector<uint8_t> records(size + (size / 4) + 0x2000);
-    size = records.size();
-    if (sysctl(query, std::size(query), records.data(), &size, nullptr, 0) != 0) {
-        return {};
-    }
-    std::vector<Mapping> mappings;
-    for (size_t at = 0; at + smallest <= size;) {
-        int32_t length = 0;
-        Mapping mapping = {};
-        std::memcpy(&length, &records[at], sizeof length);
-        std::memcpy(&mapping.start, &records[at + 8], sizeof mapping.start);
-        std::memcpy(&mapping.end, &records[at + 16], sizeof mapping.end);
-        std::memcpy(&mapping.protection, &records[at + 56], sizeof mapping.protection);
-        if (length < static_cast<int32_t>(smallest)) {
-            break;
-        }
-        mappings.push_back(mapping);
-        at += static_cast<size_t>(length);
-    }
-    return mappings;
-}
 
 Attached::Attached(pid_t id) : id_(id) {
     isAttached_ = request(PT_ATTACH, id_);

@@ -1,4 +1,5 @@
 #include "core/atomic.hpp"
+#include "core/boarding.hpp"
 #include "core/controls.hpp"
 #include "core/host.hpp"
 #include "core/images.hpp"
@@ -117,6 +118,7 @@ void runFeatures() {
         updatePropSpawning();
         updateVehicleSpawning();
         updateTeleport();
+        updateBoarding();
     }
     updateWatcher();
     if (isInPlay()) {
@@ -306,30 +308,32 @@ class ScriptLock {
 
 constexpr AddressId pauseSigns[] = {addresses::pausedA, addresses::pausedB, addresses::pausedC, addresses::pausedD,
                                     addresses::pausedE};
-int32_t lastPauseSigns;
+bool wasPauseMenuOpen;
 int32_t pauseLines;
 
-/* What most of the signs say. No single one is sure, as nobody has seen the code that sets them. */
+/* Only when all of them are set, as in the pause menu. Some are also set at other times, such as while the world loads,
+ * and then the menu has to go on: a teleport holds the player until it is done. */
 bool isPauseMenuOpen() {
-    constexpr int32_t mostLines = 40;
-    int32_t known = 0;
-    int32_t set = 0;
+    constexpr int32_t mostLines = 60;
+    bool isOpen = true;
+    char line[] = "paused no , signs .....";
+    char *mark = line + sizeof line - 1 - (sizeof pauseSigns / sizeof pauseSigns[0]);
     for (const AddressId sign : pauseSigns) {
-        if (sign.isKnown()) {
-            known++;
-            set += sign.variable<uint8_t>() != 0 ? 1 : 0;
-        }
+        const bool isSet = sign.isKnown() && sign.variable<uint8_t>() != 0;
+        isOpen = isOpen && isSet;
+        *mark++ = isSet ? '1' : '0';
     }
-    if (set != lastPauseSigns && pauseLines < mostLines) {
+    if (isOpen != wasPauseMenuOpen && pauseLines < mostLines) {
         pauseLines++;
-        static_assert(sizeof pauseSigns / sizeof pauseSigns[0] < 10);
-        char line[] = "0 of 5 signs say that the game is paused";
-        line[0] = static_cast<char>('0' + set);
-        line[5] = static_cast<char>('0' + known);
+        if (isOpen) {
+            line[7] = 'y';
+            line[8] = 'e';
+            line[9] = 's';
+        }
         log(line);
     }
-    lastPauseSigns = set;
-    return set * 2 > known;
+    wasPauseMenuOpen = isOpen;
+    return isOpen;
 }
 
 /* Whether the game's own scripts would run now. The controller is read at other times too. */
@@ -415,6 +419,7 @@ void startCore(const Host *host) {
     resetPropSpawning();
     resetVehicleSpawning();
     resetTeleport();
+    resetBoarding();
     resetTasks();
     resetWatcher();
     resetWheel();
@@ -519,9 +524,13 @@ PadAnswer ol_core_controller(uint32_t held, int8_t leftX, int8_t leftY, int8_t r
         return answerPad(0, {.x = rightX, .y = rightY}, wholeStick);
     }
     const PadAnswer answer = ol_core_pad(held, leftX, leftY, rightX, rightY);
+    activeHost->shared->controllerCalls = activeHost->shared->controllerCalls + 1;
     if (doScriptsRun()) {
         const ScriptLock lock;
+        SharedBlock &shared = *activeHost->shared;
+        shared.ticksStarted = shared.ticksStarted + 1;
         ol_core_tick();
+        shared.ticksDone = shared.ticksDone + 1;
     }
     return answer;
 }

@@ -55,17 +55,97 @@ std::optional<int32_t> readFanSpeed() {
     return (duty * 100 + (fullDuty / 2)) / fullDuty;
 }
 
+/* For some time after a teleport starts, logs once per second how far the game and the menu are. */
+class TeleportWatcher {
+  public:
+    TeleportWatcher(const Game &game, uint64_t shared) : game_(game), shared_(shared) {}
+
+    void start() { polls_ = longest; }
+
+    /* Every 50 ms. */
+    void poll() {
+        if (polls_ == 0) {
+            return;
+        }
+        const auto frame = game_.process.read<uint32_t>(game_.address(addresses::frameIndex));
+        changes_ += frame && *frame != last_ ? 1 : 0;
+        last_ = frame.value_or(last_);
+        if (--polls_ % pollsPerSecond != 0) {
+            return;
+        }
+        if (!frame) {
+            log("watch: the game cannot be read");
+            return;
+        }
+        log("watch: frame changes ", changes_, ", controller ", number(offsetof(SharedBlock, controllerCalls)), ", ticks ",
+            number(offsetof(SharedBlock, ticksStarted)), "/", number(offsetof(SharedBlock, ticksDone)), ", loading ",
+            variable(addresses::loading), ", focus ", variable(addresses::focus), ", warp ", variable(addresses::warp) & 0xffU);
+        changes_ = 0;
+    }
+
+  private:
+    static constexpr uint32_t pollsPerSecond = 20;
+    static constexpr uint32_t longest = 40 * pollsPerSecond;
+
+    [[nodiscard]] uint32_t number(size_t place) const { return game_.process.read<uint32_t>(shared_ + place).value_or(0); }
+    [[nodiscard]] uint32_t variable(AddressId id) const {
+        return game_.process.read<uint32_t>(game_.address(id)).value_or(0);
+    }
+
+    const Game &game_;
+    uint64_t shared_;
+    uint32_t polls_ = 0;
+    uint32_t last_ = 0;
+    uint32_t changes_ = 0;
+};
+
+/* Logs when the game draws no new frames, to tell a freeze from a long loading time. Leaving the game also counts. */
+class StallWatcher {
+  public:
+    explicit StallWatcher(const Game &game)
+        : process_(game.process), frameIndex_(game.address(addresses::frameIndex)) {}
+
+    /* Every 50 ms. */
+    void poll() {
+        constexpr uint32_t pollsPerSecond = 20;
+        constexpr uint32_t longest = 3 * pollsPerSecond;
+        const auto frame = process_.read<uint32_t>(frameIndex_);
+        if (!frame) {
+            return;
+        }
+        if (*frame == last_) {
+            if (++still_ == longest) {
+                log("game: no new frame for 3 seconds");
+            }
+            return;
+        }
+        if (still_ >= longest) {
+            log("game: goes on after about ", still_ / pollsPerSecond, " seconds");
+        }
+        last_ = *frame;
+        still_ = 0;
+    }
+
+  private:
+    Process process_;
+    uint64_t frameIndex_;
+    uint32_t last_ = 0;
+    uint32_t still_ = 0;
+};
+
 /* Does the file work for the core, which leaves its log and settings in the shared block. */
 class CoreMailbox {
   public:
     CoreMailbox(const Process &process, uint64_t shared) : process_(process), shared_(shared) {}
 
-    void poll() {
-        copyLog();
+    /* Returns whether a teleport has started. */
+    bool poll() {
+        const bool hasStarted = copyLog();
         copySettings();
         if (canTell_ && polls_++ % pollsBetweenReadings == 0) {
             tellReadings();
         }
+        return hasStarted;
     }
 
   private:
@@ -94,12 +174,13 @@ class CoreMailbox {
         return process_.read<uint32_t>(shared_ + place);
     }
 
-    void copyLog() {
+    bool copyLog() {
+        bool hasStarted = false;
         using Line = std::array<char, SharedBlock::logLineSize>;
         constexpr uint32_t lineCount = SharedBlock::logLineCount;
         const uint32_t tail = readNumber(offsetof(SharedBlock, logTail)).value_or(0);
         if (tail <= logSeen_) {
-            return;
+            return false;
         }
         for (uint32_t i = std::max(logSeen_, tail > lineCount ? tail - lineCount : 0); i < tail; i++) {
             const uint64_t place = offsetof(SharedBlock, logLines) + ((i % lineCount) * sizeof(Line));
@@ -109,8 +190,10 @@ class CoreMailbox {
             }
             line->back() = '\0';
             log("core: ", line->data());
+            hasStarted = hasStarted || std::string_view(line->data()).starts_with("[ol] teleport: to ");
         }
         logSeen_ = tail;
+        return hasStarted;
     }
 
     void copySettings() {
@@ -443,13 +526,9 @@ const char *textOf(LoadResult result) {
     case LoadResult::Failed:
         return "The menu could not be loaded. The game is unchanged.";
     case LoadResult::LeftOver:
-        return "The menu could not be loaded. Restart the game.";
-    case LoadResult::NotReleased:
-        return "The game is still paused. Close it.";
-    case LoadResult::NotRestored:
         break;
     }
-    return "The game could not be put back. It will close.";
+    return "The menu could not be loaded. Restart the game.";
 }
 
 } // namespace
@@ -480,9 +559,15 @@ int main() {
     }
 
     CoreMailbox mailbox(game->process, menu.shared);
+    StallWatcher watcher(*game);
+    TeleportWatcher teleports(*game, menu.shared);
     constexpr useconds_t betweenPolls = 50'000;
     while (!game->process.isGone()) {
-        mailbox.poll();
+        if (mailbox.poll()) {
+            teleports.start();
+        }
+        watcher.poll();
+        teleports.poll();
         usleep(betweenPolls);
     }
     log("game exited");

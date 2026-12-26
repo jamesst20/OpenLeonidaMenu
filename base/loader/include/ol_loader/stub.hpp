@@ -22,6 +22,23 @@ MachineCode soundTrampoline(uint64_t previous, uint64_t coreSound);
  * the function of the game returns instead. */
 MachineCode codeTrampoline(uint64_t routine, std::span<const uint8_t> replaced, uint64_t next);
 
+/* What the routine that sets memory aside keeps. All zero at first. */
+struct MemoryRequest {
+    enum Stage : uint32_t { NotStarted, Asks, Fills, Protects, Done };
+
+    uint32_t inside;  /* calls that have not returned */
+    uint32_t isTaken; /* only one call does the work */
+    uint32_t stage;
+    int32_t protectResult;
+    uint64_t region; /* what mmap returned */
+};
+
+/* For the controller slot: calls the previous routine, and the first time also asks the system for `size` bytes, fills them
+ * with their own address so that they are really there, and makes the first `codeSize` of them read-only, which gives these
+ * an entry of their own in the system's list. `systemCall` is a `syscall` instruction of the system's library with a
+ * return after it. */
+MachineCode memoryStub(uint64_t previous, uint64_t request, uint64_t systemCall, uint64_t size, uint64_t codeSize);
+
 /* What the test routine for the controller slot keeps, and what it needs. All zero at first but for the context. */
 struct PadProbe {
     uint32_t inside;    /* calls that have not returned */

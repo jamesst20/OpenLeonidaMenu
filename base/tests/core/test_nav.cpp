@@ -248,6 +248,76 @@ TEST(theComboClosesWithoutSideEffects) {
     CHECK_EQUAL(changes, 0);
 }
 
+/* Returns after how many frames the menu closed, or 0. */
+int32_t holdCircle(Menu &menu, int32_t frames) {
+    menu.step(buttons::circle, buttons::circle);
+    for (int32_t i = 1; i <= frames; i++) {
+        if (menu.step(buttons::circle).closed) {
+            return i;
+        }
+    }
+    return 0;
+}
+
+TEST(holdingCircleClosesTheMenuAndKeepsThePage) {
+    Menu menu(nestedPage);
+    goDeep(menu);
+    CHECK_EQUAL(holdCircle(menu, 60), 15);
+    CHECK(!menu.navigation.isOpen());
+    CHECK(!menu.step(buttons::circle).moved);
+    menu.step(0);
+
+    menu.tap(test::openCombo);
+    CHECK(menu.navigation.top().page == &innerPage);
+    CHECK_EQUAL(menu.cursor(), 1);
+
+    /* The way back is still there. */
+    menu.tap(buttons::circle);
+    CHECK(menu.navigation.top().page == &statsPage);
+    CHECK_EQUAL(menu.cursor(), 1);
+    CHECK(menu.tap(buttons::circle, 2).closed);
+}
+
+TEST(theComboKeepsThePageToo) {
+    Menu menu(nestedPage);
+    goDeep(menu);
+    CHECK(menu.tap(test::openCombo).closed);
+    CHECK(menu.tap(test::openCombo).opened);
+    CHECK(menu.navigation.top().page == &innerPage);
+    CHECK_EQUAL(menu.cursor(), 1);
+}
+
+TEST(aShortOrInterruptedHoldOnlyGoesBack) {
+    Menu menu(nestedPage);
+    goDeep(menu);
+    CHECK_EQUAL(holdCircle(menu, 14), 0);
+    menu.step(0);
+    CHECK(menu.navigation.isOpen());
+    CHECK(menu.navigation.top().page == &statsPage);
+
+    CHECK_EQUAL(holdCircle(menu, 5), 0);
+    menu.step(buttons::circle | buttons::padDown, buttons::padDown);
+    for (int32_t i = 0; i < 40; i++) {
+        menu.step(buttons::circle);
+    }
+    CHECK(menu.navigation.isOpen());
+    CHECK(menu.navigation.top().page == &nestedPage);
+}
+
+TEST(holdingCircleKeepsThePageOfACategory) {
+    Menu menu(nestedPage);
+    menu.navigation.setCategories(true);
+    menu.step(0);
+    menu.tap(buttons::r1);
+    menu.tap(buttons::cross);
+    CHECK(menu.navigation.top().page == &innerPage);
+    CHECK_EQUAL(holdCircle(menu, 60), 15);
+    menu.step(0);
+    menu.tap(test::openCombo);
+    CHECK(menu.navigation.top().page == &innerPage);
+    CHECK(!menu.navigation.isOnFirstPage());
+}
+
 TEST(aHeldDirectionRepeats) {
     Menu menu(longPage);
     menu.step(buttons::padDown, buttons::padDown);

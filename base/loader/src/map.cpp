@@ -11,15 +11,19 @@
 #include <string>
 #include <vector>
 
-#include <sys/ptrace.h>
+#include <sys/mman.h>
+#include <unistd.h>
+
+#include <ps5/kernel.h>
 
 #include "core/host.hpp"
 #include "core_image.hpp"
-#include "ol_loader/borrowed_thread.hpp"
+#include "ol_loader/direct_memory.hpp"
 #include "ol_loader/files.hpp"
 #include "ol_loader/log.hpp"
 #include "ol_loader/relocations.hpp"
 #include "ol_loader/stub.hpp"
+#include "ol_loader/system_memory.hpp"
 #include "ol_loader/verify.hpp"
 #include "ol_version.hpp"
 #include "ui_images.hpp"
@@ -219,37 +223,199 @@ std::vector<uint8_t> regionFor(const Game &game, Plan &plan, uint64_t region) {
     return bytes;
 }
 
-/* All or none. */
-bool setSlots(Attached &debugger, const std::array<const Slot *, 3> &slots) {
-    for (const Slot *slot : slots) {
-        uint64_t now = 0;
-        if (!debugger.copy(PIOD_READ_D, slot->address, &now, sizeof now) || now != slot->routine) {
-            log("hooks: the ", slot->name, " slot has changed");
-            return false;
+/* Changes them one by one while the game runs. The controller slot is last, as the menu does nothing without it. */
+bool setSlots(const Game &game, const std::array<const Slot *, 3> &slots) {
+    return std::ranges::all_of(slots, [&](const Slot *slot) {
+        const bool isSet = replaceDirectly(game.process, slot->address, slot->routine, slot->trampoline);
+        if (!isSet) {
+            log("hooks: the ", slot->name, " slot could not be changed");
         }
-    }
-    return std::ranges::all_of(slots, [&](const Slot *slot) { return setSlot(debugger, slot->address, slot->trampoline); });
+        return isSet;
+    });
 }
 
-/* Whether none of them leads to our memory any more. */
-bool resetSlots(Attached &debugger, const std::array<const Slot *, 3> &slots) {
-    bool isReset = true;
-    for (const Slot *slot : slots) {
-        uint64_t now = 0;
-        const bool isRead = debugger.copy(PIOD_READ_D, slot->address, &now, sizeof now);
-        isReset = isRead && (now != slot->trampoline || setSlot(debugger, slot->address, slot->routine)) && isReset;
+/* Whether the slot does not lead to `trampoline` any more. */
+bool resetSlot(const Game &game, const Slot &slot, uint64_t trampoline) {
+    constexpr int32_t mostTries = 5;
+    for (int32_t i = 0; i < mostTries; i++) {
+        const auto now = game.process.read<uint64_t>(slot.address);
+        if (now && *now != trampoline) {
+            return true;
+        }
+        static_cast<void>(replaceDirectly(game.process, slot.address, trampoline, slot.routine));
     }
-    return isReset;
+    return game.process.read<uint64_t>(slot.address) == slot.routine;
+}
+
+/* The unused end of the game's data, which holds a small routine for a moment. */
+class Room {
+  public:
+    static constexpr size_t size = 0x100;
+    static constexpr size_t requestPlace = size - 0x20;
+    static_assert(requestPlace + sizeof(MemoryRequest) <= size);
+
+    explicit Room(const Game &game) : game_(game) {}
+
+    /* Looks for two seconds whether the room is there and unused. */
+    [[nodiscard]] bool find() {
+        constexpr int32_t looks = 5;
+        constexpr useconds_t pause = 400'000;
+        dynlib_obj_t program = {};
+        if (kernel_dynlib_obj(game_.process.id(), 0, &program) != 0 || uint64_t(program.mapbase) != game_.base) {
+            log("room: no record of the program");
+            return false;
+        }
+        const uint64_t end = game_.base + uint64_t(program.mapsize);
+        const std::vector<Mapping> mappings = mappingsOf(game_.process.id());
+        const auto last = std::ranges::find(mappings, end, &Mapping::end);
+        if (last == mappings.end() || last->start <= game_.base || end - last->start < size ||
+            last->protection != (PROT_READ | PROT_WRITE)) {
+            log("room: the end of the program is not plain data here");
+            return false;
+        }
+        mapping_ = *last;
+        address_ = end - size;
+        for (int32_t i = 0; i < looks; i++) {
+            if (!isEmpty()) {
+                log("room: ", Hex{address_}, " is in use");
+                return false;
+            }
+            usleep(pause);
+        }
+        return true;
+    }
+
+    /* Nothing leads to the routine yet. */
+    [[nodiscard]] bool fill(const MachineCode &routine) const {
+        return routine.size() <= requestPlace && writeDirectly(game_.process, address_, routine) &&
+               protect(PROT_READ | PROT_WRITE | PROT_EXEC);
+    }
+
+    /* As it was before. */
+    [[nodiscard]] bool clear() const {
+        constexpr std::array<uint8_t, size> zeros = {};
+        const bool isProtected = protect(PROT_READ | PROT_WRITE);
+        return (isEmpty() || writeDirectly(game_.process, address_, zeros)) && isEmpty() && isProtected;
+    }
+
+    [[nodiscard]] uint64_t address() const { return address_; }
+    [[nodiscard]] uint64_t requestAddress() const { return address_ + requestPlace; }
+    [[nodiscard]] std::optional<MemoryRequest> request() const { return game_.process.read<MemoryRequest>(requestAddress()); }
+
+  private:
+    [[nodiscard]] bool isEmpty() const {
+        const auto bytes = game_.process.read<std::array<uint8_t, size>>(address_);
+        return bytes && std::ranges::all_of(*bytes, [](uint8_t byte) { return byte == 0; });
+    }
+
+    /* This is for the whole entry of the system's list. */
+    [[nodiscard]] bool protect(int32_t protection) const {
+        const pid_t id = game_.process.id();
+        return kernel_mprotect(id, address_, size, protection) == 0 &&
+               isOwnEntry(id, mapping_.start, mapping_.end - mapping_.start, protection);
+    }
+
+    const Game &game_;
+    Mapping mapping_ = {};
+    uint64_t address_ = 0;
+};
+
+/* What the game's own thread got from the system. */
+struct Memory {
+    uint64_t region = 0;
+    bool isTaken = false;    /* the game has it, also when it is of no use */
+    bool isRoomClean = true;
+};
+
+/* Waits until the routine is done, or for five seconds. */
+MemoryRequest waitForMemory(const Game &game, const Room &room) {
+    constexpr int32_t mostTries = 1'000;
+    constexpr useconds_t pause = 5'000;
+    MemoryRequest request = {};
+    for (int32_t i = 0; i < mostTries && request.stage != MemoryRequest::Done && !game.process.isGone(); i++) {
+        usleep(pause);
+        request = room.request().value_or(request);
+    }
+    return request;
+}
+
+/* Whether no thread is in the routine any more, which nothing leads to now. */
+bool waitUntilLeft(const Room &room) {
+    constexpr int32_t mostTries = 100;
+    constexpr int32_t enough = 10; /* looks in a row, as a call is not counted in its first and last instructions */
+    constexpr useconds_t pause = 20'000;
+    int32_t quiet = 0;
+    for (int32_t i = 0; i < mostTries && quiet < enough; i++) {
+        usleep(pause);
+        const std::optional<MemoryRequest> request = room.request();
+        quiet = request && request->inside == 0 ? quiet + 1 : 0;
+    }
+    return quiet == enough;
+}
+
+/* Lets the game ask for its new memory itself, the next time that it reads the controller. */
+Memory takeMemory(const Game &game, Room &room, const Slot &pad, uint64_t systemCall, size_t size) {
+    Memory memory;
+    const MachineCode routine = memoryStub(pad.routine, room.requestAddress(), systemCall, size, image::writableStart);
+    log("memory: about to put a routine of ", routine.size(), " bytes at ", Hex{room.address()});
+    if (!room.fill(routine)) {
+        log("memory: the routine could not be placed");
+        memory.isRoomClean = room.clear();
+        return memory;
+    }
+    log("memory: about to let the game run it");
+    const bool isHooked = replaceDirectly(game.process, pad.address, pad.routine, room.address());
+    const MemoryRequest request = isHooked ? waitForMemory(game, room) : MemoryRequest{};
+    const bool isUnhooked = resetSlot(game, pad, room.address());
+    if (game.process.isGone()) {
+        log("memory: the game ended at stage ", request.stage);
+        memory.isRoomClean = false;
+        return memory;
+    }
+    const bool isLeft = isUnhooked && waitUntilLeft(room);
+    const MemoryRequest last = room.request().value_or(request); /* it may have come late */
+    memory.isTaken = last.stage >= MemoryRequest::Fills && last.region % pageSize == 0;
+    memory.isRoomClean = isLeft && room.clear();
+    log("memory: hooked ", isHooked ? "yes" : "NO", ", stage ", last.stage, ", region ", Hex{last.region}, ", protection ", last.protectResult,
+        ", unhooked ", isUnhooked ? "yes" : "NO", ", left ", isLeft ? "yes" : "NO", ", room clean ", memory.isRoomClean ? "yes" : "NO");
+    if (last.stage == MemoryRequest::Done && last.region != 0 && last.region % pageSize == 0 && last.protectResult == 0) {
+        memory.region = last.region;
+    }
+    return memory;
+}
+
+/* Puts the whole menu into the new memory and makes its code executable. Returns what went wrong, or nullptr. */
+const char *fillMemory(const Game &game, Plan &plan, uint64_t region) {
+    const pid_t id = game.process.id();
+    if (!isOwnEntry(id, region, image::writableStart, PROT_READ)) {
+        return "the new code has no entry of its own";
+    }
+    const std::vector<uint8_t> bytes = regionFor(game, plan, region);
+    log("map: about to write ", Hex{plan.at.size}, " bytes, ", Hex{image::writableStart}, " of them code");
+    /* Nothing uses this memory, so each word of it still has to hold its address. */
+    std::vector<uint64_t> now(plan.at.size / sizeof(uint64_t));
+    if (bytes.empty() || !game.process.readBytes(region, {reinterpret_cast<uint8_t *>(now.data()), plan.at.size}) ||
+        !std::ranges::all_of(now, [region](uint64_t word) { return word == region; })) {
+        return "the new memory is not as the routine left it";
+    }
+    if (!writeDirectly(game.process, region, bytes)) {
+        return "the menu could not be written";
+    }
+    log("map: about to make the code executable");
+    if (kernel_mprotect(id, region, image::writableStart, PROT_READ | PROT_EXEC) != 0 ||
+        !isOwnEntry(id, region, image::writableStart, PROT_READ | PROT_EXEC)) {
+        return "the new code could not be made executable";
+    }
+    return nullptr;
 }
 
 } // namespace
 
 LoadedMenu loadMenu(const Game &game) {
     static_assert(image::trampolines % 16 == 0 && image::writableStart % pageSize == 0 && image::bootHost >= image::writableStart);
-    const pid_t id = game.process.id();
     const uint64_t systemCall = findSystemCall(game);
-    std::optional<Slots> slots = readSlots(game);
-    if (systemCall == 0 || !slots || mappingsOf(id).empty()) {
+    const std::optional<Slots> slots = readSlots(game);
+    if (systemCall == 0 || !doesReturnAfter(game, systemCall) || !slots) {
         log("map: something the loader needs is missing; nothing was changed");
         return {.result = LoadResult::NotTried};
     }
@@ -261,55 +427,36 @@ LoadedMenu loadMenu(const Game &game) {
         log("map: sceKernelGetProcessTime not found, and without a clock the menu cannot tell a pause");
         return {.result = LoadResult::NotTried};
     }
+    const std::array<const Slot *, 3> all = {&plan.slots.image, &plan.slots.render, &plan.slots.pad};
+    log("map: about to look up the pages of the slots");
+    if (!std::ranges::all_of(all, [&](const Slot *slot) { return isPlaceRight(game.process, slot->address); })) {
+        log("map: the page tables of the game are not as expected; nothing was changed");
+        return {.result = LoadResult::NotTried};
+    }
+    Room room(game);
+    if (!room.find()) {
+        return {.result = LoadResult::NotTried};
+    }
 
-    uint64_t region = 0;
-    log("map: about to pause the game and put in ", Hex{plan.at.size}, " bytes, ", Hex{image::writableStart}, " of them code");
-    const Visit visit = ol::loader::visit(game, systemCall, [&](Attached &debugger, BorrowedThread &thread, Visit &result) -> const char * {
-        region = thread.mapPages(plan.at.size);
-        if (region == 0) {
-            return "the game has no memory for it";
+    const Memory memory = takeMemory(game, room, plan.slots.pad, systemCall, plan.at.size);
+    if (memory.region == 0 || !memory.isRoomClean) {
+        return {.result = memory.isTaken || !memory.isRoomClean ? LoadResult::LeftOver : LoadResult::Failed};
+    }
+    const char *problem = fillMemory(game, plan, memory.region);
+    if (!problem) {
+        log("hooks: about to change the slots");
+        problem = setSlots(game, all) ? nullptr : "the hooks could not be placed";
+    }
+    if (problem) {
+        bool isReset = true;
+        for (const Slot *slot : all) {
+            isReset = (slot->trampoline == 0 || resetSlot(game, *slot, slot->trampoline)) && isReset;
         }
-        const std::array<const Slot *, 3> all = {&plan.slots.pad, &plan.slots.render, &plan.slots.image};
-        const auto put = [&]() -> const char * {
-            if (region % pageSize != 0) {
-                return "the new memory is not at the start of a page";
-            }
-            const std::vector<uint8_t> bytes = regionFor(game, plan, region);
-            /* Writing all of it, also the zeros, shows that the game really has that much memory. */
-            if (bytes.empty() || !writeWhileStopped(debugger, region, bytes)) {
-                return "the menu could not be written";
-            }
-            if (const char *problem = makeExecutable(thread, id, region, image::writableStart)) {
-                return problem;
-            }
-            log("hooks: about to change the slots");
-            return setSlots(debugger, all) ? nullptr : "the hooks could not be placed";
-        };
-        const char *problem = put();
-        if (problem) {
-            /* The game has not gone on, so nothing can be in the new code yet. */
-            result.isHooked = !resetSlots(debugger, all);
-            result.isClean = !result.isHooked && thread.unmapPages(id, region, plan.at.size);
-        }
-        return problem;
-    });
-
-    if (!visit.isRestored) {
-        log("map: the borrowed thread could NOT be put back", visit.problem ? ": " : "", visit.problem ? visit.problem : "");
-        return {.result = LoadResult::NotRestored};
+        log("map: ", problem, ". Hooks gone ", isReset ? "yes" : "NO", "; its memory stays until the game ends");
+        return {.result = LoadResult::LeftOver};
     }
-    if (visit.problem) {
-        log("map: ", visit.problem, ". Hooks gone ", visit.isHooked ? "NO" : "yes", ", memory given back ", visit.isClean ? "yes" : "NO",
-            ", let go ", visit.isFree ? "yes" : "NO");
-    }
-    if (!visit.isFree) {
-        return {.result = LoadResult::NotReleased};
-    }
-    if (visit.problem) {
-        return {.result = visit.isHooked || !visit.isClean ? LoadResult::LeftOver : LoadResult::Failed};
-    }
-    log("map: core at ", Hex{region}, ", settings ", plan.settings.size(), " bytes; controller, render and image hooks in place");
-    return {.result = LoadResult::Loaded, .shared = region + plan.at.shared};
+    log("map: core at ", Hex{memory.region}, ", settings ", plan.settings.size(), " bytes; controller, render and image hooks in place");
+    return {.result = LoadResult::Loaded, .shared = memory.region + plan.at.shared};
 }
 
 } // namespace ol::loader

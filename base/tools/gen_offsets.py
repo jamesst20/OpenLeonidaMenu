@@ -9,7 +9,7 @@ Every game version has one JSON file in base/offsets and may have one in menu/of
 
 A name like entity_position becomes entityPosition. A base entry must exist in every base file, with
 null when it is not known for that version and the core can do without it. A menu entry may be missing from some versions; the menu can ask with isKnown() and is told so while
-building.
+building. A native may have null as its uid when only its address is known.
 
 Usage: gen_offsets.py --base base/offsets --menu menu/offsets --out build/generated
 """
@@ -98,6 +98,8 @@ def collect(files: dict[str, dict], area: str, folder: str) -> list[Entry]:
                 entry = entries.setdefault(entry.full_name, entry)
                 entry.value[version] = number(where, spec[key])
                 if group == "natives":
+                    if "uid" in spec and spec["uid"] is None:
+                        continue  # not known, so the loader cannot check or search it
                     uid = number(where, spec.get("uid", 0))
                     if uid == 0:
                         raise OffsetsError(f"{where}: a native needs its uid")

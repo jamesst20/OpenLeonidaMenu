@@ -75,6 +75,16 @@ class GenOffsets(unittest.TestCase):
             "unknownOffset, /* menu::addresses::wanted */", gen_offsets.builds_header(base, entries)
         )
 
+    def test_menu_native_without_a_known_uid(self):
+        self.write("base", "01.003.001", base_file())
+        self.write("menu", "01.003.001", {"natives": {"mark": {"uid": None, "address": "0x500000"}}})
+        base, entries, _ = self.read()
+        builds = gen_offsets.builds_header(base, entries)
+        self.assertIn('{"menu::natives::mark", OffsetKind::Native, 0x0ULL}', builds)
+        self.assertIn("0x500000ULL, /* menu::natives::mark */", builds)
+        self.write("menu", "01.003.001", {"natives": {"mark": {"address": "0x500000"}}})
+        self.assert_fails("needs its uid")
+
     def test_mistakes_are_explained(self):
         self.write("base", "01.002.001", base_file(addresses={"ped": "0x1"}))
         self.write("base", "01.003.001", base_file())

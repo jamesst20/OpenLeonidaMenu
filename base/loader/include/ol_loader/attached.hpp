@@ -7,16 +7,9 @@
 
 #include <sys/types.h>
 
+#include "ol_loader/system_memory.hpp"
+
 namespace ol::loader {
-
-struct Mapping {
-    uint64_t start;
-    uint64_t end;
-    int32_t protection;
-};
-
-/* The memory of a process as the system lists it, or nothing. */
-std::vector<Mapping> mappingsOf(pid_t id);
 
 /* Attached to a process as its debugger for as long as this exists. Lets go at the end, whatever happened. */
 class Attached {

@@ -210,10 +210,10 @@ TEST(aPassengerStaysInTheSeat) {
     start();
     SetFlag::use();
     IntoVehicle::use();
-    Player::current().enter(vehicle(), seats::passenger);
+    Person(Player::current()).enter(vehicle(), seats::passenger);
     CHECK_EQUAL(SetFlag::args[3].u, 1);
     CHECK_EQUAL(IntoVehicle::args[2].u, Entities::handle(car).lo);
-    Player::current().enter(vehicle());
+    Person(Player::current()).enter(vehicle());
     CHECK_EQUAL(SetFlag::args[3].u, 0);
     CHECK_EQUAL(IntoVehicle::args[4].i, seats::driver);
     Player::current().setStaysInSeat(true);

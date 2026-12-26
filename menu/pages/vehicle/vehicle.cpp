@@ -154,6 +154,13 @@ void own(const Vehicle &vehicle) {
 
 void openDoors(const Vehicle &vehicle) {
     constexpr int32_t mostDoors = 8; /* with the bonnet and the boot */
+    if (!menu::natives::vehicleHasDoor.isKnown()) {
+        constexpr int32_t usualDoors = 6; /* the game leaves out those that are not there */
+        for (int32_t door = 0; door < usualDoors; door++) {
+            menu::natives::vehicleOpenDoor.call(vehicle, door, false, false);
+        }
+        return;
+    }
     for (int32_t door = 0; door < mostDoors; door++) {
         if (menu::natives::vehicleHasDoor.call<bool>(vehicle, door)) {
             menu::natives::vehicleOpenDoor.call(vehicle, door, false, false);
@@ -198,8 +205,8 @@ void useNew(const Vehicle &vehicle, VehicleResult result) {
         }
     }
     if (removesOld && old) {
-        /* The player leaves it first. */
-        Scheduler::later({.seconds = 0.5F}, [old] { old.remove(); });
+        /* The player leaves it first, which may need some tries. */
+        Scheduler::later({.seconds = 4.5F}, [old] { old.remove(); });
     }
 }
 
@@ -329,7 +336,7 @@ constexpr Item items[] = {
     Action("Remove my last vehicle", withVehicle<remove>).needs(needs<Entity::removeNeeds>),
     Section("Doors and lights"),
     Action("Open all doors", withVehicle<openDoors>)
-        .needs(needs<menu::natives::vehicleHasDoor, menu::natives::vehicleOpenDoor>),
+        .needs(needs<menu::natives::vehicleOpenDoor>),
     Action("Shut all doors", withVehicle<shutDoors>).needs(needs<menu::natives::vehicleShutDoors>),
     Toggle("Low suspension", isLow).needs(needs<menu::natives::vehicleLower>),
     Toggle("Siren", hasSiren).about("For vehicles that have one.").needs(needs<menu::natives::vehicleSiren>),

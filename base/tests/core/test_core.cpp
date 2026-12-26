@@ -325,7 +325,7 @@ TEST(tellsWhatTheButtonsDo) {
 
     CHECK(test::choose("Inner"));
     CHECK(test::shows(">Switch<"));
-    CHECK(test::shows(">Back<"));
+    CHECK(test::shows(">Back (hold: close)<"));
     CHECK(!test::shows(">Reset<"));
     CHECK(test::select("Speed"));
     CHECK(test::shows(">Change<"));
@@ -333,7 +333,7 @@ TEST(tellsWhatTheButtonsDo) {
 
     config.theme.hints = static_cast<int32_t>(HintPlace::Off);
     test::frames(2);
-    CHECK(!test::shows(">Back<"));
+    CHECK(!test::shows(">Back (hold: close)<"));
 }
 
 TEST(buttonsHaveNamesWithoutTheirPictures) {
@@ -401,20 +401,22 @@ TEST(theControllerHookRunsTheMenu) {
     CHECK(!isMenuOpen());
 }
 
-TEST(theMenuStopsWhenMostSignsSayPause) {
+TEST(theMenuStopsWhenAllSignsSayPause) {
     constexpr int32_t longPause = 15; /* frames */
     test::start();
     controllerFrame(test::openCombo);
     controllerFrame();
     CHECK(isMenuOpen());
 
-    test::game.pauseSigns[1] = 1;
-    test::game.pauseSigns[4] = 1; /* two of five may be wrong */
+    for (const int32_t sign : {1, 2, 3}) {
+        test::game.pauseSigns[sign] = 1; /* seen on a console while the world loaded */
+    }
     test::game.locks = 0;
     controllerFrame();
     CHECK_EQUAL(test::game.locks, 1);
 
     test::game.pauseSigns[0] = 1;
+    test::game.pauseSigns[4] = 1;
     test::game.locks = 0;
     for (int32_t i = 0; i < longPause; i++) {
         controllerFrame();

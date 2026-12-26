@@ -21,7 +21,8 @@ def named_natives(folder: Path) -> dict[str, int]:
     named = {}
     for path in sorted(folder.glob("*.json")):
         for name, native in json.loads(path.read_text()).get("natives", {}).items():
-            named[name] = int(native["uid"], 0)
+            if native["uid"] is not None:
+                named[name] = int(native["uid"], 0)
     return named
 
 

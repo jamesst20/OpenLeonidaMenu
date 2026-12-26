@@ -56,6 +56,21 @@ TEST(theSoundTrampoline) {
                                                      "ffd04c89e04883c408415c5bc3");
 }
 
+/* Runs as real code in the load test. This is only for what is easy to get wrong when it changes. */
+TEST(theMemoryRoutineIsShortAndItsJumpsLandInside) {
+    const MachineCode code = memoryStub(first, second, first, 0x1cc000, 0x108000);
+    CHECK(code.size() <= 0x100 - 0x20);
+    int32_t jumps = 0;
+    for (size_t i = 0; i + 6 <= code.size(); i++) {
+        if (code[i] == 0x0f && code[i + 1] == 0x85) {
+            const size_t target = i + 6 + code[i + 2] + (static_cast<size_t>(code[i + 3]) << 8);
+            CHECK(target < code.size() && code[i + 4] == 0 && code[i + 5] == 0);
+            jumps++;
+        }
+    }
+    CHECK_EQUAL(jumps, 2);
+}
+
 TEST(theCodeTrampoline) {
     constexpr uint8_t replaced[] = {0x55, 0x48, 0x89, 0xe5, 0x41, 0x57};
     const std::string restored = "415f415e415d415c415b415a415941585f5e5d5b5a59589d488da42480000000";

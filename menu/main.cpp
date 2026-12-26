@@ -1,6 +1,7 @@
 #include "about/about.hpp"
 #include "chaos/chaos.hpp"
 #include "common/common.hpp"
+#include "fitness/fitness.hpp"
 #include "misc/misc.hpp"
 #include "money/money.hpp"
 #include "people/people.hpp"
@@ -19,7 +20,8 @@ using namespace ol;
 
 namespace {
 
-const Feature *const switches[] = {&playerFeature, &weaponsFeature, &vehicleFeature, &worldFeature, &chaosFeature};
+const Feature *const switches[] = {&playerFeature, &weaponsFeature, &vehicleFeature, &worldFeature, &chaosFeature,
+                                   &fitnessFeature};
 
 void turnAllOff() {
     for (const Feature *const feature : switches) {
@@ -31,6 +33,7 @@ void turnAllOff() {
 
 constexpr Item items[] = {
     Submenu("Player", playerPage).icon(icons::person),
+    Submenu("Fitness and relationship", fitnessPage).icon(icons::heart),
     Submenu("Weapons", weaponsPage).icon(icons::gun),
     Submenu("Vehicles", vehiclePage).icon(icons::car),
     Submenu("Teleport", teleportPage).icon(icons::pin),
@@ -50,6 +53,7 @@ constexpr Page mainPage = {.title = "Main Menu", .items = items};
 const Feature *const features[] = {
     &playerFeature, &weaponsFeature, &vehicleFeature, &teleportFeature,   &moneyFeature,
     &peopleFeature, &worldFeature,   &chaosFeature,   &quickWheelFeature, &overlayFeature,
+    &fitnessFeature,
 };
 
 } // namespace

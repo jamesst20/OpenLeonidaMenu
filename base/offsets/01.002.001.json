@@ -34,6 +34,8 @@
     "outfit_draft_free": { "uid": "0x8d7fc24751107432", "address": "0x6faeea0" },
     "ped_set_flag": { "uid": "0x40be3b9ce6ec01b3", "address": "0x703ee80" },
     "ped_into_vehicle": { "uid": "0x61e3f9c208a4f29d", "address": "0x6eed140" },
+    "ped_seat": { "uid": null, "address": "0x6ef1830", "note": "person, vehicle, seat; for the player" },
+    "ped_clear_tasks": { "uid": null, "address": "0x711db30", "note": "person, 0, 0; at once" },
     "model_loaded": { "uid": "0x622a2e49ed7c4747", "address": "0x70d0cd0" },
     "model_request": { "uid": "0x9db903cf05d701c5", "address": "0x70d1e10" },
     "model_release": { "uid": "0xd742b065b5269106", "address": "0x70d6590" },

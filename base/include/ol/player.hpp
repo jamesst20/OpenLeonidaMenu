@@ -16,8 +16,10 @@ enum class Account : uint8_t { Cash, Bank };
 /* Where a teleport ends. */
 enum class Arrival : uint8_t {
     Exact,   /* at the position, also in the air */
-    Ground,  /* on the ground or water there, or else back to the start; a height within 100 m or so is enough */
-    OnFloor, /* only where there is something to stand on, or else back to the start */
+    Ground,  /* on the ground or water there, or else back to the start; a height within 100 m or so is
+              * enough */
+    OnFloor, /* where there is something to stand on, also some metres below, or else like Beside */
+    Beside,  /* like Ground, but next to a building there and not on its roof */
 };
 
 class Player : public Person {
@@ -48,9 +50,12 @@ class Player : public Person {
     /* The game takes limited amounts at once, and the bank has a limit too. */
     [[nodiscard]] int64_t mostToAdd(Account account = Account::Cash) const;
 
+    /* Puts the player in a seat within some frames. When that fails, they are free to move and get told. */
+    void enter(const Vehicle &vehicle, int32_t seat = seats::driver) const;
+
+    static constexpr auto enterNeeds = listOf<natives::pedSeat, natives::pedClearTasks, natives::pedSetFlag>;
     static constexpr auto teleportNeeds =
-        listOf<natives::entitySetPosition, natives::entityFreeze, natives::sceneFocus, natives::sceneLoad,
-               natives::sceneStop, natives::focusClear, natives::surfaceHeight>;
+        listOf<natives::entityMove, natives::entityFreeze, natives::surfaceHeight>;
     static constexpr auto wantedNeeds =
         listOf<natives::wantedLevel, natives::wantedSet, natives::wantedClear, natives::wantedEndChase,
                natives::wantedEndSearch, natives::wantedForgetCrimes, natives::wantedMax, natives::wantedPoints,

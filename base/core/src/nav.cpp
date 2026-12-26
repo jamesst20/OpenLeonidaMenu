@@ -9,6 +9,7 @@ namespace {
 
 constexpr int32_t repeatDelay = 12; /* frames a direction is held before it repeats */
 constexpr int32_t repeatRate = 3;   /* frames between repeats */
+constexpr int32_t closeDelay = 15;  /* frames that Circle is held before it closes the menu */
 
 bool isSection(const Page &page, int32_t index) {
     return page.items[index].kind() == ItemKind::Section;
@@ -166,6 +167,24 @@ void Navigation::cancelTaps() {
     wheelTap_.cancel();
 }
 
+/* Whether Circle is still held after it went back. When that takes long enough, it closes the menu instead, and the page
+ * that it left is there again the next time. */
+bool Navigation::keepsHoldingBack(const Input &input, NavigationEvents &events) {
+    if (heldFrom_ == 0) {
+        return false;
+    }
+    if (!input.isHeld(buttons::circle) || input.pressed != 0) {
+        heldFrom_ = 0;
+        return false;
+    }
+    if (++backFrames_ >= closeDelay) {
+        depth_ = heldFrom_;
+        close();
+        events.closed = true;
+    }
+    return true;
+}
+
 /* The page on top came into view and may change its items. */
 void Navigation::refreshPage() const {
     const Page &page = *top().page;
@@ -240,6 +259,7 @@ uint32_t Navigation::usedButtons() const {
 }
 
 void Navigation::show(const Page &page) {
+    heldFrom_ = 0;
     if (top().page != &page) {
         if (depth_ == mostLevels) {
             return;
@@ -257,6 +277,7 @@ void Navigation::show(const Page &page) {
 void Navigation::openAt(List<const int32_t> rows) {
     isOpen_ = true;
     depth_ = 1;
+    heldFrom_ = 0;
     releaseDirections();
     cancelTaps();
     for (const int32_t row : rows) {
@@ -325,6 +346,7 @@ NavigationEvents Navigation::update(const Input &input) {
     NavigationEvents events;
     if (openCombo_ != 0 && (input.held & openCombo_) == openCombo_ && input.isPressed(openCombo_)) {
         isOpen_ = !isOpen_;
+        heldFrom_ = 0;
         cancelTaps();
         releaseDirections();
         const bool startsCategories = isOpen_ && wantsCategories_ && depth_ == 1;
@@ -338,6 +360,9 @@ NavigationEvents Navigation::update(const Input &input) {
         return events;
     }
     if (!isOpen_) {
+        return events;
+    }
+    if (keepsHoldingBack(input, events)) {
         return events;
     }
     if (changesCategory(input)) {
@@ -356,6 +381,8 @@ NavigationEvents Navigation::update(const Input &input) {
 
     releaseDirections();
     if (!isOnFirstPage()) {
+        heldFrom_ = depth_;
+        backFrames_ = 0;
         depth_--;
         refreshPage();
         finishFrame();
