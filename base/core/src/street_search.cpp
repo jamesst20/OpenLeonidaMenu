@@ -2,25 +2,31 @@
 
 #include "ol/angle.hpp"
 #include "ol/motion.hpp"
+#include "ol/ray.hpp"
 
 namespace ol {
 
 namespace {
 
-constexpr float sky = 1000.0F;     /* above everything */
 constexpr float stepLength = 4.0F; /* metres */
 constexpr float wall = 3.0F;       /* a change in one step that is more than a slope */
 constexpr float sameLevel = 2.5F;  /* stairs, kerbs and low walls */
 constexpr float flat = 1.5F;       /* in one step, to stand on */
 constexpr float dry = 0.6F;        /* the sea is at 0 */
-constexpr float leastClearance = 8.0F;
+constexpr float eyes = 0.7F; /* above the middle of a person */
+constexpr float viewClearance = 8.0F; /* a high building needs more than that */
 constexpr float mostClearance = 32.0F;
-constexpr int32_t looksPerFrame = 20;
+constexpr int32_t looksPerFrame = 40;
 constexpr int32_t streetShare = 5; /* one in five places is on the street or lower; fewer are pits */
 
 } // namespace
 
-void StreetSearch::start(const Vec3 &middle, float height) {
+void StreetSearch::start(const Vec3 &middle, float height, float from, float clearance, bool needsView, bool isOnFloor) {
+    isOnFloor_ = isOnFloor;
+    from_ = from;
+    clearance_ = clearance;
+    needsView_ = needsView;
+    round_ = 0;
     middle_ = {.x = middle.x, .y = middle.y, .z = height};
     spot_ = middle_;
     line_ = 0;
@@ -45,7 +51,7 @@ StreetSearch::State StreetSearch::update() {
 void StreetSearch::look() {
     Sample &sample = samples_[line_][step_];
     Vec3 place = placeOf(middle_, line_, step_);
-    place.z = sky;
+    place.z = from_;
     sample = {};
     sample.isKnown = surfaceBelow(place, sample.height);
     if (sample.isKnown) {
@@ -118,18 +124,133 @@ bool StreetSearch::choose(float clearance) {
     return nearest < steps;
 }
 
+/* Nothing in the way, up to the thing itself. */
+bool StreetSearch::sees(const Vec3 &place) const {
+    constexpr float thing = 3.5F; /* how big it may be, and how wrong the mark */
+    const Vec3 to = middle_ + Vec3{.z = 1.0F + eyes};
+    RayEnd end;
+    if (!castRay(place + Vec3{.z = 1.0F + eyes}, to, RayKind::World, Player::current(), end)) {
+        return true; /* not known, so do not insist */
+    }
+    return !end.hit || end.position.distance(to) < thing;
+}
+
+/* One distance per frame: 8 m is good for a phone, then nearer and further away. */
+StreetSearch::State StreetSearch::findView() {
+    constexpr int32_t distances[] = {1, 0, 2, 3, 4};
+    constexpr int32_t rounds = sizeof distances / sizeof distances[0];
+    constexpr float sameHeight = 4.0F;
+    if (round_ >= rounds) {
+        return middle_.z > dry || isOnFloor_ ? State::AtMiddle : findShallowView(round_++ - rounds);
+    }
+    const int32_t step = distances[round_++];
+    for (int32_t line = 0; line < lines; line++) {
+        const Sample &sample = samples_[line][step];
+        const Sample &next = samples_[line][step + 1];
+        Vec3 place = placeOf(middle_, line, step);
+        place.z = sample.height;
+        const bool isGood = isStreet(sample) && next.isKnown && __builtin_fabsf(next.height - sample.height) < flat &&
+                            __builtin_fabsf(sample.height - middle_.z) < sameHeight;
+        if (isGood && sees(place)) {
+            spot_ = place;
+            return State::Beside;
+        }
+    }
+    return State::Looking;
+}
+
+/* On a tiny island hardly anything is dry, so the highest ground around the thing has to do. */
+StreetSearch::State StreetSearch::findShallowView(int32_t round) {
+    constexpr int32_t distances[] = {1, 2, 0};
+    constexpr int32_t rounds = sizeof distances / sizeof distances[0];
+    constexpr float higher = 0.05F;
+    if (round == 0) {
+        isFound_ = false;
+    }
+    for (int32_t line = 0; round < rounds && line < lines; line++) {
+        const Sample &sample = samples_[line][distances[round]];
+        const bool isBetter = sample.isKnown && sample.walls <= sameLevel && (!isFound_ || sample.height > spot_.z + higher);
+        Vec3 place = placeOf(middle_, line, distances[round]);
+        place.z = sample.height;
+        if (isBetter && sees(place)) {
+            spot_ = place;
+            isFound_ = true;
+        }
+    }
+    return round + 1 < rounds ? State::Looking : isFound_ ? State::Beside : State::AtMiddle;
+}
+
 StreetSearch::State StreetSearch::finish() {
+    if (round_ > 0) {
+        return findView();
+    }
+    if (isOnFloor_) {
+        return findView();
+    }
     findStreet();
     if (known_ == 0) {
         return State::Nothing;
     }
-    if (street_ + sameLevel >= 0.0F && middle_.z > dry) {
-        return State::AtMiddle;
+    if (street_ + sameLevel >= 0.0F && (middle_.z > dry || needsView_)) {
+        return needsView_ ? findView() : State::AtMiddle;
     }
     /* Further from a high building, to see it, or else anywhere next to it. */
-    float clearance = drop() / 2.0F;
-    clearance = clearance < leastClearance ? leastClearance : clearance > mostClearance ? mostClearance : clearance;
+    float clearance = clearance_;
+    if (needsView_) {
+        clearance = drop() / 2.0F;
+        clearance = clearance < viewClearance ? viewClearance : clearance > mostClearance ? mostClearance : clearance;
+    }
     return choose(clearance) || choose(0.0F) ? State::Beside : State::Nothing;
+}
+
+void FloorList::find(const Vec3 &place, float surface, float lowest) {
+    constexpr float slab = 1.0F;     /* from below the surface that was found last */
+    constexpr float headroom = 1.9F; /* to stand under it */
+    count_ = 0;
+    float above = surface;
+    float from = surface - slab;
+    for (int32_t i = 0; i < most && from > lowest; i++) {
+        float height = 0.0F;
+        if (!surfaceBelow({.x = place.x, .y = place.y, .z = from}, height)) {
+            break;
+        }
+        if (above - height > headroom) {
+            heights_[count_++] = height;
+        }
+        above = height;
+        from = (height < from ? height : from) - slab;
+    }
+}
+
+bool FloorList::choose(Floor floor, float street, float &height) const {
+    constexpr float same = 2.0F;  /* the street and the floor inside */
+    constexpr float reach = 4.0F; /* a floor that is further from the street is not the lowest one */
+    int32_t ground = 0;           /* the first one that is about as high as the street or lower */
+    while (ground < count_ && heights_[ground] > street + same) {
+        ground++;
+    }
+    int32_t wanted = ground;
+    switch (floor) {
+    case Floor::Street:
+        break;
+    case Floor::Second:
+        wanted = ground - 1;
+        break;
+    case Floor::Third:
+        wanted = ground - 2;
+        break;
+    case Floor::Top:
+        wanted = ground > 0 ? 0 : -1;
+        break;
+    case Floor::Below:
+        wanted = ground < count_ && heights_[ground] > street - same ? ground + 1 : ground;
+        break;
+    }
+    if (wanted < 0 || wanted >= count_ || (floor == Floor::Street && heights_[wanted] < street - reach)) {
+        return false;
+    }
+    height = heights_[wanted];
+    return true;
 }
 
 } // namespace ol

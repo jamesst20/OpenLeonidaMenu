@@ -61,4 +61,8 @@ void slowRightStick(float part);
  * short movement now and then keeps the game from switching to its own idle camera. */
 void pretendRightStick(Stick stick);
 
+/* The game sees these buttons held in this frame, whether the player holds them or not. Call it in every frame in which
+ * it should be so. padInput() has only the real ones. */
+void pretendButtons(uint32_t buttons);
+
 } // namespace ol

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ol/player.hpp"
 #include "ol/types.hpp"
 
 namespace ol {
@@ -10,7 +11,10 @@ class StreetSearch {
   public:
     enum class State : uint8_t { Looking, AtMiddle, Beside, Nothing };
 
-    void start(const Vec3 &middle, float height);
+    /* `from` is how high it looks from: over everything, or with `isOnFloor` just over
+     * the floor of the middle, and then it stays there and does not look for a street. `clearance` is the least way to a wall. With
+     * `needsView`, a spot in the middle itself is not good enough. */
+    void start(const Vec3 &middle, float height, float from, float clearance, bool needsView, bool isOnFloor);
 
     /* Looks at a few places. Call it once per frame until it is not Looking any more. */
     State update();
@@ -39,6 +43,9 @@ class StreetSearch {
     [[nodiscard]] int32_t firstOn(int32_t line, float clearance) const;
     bool choose(float clearance);
     State finish();
+    State findView();
+    State findShallowView(int32_t round);
+    [[nodiscard]] bool sees(const Vec3 &place) const;
 
     Vec3 middle_;
     Vec3 spot_;
@@ -47,6 +54,27 @@ class StreetSearch {
     int32_t step_ = 0;
     int32_t known_ = 0;
     float street_ = 0.0F; /* the walls down to it */
+    float from_ = 0.0F;
+    float clearance_ = 0.0F;
+    bool needsView_ = false;
+    bool isOnFloor_ = false;
+    int32_t round_ = 0; /* of looking for a view */
+    bool isFound_ = false; /* a spot in shallow water, so far */
+};
+
+/* The floors below a roof or a bridge, from the top. */
+class FloorList {
+  public:
+    /* Needs the surface that is seen from above, and how far down to look. */
+    void find(const Vec3 &place, float surface, float lowest);
+
+    /* Returns false when there is no such floor. */
+    bool choose(Floor floor, float street, float &height) const;
+
+  private:
+    static constexpr int32_t most = 24;
+    float heights_[most] = {};
+    int32_t count_ = 0;
 };
 
 } // namespace ol

@@ -22,7 +22,7 @@ constexpr uint32_t firstLook = 15;   /* frames, so that results from before do n
 constexpr uint32_t mostFrames = 180; /* for the world to load */
 constexpr float lowFloorReach = 9.0F;     /* for a position on something high, such as a statue */
 constexpr uint32_t mostFloorFrames = 90;  /* a floor that is there is loaded long before */
-constexpr uint32_t loadFrames = 30; /* after the middle is there, for the streets around it */
+constexpr uint32_t loadFrames = 15; /* after the middle is there, for the streets around it */
 constexpr int32_t mostSearches = 3;
 
 /* The world loads around the player, so they are held near the ground. The given height may be a guess, so these are
@@ -35,7 +35,7 @@ constexpr uint32_t heights = sizeof higher / sizeof higher[0];
  * load a scene are not used: called from the controller hook, a far place made the game stand still (firmware 14.42). */
 class Teleport {
   public:
-    bool start(const Vec3 &target, Arrival arrival) {
+    bool start(const Vec3 &target, Arrival arrival, Floor floor) {
         const Player player = Player::current();
         const Vehicle vehicle = player.vehicle();
         if (isRunning_ || !player.handle()) {
@@ -45,6 +45,8 @@ class Teleport {
         origin_ = moved_.position();
         target_ = target;
         arrival_ = arrival;
+        floor_ = floor;
+        isUnderRoof_ = false;
         started_ = frameNumber();
         isRunning_ = true;
         isBeside_ = false;
@@ -52,7 +54,10 @@ class Teleport {
         height_ = 0;
         search_ = Search::None;
         searches_ = 0;
-        report(arrival_ == Arrival::Beside  ? "to the street beside"
+        report(arrival_ == Arrival::Beside    ? "to the street beside"
+               : arrival_ == Arrival::View    ? "to a view"
+               : arrival_ == Arrival::ViewOnFloor ? "to a view on a floor"
+               : arrival_ == Arrival::Inside  ? "to a floor under the roof"
                : arrival_ == Arrival::OnFloor ? "to a floor"
                : arrival_ == Arrival::Ground  ? "to the ground"
                                               : "to a point");
@@ -62,12 +67,16 @@ class Teleport {
 
     void update() {
         const uint32_t waited = frameNumber() - started_;
-        if (!isRunning_ || waited < firstLook) {
+        if (!isRunning_) {
+            return;
+        }
+        stopFall();
+        if (waited < firstLook) {
             return;
         }
         if (search_ == Search::Loading || search_ == Search::Looking) {
             lookForStreet();
-        } else if (arrival_ == Arrival::OnFloor) {
+        } else if (arrival_ == Arrival::OnFloor || arrival_ == Arrival::ViewOnFloor) {
             waitForFloor(waited);
         } else {
             waitForGround(waited);
@@ -81,7 +90,18 @@ class Teleport {
   private:
     enum class Search : uint8_t { None, Loading, Looking, Done };
 
-    [[nodiscard]] bool needsGround() const { return arrival_ == Arrival::Ground || arrival_ == Arrival::Beside; }
+    [[nodiscard]] bool needsGround() const { return arrival_ == Arrival::Ground || needsSearch(); }
+
+    [[nodiscard]] bool needsSearch() const {
+        return arrival_ == Arrival::Beside || arrival_ == Arrival::View || arrival_ == Arrival::Inside;
+    }
+
+    /* A frozen player still falls on firmware 14.42, and two seconds of that hurt. */
+    void stopFall() const {
+        if (areKnown(needs<natives::entitySetVelocity>)) {
+            moved_.setVelocity({});
+        }
+    }
 
     /* The surface in the middle may be a roof. */
     void lookForStreet() {
@@ -91,8 +111,10 @@ class Teleport {
             if (waited > mostFrames) {
                 search_ = Search::Done;
                 started_ = frameNumber();
-            } else if (waited >= loadFrames && surfaceBelow({.x = target_.x, .y = target_.y, .z = sky}, height)) {
-                street_.start(target_, height);
+            } else if (waited >= loadFrames && surfaceBelow({.x = target_.x, .y = target_.y, .z = from()}, height)) {
+                constexpr float toAWall = 3.0F;
+                surface_ = height;
+                street_.start(target_, height, from(), toAWall, arrival_ == Arrival::View, isUnderRoof_);
                 search_ = Search::Looking;
                 searches_++;
             }
@@ -108,14 +130,40 @@ class Teleport {
         }
         search_ = Search::Done;
         reportStreet(state);
-        started_ = frameNumber();
-        height_ = 0;
+        if (arrival_ == Arrival::Inside && state == StreetSearch::State::Beside && !isInVehicle() && goInside()) {
+            finish();
+            return;
+        }
         isBeside_ = state == StreetSearch::State::Beside;
         if (isBeside_) {
             middle_ = target_;
             target_ = street_.spot() + Vec3{.z = aboveGround};
-            moved_.setPosition(target_); /* still held, until the ground is there for sure */
         }
+        finish(); /* the ground was seen there just now */
+    }
+
+    /* Where to look down from. */
+    [[nodiscard]] float from() const {
+        constexpr float ceiling = 1.5F; /* above the middle of a person */
+        return isUnderRoof_ ? floorHeight_ + aboveGround + ceiling : sky;
+    }
+
+    [[nodiscard]] bool isInVehicle() const { return moved_.kind() == EntityKind::Vehicle; }
+
+    /* A book or a car is on a floor that somebody can reach, so what looks like a roof has one below it. */
+    bool goInside() {
+        constexpr float deepest = 12.0F; /* below the street */
+        const float street = street_.spot().z;
+        FloorList floors;
+        floors.find(target_, surface_, street - deepest);
+        float height = 0.0F;
+        if (!floors.choose(floor_, street, height) && !floors.choose(Floor::Street, street, height)) {
+            report("no floor under the roof");
+            return false;
+        }
+        target_.z = height + aboveGround;
+        report("on a floor under the roof");
+        return true;
     }
 
     void startSearch() {
@@ -159,25 +207,40 @@ class Teleport {
     void waitForFloor(uint32_t waited) {
         float height = 0.0F;
         if (surfaceBelow(target_, height) && height > target_.z - floorReach) {
-            finish();
+            arriveOnFloor(height);
         } else if (waited <= mostFloorFrames) {
             return;
         } else if (surfaceBelow(target_, height) && height > target_.z - lowFloorReach) {
             target_.z = height + aboveGround;
             report("on the floor further down");
-            finish();
+            arriveOnFloor(height);
         } else { /* outside, next to it */
             report("no floor");
-            arrival_ = Arrival::Beside;
+            arrival_ = arrival_ == Arrival::ViewOnFloor ? Arrival::View : Arrival::Beside;
             started_ = frameNumber();
             moved_.setPosition(above(0));
         }
     }
 
+    void arriveOnFloor(float height) {
+        if (arrival_ == Arrival::OnFloor) {
+            finish();
+            return;
+        }
+        arrival_ = Arrival::View;
+        isUnderRoof_ = true;
+        floorHeight_ = height;
+        target_.z = height + aboveGround;
+        moved_.setPosition(target_);
+        startSearch();
+    }
+
     void waitForGround(uint32_t waited) {
         float height = 0.0F;
         if (surfaceBelow({.x = target_.x, .y = target_.y, .z = sky}, height)) {
-            if (arrival_ == Arrival::Beside && search_ == Search::None) {
+            if (needsSearch() && search_ == Search::None) {
+                target_.z = height + aboveGround;
+                waitOnGround(); /* rather than in the air */
                 startSearch();
                 return;
             }
@@ -202,7 +265,29 @@ class Teleport {
         }
     }
 
-    [[nodiscard]] Vec3 above(uint32_t height) const { return target_ + Vec3{.z = higher[height]}; }
+    /* A view is most often found here, where the search looks first. Waiting there and not on the thing itself saves a
+     * second jump that can be seen. */
+    [[nodiscard]] Vec3 waitingWay() const {
+        constexpr float firstView = 8.0F; /* metres, as in StreetSearch::findView */
+        return arrival_ == Arrival::View ? Vec3{.y = firstView} : Vec3{};
+    }
+
+    [[nodiscard]] Vec3 above(uint32_t height) const { return target_ + waitingWay() + Vec3{.z = higher[height]}; }
+
+    void waitOnGround() const {
+        const Vec3 way = waitingWay();
+        Vec3 place = target_ + way;
+        float height = 0.0F;
+        if (!surfaceBelow({.x = place.x, .y = place.y, .z = sky}, height)) {
+            moved_.setPosition(target_);
+            return;
+        }
+        place.z = height + aboveGround;
+        moved_.setPosition(place);
+        if (arrival_ == Arrival::View && !isInVehicle()) {
+            moved_.turnTo(target_ - place);
+        }
+    }
 
     /* What to look at in the log when a place does not work. */
     void report(const char *result) const {
@@ -225,12 +310,16 @@ class Teleport {
         report("arrived");
         release();
         if (isBeside_) {
+            if (!isInVehicle()) {
+                moved_.turnTo(middle_ - target_);
+            }
             tellWhereItIs();
         }
     }
 
     void release() {
         moved_.setPosition(target_);
+        stopFall();
         moved_.setFrozen(false);
         isRunning_ = false;
     }
@@ -248,14 +337,18 @@ class Teleport {
     int32_t searches_ = 0;
     bool isBeside_ = false; /* next to the middle and not in it */
     Vec3 middle_;
+    Floor floor_ = Floor::Street;
+    float surface_ = 0.0F;     /* seen from above in the middle */
+    bool isUnderRoof_ = false; /* the height is known, so the search stays on that floor */
+    float floorHeight_ = 0.0F;
 };
 
 Teleport teleporter;
 
 } // namespace
 
-bool Player::teleport(const Vec3 &position, Arrival arrival) {
-    return teleporter.start(position, arrival);
+bool Player::teleport(const Vec3 &position, Arrival arrival, Floor floor) {
+    return teleporter.start(position, arrival, floor);
 }
 
 bool Player::isTeleporting() {

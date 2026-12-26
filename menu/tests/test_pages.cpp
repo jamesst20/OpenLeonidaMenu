@@ -4,6 +4,7 @@
 #include "recorded.hpp"
 #include "core/search.hpp"
 #include "teleport/place_list.hpp"
+#include "teleport/scan_list.hpp"
 #include "teleport/teleport.hpp"
 #include "people/model_list.hpp"
 
@@ -205,7 +206,7 @@ TEST(placesAreInTheWorld) {
             }
         }
     }
-    CHECK_EQUAL(total, 1550 + 566 + 68 + 7206);
+    CHECK_EQUAL(total, 1550 + 566 + 68 + 7206 + 2);
     CHECK_EQUAL(static_cast<int32_t>(places.size()), total);
 }
 
@@ -231,7 +232,7 @@ TEST(everyPlaceListOpensAndTeleports) {
                 CHECK_EQUAL(Move::count, 1);
                 const Vec3 loaded = Move::argument<Vec3>(2);
                 CHECK(loaded.z > -100.0F && loaded.z < 400.0F); /* the world only loads near its surface */
-                CHECK(std::fabs(loaded.x - spot.x) < 0.1F && std::fabs(loaded.y - spot.y) < 0.1F);
+                CHECK((loaded - spot).horizontalLength() < 8.1F); /* a thing to look at is not stood on */
                 test::frames(700);
                 CHECK_EQUAL(Move::count, 5);
                 continue;
@@ -264,7 +265,8 @@ TEST(landmarksAreSeenFromTheStreet) {
         CHECK(test::choose("Teleport"));
         CHECK(test::choose("Places and collectibles"));
         CHECK(test::choose(placeSections[0].name));
-        CHECK(test::choose("Landmarks (32)"));
+        const std::string label = "Landmarks (" + std::to_string(placeSections[0].groups[0].entries.size()) + ")";
+        CHECK(test::choose(label.c_str()));
         CHECK(test::choose(landmark.name));
         test::frames(200);
         CHECK(!Player::isTeleporting());
@@ -272,6 +274,207 @@ TEST(landmarksAreSeenFromTheStreet) {
         CHECK_EQUAL(landed.z, isOnTop ? 41.0F : 5.0F);
         CHECK((landed - middle).horizontalLength() < (isOnTop ? 0.1F : 60.0F));
     }
+}
+
+TEST(scansComeOneAfterTheOther) {
+    CHECK_EQUAL(scanLists.size(), 3);
+    CHECK_EQUAL(scanLists[0].size() + scanLists[1].size() + scanLists[2].size(), 105);
+    startWith("teleport_scan_kind=1\n");
+    test::putRest(needs<Player::teleportNeeds>);
+    Move::use();
+    test::put(
+        natives::surfaceHeight, +[](NativeContext *context) {
+            constexpr float height = 4.0F;
+            std::memcpy(context->args[3].p, &height, sizeof height);
+            context->result[0].u = 1;
+        });
+    test::openMenu();
+    CHECK(test::choose("Teleport"));
+    for (int32_t i = 0; i < 2; i++) {
+        const ScanTarget &target = scanLists[1][i];
+        CHECK(test::choose("Next one"));
+        test::frames(100);
+        const Vec3 way = Move::argument<Vec3>(2) - Vec3{.x = target.x, .y = target.y};
+        CHECK(way.horizontalLength() > 5.0F && way.horizontalLength() < 10.0F); /* not on it */
+        test::frames(130);
+        CHECK(test::game.help.find(target.name) != std::string::npos);
+        CHECK(test::game.help.find(target.what) != std::string::npos);
+    }
+    test::press(test::openCombo);
+    const std::string saved = test::game.saved;
+    CHECK(saved.find("teleport_scans=") != std::string::npos);
+    test::start(saved.c_str());
+    test::putRest(needs<Player::teleportNeeds>);
+    test::openMenu();
+    CHECK(test::choose("Teleport"));
+    CHECK(test::select("Now"));
+    CHECK(test::shows(scanLists[1][1].name));
+}
+
+TEST(anyListGoesOnFromTheLastPlace) {
+    const CatalogGroup *chosen = nullptr;
+    const PlaceSection *section = nullptr;
+    int32_t lists = 0;
+    for (const PlaceSection &one : placeSections) {
+        for (const CatalogGroup &group : one.groups) {
+            lists++;
+            if (chosen == nullptr && spotOf(group.entries[group.entries.size() - 1]).z > -1000.0F &&
+                group.entries.size() > 3 && spotOf(group.entries[1]).z > -1000.0F && lists > 5) {
+                chosen = &group;
+                section = &one;
+            }
+        }
+    }
+    CHECK(lists <= 200); /* what the menu has room for */
+    CHECK(chosen != nullptr);
+    startWith("");
+    test::putRest(needs<Player::teleportNeeds>);
+    Move::use();
+    test::put(
+        natives::surfaceHeight, +[](NativeContext *context) {
+            constexpr float height = 4.0F;
+            std::memcpy(context->args[3].p, &height, sizeof height);
+            context->result[0].u = 1;
+        });
+    test::openMenu();
+    CHECK(test::choose("Teleport"));
+    CHECK(test::choose("Next place")); /* nothing to go on from */
+    CHECK_EQUAL(Move::count, 0);
+    CHECK(test::choose("Places and collectibles"));
+    CHECK(test::choose(section->name));
+    CHECK(test::choose((std::string(chosen->name) + " (" + std::to_string(chosen->entries.size()) + ")").c_str()));
+    CHECK(test::choose(chosen->entries[0].name));
+    test::frames(300);
+    CHECK(!Player::isTeleporting());
+    test::press(test::openCombo);
+    const std::string saved = test::game.saved;
+    CHECK(saved.find("teleport_list_places=") != std::string::npos);
+
+    test::start(saved.c_str());
+    test::putRest(needs<Player::teleportNeeds>);
+    Move::use();
+    test::openMenu();
+    CHECK(test::choose("Teleport"));
+    CHECK(test::select("Reached"));
+    CHECK(test::shows(chosen->name));
+    CHECK(test::choose("Next place"));
+    test::frames(3);
+    const Vec3 spot = spotOf(chosen->entries[1]);
+    CHECK((Move::argument<Vec3>(2) - spot).horizontalLength() < 0.1F);
+    CHECK(test::select("Reached"));
+    CHECK(test::shows(("2 of " + std::to_string(chosen->entries.size())).c_str()) ||
+          test::shows(("2 of " + std::to_string(chosen->entries.size()) + ": " + chosen->entries[1].name).c_str()));
+}
+
+TEST(aListCollectsItself) {
+    static Vec3 player;
+    static int32_t arrivals;
+    for (const bool isStopped : {false, true}) {
+        startWith("teleport_pick_up_button=1\n");
+        test::putRest(needs<Player::teleportNeeds>);
+        player = {};
+        arrivals = 0;
+        test::put(
+            natives::entityMove, +[](NativeContext *context) {
+                Vec3 to;
+                std::memcpy(&to, &context->args[2], sizeof to);
+                arrivals += (to - player).horizontalLength() > 20.0F ? 1 : 0;
+                player = to;
+            });
+        test::put(
+            natives::entityPosition, +[](NativeContext *context) { std::memcpy(context->result, &player, sizeof player); });
+        test::put(
+            natives::surfaceHeight, +[](NativeContext *context) {
+                constexpr float height = 4.0F;
+                std::memcpy(context->args[3].p, &height, sizeof height);
+                context->result[0].u = 1;
+            });
+        test::openMenu();
+        CHECK(test::choose("Teleport"));
+        CHECK(test::choose("Places and collectibles"));
+        CHECK(test::choose("Collecting"));
+        const CatalogGroup *flamingos = nullptr;
+        for (const CatalogGroup &group : placeSections[0].groups) {
+            flamingos = std::string(group.name) == "Cocaine Flamingos" ? &group : flamingos;
+        }
+        CHECK(flamingos != nullptr);
+        CHECK(test::choose((std::string(flamingos->name) + " (" + std::to_string(flamingos->entries.size()) + ")").c_str()));
+        CHECK(test::choose(flamingos->entries[0].name));
+        test::frames(300);
+        CHECK(!Player::isTeleporting());
+        for (int32_t i = 0; i < 3; i++) {
+            test::press(buttons::circle);
+        }
+        CHECK(test::choose("Start or stop collecting"));
+        test::frames(100);
+        const int32_t before = arrivals;
+        CHECK_EQUAL(test::frame() & buttons::triangle, 0U); /* waits for the menu */
+        test::press(test::openCombo);
+        int32_t presses = 0;
+        bool wasPressed = false;
+        for (int32_t i = 0; i < 3000; i++) {
+            const bool isPressed = (test::frame() & buttons::triangle) != 0;
+            presses += isPressed && !wasPressed ? 1 : 0;
+            wasPressed = isPressed;
+            if (isStopped && presses == 1 && !isPressed) {
+                test::press(buttons::cross);
+                break;
+            }
+        }
+        if (isStopped) {
+            CHECK(test::game.help.find("Stopped.") != std::string::npos);
+            test::frames(500);
+            CHECK_EQUAL(arrivals - before, 1);
+            continue;
+        }
+        CHECK_EQUAL(arrivals - before, 3);
+        CHECK_EQUAL(presses, 9);
+        CHECK(test::game.help.find("Went to 3, could not reach 0") != std::string::npos);
+        const Vec3 last = spotOf(flamingos->entries[3]);
+        CHECK((player - last).horizontalLength() < 1.6F);
+    }
+}
+
+TEST(aTriedSpotIsUsedAndFacesTheThing) {
+    using Heading = test::Recorded<natives::entitySetHeading>;
+    startWith("");
+    test::putRest(needs<Player::teleportNeeds>);
+    Move::use();
+    Heading::use();
+    test::put(
+        natives::surfaceHeight, +[](NativeContext *context) {
+            constexpr float height = 9.4F;
+            std::memcpy(context->args[3].p, &height, sizeof height);
+            context->result[0].u = 1;
+        });
+    test::openMenu();
+    CHECK(test::choose("Teleport"));
+    CHECK(test::choose("Places and collectibles"));
+    CHECK(test::choose(placeSections[0].name));
+    const std::string label = "Curiosities (" + std::to_string(placeSections[0].groups[1].entries.size()) + ")";
+    CHECK(test::choose(label.c_str()));
+    CHECK(test::choose("Halloween House"));
+    test::frames(40);
+    CHECK(Move::argument<Vec3>(2).distance({.x = -6658.11F, .y = 56.94F, .z = 10.47F}) < 0.01F);
+    CHECK_EQUAL(Heading::count, 1);
+}
+
+TEST(aDescribedFloorIsKept) {
+    int32_t roofs = 0;
+    int32_t floors = 0;
+    for (const PlaceSection &section : placeSections) {
+        for (const CatalogGroup &group : section.groups) {
+            for (const CatalogEntry &entry : group.entries) {
+                const PlaceFloor floor = floorOf(entry);
+                CHECK(floor <= PlaceFloor::Below);
+                CHECK(floor == PlaceFloor::Street || spotOf(entry).z < -1000.0F);
+                roofs += floor == PlaceFloor::Roof ? 1 : 0;
+                floors += floor != PlaceFloor::Street && floor != PlaceFloor::Roof ? 1 : 0;
+            }
+        }
+    }
+    CHECK_EQUAL(roofs, 25);
+    CHECK_EQUAL(floors, 28);
 }
 
 TEST(teleportsToTheWaypoint) {

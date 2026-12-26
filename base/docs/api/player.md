@@ -26,7 +26,7 @@ screens.
 | | |
 |---|---|
 | `lastVehicle()` | the vehicle they are in, or else the one they used last |
-| `Player::teleport(place, arrival)`, `Player::isTeleporting()` | |
+| `Player::teleport(place, arrival, floor)`, `Player::isTeleporting()` | |
 | `wantedLevel()`, `setWantedLevel(stars)` | 0 to `Player::mostStars` |
 | `money(account)`, `addMoney(amount, account)`, `takeMoney(amount, account)` | `Account::Cash` or `Account::Bank` |
 | `mostToAdd(account)` | the game takes limited amounts at once |
@@ -34,7 +34,7 @@ screens.
 ## Teleporting
 
 This holds the player there while the world loads around them, and takes the vehicle along. `Arrival` says where it ends: at the exact place, on the
-ground, on the floor there, or on the street next to a building rather than on its roof.
+ground, on the floor there, on the street next to a building rather than on its roof, some metres away with a view of what is there, or on a floor below the roof.
 
 ```cpp
 Vec3 saved;

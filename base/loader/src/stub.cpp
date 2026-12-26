@@ -95,9 +95,7 @@ MachineCode padTrampoline(uint64_t previous, uint64_t corePad) {
     code.bytes({0x44, 0x0f, 0xb6, 0x43, 0x07}); /* movzx r8d, byte [rbx+7] */
     code.bytes({0x41, 0x83, 0xe8, 0x80});       /* sub r8d, 0x80 */
     code.call(corePad);
-    code.bytes({0x89, 0xc1});             /* mov ecx, eax */
-    code.bytes({0xf7, 0xd1});             /* not ecx */
-    code.bytes({0x21, 0x0b});             /* and [rbx], ecx (hides these buttons from the game) */
+    code.bytes({0x31, 0x03});             /* xor [rbx], eax (hides or presses these buttons for the game) */
     code.bytes({0x48, 0xc1, 0xe8, 0x20}); /* shr rax, 32 */
     code.bytes({0x66, 0x89, 0x43, 0x06}); /* mov [rbx+6], ax (the right stick) */
 

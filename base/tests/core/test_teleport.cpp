@@ -11,6 +11,7 @@ namespace {
 
 using Freeze = test::Recorded<natives::entityFreeze>;
 using Place = test::Recorded<natives::entityMove>;
+using Stop = test::Recorded<natives::entitySetVelocity>;
 using Focus = test::Recorded<natives::sceneFocus>;
 using Load = test::Recorded<natives::sceneLoad>;
 using VehicleOf = test::Recorded<natives::pedVehicle>;
@@ -243,9 +244,10 @@ float townHeight(const Vec3 &place) {
     return isTower ? town.street + 30.0F : isAnnex ? town.street + 10.0F : isOther ? town.street + 20.0F : street;
 }
 
-void startTown(const Town &with) {
+void startTown(const Town &with, Arrival arrival = Arrival::Beside) {
     start();
     town = with;
+    Stop::use();
     looks = 0;
     test::put(
         natives::surfaceHeight, +[](NativeContext *context) {
@@ -258,15 +260,30 @@ void startTown(const Town &with) {
                 context->result[0].u = 1;
             }
         });
-    CHECK(Player::teleport(target, Arrival::Beside));
+    CHECK(Player::teleport(target, arrival));
     int32_t most = 0;
+    int32_t frames = 0;
+    float speed = 0.0F; /* falls although it is frozen, as on a console */
+    float lowest = 0.0F;
+    int32_t stops = Stop::count;
+    int32_t moves = Place::count;
+    float fallen = 0.0F;
     for (int32_t i = 0; i < 400 && Player::isTeleporting(); i++) {
         const int32_t before = looks;
         test::frame();
         most = looks - before > most ? looks - before : most;
+        frames++;
+        speed = Stop::count > stops ? 0.0F : speed + (gravity / 30.0F);
+        fallen = Place::count > moves ? 0.0F : fallen + (speed / 30.0F);
+        lowest = fallen > lowest ? fallen : lowest;
+        stops = Stop::count;
+        moves = Place::count;
     }
     CHECK(!Player::isTeleporting());
-    CHECK(most <= 21); /* not too much in one frame */
+    CHECK(most <= 41); /* not too much in one frame */
+    CHECK(frames < (with.street > 0.0F ? 60 : 150)); /* it looks three times when all is water */
+    CHECK(lowest < 1.0F);
+    CHECK_EQUAL(Stop::argument<Vec3>(2).length(), 0.0F);
     CHECK_EQUAL(Freeze::args[2].u, 0);
 }
 
@@ -276,10 +293,15 @@ TEST(landsBesideABuilding) {
     startTown({});
     Vec3 way = placedAt() - target;
     CHECK(__builtin_fabsf(placedAt().z - 6.0F) < 0.01F);
+    CHECK(way.horizontalLength() > 31.0F && way.horizontalLength() < 45.0F); /* at the wall, but not in it */
+
+    startTown({}, Arrival::View);
+    way = placedAt() - target;
+    CHECK(__builtin_fabsf(placedAt().z - 6.0F) < 0.01F);
     CHECK(way.horizontalLength() > 40.0F && way.horizontalLength() < 80.0F); /* off the roof, with a view of it */
     CHECK(test::game.help.find("m ") != std::string::npos);
 
-    startTown({.slope = 0.2F}); /* a hill is not a wall */
+    startTown({.slope = 0.2F}, Arrival::View); /* a hill is not a wall */
     way = placedAt() - target;
     CHECK(__builtin_fabsf(placedAt().z - 1.0F - townHeight(placedAt())) < 0.01F);
     CHECK(placedAt().z < 25.0F && way.horizontalLength() > 40.0F && way.horizontalLength() < 80.0F);
@@ -299,4 +321,152 @@ TEST(landsOnTheRoofWhenThereIsNoStreet) {
     CHECK_EQUAL(placedAt().z, 36.0F);
     startTown({.street = 0.0F}); /* water all around, only the roofs are dry */
     CHECK(placedAt().z > 10.0F);
+}
+
+namespace {
+
+/* Goes on until it has arrived. */
+void travel(const Vec3 &place, Arrival arrival, Floor floor = Floor::Street) {
+    CHECK(Player::teleport(place, arrival, floor));
+    for (int32_t i = 0; i < 700 && Player::isTeleporting(); i++) {
+        test::frame();
+    }
+    CHECK(!Player::isTeleporting());
+}
+
+/* A house of 40 by 40 m with a cellar, three floors and a roof, on a street at 5 m. */
+constexpr float houseFloors[] = {17.0F, 13.0F, 9.0F, 5.2F, 1.0F};
+
+void startHouse() {
+    start();
+    test::put(
+        natives::surfaceHeight, +[](NativeContext *context) {
+            Vec3 from;
+            std::memcpy(&from, context->args, sizeof from);
+            const Vec3 way = from - target;
+            float height = 5.0F;
+            if (__builtin_fabsf(way.x) < 20.0F && __builtin_fabsf(way.y) < 20.0F) {
+                height = -1000.0F;
+                for (const float floor : houseFloors) {
+                    if (floor <= from.z && floor > height) {
+                        height = floor;
+                    }
+                }
+            }
+            if (height < from.z && height > -1000.0F) {
+                std::memcpy(context->args[3].p, &height, sizeof height);
+                context->result[0].u = 1;
+            }
+        });
+}
+
+using Heading = test::Recorded<natives::entitySetHeading>;
+
+} // namespace
+
+TEST(standsOnTheRightFloorOfAHouse) {
+    constexpr struct {
+        Floor floor;
+        float height;
+    } cases[] = {{Floor::Street, 5.2F}, {Floor::Second, 9.0F}, {Floor::Third, 13.0F}, {Floor::Top, 13.0F}, {Floor::Below, 1.0F}};
+    for (const auto &one : cases) {
+        startHouse();
+        travel(target, Arrival::Inside, one.floor);
+        CHECK_EQUAL(placedAt().x, target.x);
+        CHECK_EQUAL(placedAt().y, target.y);
+        CHECK(__builtin_fabsf(placedAt().z - one.height - 1.0F) < 0.01F);
+    }
+    startHouse();
+    travel(target + Vec3{.x = 60.0F}, Arrival::Inside, Floor::Second); /* no house there */
+    CHECK(__builtin_fabsf(placedAt().z - 6.0F) < 0.01F);
+}
+
+TEST(standsBesideASolidHouse) {
+    startTown({}); /* nothing below its roof */
+    test::frames(5);
+    travel(target, Arrival::Inside);
+    CHECK((placedAt() - target).horizontalLength() > 30.0F);
+    CHECK(__builtin_fabsf(placedAt().z - 6.0F) < 0.01F);
+}
+
+TEST(looksAtAThingFromSomeMetresAway) {
+    startHouse();
+    Heading::use();
+    const Vec3 thing = target + Vec3{.x = 90.0F};
+    travel(thing, Arrival::View);
+    Vec3 way = thing - placedAt();
+    CHECK(__builtin_fabsf(way.horizontalLength() - 8.0F) < 0.1F);
+    CHECK_EQUAL(Heading::count, 2); /* also while it looks around */
+    CHECK(__builtin_fabsf(Heading::argument<float>(2) - (withinTurn(headingOf(way.x, way.y)) / degree)) < 0.1F);
+
+    /* Inside, on the second floor. */
+    startHouse();
+    travel({.x = target.x, .y = target.y, .z = 10.5F}, Arrival::ViewOnFloor);
+    way = target - placedAt();
+    CHECK(__builtin_fabsf(way.horizontalLength() - 8.0F) < 0.1F);
+    CHECK(__builtin_fabsf(placedAt().z - 10.0F) < 0.01F);
+}
+
+TEST(waitsWhereAThingIsMostOftenSeenFrom) {
+    startHouse();
+    const Vec3 thing = target + Vec3{.x = 90.0F};
+    CHECK(Player::teleport(thing, Arrival::View));
+    const Vec3 first = placedAt();
+    CHECK(__builtin_fabsf((first - thing).horizontalLength() - 8.0F) < 0.01F);
+    Vec3 onGround;
+    for (int32_t i = 0; i < 200 && Player::isTeleporting(); i++) {
+        test::frame();
+        CHECK((placedAt() - first).horizontalLength() < 0.1F); /* no second jump */
+        onGround = i == 20 ? placedAt() : onGround;
+    }
+    CHECK(!Player::isTeleporting());
+    CHECK(placedAt().distance(onGround) < 0.1F);
+}
+
+TEST(staysAtATinyIsland) {
+    static float sand; /* how far the island goes to the east */
+    for (const float size : {14.0F, 0.0F}) {
+        start();
+        sand = size;
+        test::put(
+            natives::surfaceHeight, +[](NativeContext *context) {
+                Vec3 from;
+                std::memcpy(&from, context->args, sizeof from);
+                const Vec3 way = from - target;
+                const float away = way.horizontalLength();
+                const bool isSand = way.x > 3.0F && way.x < sand && __builtin_fabsf(way.y) < 5.0F;
+                /* Low ground in the middle, a bit higher to the south, and dry land 100 m away. */
+                const float height = away > 95.0F ? 2.0F : isSand ? 0.9F : way.y < -3.0F && away < 20.0F ? 0.4F : 0.1F;
+                std::memcpy(context->args[3].p, &height, sizeof height);
+                context->result[0].u = 1;
+            });
+        travel(target, Arrival::View);
+        CHECK((placedAt() - target).horizontalLength() < 20.1F);
+        CHECK((placedAt() - target).horizontalLength() > 3.0F);
+        CHECK(__builtin_fabsf(placedAt().z - (size > 0.0F ? 1.9F : 1.4F)) < 0.01F);
+    }
+}
+
+TEST(aWallIsNoGoodForAView) {
+    startHouse();
+    static Vec3 thing;
+    thing = target + Vec3{.x = 90.0F};
+    /* A wall just north of it. */
+    static RayEnd found;
+    test::put(
+        natives::rayStart, +[](NativeContext *context) {
+            Vec3 from;
+            std::memcpy(&from, context->args, sizeof from);
+            found = {.hit = from.y > thing.y - 1.0F, .position = from};
+            context->result[0].i = 1;
+        });
+    test::put(
+        natives::rayResult, +[](NativeContext *context) {
+            const int32_t hit = found.hit ? 1 : 0;
+            std::memcpy(context->args[1].p, &hit, sizeof hit);
+            std::memcpy(context->args[2].p, &found.position, sizeof found.position);
+            context->result[0].i = 2;
+        });
+    travel(thing, Arrival::View);
+    CHECK(placedAt().y < thing.y - 1.0F);
 }

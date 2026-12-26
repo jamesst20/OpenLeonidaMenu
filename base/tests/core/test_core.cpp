@@ -65,11 +65,16 @@ TEST(hidesOnlyTheButtonsItUses) {
     CHECK_EQUAL(test::frame(driving | buttons::cross), 0);
 
     test::openMenu();
-    const uint32_t hidden = test::frame(driving);
-    CHECK_EQUAL(hidden & driving, 0);
-    CHECK((hidden & buttons::cross) != 0);
-    CHECK((hidden & buttons::circle) != 0);
-    CHECK((hidden & buttons::padUp) != 0);
+    CHECK_EQUAL(test::frame(driving), 0); /* what is not held must not change, or the game would see it pressed */
+    test::press(test::openCombo); /* closed again */
+    for (const uint32_t button : {buttons::padUp, buttons::cross, buttons::circle}) {
+        test::openMenu();
+        CHECK_EQUAL(test::frame(driving | button), button);
+        test::frame();
+        if (isMenuOpen()) {
+            test::press(test::openCombo);
+        }
+    }
 }
 
 TEST(hidesTheClosingPressUntilRelease) {
@@ -135,6 +140,29 @@ TEST(aTapBetweenFramesCounts) {
     ol_core_tick();
     test::frame();
     CHECK(test::shows("Inner Page"));
+}
+
+TEST(aPretendedButtonReachesOnlyTheGame) {
+    test::start();
+    test::onFrame = [] { pretendButtons(buttons::square); };
+    test::frame();
+    CHECK_EQUAL(ol_core_pad(0, 0, 0, 0, 0).flipped, buttons::square);
+    CHECK_EQUAL(ol_core_pad(buttons::cross, 0, 0, 0, 0).flipped, buttons::square);
+    CHECK_EQUAL(ol_core_pad(buttons::square, 0, 0, 0, 0).flipped, 0); /* it is held already */
+    test::frame();
+    test::frame();
+    CHECK(!padInput().isHeld(buttons::square));
+
+    PadAnswer answer = {};
+    for (int32_t i = 0; i < 61; i++) { /* the game loads, without frames */
+        answer = ol_core_pad(0, 0, 0, 0, 0);
+    }
+    CHECK_EQUAL(answer.flipped, 0);
+
+    test::frame();
+    test::onFrame = nullptr;
+    test::frame();
+    CHECK_EQUAL(ol_core_pad(0, 0, 0, 0, 0).flipped, 0);
 }
 
 TEST(theSticksReachTheMenu) {
@@ -386,7 +414,7 @@ static uint32_t controllerFrame(uint32_t held = 0) {
     if (test::game.isHudVisible) {
         test::game.hud->render(1);
     }
-    return answer.hidden;
+    return answer.flipped;
 }
 
 TEST(theControllerHookRunsTheMenu) {
@@ -456,9 +484,9 @@ TEST(thePauseMenuGetsTheButtons) {
     CHECK(test::shows("Main Page"));
 
     test::game.clock += second; /* no ticks meanwhile */
-    CHECK_EQUAL(ol_core_pad(buttons::circle, 0, 0, 0, 0).hidden, 0);
-    CHECK_EQUAL(ol_core_pad(buttons::padDown, 0, 0, 0, 0).hidden, 0);
-    CHECK_EQUAL(ol_core_pad(0, 0, 0, 0, 0).hidden, 0);
+    CHECK_EQUAL(ol_core_pad(buttons::circle, 0, 0, 0, 0).flipped, 0);
+    CHECK_EQUAL(ol_core_pad(buttons::padDown, 0, 0, 0, 0).flipped, 0);
+    CHECK_EQUAL(ol_core_pad(0, 0, 0, 0, 0).flipped, 0);
     test::game.hud->render(1);
     CHECK(!test::shows("Main Page"));
 

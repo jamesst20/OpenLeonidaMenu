@@ -16,12 +16,48 @@ int32_t levels[fitness::skills]; /* from 0 */
 int32_t bodies[fitness::skills];
 bool keepsTraining;
 bool hasNoBreaks;
+bool keepsBody;
+uint32_t wantedBodies[fitness::people * fitness::skills]; /* what was set, plus 1; 0 is left to the game */
 
 constexpr const char *personNames[] = {"Lucia", "Jason", nullptr};
 constexpr const char *levelNames[] = {"Level 1", "Level 2", "Level 3", "Level 4", nullptr};
 constexpr IntRange percent = {.min = 0, .max = 100, .step = 5, .initial = 100};
 constexpr Skill allSkills[] = {Skill::Strength, Skill::Stamina, Skill::Focus};
 constexpr Who everyone[] = {Who::Lucia, Who::Jason};
+
+uint32_t &wantedBody(Who who, Skill skill) {
+    return wantedBodies[(static_cast<int32_t>(who) * fitness::skills) + static_cast<int32_t>(skill)];
+}
+
+/* Also when the game does not have the person now: it is set as soon as it does. */
+bool putBody(Who who, Skill skill, int32_t value) {
+    wantedBody(who, skill) = static_cast<uint32_t>(value) + 1;
+    return fitness::setBody(who, skill, value);
+}
+
+/* The game goes back to its own numbers after a while and after loading. */
+void holdBodies() {
+    for (const Who who : everyone) {
+        for (const Skill skill : allSkills) {
+            const uint32_t wanted = wantedBody(who, skill);
+            if (wanted == 0 || wanted > fitness::mostBody + 1U) {
+                continue;
+            }
+            const auto value = static_cast<int32_t>(wanted) - 1;
+            const int32_t now = fitness::bodyOf(who, skill);
+            if (now >= 0 && now != value) {
+                fitness::setBody(who, skill, value);
+            }
+        }
+    }
+}
+
+void leaveBodies() {
+    for (uint32_t &wanted : wantedBodies) {
+        wanted = 0;
+    }
+    showHelp("Strength, stamina and focus are the game's again.");
+}
 
 Who chosen() {
     return static_cast<Who>(person);
@@ -52,7 +88,7 @@ void finish(bool worked, const char *done) {
 
 void applyBond() {
     const bool worked = fitness::setRelationship(bondLevel);
-    showHelp(worked ? "Relationship changed." : "The game does not let it change now. Try again later.");
+    showHelp(worked ? "Relationship changed. Save, then load that save to see it in the game." : "The game does not let it change now. Try again later.");
     look();
 }
 
@@ -61,7 +97,8 @@ template <Skill skill> void applyLevel() {
 }
 
 template <Skill skill> void applyBody() {
-    finish(fitness::setBody(chosen(), skill, bodies[static_cast<int32_t>(skill)]), "Changed.");
+    finish(putBody(chosen(), skill, bodies[static_cast<int32_t>(skill)]),
+           keepsBody ? "Changed, and kept there." : "Changed, until the game changes it back.");
 }
 
 void finishWeeks() {
@@ -106,7 +143,7 @@ void maxOut() {
         const AppRecord record = AppRecord::of(who);
         for (const Skill skill : allSkills) {
             worked = record.setLevel(skill, fitness::mostLevel) && worked;
-            worked = fitness::setBody(who, skill, fitness::mostBody) && worked;
+            worked = putBody(who, skill, fitness::mostBody) && worked;
         }
     }
     finish(worked, "Lucia and Jason are at their best.");
@@ -123,7 +160,13 @@ template <Skill skill> void writeWeeks(TextWriter &out) {
 
 void frame() {
     constexpr uint32_t often = 30; /* frames */
-    if ((!keepsTraining && !hasNoBreaks) || !isEvery(often)) {
+    if (!isEvery(often)) {
+        return;
+    }
+    if (keepsBody) {
+        holdBodies();
+    }
+    if (!keepsTraining && !hasNoBreaks) {
         return;
     }
     for (const Who who : everyone) {
@@ -141,6 +184,8 @@ constexpr Setting settings[] = {
     {"fitness_person", person, personNames, 0},
     {"fitness_keeps_training", keepsTraining, false},
     {"fitness_no_breaks", hasNoBreaks, false},
+    {"fitness_keeps_body", keepsBody, true},
+    {"fitness_bodies", wantedBodies},
 };
 
 constexpr auto allNeeds = listOf<fitness::appNeeds, fitness::bodyNeeds>;
@@ -153,7 +198,7 @@ constexpr Item items[] = {
     Section("Together"),
     Number("Relationship", bondLevel, percent, "%")
         .icon(icons::heart)
-        .about("Press Cross to use it. It is part of the story and of your saved game.")
+        .about("Press Cross to use it, then save and load that save. It is part of the story.")
         .onConfirm(applyBond)
         .needs(needs<fitness::relationshipNeeds>),
     Section("Person"),
@@ -188,6 +233,9 @@ constexpr Item items[] = {
         .needs(needs<fitness::appNeeds>),
     Toggle("No break between trainings", hasNoBreaks).about("For both.").needs(needs<fitness::appNeeds>),
     Section("Body"),
+    Toggle("Keep what I set", keepsBody)
+        .about("Holds the rows below where you put them, also after loading. The game changes them back otherwise.")
+        .needs(needs<fitness::bodyNeeds>),
     Number("Strength", bodies[0], percent, "%")
         .about("What the body can do now. Press Cross to use it.")
         .onConfirm(applyBody<Skill::Strength>)
@@ -200,6 +248,7 @@ constexpr Item items[] = {
         .about("What the body can do now. Press Cross to use it.")
         .onConfirm(applyBody<Skill::Focus>)
         .needs(needs<fitness::bodyNeeds>),
+    Action("Leave them to the game again", leaveBodies).about("For both. Forgets what you set.").needs(needs<fitness::bodyNeeds>),
 };
 
 } // namespace

@@ -20,7 +20,13 @@ enum class Arrival : uint8_t {
               * enough */
     OnFloor, /* where there is something to stand on, also some metres below, or else like Beside */
     Beside,  /* like Ground, but next to a building there and not on its roof */
+    View,    /* like Beside, but always some metres away and with a view of what is there */
+    ViewOnFloor, /* like View, on the floor at the position, such as in a room */
+    Inside,  /* on a floor at the position, below the roof, or else like Beside */
 };
+
+/* Which floor Arrival::Inside takes. */
+enum class Floor : uint8_t { Street, Second, Third, Top, Below };
 
 class Player : public Person {
   public:
@@ -34,7 +40,7 @@ class Player : public Person {
 
     /* Loads the world there and goes, with the vehicle they are in. This takes a moment. Returns false while they
      * are still on the way to another place. */
-    static bool teleport(const Vec3 &position, Arrival arrival = Arrival::Exact);
+    static bool teleport(const Vec3 &position, Arrival arrival = Arrival::Exact, Floor floor = Floor::Street);
     [[nodiscard]] static bool isTeleporting();
 
     /* From 0 to mostStars. */

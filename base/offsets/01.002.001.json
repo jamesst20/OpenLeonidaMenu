@@ -61,6 +61,7 @@
     "entity_invincible": { "uid": "0x3bd903475a3c78c9", "address": "0x6f63a70" },
     "entity_freeze": { "uid": "0x9fd360b8bf34b0c", "address": "0x6f7a970" },
     "entity_visible": { "uid": "0x37b27ed0e86b4b03", "address": "0x6f60110" },
+    "entity_set_heading": { "uid": "0xba3b9ae430d463f9", "address": "0x6f5fa60", "note": "degrees; 0 is north, 90 is west" },
     "entity_keep": { "uid": "0xb7ec78a51fa7f137", "address": "0x6f76c60", "note": "keeps the game from removing it" },
     "entity_set_position": { "uid": "0xa3df0fc3f6e71ca9", "address": "0x6f753e0" },
     "ped_max_health": { "uid": "0x17cdb10cb8ff5be9", "address": "0x703c8e0" },

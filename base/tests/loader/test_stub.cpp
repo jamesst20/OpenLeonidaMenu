@@ -26,9 +26,9 @@ TEST(thePadTrampoline) {
     CHECK_EQUAL(hex(padTrampoline(first, second)),
                 "53415441554889f348b8"
                 "8877665544332211"
-                "ffd04189c585c0753a8b3b0fb6730483ee800fb6530583ea800fb64b0683e980440fb643074183e88048b8"
+                "ffd04189c585c075368b3b0fb6730483ee800fb6530583ea800fb64b0683e980440fb643074183e88048b8"
                 "00ffeeddccbbaa99"
-                "ffd089c1f7d1210b48c1e820668943064489e8415d415c5bc3");
+                "ffd0310348c1e820668943064489e8415d415c5bc3");
 }
 
 TEST(theRenderTrampoline) {

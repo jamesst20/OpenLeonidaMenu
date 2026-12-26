@@ -60,6 +60,9 @@ class Entity {
     /* Moves it there at once, also through walls. For a place far away, use Player::teleport. */
     void setPosition(const Vec3 &position) const;
 
+    /* Turns it to look that way, without the height. */
+    void turnTo(const Vec3 &way) const;
+
     /* Moves it by some metres. Returns false when there is something in the way. */
     bool moveBy(const Vec3 &step) const;
     [[nodiscard]] bool canMoveBy(const Vec3 &step) const;

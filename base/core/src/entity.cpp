@@ -1,5 +1,7 @@
 #include "ol/entity.hpp"
 
+#include "ol/angle.hpp"
+
 #include "core/objects.hpp"
 #include "ol/game.hpp"
 #include "ol/memory.hpp"
@@ -93,6 +95,12 @@ Vec3 Entity::right() const {
 
 void Entity::setPosition(const Vec3 &position) const {
     natives::entityMove.call(handle_, position, 1, 0, 0, 0);
+}
+
+void Entity::turnTo(const Vec3 &way) const {
+    if (areKnown(needs<natives::entitySetHeading>)) {
+        natives::entitySetHeading.call(handle_, withinTurn(headingOf(way.x, way.y)) / degree);
+    }
 }
 
 bool Entity::canMoveBy(const Vec3 &step) const {

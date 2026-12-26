@@ -326,3 +326,57 @@ TEST(thePageShowsAndChangesThem) {
         }
     }
 }
+
+namespace {
+
+/* The game's own numbers, as after a load or some time. */
+void gameSetsBodies(int32_t value) {
+    for (const Who who : {Who::Lucia, Who::Jason}) {
+        for (const Skill skill : {Skill::Strength, Skill::Stamina, Skill::Focus}) {
+            CHECK(fitness::setBody(who, skill, value));
+        }
+    }
+}
+
+} // namespace
+
+TEST(aBodyStaysAsItWasSet) {
+    begin();
+    test::openMenu();
+    CHECK(test::choose("Fitness and relationship"));
+    CHECK(test::select("Strength"));
+    test::press(buttons::padRight);
+    test::press(buttons::cross);
+    CHECK_EQUAL(fitness::bodyOf(Who::Lucia, Skill::Strength), 95);
+    gameSetsBodies(40);
+    test::frames(40);
+    CHECK_EQUAL(fitness::bodyOf(Who::Lucia, Skill::Strength), 95);
+    CHECK_EQUAL(numberAt(data.stats[0][0][1] + 0x18), 95);
+    CHECK_EQUAL(fitness::bodyOf(Who::Lucia, Skill::Focus), 40); /* not set by the user */
+    CHECK_EQUAL(fitness::bodyOf(Who::Jason, Skill::Strength), 40);
+
+    test::press(test::openCombo);
+    const std::string saved = test::game.saved;
+    begin(saved.c_str()); /* the game starts again */
+    test::frames(40);
+    CHECK_EQUAL(fitness::bodyOf(Who::Lucia, Skill::Strength), 95);
+    CHECK_EQUAL(fitness::bodyOf(Who::Jason, Skill::Strength), 95); /* his own */
+
+    test::openMenu();
+    CHECK(test::choose("Fitness and relationship"));
+    CHECK(test::choose("Leave them to the game again"));
+    gameSetsBodies(40);
+    test::frames(40);
+    CHECK_EQUAL(fitness::bodyOf(Who::Lucia, Skill::Strength), 40);
+}
+
+TEST(aBodyIsOnlyKeptWhenWanted) {
+    begin("fitness_keeps_body=0\n");
+    test::openMenu();
+    CHECK(test::choose("Fitness and relationship"));
+    CHECK(test::choose("Max out Lucia and Jason"));
+    CHECK_EQUAL(fitness::bodyOf(Who::Jason, Skill::Focus), 100);
+    gameSetsBodies(40);
+    test::frames(40);
+    CHECK_EQUAL(fitness::bodyOf(Who::Jason, Skill::Focus), 40);
+}

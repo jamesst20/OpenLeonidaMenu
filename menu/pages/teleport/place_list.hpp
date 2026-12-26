@@ -11,5 +11,9 @@ struct PlaceSection {
 
 extern const ol::List<const PlaceSection> placeSections;
 
+/* Which floor its description names, for a place without a height. */
+enum class PlaceFloor : uint8_t { Street, Roof, Second, Third, Top, Below };
+PlaceFloor floorOf(const ol::CatalogEntry &entry);
+
 /* Where an entry of these groups is. Some have no height: theirs is far below the world. */
 ol::Vec3 spotOf(const ol::CatalogEntry &entry);

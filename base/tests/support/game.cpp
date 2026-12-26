@@ -154,7 +154,7 @@ uint32_t frame(uint32_t buttons) {
         game.saved.assign(shared.settings, shared.settingsLength);
         game.saves++;
     }
-    return answer.hidden;
+    return answer.flipped;
 }
 
 uint32_t frame(uint32_t buttons, const Stick &rightStick) {

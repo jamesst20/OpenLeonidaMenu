@@ -51,7 +51,7 @@ speaks up when it stops, with the reason. In story mode the menu itself shows wh
 
 | Hook | Place | Calls |
 |---|---|---|
-| Controller | import slot of `scePadReadState` | `ol_core_controller`: hides from the game what the menu uses, writes the right stick, and runs `ol_core_tick` with the script lock |
+| Controller | import slot of `scePadReadState` | `ol_core_controller`: hides from the game what the menu uses, presses the buttons that a feature asks for, writes the right stick, and runs `ol_core_tick` with the script lock |
 | Render | `Acquire` in the render context's vtable | `ol_core_render` |
 | Image | `LoadProtocolImage` in the ImageCreator's vtable | `ol_core_image` |
 

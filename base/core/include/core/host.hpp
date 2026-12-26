@@ -58,7 +58,7 @@ void ol_core_tick();
 
 /* What the game gets to see of the controller. The trampoline writes the stick over the one it read. */
 struct PadAnswer {
-    uint32_t hidden; /* buttons */
+    uint32_t flipped; /* buttons: held ones that the game does not see, and others that it sees as held */
     uint8_t rightX;  /* centered at 128 */
     uint8_t rightY;
 };
