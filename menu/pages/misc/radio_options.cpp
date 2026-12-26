@@ -115,7 +115,7 @@ class StreetRadios {
 
 /* --- Volume ---------------------------------------------------------------------------------- */
 
-using SoundControl = menu::detail::SoundControl;
+using menu::detail::SoundControl;
 
 class RadioVolume {
   public:
