@@ -1,5 +1,9 @@
 #pragma once
 
+#include "core/spawn_abi.hpp"
+
+#include "core/outfit_abi.hpp"
+
 #include "fake_entities.hpp"
 #include "fake_natives.hpp"
 #include "recorded.hpp"
@@ -59,6 +63,11 @@ class FakeStreet {
         put(ol::addresses::entityDelete, remove);
         put(ol::addresses::vehicleDelete, remove);
         put(ol::addresses::outfitFind, findOutfit);
+        put(
+            ol::addresses::outfitLoad,
+            +[](const ol::detail::GameOutfit *, int32_t, void *, ol::detail::OutfitLoadOptions) {});
+        put(ol::addresses::outfitRelease, +[](const ol::detail::GameOutfit *) {});
+        put(ol::addresses::personAdd, +[](uintptr_t, uint32_t, bool, uintptr_t, int32_t, int32_t, bool, bool, bool) {});
         put(ol::addresses::modelTable, &models.buckets);
         put(ol::addresses::outside, &outside);
         put(ol::addresses::personCreate, createPerson);
@@ -187,21 +196,24 @@ class FakeStreet {
         }
     }
 
-    static ol::Outfit findOutfit(uint64_t model, uint32_t variant) {
+    static ol::detail::GameOutfit findOutfit(uint64_t model, uint32_t variant) {
         wanted = model;
         return {.id = 1, .variant = variant};
     }
 
-    static uintptr_t createPerson(const void * /*options*/) { return Entities::object(add(ol::EntityKind::Person)); }
+    static uintptr_t createPerson(const ol::detail::PersonOptions * /*options*/) {
+        return Entities::object(add(ol::EntityKind::Person));
+    }
 
-    static int32_t createCar(const void *options, const void * /*extras*/, int32_t *answer) {
+    static int32_t createCar(const ol::detail::VehicleOptions *options, const void * /*extras*/,
+                             ol::detail::VehicleAnswer *answer) {
         constexpr int32_t queued = 5;
         ol::Vec3 position;
         std::memcpy(archetype + modelField, options, sizeof(uint64_t));
         std::memcpy(&carModels.emplace_back(), options, sizeof(uint64_t));
-        std::memcpy(&position, static_cast<const uint8_t *>(options) + 0x20, 3 * sizeof(float));
+        std::memcpy(&position, reinterpret_cast<const uint8_t *>(options) + 0x20, 3 * sizeof(float));
         addCar(position);
-        *answer = queued;
+        *answer = static_cast<ol::detail::VehicleAnswer>(queued);
         return 1;
     }
 

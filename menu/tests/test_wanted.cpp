@@ -163,6 +163,7 @@ constexpr size_t cellField = 0x7c;
 constexpr uint32_t newMark = 0x501;
 
 uint32_t removedMark;
+int32_t mapLockDepth;
 
 /* Next to somebody of this group. */
 void openWantedNear(uint64_t group) {
@@ -174,6 +175,19 @@ void openWantedNear(uint64_t group) {
     MoveMark::use();
     MoveMark::result = 1;
     removedMark = 0;
+    mapLockDepth = 0;
+    test::put(addresses::inventoryLock, &mapLockDepth);
+    test::put(
+        addresses::lockEnter, +[](uintptr_t lock) {
+            CHECK(lock == reinterpret_cast<uintptr_t>(&mapLockDepth));
+            mapLockDepth++;
+        });
+    test::put(
+        addresses::lockLeave, +[](uintptr_t lock) {
+            CHECK(lock == reinterpret_cast<uintptr_t>(&mapLockDepth));
+            CHECK(mapLockDepth > 0);
+            mapLockDepth--;
+        });
     People::use(EntityKind::Person);
     People::set(0, kindField, EntityKind::Person);
     People::set(0, placeField, fake::playerPosition);
@@ -181,7 +195,11 @@ void openWantedNear(uint64_t group) {
     test::put(values::entityPlace, placeField);
     test::put(values::entityCell, cellField);
     test::put(natives::entityHealth, +[](NativeContext *context) { context->result[0].u = 100; });
-    test::put(menu::addresses::mapMarkRemove, +[](int32_t /*kind*/, uint32_t mark) { removedMark = mark; });
+    test::put(
+        menu::addresses::mapMarkRemove, +[](int32_t /*kind*/, uint32_t mark) {
+            CHECK_EQUAL(mapLockDepth, 1);
+            removedMark = mark;
+        });
     test::putRest(needs<mapMarkNeeds>);
 }
 
@@ -202,6 +220,7 @@ TEST(marksThePoliceOnTheMap) {
 
     CHECK(test::choose("Police on map"));
     CHECK_EQUAL(removedMark, newMark);
+    CHECK_EQUAL(mapLockDepth, 0);
 }
 
 TEST(marksNobodyElse) {
