@@ -32,6 +32,9 @@ struct Catalog {
      * the end of that name, such as "(old)", stays behind the game's name. */
     const char *(*gameNameOf)(const CatalogEntry &entry) = nullptr;
 
+    /* An icon in front of an entry, or 0 for none. */
+    uint32_t (*iconOf)(const CatalogEntry &entry) = nullptr;
+
     /* Fills the page with the groups. Call it from the page's `opened`. */
     void open(Page &page) const;
 

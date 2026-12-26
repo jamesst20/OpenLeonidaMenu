@@ -21,7 +21,10 @@ constexpr int32_t streetShare = 5; /* one in five places is on the street or low
 
 } // namespace
 
-void StreetSearch::start(const Vec3 &middle, float height, float from, float clearance, bool needsView, bool isOnFloor) {
+void StreetSearch::start(const Vec3 &middle, float height, float from, float clearance, bool needsView, bool isOnFloor,
+                         bool isSmall) {
+    isSmall_ = isSmall;
+    isFar_ = false;
     isOnFloor_ = isOnFloor;
     from_ = from;
     clearance_ = clearance;
@@ -180,7 +183,35 @@ StreetSearch::State StreetSearch::findShallowView(int32_t round) {
     return round + 1 < rounds ? State::Looking : isFound_ ? State::Beside : State::AtMiddle;
 }
 
+/* On a mountain: anywhere to stand from where it is seen, whatever is further down. */
+StreetSearch::State StreetSearch::findNear() {
+    constexpr int32_t distances[] = {1, 2, 0, 3, 4};
+    constexpr int32_t rounds = sizeof distances / sizeof distances[0];
+    constexpr float steepest = 2.5F; /* in one step */
+    if (round_ == rounds) {
+        spot_ = farSpot_;
+        return State::Beside;
+    }
+    const int32_t step = distances[round_++];
+    for (int32_t line = 0; line < lines; line++) {
+        const Sample &sample = samples_[line][step];
+        const Sample &next = samples_[line][step + 1];
+        Vec3 place = placeOf(middle_, line, step);
+        place.z = sample.height;
+        const bool isGood = sample.isKnown && next.isKnown && sample.height > dry &&
+                            __builtin_fabsf(next.height - sample.height) < steepest;
+        if (isGood && sees(place)) {
+            spot_ = place;
+            return State::Beside;
+        }
+    }
+    return State::Looking;
+}
+
 StreetSearch::State StreetSearch::finish() {
+    if (isFar_) {
+        return findNear();
+    }
     if (round_ > 0) {
         return findView();
     }
@@ -200,7 +231,16 @@ StreetSearch::State StreetSearch::finish() {
         clearance = drop() / 2.0F;
         clearance = clearance < viewClearance ? viewClearance : clearance > mostClearance ? mostClearance : clearance;
     }
-    return choose(clearance) || choose(0.0F) ? State::Beside : State::Nothing;
+    if (!choose(clearance) && !choose(0.0F)) {
+        return State::Nothing;
+    }
+    constexpr float far = 30.0F;
+    if (isSmall_ && (spot_ - middle_).horizontalLength() > far) {
+        farSpot_ = spot_;
+        isFar_ = true;
+        return State::Looking;
+    }
+    return State::Beside;
 }
 
 void FloorList::find(const Vec3 &place, float surface, float lowest) {

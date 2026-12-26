@@ -1,6 +1,7 @@
 #include "world/world.hpp"
 
 #include "common/common.hpp"
+#include "world/snow.hpp"
 
 using namespace ol;
 
@@ -77,6 +78,9 @@ constexpr Item items[] = {
         .needs(needs<World::weatherNeeds>),
     Toggle("Keep this weather", keepsWeather),
     Action("Natural weather", World::resetWeather).needs(needs<World::weatherNeeds>),
+    Section("Snow"),
+    Choice("Snowfall", snowfall, snowfallNames).needs(needs<snowfallNeeds>).about("In any weather and any season."),
+    Toggle("Snow on the ground", snowyGround).needs(needs<snowyGroundNeeds>).about("Covers the ground around you."),
     Section("Time"),
     Info("Now", writeTime).icon(icons::clock).needs(needs<World::timeNeeds>),
     Action("One hour later", [] { World::addHours(1); }).needs(needs<World::timeNeeds>),

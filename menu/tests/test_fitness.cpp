@@ -1,6 +1,7 @@
 #include "check.hpp"
 #include "fitness/records.hpp"
 #include "game.hpp"
+#include "recorded.hpp"
 
 #include "ol/ol.hpp"
 
@@ -271,7 +272,7 @@ TEST(leavesUnexpectedMemoryAlone) {
     begin();
     set(recordIn(0) + 0x14, 9);
     set(data.stats[0][0][1] + 0x28, 6);
-    set(data.bond + 0x188, 7);
+    set(data.bond + 0x188, 700);
     set(data.scripts + 0x2000 + 0x800 + 0x10, 500U); /* more times than there is room for */
     const Memory before = data;
     CHECK(!AppRecord::of(Who::Lucia));
@@ -379,4 +380,93 @@ TEST(aBodyIsOnlyKeptWhenWanted) {
     gameSetsBodies(40);
     test::frames(40);
     CHECK_EQUAL(fitness::bodyOf(Who::Jason, Skill::Focus), 40);
+}
+
+TEST(theGameIsToldOfALevel) {
+    using Told = test::Recorded<menu::natives::fitnessLevelChanged>;
+    begin();
+    Told::use();
+    CHECK(AppRecord::of(Who::Jason).setLevel(Skill::Focus, 4));
+    CHECK_EQUAL(Told::count, 1);
+    CHECK_EQUAL(static_cast<uint32_t>(Told::args[0].u), 0x25350e5cU);
+    CHECK_EQUAL(static_cast<uint32_t>(Told::args[1].u), 0xe391e9e5U);
+    CHECK_EQUAL(Told::args[2].i, 3);
+    CHECK(AppRecord::of(Who::Jason).setLevel(Skill::Focus, 4)); /* it is that already */
+    CHECK_EQUAL(Told::count, 1);
+}
+
+namespace {
+
+struct Kept {
+    uint32_t character;
+    int32_t attribute;
+    int32_t value;
+};
+std::vector<Kept> kept;
+std::vector<std::pair<uint32_t, int32_t>> statistics;
+
+} // namespace
+
+TEST(aBodyIsKeptInTheStatisticsToo) {
+    begin();
+    CHECK(!fitness::keepBody(Who::Lucia, Skill::Focus, 80)); /* a game without those natives */
+    kept.clear();
+    statistics.clear();
+    test::put(
+        menu::natives::characterSetAttribute, +[](NativeContext *context) {
+            kept.push_back({static_cast<uint32_t>(context->args[0].u), static_cast<int32_t>(context->args[1].i),
+                            static_cast<int32_t>(context->args[2].i)});
+        });
+    test::put(
+        menu::natives::statSet, +[](NativeContext *context) {
+            const auto *const name = static_cast<const uint32_t *>(context->args[0].p);
+            CHECK_EQUAL(name[2], 0xb3634b85U);
+            CHECK_EQUAL(name[3], 0xffffffffU);
+            statistics.emplace_back(name[1], static_cast<int32_t>(context->args[1].i));
+        });
+    CHECK(fitness::keepBody(Who::Lucia, Skill::Stamina, 65));
+    CHECK_EQUAL(kept.size(), 2U);
+    CHECK_EQUAL(kept[0].character, 0x2fe5af54U);
+    CHECK_EQUAL(kept[0].attribute, 1);
+    CHECK_EQUAL(kept[1].attribute, 31);
+    CHECK_EQUAL(kept[1].value, 65);
+    CHECK_EQUAL(statistics.size(), 2U);
+    CHECK_EQUAL(statistics[0].first, 0xbce54899U);
+    CHECK(fitness::keepBody(Who::Lucia, Skill::Focus, 80)); /* focus and the stamina in fights */
+    CHECK_EQUAL(kept.size(), 6U);
+    CHECK_EQUAL(kept[4].attribute, 3);
+    CHECK_EQUAL(statistics.back().first, 0x3fcf821aU);
+}
+
+TEST(theRelationshipChangesInTheGamesWay) {
+    begin();
+    CHECK(!fitness::changeRelationship(90)); /* a game without those natives */
+    set(data.bond + 0x188, 80);
+    data.bond[0x191] = 1;
+    test::put(
+        menu::natives::relationshipSetMax, +[](NativeContext *context) { set(data.bond + 0x188, static_cast<int32_t>(context->args[0].i)); });
+    test::put(
+        menu::natives::relationshipSetMin, +[](NativeContext *context) { set(data.bond + 0x18c, static_cast<int32_t>(context->args[0].i)); });
+    test::put(
+        menu::natives::relationshipSetPoints, +[](NativeContext *context) {
+            CHECK_EQUAL(data.bond[0x191], 0);
+            CHECK(context->args[0].i <= numberAt(data.bond + 0x188));
+            set(data.bond + 0x17c, static_cast<int32_t>(context->args[0].i));
+        });
+    using Tier = test::Recorded<menu::natives::relationshipSetTier>;
+    Tier::use();
+    test::openMenu();
+    CHECK(test::choose("Fitness and relationship"));
+    CHECK(test::select("Relationship"));
+    for (int32_t i = 0; i < 6; i++) {
+        test::press(buttons::padRight);
+    }
+    test::press(buttons::cross);
+    CHECK_EQUAL(fitness::relationship(), 100);
+    CHECK_EQUAL(numberAt(data.bond + 0x188), 80); /* the story's own again */
+    CHECK_EQUAL(data.bond[0x191], 1);
+    test::frames(15);
+    CHECK_EQUAL(Tier::count, 1);
+    CHECK_EQUAL(Tier::args[0].i, 3);
+    CHECK_EQUAL(data.bond[0x191], 1);
 }

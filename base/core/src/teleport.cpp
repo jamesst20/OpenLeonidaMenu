@@ -44,7 +44,8 @@ class Teleport {
         moved_ = vehicle.handle() ? Entity(vehicle) : Entity(player);
         origin_ = moved_.position();
         target_ = target;
-        arrival_ = arrival;
+        isSmall_ = arrival == Arrival::NearView;
+        arrival_ = isSmall_ ? Arrival::View : arrival;
         floor_ = floor;
         isUnderRoof_ = false;
         started_ = frameNumber();
@@ -114,7 +115,7 @@ class Teleport {
             } else if (waited >= loadFrames && surfaceBelow({.x = target_.x, .y = target_.y, .z = from()}, height)) {
                 constexpr float toAWall = 3.0F;
                 surface_ = height;
-                street_.start(target_, height, from(), toAWall, arrival_ == Arrival::View, isUnderRoof_);
+                street_.start(target_, height, from(), toAWall, arrival_ == Arrival::View, isUnderRoof_, isSmall_);
                 search_ = Search::Looking;
                 searches_++;
             }
@@ -335,6 +336,7 @@ class Teleport {
     Search search_ = Search::None;
     uint32_t searchStarted_ = 0;
     int32_t searches_ = 0;
+    bool isSmall_ = false;
     bool isBeside_ = false; /* next to the middle and not in it */
     Vec3 middle_;
     Floor floor_ = Floor::Street;

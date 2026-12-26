@@ -72,6 +72,9 @@ inline constexpr int32_t mostBody = 100;
 int32_t bodyOf(Who who, Skill skill);
 bool setBody(Who who, Skill skill, int32_t value);
 
+/* Also in the statistics, so that it stays. Returns false in a game where that is not known. */
+bool keepBody(Who who, Skill skill, int32_t value);
+
 inline constexpr auto bodyNeeds = ol::listOf<menu::addresses::personStats>;
 
 /* --- Relationship --- */
@@ -83,6 +86,14 @@ int32_t relationship();
 
 /* Returns false while the story holds it. */
 bool setRelationship(int32_t value);
+
+/* The same in the way of the game, also while the story holds it. Call the second one some frames later. */
+bool changeRelationship(int32_t value);
+void settleRelationship(int32_t value);
+
+inline constexpr auto relationshipNatives =
+    ol::listOf<menu::natives::relationshipSetPoints, menu::natives::relationshipSetTier,
+               menu::natives::relationshipSetMax, menu::natives::relationshipSetMin>;
 
 inline constexpr auto relationshipNeeds = ol::listOf<menu::addresses::relationship>;
 

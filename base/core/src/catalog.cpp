@@ -52,6 +52,10 @@ void writeEntries(const CatalogGroup &group) {
     for (int32_t i = 0; i < itemsOf(group).size(); i++) {
         const CatalogEntry &entry = group.entries[i];
         entryItems[i] = Action(nameOf(entry), choose).with(&entry).needs(current->needs);
+        const uint32_t icon = current->iconOf ? current->iconOf(entry) : 0;
+        if (icon != 0) {
+            entryItems[i] = entryItems[i].icon(icon);
+        }
     }
 }
 

@@ -1,5 +1,7 @@
 #include "vehicle/vehicle.hpp"
 
+#include "vehicle/garage.hpp"
+
 #include "common/common.hpp"
 
 using namespace ol;
@@ -18,7 +20,12 @@ bool entersNew;
 bool removesOld;
 bool isLow;
 bool hasSiren;
-bool hasFullBeam;
+bool isSirenMute;
+bool hasAlarm;
+bool passesThrough;
+int32_t lights;
+int32_t indicators;
+int32_t windows;
 int32_t boostPower;
 int32_t enginePower;
 int32_t speedUnit;
@@ -30,7 +37,95 @@ constexpr const char *unitNames[] = {"km/h", "mph", nullptr};
 EntitySwitch protection(unbreakable, [](const Entity &entity, bool on) { entity.setInvincible(on); });
 EntitySwitch lowering(isLow, [](const Entity &entity, bool on) { menu::natives::vehicleLower.call(entity, on); });
 EntitySwitch siren(hasSiren, [](const Entity &entity, bool on) { menu::natives::vehicleSiren.call(entity, on); });
-EntitySwitch beam(hasFullBeam, [](const Entity &entity, bool on) { menu::natives::vehicleFullBeam.call(entity, on); });
+EntitySwitch muting(isSirenMute, [](const Entity &entity, bool on) { menu::natives::vehicleMuteSiren.call(entity, on); });
+
+/* --- Lights, alarm and windows ----------------------------------------------------------------- */
+
+constexpr const char *lightNames[] = {"Auto", "Off", "On", nullptr};
+constexpr const char *indicatorNames[] = {"Off", "Hazards", "Left", "Right", nullptr};
+constexpr const char *windowNames[] = {"Down", "Up", "Smash", "Take out", nullptr};
+
+bool areLightsSet;
+bool areIndicatorsSet;
+bool isOtherSide;
+
+/* Only one side can be on, so the hazard lights take turns. */
+void applyIndicators(const Entity &vehicle, bool on) {
+    constexpr int32_t hazards = 1;
+    constexpr int32_t left = 2;
+    const int32_t side = indicators == left || (indicators == hazards && isOtherSide) ? 1 : 0; /* 1 is the left one */
+    menu::natives::vehicleIndicator.call(vehicle, 1 - side, false, 0);
+    menu::natives::vehicleIndicator.call(vehicle, side, on, 0);
+}
+
+void applyAlarm(const Entity &vehicle, bool on) {
+    if (!on) {
+        menu::natives::vehicleSetAlarm.call(vehicle, false);
+    } else if (!menu::natives::vehicleAlarmOn.call<bool>(vehicle)) {
+        menu::natives::vehicleStartAlarm.call(vehicle);
+    }
+}
+
+EntitySwitch lighting(areLightsSet, [](const Entity &vehicle, bool on) {
+    menu::natives::vehicleSetLights.call(vehicle, on ? lights : 0);
+});
+EntitySwitch signalling(areIndicatorsSet, applyIndicators);
+EntitySwitch sounding(hasAlarm, applyAlarm);
+
+void updateDevices(const Vehicle &vehicle) {
+    constexpr uint32_t hazardFrames = 20;
+    constexpr int32_t hazards = 1;
+    areLightsSet = lights != 0;
+    areIndicatorsSet = indicators != 0;
+    siren.update(vehicle);
+    muting.update(vehicle);
+    lighting.update(vehicle);
+    signalling.update(vehicle);
+    sounding.update(vehicle);
+    if (vehicle && indicators == hazards && isEvery(hazardFrames)) {
+        isOtherSide = !isOtherSide;
+        applyIndicators(vehicle, true);
+    }
+}
+
+void useWindows(const Vehicle &vehicle) {
+    constexpr int32_t mostWindows = 12;
+    constexpr NativeId each[] = {menu::natives::vehicleRaiseWindow, menu::natives::vehicleSmashWindow,
+                                 menu::natives::vehicleRemoveWindow};
+    if (windows == 0) {
+        menu::natives::vehicleLowerWindows.call(vehicle);
+        return;
+    }
+    for (int32_t i = 0; i < mostWindows; i++) {
+        each[windows - 1].call(vehicle, i, 0, 0);
+    }
+}
+
+/* --- Through other vehicles --------------------------------------------------------------------- */
+
+Vehicle passing; /* the game keeps it until it is ended */
+
+/* The game has room for a few of them, so the nearest go first. */
+void passThrough(const Vehicle &wanted) {
+    constexpr uint32_t framesBetween = 5;
+    constexpr float distances[] = {10.0F, 20.0F, 40.0F};
+    if (passing.handle() && passing != wanted) {
+        menu::natives::entityPassThroughNone.call(passing);
+        passing = {};
+    }
+    if (!wanted || !isEvery(framesBetween)) {
+        return;
+    }
+    passing = wanted;
+    menu::natives::entityPassThroughNone.call(wanted); /* the ones that are far away now take up room */
+    for (const float radius : distances) {
+        eachNear(EntityKind::Vehicle, radius, [](const Entity &other) {
+            if (other != passing) {
+                menu::natives::entityPassThrough.call(passing, other, false);
+            }
+        });
+    }
+}
 
 /* --- While driving ----------------------------------------------------------------------------- */
 
@@ -70,7 +165,7 @@ void drawSpeed(const Vehicle &vehicle) {
 
 void removeTracker(const Vehicle &vehicle) {
     menu::natives::vehicleTracker.call(vehicle, false);
-    menu::natives::vehicleAlarm.call(vehicle, false);
+    menu::natives::vehicleSetAlarm.call(vehicle, false);
 }
 
 void frame() {
@@ -79,8 +174,8 @@ void frame() {
     const Vehicle vehicle = currentVehicle();
     protection.update(vehicle);
     lowering.update(vehicle);
-    siren.update(vehicle);
-    beam.update(vehicle);
+    updateDevices(vehicle);
+    passThrough(passesThrough ? vehicle : Vehicle());
     if (!vehicle) {
         return;
     }
@@ -185,6 +280,7 @@ void remove(const Vehicle &vehicle) {
 /* --- New vehicles ------------------------------------------------------------------------------ */
 
 Vehicle lastMade;
+List<const VehiclePart> newParts; /* for the one that is loading */
 
 void useNew(const Vehicle &vehicle, VehicleResult result) {
     if (result != VehicleResult::Made) {
@@ -194,6 +290,9 @@ void useNew(const Vehicle &vehicle, VehicleResult result) {
     }
     const Vehicle old = lastMade;
     lastMade = vehicle;
+    if (newParts.size() > 0) {
+        vehicle.wear(newParts);
+    }
     if (entersNew) {
         const Player player = Player::current();
         const Vec3 speed = player.velocity();
@@ -211,17 +310,7 @@ void useNew(const Vehicle &vehicle, VehicleResult result) {
 }
 
 void spawn(const CatalogEntry &entry) {
-    constexpr float ahead = 7.0F;
-    const Player player = Player::current();
-    const Vec3 forward = player.forward().horizontal().normalized();
-    const VehicleRequest request = {
-        .model = static_cast<VehicleModel>(entry.id),
-        .position = alongGround(player.position(), forward * ahead) + Vec3{.z = 1.0F},
-        .forward = entersNew ? forward : player.right(),
-    };
-    if (!requestVehicle(request, useNew)) {
-        showHelp("Wait for the last one to appear.");
-    }
+    spawnVehicle(static_cast<VehicleModel>(entry.id));
 }
 
 constexpr int32_t mostListed = 420;
@@ -294,7 +383,8 @@ constexpr Setting settings[] = {
     {"vehicle_removes_old", removesOld, true},
     {"vehicle_low", isLow, false},
     {"vehicle_siren", hasSiren, false},
-    {"vehicle_full_beam", hasFullBeam, false},
+    {"vehicle_siren_mute", isSirenMute, false},
+    {"vehicle_passes", passesThrough, false},
 };
 
 constexpr Item items[] = {
@@ -302,6 +392,7 @@ constexpr Item items[] = {
     Toggle("Get in at once", entersNew),
     Toggle("Remove the last one I got", removesOld),
     Submenu("Change parts and paint", partsPage).icon(icons::carGear),
+    Submenu("Garage", garagePage).icon(icons::chest).about("Save up to 100 vehicles with their parts and paint."),
     Section("Care"),
     Action("Repair, wash and refuel", withVehicle<makeLikeNew>).icon(icons::wrench).needs(needs<Vehicle::repairNeeds>),
     Action("Turn it upright", withVehicle<turnUpright>).needs(needs<natives::vehicleOnGround>),
@@ -318,6 +409,8 @@ constexpr Item items[] = {
         .needs(needs<Entity::velocityNeeds, natives::entityHeight>),
     Number("Engine power", enginePower, engineRange, "%"),
     Toggle("Jump with R3", jumps).needs(needs<Entity::velocityNeeds>),
+    Toggle("Drive through other vehicles", passesThrough)
+        .needs(needs<nearbyNeeds, menu::natives::entityPassThrough, menu::natives::entityPassThroughNone>),
     Action("Stop at once", withVehicle<stopNow>).needs(needs<Entity::velocityNeeds>),
     Toggle("Show the speed", showsSpeed).needs(needs<Entity::velocityNeeds>),
     Choice("Speed in", speedUnit, unitNames),
@@ -325,13 +418,13 @@ constexpr Item items[] = {
     Action("Make it mine", withVehicle<own>)
         .icon(icons::lock)
         .about("Removes the tracker and the alarm, and makes it your own vehicle.")
-        .needs(needs<menu::natives::vehicleTracker, menu::natives::vehicleAlarm, menu::natives::vehicleLock,
+        .needs(needs<menu::natives::vehicleTracker, menu::natives::vehicleSetAlarm, menu::natives::vehicleLock,
                      menu::natives::vehicleOwner, menu::natives::playerAddVehicle>),
     Action("Remove the tracker", withVehicle<removeTracker>)
-        .needs(needs<menu::natives::vehicleTracker, menu::natives::vehicleAlarm>),
+        .needs(needs<menu::natives::vehicleTracker, menu::natives::vehicleSetAlarm>),
     Toggle("Always remove trackers", dropsTrackers)
         .about("From each vehicle that you get into.")
-        .needs(needs<menu::natives::vehicleTracker, menu::natives::vehicleAlarm>),
+        .needs(needs<menu::natives::vehicleTracker, menu::natives::vehicleSetAlarm>),
     Action("Bring my last vehicle", withVehicle<bring>).needs(needs<natives::entityMove, natives::vehicleOnGround>),
     Action("Remove my last vehicle", withVehicle<remove>).needs(needs<Entity::removeNeeds>),
     Section("Doors and lights"),
@@ -340,10 +433,35 @@ constexpr Item items[] = {
     Action("Shut all doors", withVehicle<shutDoors>).needs(needs<menu::natives::vehicleShutDoors>),
     Toggle("Low suspension", isLow).needs(needs<menu::natives::vehicleLower>),
     Toggle("Siren", hasSiren).about("For vehicles that have one.").needs(needs<menu::natives::vehicleSiren>),
-    Toggle("Full beam", hasFullBeam).needs(needs<menu::natives::vehicleFullBeam>),
+    Toggle("Siren without sound", isSirenMute).needs(needs<menu::natives::vehicleMuteSiren>),
+    Toggle("Alarm", hasAlarm)
+        .needs(needs<menu::natives::vehicleSetAlarm, menu::natives::vehicleAlarmOn, menu::natives::vehicleStartAlarm>),
+    Choice("Lights", lights, lightNames).needs(needs<menu::natives::vehicleSetLights>),
+    Choice("Indicators", indicators, indicatorNames).needs(needs<menu::natives::vehicleIndicator>),
+    Choice("All windows", windows, windowNames)
+        .about("Press Cross to use it.")
+        .onConfirm(withVehicle<useWindows>)
+        .needs(needs<menu::natives::vehicleLowerWindows, menu::natives::vehicleRaiseWindow,
+                     menu::natives::vehicleSmashWindow, menu::natives::vehicleRemoveWindow>),
 };
 
 } // namespace
+
+void spawnVehicle(VehicleModel model, List<const VehiclePart> parts) {
+    constexpr float ahead = 7.0F;
+    const Player player = Player::current();
+    const Vec3 forward = player.forward().horizontal().normalized();
+    const VehicleRequest request = {
+        .model = model,
+        .position = alongGround(player.position(), forward * ahead) + Vec3{.z = 1.0F},
+        .forward = entersNew ? forward : player.right(),
+    };
+    if (requestVehicle(request, useNew)) {
+        newParts = parts;
+    } else {
+        showHelp("Wait for the last one to appear.");
+    }
+}
 
 const Feature vehicleFeature = {.settings = settings, .frame = frame, .events = &events};
 

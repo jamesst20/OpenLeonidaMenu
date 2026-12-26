@@ -167,6 +167,8 @@ constexpr Item items[] = {
     Action("Give all guns and tools", [] { GivesAll::all().start(false); }).needs(needs<Inventory::weaponNeeds>),
     Action("Give a parachute", [] { Player::current().inventory().giveItem(ItemId::Parachute); })
         .needs(needs<Inventory::itemNeeds>),
+    Section("Aiming"),
+    Submenu("Aimbot and recoil", aimbotPage).icon(icons::crosshair),
     Section("Ammo"),
     Toggle("Endless ammo", endlessAmmo).icon(icons::gunSmall).needs(needs<menu::natives::pedInfiniteAmmo>),
     Toggle("Never reload", neverReloads).needs(needs<menu::natives::pedInfiniteClip>),
@@ -179,6 +181,15 @@ constexpr Item items[] = {
 };
 
 } // namespace
+
+bool isGun(Weapon weapon) {
+    const WeaponInfo *const info = ol::infoOf(weapon);
+    return info && info->kind < WeaponKind::Thrown;
+}
+
+bool isPlayerShooting() {
+    return (menu::natives::pedShooting.call<uint32_t>(Player::current()) & 1U) != 0;
+}
 
 const Feature weaponsFeature = {.settings = settings, .frame = frame};
 

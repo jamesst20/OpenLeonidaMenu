@@ -14,7 +14,7 @@ class StreetSearch {
     /* `from` is how high it looks from: over everything, or with `isOnFloor` just over
      * the floor of the middle, and then it stays there and does not look for a street. `clearance` is the least way to a wall. With
      * `needsView`, a spot in the middle itself is not good enough. */
-    void start(const Vec3 &middle, float height, float from, float clearance, bool needsView, bool isOnFloor);
+    void start(const Vec3 &middle, float height, float from, float clearance, bool needsView, bool isOnFloor, bool isSmall);
 
     /* Looks at a few places. Call it once per frame until it is not Looking any more. */
     State update();
@@ -45,6 +45,7 @@ class StreetSearch {
     State finish();
     State findView();
     State findShallowView(int32_t round);
+    State findNear();
     [[nodiscard]] bool sees(const Vec3 &place) const;
 
     Vec3 middle_;
@@ -58,6 +59,9 @@ class StreetSearch {
     float clearance_ = 0.0F;
     bool needsView_ = false;
     bool isOnFloor_ = false;
+    bool isSmall_ = false; /* not a building, so what is below a cliff is not its street */
+    bool isFar_ = false;   /* the street is, so it looks for something nearer */
+    Vec3 farSpot_;
     int32_t round_ = 0; /* of looking for a view */
     bool isFound_ = false; /* a spot in shallow water, so far */
 };

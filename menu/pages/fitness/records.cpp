@@ -191,15 +191,17 @@ uintptr_t statAt(uintptr_t block, uint64_t field) {
 
 /* --- Relationship ------------------------------------------------------------------------------ */
 
+/* The story keeps it between two limits, which are not always 0 and 100. */
 uintptr_t bond() {
-    constexpr uint64_t most = 0x188;
-    constexpr uint64_t now = 0x17c;
     const uintptr_t manager = memory::readPointer(menu::addresses::relationship.get());
-    if (manager == 0 || memory::read<int32_t>(manager + most) != mostRelationship) {
+    if (manager == 0) {
         return 0;
     }
-    const auto value = memory::read<int32_t>(manager + now);
-    return value >= 0 && value <= mostRelationship ? manager : 0;
+    const auto now = memory::read<int32_t>(manager + 0x17c);
+    const auto most = memory::read<int32_t>(manager + 0x188);
+    const auto least = memory::read<int32_t>(manager + 0x18c);
+    const bool areLimits = least >= 0 && least <= most && most <= mostRelationship;
+    return areLimits && now >= 0 && now <= mostRelationship ? manager : 0; /* it may be outside of them after a change */
 }
 
 constexpr int32_t indexOf(Skill skill) {
@@ -234,6 +236,16 @@ void AppRecord::clearAmounts(Skill skill) const {
     }
 }
 
+/* So that the game knows of it at once, and can tell the player. */
+static void tellLevel(uint32_t name, Skill skill, int32_t level) {
+    constexpr uint32_t stats[skills] = {0xba36579a, 0x151fa137, 0xe391e9e5};
+    for (const Names &names : namesOf) {
+        if (names.name == name && menu::natives::fitnessLevelChanged.isKnown()) {
+            menu::natives::fitnessLevelChanged.call(names.person, stats[indexOf(skill)], level - 1);
+        }
+    }
+}
+
 bool AppRecord::setLevel(Skill skill, int32_t level) const {
     if (record_ == 0 || level < 1 || level > mostLevel) {
         return false;
@@ -246,7 +258,11 @@ bool AppRecord::setLevel(Skill skill, int32_t level) const {
         memory::write<int32_t>(record_ + weeksOf[indexOf(skill)], 0);
         clearAmounts(skill);
     }
-    return memory::write<int32_t>(record_ + levelOf[indexOf(skill)], level - 1);
+    if (!memory::write<int32_t>(record_ + levelOf[indexOf(skill)], level - 1)) {
+        return false;
+    }
+    tellLevel(memory::read<uint32_t>(record_), skill, level);
+    return true;
 }
 
 int32_t AppRecord::weeks(Skill skill) const {
@@ -345,6 +361,35 @@ int32_t bodyOf(Who who, Skill skill) {
     return stat != 0 ? memory::read<int32_t>(stat + statWhole) : -1;
 }
 
+/* The game counts four of these: health, stamina, stamina in fights and focus. It works them out again from its
+ * statistics, for example after loading, so they have to agree. */
+void keepBody(Who who, int32_t attribute, int32_t value) {
+    constexpr int32_t secondAttributes = 30;
+    constexpr uint32_t statGroups[] = {0xe118b47e, 0x87f41b44};
+    constexpr uint32_t stats[] = {0x9dcaff51, 0xbce54899, 0x5370ce85, 0x3fcf821a};
+    constexpr uint32_t characters[people] = {0x2fe5af54, 0x257e5bac};
+    constexpr uint32_t endOfName = 0xffffffff;
+    const auto i = static_cast<int32_t>(who);
+    menu::natives::characterSetAttribute.call(characters[i], attribute, value);
+    menu::natives::characterSetAttribute.call(characters[i], attribute + secondAttributes, value);
+    for (const uint32_t group : statGroups) {
+        const uint32_t name[] = {group, stats[attribute], namesOf[i].person, endOfName};
+        menu::natives::statSet.call(&name, value);
+    }
+}
+
+bool keepBody(Who who, Skill skill, int32_t value) {
+    if (!areKnown(needs<menu::natives::characterSetAttribute, menu::natives::statSet>)) {
+        return false;
+    }
+    keepBody(who, static_cast<int32_t>(skill), value);
+    if (skill == Skill::Focus) {
+        constexpr int32_t focus = 3;
+        keepBody(who, focus, value);
+    }
+    return true;
+}
+
 bool setBody(Who who, Skill skill, int32_t value) {
     const uintptr_t block = areKnown(needs<bodyNeeds>) ? blockOf(who) : 0;
     if (block == 0 || value < 0 || value > mostBody) {
@@ -366,6 +411,51 @@ bool setBody(Who who, Skill skill, int32_t value) {
 int32_t relationship() {
     const uintptr_t manager = areKnown(needs<relationshipNeeds>) ? bond() : 0;
     return manager != 0 ? memory::read<int32_t>(manager + 0x17c) : -1;
+}
+
+/* The game's own way, which it also shows at once. The story keeps the points between two limits, and sometimes does
+ * not let them change; both are put back. */
+bool changeRelationship(int32_t value) {
+    constexpr uint64_t mostField = 0x188;
+    constexpr uint64_t leastField = 0x18c;
+    constexpr uint64_t lockedField = 0x191;
+    const uintptr_t manager = areKnown(needs<relationshipNeeds, relationshipNatives>) ? bond() : 0;
+    if (manager == 0 || value < 0 || value > mostRelationship) {
+        return false;
+    }
+    const auto most = memory::read<int32_t>(manager + mostField);
+    const auto least = memory::read<int32_t>(manager + leastField);
+    const auto locked = memory::read<uint8_t>(manager + lockedField);
+    const bool isOutside = value > most || value < least;
+    if (isOutside) {
+        menu::natives::relationshipSetMax.call(mostRelationship, 0);
+        menu::natives::relationshipSetMin.call(0, 0);
+    }
+    memory::write<uint8_t>(manager + lockedField, 0);
+    menu::natives::relationshipSetPoints.call(value, 0);
+    if (isOutside) {
+        menu::natives::relationshipSetMax.call(most, 0);
+        menu::natives::relationshipSetMin.call(least, 0);
+    }
+    memory::write<uint8_t>(manager + lockedField, locked);
+    return true;
+}
+
+void settleRelationship(int32_t value) {
+    constexpr int32_t starts[] = {21, 61, 86}; /* of the second name of it, and the ones after that */
+    constexpr uint64_t lockedField = 0x191;
+    const uintptr_t manager = areKnown(needs<relationshipNeeds, relationshipNatives>) ? bond() : 0;
+    if (manager == 0) {
+        return;
+    }
+    int32_t tier = 0;
+    for (const int32_t start : starts) {
+        tier += value >= start ? 1 : 0;
+    }
+    const auto locked = memory::read<uint8_t>(manager + lockedField);
+    memory::write<uint8_t>(manager + lockedField, 0);
+    menu::natives::relationshipSetTier.call(tier, 0);
+    memory::write<uint8_t>(manager + lockedField, locked);
 }
 
 bool setRelationship(int32_t value) {

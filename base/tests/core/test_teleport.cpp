@@ -423,6 +423,26 @@ TEST(waitsWhereAThingIsMostOftenSeenFrom) {
     CHECK(placedAt().distance(onGround) < 0.1F);
 }
 
+TEST(aSmallThingOnAMountainIsSeenFromNearby) {
+    for (const bool isSmall : {false, true}) {
+        start();
+        test::put(
+            natives::surfaceHeight, +[](NativeContext *context) {
+                Vec3 from;
+                std::memcpy(&from, context->args, sizeof from);
+                const float away = (from - target).horizontalLength();
+                /* An arch on a top of 25 m, with a cliff around it. */
+                const float height = away < 2.0F ? 48.0F : away < 25.0F ? 40.0F : 26.0F;
+                std::memcpy(context->args[3].p, &height, sizeof height);
+                context->result[0].u = 1;
+            });
+        travel(target, isSmall ? Arrival::NearView : Arrival::View);
+        const float away = (placedAt() - target).horizontalLength();
+        CHECK(isSmall ? away < 12.1F : away > 25.0F);
+        CHECK(__builtin_fabsf(placedAt().z - (isSmall ? 41.0F : 27.0F)) < 0.01F);
+    }
+}
+
 TEST(staysAtATinyIsland) {
     static float sand; /* how far the island goes to the east */
     for (const float size : {14.0F, 0.0F}) {

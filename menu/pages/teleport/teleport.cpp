@@ -1,8 +1,11 @@
 #include "teleport/teleport.hpp"
 
 #include "common/common.hpp"
+#include "teleport/aim.hpp"
+#include "teleport/finds.hpp"
 #include "teleport/place_list.hpp"
 #include "teleport/scan_list.hpp"
+#include "teleport/unlock.hpp"
 
 using namespace ol;
 
@@ -48,6 +51,7 @@ float guessHeight(const Vec3 &spot) {
 /* What is at a place, which decides where to stand. */
 enum class Kind : uint8_t {
     Scan,     /* looked at from some metres away */
+    Thing,    /* the same, but small, so never from far away */
     Wall,     /* the same, but also in a street next to a house */
     Item,     /* something on a floor */
     Building, /* seen from its street */
@@ -61,8 +65,8 @@ struct KindOfList {
 
 constexpr KindOfList kindsOfLists[] = {
     {"Landmarks", Kind::Scan},
-    {"Curiosities", Kind::Scan},
-    {"Sculptures and Statues", Kind::Scan},
+    {"Curiosities", Kind::Thing},
+    {"Sculptures and Statues", Kind::Thing},
     {"Landmarks and Places", Kind::Scan},
     {"Street Art", Kind::Wall},
     {"Billboards and Murals", Kind::Wall},
@@ -101,18 +105,37 @@ Kind kindOf(const CatalogEntry &entry) {
     return Kind::Item;
 }
 
+/* Whether a list of things to pick up has it too, such as a magazine among the curiosities. */
+bool isPickedUp(const CatalogEntry &entry) {
+    constexpr float close = 0.1F;
+    const Vec3 spot = spotOf(entry);
+    for (const PlaceSection &section : placeSections) {
+        for (const CatalogGroup &group : section.groups) {
+            for (const CatalogEntry &other : group.entries) {
+                const Vec3 place = spotOf(other);
+                if (&other != &entry && __builtin_fabsf(place.x - spot.x) < close &&
+                    __builtin_fabsf(place.y - spot.y) < close && kindOf(other) == Kind::Item) {
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
+}
+
 Arrival arrivalFor(Kind kind, bool hasHeight) {
-    const bool isSeen = kind == Kind::Scan || kind == Kind::Wall;
+    const bool isSeen = kind == Kind::Scan || kind == Kind::Thing || kind == Kind::Wall;
     if (arrival == onTop || (!hasHeight && kind == Kind::High)) {
         return Arrival::Ground;
     }
     if (arrival == groundThere) {
-        return isSeen ? Arrival::View : Arrival::Beside;
+        return kind == Kind::Thing ? Arrival::NearView : isSeen ? Arrival::View : Arrival::Beside;
     }
     if (hasHeight) {
         return isSeen ? Arrival::ViewOnFloor : Arrival::OnFloor;
     }
     return kind == Kind::Scan   ? Arrival::View
+           : kind == Kind::Thing ? Arrival::NearView
            : kind == Kind::Item ? Arrival::Inside
                                 : Arrival::Beside;
 }
@@ -156,27 +179,119 @@ bool goToView(const ScanTarget &target) {
     return goes;
 }
 
-/* What the phone can scan and has a spot that was tried in the game. */
-const ScanTarget *triedScan(const char *name) {
-    for (const List<const ScanTarget> &list : scanLists) {
-        for (const ScanTarget &target : list) {
-            if (target.view.x != 0.0F && sameText(target.name, name)) {
-                return &target;
+/* --- What is done ------------------------------------------------------------------------------- */
+
+constexpr int32_t mostPlaces = 10'240;
+constexpr int32_t bitsEach = 32;
+uint32_t doneBits[mostPlaces / bitsEach]; /* by the id of the entry */
+bool skipsDone;
+
+bool isDone(const CatalogEntry &entry) {
+    return entry.id < mostPlaces && ((doneBits[entry.id / bitsEach] >> (entry.id % bitsEach)) & 1U) != 0;
+}
+
+void setDone(const CatalogEntry &entry, bool done) {
+    if (entry.id < mostPlaces) {
+        const uint32_t bit = 1U << (entry.id % bitsEach);
+        uint32_t &bits = doneBits[entry.id / bitsEach];
+        bits = done ? bits | bit : bits & ~bit;
+    }
+}
+
+int32_t countDone(const CatalogGroup &group) {
+    int32_t count = 0;
+    for (const CatalogEntry &entry : group.entries) {
+        count += isDone(entry) ? 1 : 0;
+    }
+    return count;
+}
+
+/* The game keeps what was found, so those places are done too. */
+int32_t markFinds() {
+    int32_t marked = 0;
+    for (const PlaceSection &section : placeSections) {
+        for (const CatalogGroup &group : section.groups) {
+            for (const CatalogEntry &entry : group.entries) {
+                if (!isDone(entry) && isFound(entry)) {
+                    setDone(entry, true);
+                    marked++;
+                }
+            }
+        }
+    }
+    return marked;
+}
+
+void readFinds() {
+    const FindCount count = countFinds();
+    if (count.all == 0) {
+        showHelp("The game has no list of finds now. Try again when your save is loaded.");
+        return;
+    }
+    const int32_t marked = markFinds();
+    static char text[96];
+    showHelp(TextWriter(text).append("New check marks: ", marked, ". The game counts ", count.found, " of ", count.all, " finds.").text());
+}
+
+uint32_t doneIcon(const CatalogEntry &entry) {
+    return isDone(entry) ? icons::check : 0;
+}
+
+/* The scans are in the lists of places too, with the same numbers. */
+bool isSamePlace(const ScanTarget &target, const CatalogEntry &entry) {
+    constexpr float close = 0.1F;
+    const Vec3 spot = spotOf(entry);
+    return __builtin_fabsf(spot.x - target.x) < close && __builtin_fabsf(spot.y - target.y) < close;
+}
+
+const CatalogEntry *entryOf(const ScanTarget &target) {
+    for (const PlaceSection &section : placeSections) {
+        for (const CatalogGroup &group : section.groups) {
+            for (const CatalogEntry &entry : group.entries) {
+                if (isSamePlace(target, entry)) {
+                    return &entry;
+                }
             }
         }
     }
     return nullptr;
 }
 
+/* What the phone can scan there, or nullptr. */
+const ScanTarget *scanAt(const CatalogEntry &entry, bool &isLandmark) {
+    isLandmark = true;
+    for (const List<const ScanTarget> &list : scanLists) {
+        for (const ScanTarget &target : list) {
+            if (isSamePlace(target, entry)) {
+                return &target;
+            }
+        }
+        isLandmark = false; /* they are the first list */
+    }
+    return nullptr;
+}
+
+bool goToTarget(const ScanTarget &target, bool isLandmark) {
+    if (target.view.x != 0.0F) {
+        return goToView(target);
+    }
+    const Vec3 place = {.x = target.x, .y = target.y, .z = target.z + standing.z};
+    return go(place, target.isInside ? Arrival::Inside : isLandmark ? Arrival::View : Arrival::NearView);
+}
+
 void goTo(const CatalogEntry &entry) {
     if (!Player::isTeleporting()) {
         rememberPlace(entry);
     }
-    const Kind kind = kindOf(entry);
-    const ScanTarget *const tried = kind == Kind::Scan && arrival == exactPlace ? triedScan(entry.name) : nullptr;
-    if (tried != nullptr) {
-        goToView(*tried);
+    Kind kind = kindOf(entry);
+    bool isLandmark = false;
+    const ScanTarget *const target = arrival == exactPlace ? scanAt(entry, isLandmark) : nullptr;
+    if (target != nullptr) {
+        goToTarget(*target, isLandmark);
         return;
+    }
+    if (kind == Kind::Thing && isPickedUp(entry)) {
+        kind = Kind::Item;
     }
     Vec3 spot = spotOf(entry);
     const PlaceFloor floor = floorOf(entry);
@@ -212,8 +327,12 @@ void changePlace(int32_t by) {
         showHelp("Still on the way to the last place.");
         return;
     }
+    markFinds();
     const int32_t size = group->entries.size();
-    const int32_t next = static_cast<int32_t>(tourNow[tourList[0] - 1]) + by;
+    int32_t next = static_cast<int32_t>(tourNow[tourList[0] - 1]) + by;
+    while (skipsDone && by != 0 && next >= 1 && next <= size && isDone(group->entries[next - 1])) {
+        next += by;
+    }
     if (next > size) {
         showHelp("That was the last one in this list.");
         return;
@@ -231,6 +350,19 @@ void goToPlaceAgain() {
 
 void goToPreviousPlace() {
     changePlace(-1);
+}
+
+/* Also takes the mark away again. */
+void markPlace() {
+    const CatalogGroup *const group = tourGroup();
+    const int32_t now = group != nullptr ? static_cast<int32_t>(tourNow[tourList[0] - 1]) - 1 : -1;
+    if (group == nullptr || !group->entries.contains(now)) {
+        showHelp("Go to a place first.");
+        return;
+    }
+    const CatalogEntry &entry = group->entries[now];
+    setDone(entry, !isDone(entry));
+    showHelp(isDone(entry) ? "Marked as done." : "Not done any more.");
 }
 
 void startListAgain() {
@@ -298,6 +430,8 @@ void stopCollecting(const char *why) {
     collector = {};
 }
 
+void leaveScanning(); /* below */
+
 void collectList() {
     const CatalogGroup *const group = tourGroup();
     if (collector.step != Step::Off) {
@@ -317,6 +451,7 @@ void collectList() {
         return;
     }
     collector = {};
+    leaveScanning();
     setStep(Step::Closing);
     showHelp("Close the menu to start. Any button stops it.");
 }
@@ -435,8 +570,9 @@ void writeTourPlace(TextWriter &out) {
     }
 }
 
-constexpr int32_t scanKinds = 3;
-constexpr const char *scanNames[] = {"Landmarks", "Curiosities", "Sculptures", nullptr};
+constexpr int32_t scanKinds = 6;
+constexpr const char *scanNames[] = {"Landmarks",       "Curiosities", "Sculptures",
+                                     "No Flusher Tags", "Billboards",  "Street Art", nullptr};
 int32_t scanKind;
 uint32_t scanNow[scanKinds]; /* from 1; 0 before the first one */
 uint32_t hintAt;             /* the frame for it, or 0 */
@@ -453,10 +589,7 @@ void goToScan() {
         showHelp("Choose the next one first.");
         return;
     }
-    Vec3 place = {.x = target->x, .y = target->y};
-    place.z = guessHeight(place) + standing.z;
-    const bool goes = target->view.x != 0.0F ? goToView(*target)
-                                             : go(place, target->isInside ? Arrival::Inside : Arrival::View);
+    const bool goes = goToTarget(*target, scanKind == 0);
     if (goes) {
         hintAt = frameNumber() | 1U;
     }
@@ -464,7 +597,14 @@ void goToScan() {
 
 void changeScan(int32_t by) {
     const int32_t size = scanLists[scanKind].size();
-    const int32_t next = static_cast<int32_t>(scanNow[scanKind]) + by;
+    int32_t next = static_cast<int32_t>(scanNow[scanKind]) + by;
+    while (skipsDone && by != 0 && next >= 1 && next <= size) {
+        const CatalogEntry *const entry = entryOf(scanLists[scanKind][next - 1]);
+        if (entry == nullptr || !isDone(*entry)) {
+            break;
+        }
+        next += by;
+    }
     if (Player::isTeleporting()) {
         showHelp("Still on the way to the last place.");
         return;
@@ -498,10 +638,311 @@ void writeScan(TextWriter &out) {
     }
 }
 
+/* --- Scanning a list with the player's phone ---------------------------------------------------- */
+
+constexpr const char *waitNames[] = {"Wait for my R1", "Go on by itself", nullptr};
+int32_t scanWait;
+
+/* The game opens the app while this button is held. The menu learns which one it is from the player. */
+constexpr const char *phoneNames[] = {"Learn it from me", "Up", "Right", "Down", "Left", "Touchpad", nullptr};
+constexpr uint32_t phoneButtons[] = {0,
+                                     buttons::padUp,
+                                     buttons::padRight,
+                                     buttons::padDown,
+                                     buttons::padLeft,
+                                     buttons::touchpad};
+int32_t phoneButton;
+
+enum class Scan : uint8_t { Off, Closing, Travel, Open, Wait, Turn, Hold, Done };
+constexpr const char *scanStepNames[] = {"off", "closing", "travel", "open the phone", "wait", "turn", "hold R1", "done"};
+
+struct Scanner {
+    Scan step = Scan::Off;
+    float seconds = 0.0F; /* in this step */
+    uint64_t clock = 0;   /* of the last frame */
+    const CatalogEntry *entry = nullptr;
+    bool wasFound = false; /* before the menu came */
+    bool isFound = false;
+    bool triedAgain = false;
+    bool opens = false;      /* the phone, or it is up already */
+    uint32_t heldButton = 0; /* by the player */
+    float heldFor = 0.0F;
+    uint32_t lastLong = 0; /* the last one held for long */
+} scanner;
+Aim aim; /* keeps which way the sticks go */
+
+/* In the third person the camera is some metres behind the player, and the phone's is where the player is. */
+float cameraAway() {
+    return (cameraPosition() - Player::current().position()).length();
+}
+
+bool isPhoneUp() {
+    constexpr float near = 1.3F;
+    return cameraAway() < near;
+}
+
+void setScan(Scan step) {
+    char text[200];
+    TextWriter(text)
+        .append("scan: ", scanStepNames[static_cast<int32_t>(scanner.step)], " -> ", scanStepNames[static_cast<int32_t>(step)])
+        .append(" after ", static_cast<int32_t>(scanner.seconds * 10.0F), " tenths, off by ", aim.degreesOff())
+        .append(" degrees, camera away ", static_cast<int32_t>(cameraAway() * 10.0F), " tenths, found ", scanner.isFound ? 1 : 0);
+    log(text);
+    scanner.step = step;
+    scanner.seconds = 0.0F;
+}
+
+void leaveScanning() {
+    scanner = {};
+}
+
+void stopScanning(const char *why) {
+    setScan(Scan::Off);
+    showHelp(why);
+}
+
+void scanList() {
+    if (scanner.step != Scan::Off) {
+        stopScanning("Scanning stopped.");
+        return;
+    }
+    if (collector.step != Step::Off) {
+        stopCollecting("Stopped.");
+    }
+    scanner = {};
+    setScan(Scan::Closing);
+    showHelp("Close the menu to start.");
+}
+
+/* About the middle of the thing, but not so high that only the sky is seen. */
+Vec3 lookAt(const ScanTarget &target) {
+    constexpr float standingHeight = 1.0F; /* the middle of a person */
+    constexpr float least = 1.2F;
+    constexpr float steepest = 0.35F;
+    constexpr float sky = 1000.0F;
+    const Vec3 player = Player::current().position();
+    const float ground = player.z - standingHeight;
+    Vec3 place = {.x = target.x, .y = target.y};
+    float top = ground;
+    if (target.isInside || !surfaceBelow({.x = place.x, .y = place.y, .z = sky}, top)) {
+        top = ground;
+    }
+    const float most = (place - player).horizontalLength() * steepest;
+    const float middle = (top - ground) / 2.0F;
+    place.z = ground + (middle > most ? most : middle);
+    place.z = place.z < ground + least && top > ground - least ? ground + least : place.z;
+    return place;
+}
+
+void askForScan(const ScanTarget &target) {
+    char text[320];
+    TextWriter out(text);
+    out.append(target.name, phoneButtons[phoneButton] == 0 ? ": hold the phone button to open WAiNK, then press R1 once. "
+                                                           : ": press R1 once when WAiNK is open. ");
+    out.append("The menu aims and scans. ", target.hint);
+    showHelp(text);
+}
+
+/* The one that was held for long before R1 is the one that opened the app. */
+void learnPhoneButton(const Input &pad, float passed) {
+    constexpr float isLong = 0.35F;
+    uint32_t held = 0;
+    for (const uint32_t button : phoneButtons) {
+        held = held == 0 ? pad.held & button : held;
+    }
+    scanner.heldFor = held != 0 && held == scanner.heldButton ? scanner.heldFor + passed : 0.0F;
+    scanner.heldButton = held;
+    if (scanner.heldFor > isLong) {
+        scanner.lastLong = held;
+    }
+    if (phoneButton != 0 || !pad.isPressed(buttons::r1) || scanner.lastLong == 0) {
+        return;
+    }
+    for (int32_t i = 1; phoneNames[i] != nullptr; i++) {
+        if (phoneButtons[i] == scanner.lastLong) {
+            phoneButton = i;
+            char text[96];
+            TextWriter(text).append("scan: the phone button is ", phoneNames[i]);
+            log(text);
+        }
+    }
+}
+
+void startAiming(const ScanTarget &target) {
+    aim.start(lookAt(target));
+    setScan(Scan::Turn);
+}
+
+void finishScan() {
+    const bool isKnown = scanner.entry != nullptr && hasFind(*scanner.entry) && countFinds().all > 0;
+    const bool isMissed = isKnown && !scanner.isFound;
+    if (isMissed && !scanner.triedAgain && phoneButton != 0) { /* the app was closed, or we just closed it */
+        scanner.triedAgain = true;
+        setScan(Scan::Open);
+        return;
+    }
+    if (isMissed && scanWait == 0) {
+        showHelp("The game does not count it as scanned. Get it into the picture yourself, or press R1 to try again.");
+        setScan(Scan::Wait);
+        return;
+    }
+    if (scanner.entry != nullptr && !isMissed) {
+        setDone(*scanner.entry, true);
+    }
+    showHelp(isMissed          ? "The game does not count it as scanned. Next one in 3 seconds. Open the menu to stay."
+             : scanner.isFound ? "Scanned. Next one in 3 seconds. Open the menu to stay."
+                               : "Next one in 3 seconds. Press R1 to try this one again, or open the menu to stay.");
+    setScan(Scan::Done);
+}
+
+void scan() {
+    constexpr float settling = 3.0F;
+    constexpr float mostTurning = 5.0F;
+    constexpr float holdingEach = 3.0F;
+    constexpr float lettingGo = 0.3F; /* so that each try is a new press */
+    constexpr float openingFor = 0.9F;
+    constexpr float opened = 2.5F;
+    constexpr float untouched = 5.0F;
+    constexpr float longestFrame = 0.1F;
+    constexpr float perSecond = 1'000'000.0F;
+    constexpr float highers[] = {0.0F, 8.0F * degree, -6.0F * degree}; /* the height of a thing is not known */
+    constexpr int32_t looks = sizeof highers / sizeof highers[0];
+    if (scanner.step == Scan::Off) {
+        return;
+    }
+    const uint64_t now = clockMicroseconds();
+    const float sinceLast = static_cast<float>(now - scanner.clock) / perSecond;
+    const float passed = sinceLast < longestFrame ? sinceLast : longestFrame;
+    scanner.clock = now;
+    const Input &pad = padInput();
+    if (!Player::current().isAlive()) {
+        stopScanning("Scanning stopped.");
+        return;
+    }
+    if (isMenuOpen()) {
+        if (scanner.step >= Scan::Open && scanner.step != Scan::Wait) {
+            setScan(Scan::Wait);
+        }
+        scanner.seconds = 0.0F;
+        return;
+    }
+    if (Player::isTeleporting()) {
+        scanner.seconds = 0.0F;
+        return;
+    }
+    scanner.seconds += passed;
+    const ScanTarget *const target = scanTarget();
+    if (scanner.step == Scan::Closing) {
+        if (scanner.seconds > 1.0F && pad.held == 0) {
+            changeScan(0);
+            hintAt = 0;
+            setScan(Scan::Travel);
+        }
+        return;
+    }
+    if (target == nullptr) {
+        stopScanning("Scanning stopped.");
+        return;
+    }
+    if (scanner.step == Scan::Travel && scanner.entry == nullptr) {
+        scanner.entry = entryOf(*target);
+        scanner.wasFound = scanner.entry != nullptr && isFound(*scanner.entry);
+        scanner.isFound = false;
+        scanner.triedAgain = false;
+    }
+    learnPhoneButton(pad, passed);
+    if (scanner.step != Scan::Done && !scanner.isFound && !scanner.wasFound && scanner.entry != nullptr &&
+        isFound(*scanner.entry)) { /* by the menu or by the player */
+        scanner.isFound = true;
+        finishScan();
+        return;
+    }
+    const bool isDisturbed = (pad.pressed & ~buttons::r1) != 0;
+    if (isDisturbed && (scanner.step == Scan::Open || scanner.step == Scan::Turn || scanner.step == Scan::Hold)) {
+        showHelp(scanWait == 0 ? "Scanning waits. Press R1 to go on." : "Scanning goes on when you leave the buttons alone.");
+        setScan(Scan::Wait);
+        return;
+    }
+    switch (scanner.step) {
+    case Scan::Travel: /* arrived; the first message says where the thing is */
+        if (pad.isPressed(buttons::r1)) { /* no need to wait for the message */
+            startAiming(*target);
+        } else if (scanner.seconds > settling) {
+            if (phoneButton != 0) {
+                setScan(Scan::Open);
+            } else {
+                askForScan(*target); /* also when it goes on by itself: the button has to be learned once */
+                setScan(Scan::Wait);
+            }
+        }
+        break;
+    case Scan::Open:
+        if (scanner.seconds <= passed) {
+            scanner.opens = !isPhoneUp();
+        }
+        if (scanner.opens && scanner.seconds < openingFor) {
+            pretendButtons(phoneButtons[phoneButton]);
+        } else if (scanner.seconds > opened) {
+            if (scanWait == 0 && !scanner.triedAgain) {
+                askForScan(*target);
+                setScan(Scan::Wait);
+            } else {
+                startAiming(*target);
+            }
+        }
+        break;
+    case Scan::Wait:
+        if (pad.held != 0 && !pad.isPressed(buttons::r1)) {
+            scanner.seconds = 0.0F;
+        }
+        if (pad.isPressed(buttons::r1)) {
+            startAiming(*target);
+        } else if (scanWait != 0 && phoneButton != 0 && scanner.seconds > untouched) {
+            setScan(Scan::Open);
+        }
+        break;
+    case Scan::Turn:
+        if (aim.update(0.0F) || scanner.seconds > mostTurning) {
+            setScan(Scan::Hold);
+        }
+        break;
+    case Scan::Hold: {
+        const auto look = static_cast<int32_t>(scanner.seconds / holdingEach);
+        if (look >= looks) {
+            finishScan();
+            break;
+        }
+        aim.update(highers[look]);
+        if (scanner.seconds - (static_cast<float>(look) * holdingEach) > lettingGo) {
+            pretendButtons(buttons::r1);
+        }
+        break;
+    }
+    case Scan::Done:
+        if (pad.isPressed(buttons::r1)) {
+            startAiming(*target);
+        } else if (scanner.seconds > settling) {
+            if (static_cast<int32_t>(scanNow[scanKind]) >= scanLists[scanKind].size()) {
+                stopScanning("That was the last one in this list.");
+                break;
+            }
+            changeScan(1);
+            hintAt = 0;
+            scanner.entry = nullptr;
+            setScan(Scan::Travel);
+        }
+        break;
+    case Scan::Off:
+    case Scan::Closing:
+        break;
+    }
+}
+
 /* What to point the phone at, some seconds after the message about where it is. */
 void frame() {
     constexpr uint32_t pause = 120;
     collect();
+    scan();
     if (faced != nullptr && !Player::isTeleporting()) {
         const Player player = Player::current();
         if (!player.vehicle()) {
@@ -518,8 +959,8 @@ void frame() {
         hintAt = 0;
         const ScanTarget *const target = scanTarget();
         if (target != nullptr) {
-            char text[160];
-            TextWriter(text).append(target->name, ": scan ", target->what, ".");
+            char text[320];
+            TextWriter(text).append(target->name, ": scan ", target->what, ". ", target->hint);
             showHelp(text);
         }
     }
@@ -638,16 +1079,22 @@ void openList(const Page &page) {
 extern Page placesPage;
 
 void openPlaces(const Page & /*page*/) {
+    markFinds();
     int32_t sections = 0;
     int32_t lists = 0;
     for (const PlaceSection &section : placeSections) {
         if (sections == mostSections || lists + section.groups.size() > mostLists) {
             break;
         }
-        catalogs[sections] = {.groups = section.groups, .choose = goTo, .needs = needs<Player::teleportNeeds>};
+        catalogs[sections] = {.groups = section.groups, .choose = goTo, .needs = needs<Player::teleportNeeds>, .iconOf = doneIcon};
         const int32_t first = lists;
         for (const CatalogGroup &group : section.groups) {
-            TextWriter(listLabels[lists]).append(group.name, " (", group.entries.size(), ")");
+            TextWriter label(listLabels[lists]);
+            label.append(group.name, " (");
+            if (const int32_t done = countDone(group); done > 0) {
+                label.append(done).append(" of ");
+            }
+            label.append(group.entries.size()).append(")");
             sectionOf[lists] = sections;
             listPages[lists] = {.title = group.name, .opened = openList, .keepsRows = true};
             listItems[lists] = Submenu(listLabels[lists], listPages[lists]).icon(group.icon);
@@ -662,14 +1109,24 @@ void openPlaces(const Page & /*page*/) {
 
 Page placesPage = {.title = "Places and collectibles", .opened = openPlaces, .keepsRows = true};
 
+void init() {
+    collector = {};
+    scanner = {};
+    aim = {};
+}
+
 constexpr Setting settings[] = {
     {"teleport_arrival", arrival, arrivalNames, 0},
     {"teleport_scan_kind", scanKind, scanNames, 0},
     {"teleport_scans", scanNow},
+    {"teleport_scan_wait", scanWait, waitNames, 0},
+    {"teleport_phone_button", phoneButton, phoneNames, 0},
     {"teleport_pick_up_button", pickUpButton, buttonNames, 0},
     {"teleport_collect_amount", amount, amountNames, 0},
     {"teleport_list", tourList},
     {"teleport_list_places", tourNow},
+    {"teleport_done", doneBits},
+    {"teleport_skips_done", skipsDone, true},
     {"teleport_slot", slot, slotNames, 0},
     {"teleport_bookmarks", bookmarks},
 };
@@ -689,6 +1146,11 @@ constexpr Item items[] = {
         .needs(needs<Player::teleportNeeds>),
     Action("This place again", goToPlaceAgain).needs(needs<Player::teleportNeeds>),
     Action("Previous place", goToPreviousPlace).needs(needs<Player::teleportNeeds>),
+    Action("Mark this place as done, or not", markPlace).icon(icons::check).about("Done places have a check mark in the lists."),
+    Action("Mark what I have found", readFinds)
+        .about("Reads it from the game: landmarks, curiosities, sculptures, cards, relics and more.")
+        .needs(needs<menu::addresses::discoverables>),
+    Toggle("Skip what is done", skipsDone).about("For the tours. Scans with your phone are marked when the menu goes on."),
     Action("Start this list again", startListAgain),
     Section("Collect a list by itself"),
     Action("Start or stop collecting", collectList)
@@ -696,6 +1158,8 @@ constexpr Item items[] = {
         .needs(needs<Player::teleportNeeds>),
     Choice("Pick-up button", pickUpButton, buttonNames).about("The one the game shows when you stand at one."),
     Choice("How many", amount, amountNames).about("Try 3 first, and save your game before."),
+    Section("Unlock"),
+    Submenu("Unlock what can be found (test)", unlockPage).icon(icons::lock).about("The game marks them as found. You stay where you are."),
     Section("Scan them one by one"),
     Choice("List", scanKind, scanNames).withoutPosition(),
     Info("Now", writeScan),
@@ -705,6 +1169,12 @@ constexpr Item items[] = {
     Action("This one again", goToScan).needs(needs<Player::teleportNeeds>),
     Action("Previous one", goToPreviousScan).needs(needs<Player::teleportNeeds>),
     Action("Start again", startScansAgain),
+    Action("Scan with my phone", scanList)
+        .about("At the first one, hold the phone button to open WAiNK, then press R1 once. The menu learns the button, aims, and holds R1.")
+        .needs(needs<Player::teleportNeeds, Aim::needs>),
+    Choice("After each one", scanWait, waitNames)
+        .about("Go on by itself also opens the app and does not wait for R1. It goes on when you leave the buttons alone."),
+    Choice("Phone button", phoneButton, phoneNames).about("The one that opens WAiNK while you hold it."),
     Section("Nearby"),
     Action("25 m ahead", goAhead).needs(needs<Player::teleportNeeds>),
     Action("50 m up", goUp).needs(needs<natives::entityMove>),
@@ -720,6 +1190,6 @@ constexpr Item items[] = {
 
 } // namespace
 
-const Feature teleportFeature = {.settings = settings, .frame = frame};
+const Feature teleportFeature = {.settings = settings, .init = init, .frame = frame};
 
 const Page teleportPage = {.title = "Teleport", .items = items};

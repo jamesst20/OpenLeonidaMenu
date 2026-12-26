@@ -32,6 +32,7 @@ uint32_t &wantedBody(Who who, Skill skill) {
 /* Also when the game does not have the person now: it is set as soon as it does. */
 bool putBody(Who who, Skill skill, int32_t value) {
     wantedBody(who, skill) = static_cast<uint32_t>(value) + 1;
+    fitness::keepBody(who, skill, value);
     return fitness::setBody(who, skill, value);
 }
 
@@ -87,8 +88,18 @@ void finish(bool worked, const char *done) {
 }
 
 void applyBond() {
-    const bool worked = fitness::setRelationship(bondLevel);
-    showHelp(worked ? "Relationship changed. Save, then load that save to see it in the game." : "The game does not let it change now. Try again later.");
+    static Task settling;
+    static int32_t wanted;
+    wanted = bondLevel;
+    bool worked = fitness::changeRelationship(wanted);
+    if (worked) {
+        settling.cancel();
+        settling = Scheduler::later({.frames = 10}, [] { fitness::settleRelationship(wanted); });
+    } else {
+        worked = fitness::setRelationship(wanted);
+    }
+    showHelp(worked ? "Relationship changed. If the game does not show it, save and load that save."
+                    : "The game does not let it change now. Try again later.");
     look();
 }
 
@@ -198,7 +209,7 @@ constexpr Item items[] = {
     Section("Together"),
     Number("Relationship", bondLevel, percent, "%")
         .icon(icons::heart)
-        .about("Press Cross to use it, then save and load that save. It is part of the story.")
+        .about("Press Cross to use it. It is part of the story, and of your save.")
         .onConfirm(applyBond)
         .needs(needs<fitness::relationshipNeeds>),
     Section("Person"),
