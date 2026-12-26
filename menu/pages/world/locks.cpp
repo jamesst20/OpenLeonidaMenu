@@ -1,3 +1,4 @@
+#include "common/door_abi.hpp"
 #include "world/world.hpp"
 
 #include "common/fixed_list.hpp"
@@ -58,9 +59,7 @@ bool isUnlocked(DoorId id) {
     return false;
 }
 
-struct MapName {
-    uint64_t halves[2];
-};
+using menu::abi::MapName;
 
 /* The game's own function for this makes a door of whatever it is asked about, and crashes for an object that is not
  * from the map. This one only looks. */

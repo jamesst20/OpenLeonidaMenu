@@ -19,6 +19,7 @@ constexpr int32_t aSecond = 30; /* frames */
 
 int32_t removals;
 uint32_t lastRemoved;
+int32_t lockDepth;
 
 void start() {
     test::start();
@@ -28,8 +29,23 @@ void start() {
     Move::use();
     Move::result = 1;
     removals = 0;
+    lockDepth = 0;
+    test::put(addresses::inventoryLock, &lockDepth);
+    test::put(
+        addresses::lockEnter, +[](uintptr_t lock) {
+            CHECK(lock == reinterpret_cast<uintptr_t>(&lockDepth));
+            CHECK_EQUAL(lockDepth, 0);
+            lockDepth++;
+        });
+    test::put(
+        addresses::lockLeave, +[](uintptr_t lock) {
+            CHECK(lock == reinterpret_cast<uintptr_t>(&lockDepth));
+            CHECK_EQUAL(lockDepth, 1);
+            lockDepth--;
+        });
     test::put(
         menu::addresses::mapMarkRemove, +[](int32_t /*kind*/, uint32_t number) {
+            CHECK_EQUAL(lockDepth, 1);
             removals++;
             lastRemoved = number;
         });
@@ -48,6 +64,7 @@ TEST(removesOnlyTheMarksOfTheMenu) {
     CHECK(test::choose("Remove marks left by the menu"));
     CHECK_EQUAL(removals, 1);
     CHECK_EQUAL(lastRemoved, FakeMarks::number(2));
+    CHECK_EQUAL(lockDepth, 0);
 }
 
 TEST(marksSpawnedPeopleOnTheMap) {
@@ -71,4 +88,5 @@ TEST(marksSpawnedPeopleOnTheMap) {
     test::frame();
     CHECK_EQUAL(removals, 1);
     CHECK_EQUAL(lastRemoved, number);
+    CHECK_EQUAL(lockDepth, 0);
 }

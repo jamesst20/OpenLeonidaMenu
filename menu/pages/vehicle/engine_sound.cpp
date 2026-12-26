@@ -1,4 +1,5 @@
 #include "vehicle/engine_sound.hpp"
+#include "vehicle/engine_sound_abi.hpp"
 
 #include "common/entity_data.hpp"
 #include "common/game_lists.hpp"
@@ -7,15 +8,9 @@ using namespace ol;
 
 namespace {
 
-enum class DataKind : uint32_t {
-    Vehicle = 9,
-    EngineSound = 139,
-    SoundList = 168,
-};
-
-enum class SoundSlot : uint32_t {
-    Engine = 0x1324c9da,
-};
+using menu::abi::DataKind;
+using menu::abi::SoundSlot;
+using menu::abi::SoundSource;
 
 /* One of the sounds that a model has. */
 struct ModelSound {
@@ -28,12 +23,6 @@ struct VehicleSound {
     uintptr_t voice; /* or 0 while it is silent */
     uintptr_t unknown;
     uintptr_t sound;
-};
-
-/* A sound and where it comes from, the way the game wants it. */
-struct SoundSource {
-    uintptr_t sound = 0;
-    uintptr_t store = 0;
 };
 
 /* What the game knows about its models. */
