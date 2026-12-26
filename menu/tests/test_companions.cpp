@@ -1,4 +1,5 @@
 #include "check.hpp"
+#include "common/parts_abi.hpp"
 #include "fake_street.hpp"
 
 #include "common/fight.hpp"
@@ -24,9 +25,7 @@ using Wander = test::Recorded<menu::natives::pedWander>;
 alignas(8) uint8_t partList[0x80];
 constexpr uint64_t look = 0x77;
 
-struct Unused {
-    uint64_t zeros[8];
-};
+using Unused = menu::abi::PartListLoadOptions;
 
 bool loadList(uint32_t /*list*/, int32_t /*flags*/, Unused /*options*/) {
     __builtin_memcpy(partList, &look, sizeof look);

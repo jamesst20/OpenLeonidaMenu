@@ -30,7 +30,7 @@ class FakeCar {
         test::put(ol::addresses::vehicleParts, &tablePointer);
         test::put(ol::addresses::vehicleVariants, &variantsPointer);
         test::put(ol::addresses::assetMemory, &assetMemory);
-        test::put(ol::addresses::vehicleLook, +[](uint32_t /*number*/) { return look; });
+        test::put(ol::addresses::vehicleLook, +[](uint32_t /*number*/) { return reinterpret_cast<uintptr_t>(look); });
         test::put(ol::natives::vehiclePartAdd, add);
         test::put(ol::natives::vehiclePartRemove, remove);
         test::put(ol::natives::lastVehicle, answerCar);

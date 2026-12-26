@@ -1,4 +1,5 @@
 #include "check.hpp"
+#include "common/door_abi.hpp"
 #include "fake_entities.hpp"
 #include "recorded.hpp"
 
@@ -32,9 +33,7 @@ Door *doorOf(uint64_t id) {
     return id >= firstDoor && id < firstDoor + std::size(doors) ? &doors[id - firstDoor] : nullptr;
 }
 
-struct MapName {
-    uint64_t halves[2];
-};
+using MapName = menu::abi::MapName;
 
 MapName mapNameOf(uintptr_t object) {
     MapName name = {};
