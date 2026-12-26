@@ -8,6 +8,9 @@ extern const ol::Feature teleportFeature;
 /* Where the player marked the map; it has no height. Returns false without a mark. */
 bool findWaypoint(ol::Vec3 &out);
 
+/* To the waypoint or, without one, to the objective. */
+void toDestination();
+
 /* To what a mark on the map stands for. Marks without a height go to the ground there. */
 bool teleportToMark(const ol::Vec3 &position);
 

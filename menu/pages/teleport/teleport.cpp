@@ -134,3 +134,12 @@ bool teleportToMark(const Vec3 &position) {
 const Feature teleportFeature = {.settings = settings, .frame = followWaypoint};
 
 const Page teleportPage = {.title = "Teleport", .items = items};
+
+void toDestination() {
+    Vec3 waypoint;
+    if (findWaypoint(waypoint)) {
+        toWaypoint();
+    } else {
+        toObjective();
+    }
+}

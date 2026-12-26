@@ -1,5 +1,6 @@
 #include "weapon/weapon.hpp"
 
+#include "quick/quick.hpp"
 #include "weapon/crosshair.hpp"
 
 using namespace ol;
@@ -8,6 +9,10 @@ namespace {
 
 bool infiniteAmmo;
 bool noReload;
+
+/* Also on in easy mode. */
+bool hasInfiniteAmmo;
+bool hasInfiniteClip;
 
 /* How many guns fit, small ones and large ones. */
 void applyCarryAll(const Entity &entity, bool on) {
@@ -31,12 +36,14 @@ void applyCarryAll(const Entity &entity, bool on) {
 }
 
 EntitySwitch switches[] = {
-    {infiniteAmmo, [](const Entity &player, bool on) { menu::natives::pedInfiniteAmmo.call(player, on); }},
-    {noReload, [](const Entity &player, bool on) { menu::natives::pedInfiniteClip.call(player, on); }},
+    {hasInfiniteAmmo, [](const Entity &player, bool on) { menu::natives::pedInfiniteAmmo.call(player, on); }},
+    {hasInfiniteClip, [](const Entity &player, bool on) { menu::natives::pedInfiniteClip.call(player, on); }},
     {carryAllGuns, applyCarryAll},
 };
 
 void frame() {
+    hasInfiniteAmmo = infiniteAmmo || easyMode;
+    hasInfiniteClip = noReload || easyMode;
     const Player player = Player::current();
     for (EntitySwitch &each : switches) {
         each.update(player);

@@ -2,6 +2,7 @@
 
 #include "common/fight.hpp"
 #include "common/map_mark.hpp"
+#include "quick/quick.hpp"
 
 using namespace ol;
 
@@ -131,7 +132,7 @@ void frame() {
     PoliceMarks::update();
     applyLimit();
     applyDifficulty(player);
-    if (neverWanted || incognito) {
+    if (neverWanted || incognito || easyMode) {
         if (isWanted(player)) {
             player.setWantedLevel(0);
         }

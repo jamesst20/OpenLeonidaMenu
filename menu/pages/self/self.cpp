@@ -1,5 +1,6 @@
 #include "self/self.hpp"
 
+#include "quick/quick.hpp"
 #include "self/model.hpp"
 
 using namespace ol;
@@ -80,7 +81,7 @@ constexpr Item items[] = {
 } // namespace
 
 bool isPlayerProtected() {
-    return godMode || hulk;
+    return godMode || hulk || easyMode;
 }
 
 const Feature selfFeature = {.settings = settings, .frame = frame};
