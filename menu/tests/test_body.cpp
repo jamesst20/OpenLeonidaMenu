@@ -389,3 +389,64 @@ TEST(findsAPartBehindManyOthers) {
     change("Muscle", buttons::padRight);
     CHECK(wears(firstMuscle + 2) && !wears(firstMuscle + 1)); /* it was at 2 */
 }
+
+TEST(savesABodyAndUsesItAgain) {
+    openBody();
+    CHECK(test::select("In this slot"));
+    test::frame();
+    CHECK(test::shows("Empty"));
+    CHECK(test::choose("Use saved body"));
+    CHECK_EQUAL(test::game.help, "This slot is empty.");
+
+    change("Muscle", buttons::padRight);
+    change("Biceps", buttons::padRight, 4);
+    change("Body size (%)", buttons::padRight, 2);
+    CHECK(test::choose("Save current body here"));
+    test::frame();
+    CHECK(test::shows("For women"));
+    CHECK(test::choose("Reset body"));
+    test::frames(3);
+    CHECK(!wears(firstMuscle));
+    CHECK_EQUAL(shapes[biceps], 0.25F);
+
+    CHECK(test::choose("Use saved body"));
+    test::frames(3);
+    CHECK(wears(firstMuscle) && wears(wideBuild) && wears(shirt));
+    CHECK_EQUAL(shapes[biceps], 0.45F);
+    CHECK_EQUAL(bodySize(), 0.1F);
+
+    CHECK(test::choose("Clear this slot"));
+    test::frame();
+    CHECK(test::shows("Empty"));
+    CHECK(test::choose("Reset body"));
+    test::frames(3);
+}
+
+TEST(keepsNegativeSlidersInASavedBody) {
+    openBody();
+    change("Controls", buttons::padRight);
+    change("Belly fat (%)", buttons::padLeft, 2);
+    CHECK(test::choose("Save current body here"));
+    CHECK(test::choose("Reset body"));
+    test::frames(3);
+    CHECK_EQUAL(shapes[thinBelly], 0.0F);
+    CHECK(test::choose("Use saved body"));
+    test::frames(3);
+    CHECK_EQUAL(shapes[thinBelly], 0.1F);
+    CHECK(test::choose("Clear this slot"));
+    CHECK(test::choose("Reset body"));
+    change("Controls", buttons::padLeft);
+}
+
+TEST(aSavedBodyIsForOneCharacter) {
+    openBody();
+    CHECK(test::choose("Save current body here"));
+    test::press(buttons::circle);
+    makePerson(FakeShapes::jason);
+    CHECK(test::choose("Body shape"));
+    CHECK(test::choose("Use saved body"));
+    test::frames(3);
+    CHECK_EQUAL(test::game.help, "This body does not fit this character.");
+    CHECK_EQUAL(Wear::count, 0);
+    CHECK(test::choose("Clear this slot"));
+}
