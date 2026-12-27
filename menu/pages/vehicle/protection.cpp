@@ -10,6 +10,9 @@ bool godMode;
 bool noDents;
 bool bulletproofTyres;
 bool infiniteFuel;
+bool repairsOnEntering;
+bool fillsOnEntering;
+bool washesOnEntering;
 
 void applyNoDents(const Entity &vehicle, bool on) {
     menu::natives::vehicleDents.call(vehicle, !on);
@@ -39,10 +42,26 @@ void frame() {
     }
 }
 
+constexpr Events events = {
+    .vehicleEntered =
+        [](const Vehicle &vehicle) {
+            if (repairsOnEntering) {
+                repairVehicle(vehicle);
+            }
+            if (fillsOnEntering) {
+                vehicle.setFuel(1.0F);
+            }
+            if (washesOnEntering) {
+                vehicle.wash();
+            }
+        },
+};
+
 const Setting settings[] = {
     {"vehicle_god_mode", godMode, false},         {"no_visual_damage", noDents, false},
     {"car_forcefield", crowd::forcefield, false}, {"bulletproof_tyres", bulletproofTyres, false},
-    {"infinite_fuel", infiniteFuel, false},
+    {"infinite_fuel", infiniteFuel, false},       {"repair_on_entering", repairsOnEntering, false},
+    {"fill_on_entering", fillsOnEntering, false}, {"wash_on_entering", washesOnEntering, false},
 };
 
 constexpr Item items[] = {
@@ -71,6 +90,14 @@ constexpr Item items[] = {
     Toggle("Steal locked cars", opensLocked)
         .needs(needs<openNeeds>)
         .about("Locked vehicles within 12 m open for you; Off locks them again"),
+    Section("When you get in a vehicle"),
+    Toggle("Repair it when I get in", repairsOnEntering)
+        .needs(needs<Vehicle::repairNeeds>)
+        .about("Every vehicle is as good as new, also one you take from the street"),
+    Toggle("Fill it up when I get in", fillsOnEntering)
+        .needs(needs<natives::vehicleSetFuel>)
+        .about("A full tank or charger; Infinite fuel keeps it full as you drive"),
+    Toggle("Wash it when I get in", washesOnEntering).needs(needs<natives::vehicleWash>),
 };
 
 } // namespace
@@ -83,6 +110,6 @@ void repairVehicle(const Vehicle &vehicle) {
     }
 }
 
-const Feature protectionFeature = {.settings = settings, .frame = frame};
+const Feature protectionFeature = {.settings = settings, .frame = frame, .events = &events};
 
 const Page protectionPage = {.title = "Protection", .items = items};
