@@ -1,5 +1,6 @@
 #include "vehicle/personal.hpp"
 
+#include "vehicle/part_room.hpp"
 #include "vehicle/saved_car.hpp"
 
 using namespace ol;
@@ -34,12 +35,11 @@ Vec3 placeAhead(const Player &player) {
 }
 
 void made(const Vehicle &again, VehicleResult /*result*/) {
-    static VehiclePart room[mostWornParts];
     if (!again) {
         showHelp("Your personal vehicle did not load. Try again.");
         return;
     }
-    if (const List<VehiclePart> parts = saved.parts(room); parts.size() > 0) {
+    if (const List<VehiclePart> parts = saved.parts(partRoom); parts.size() > 0) {
         again.wear(parts);
     }
     vehicle = again;
