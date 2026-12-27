@@ -230,4 +230,4 @@ void giveWeapon(const WeaponVariant &variant) {
 
 const Feature giveFeature = {.init = [] { giver.reset(); }, .frame = [] { giver.update(); }};
 
-Page givePage = {.title = "Give weapon", .opened = openGroups};
+Page givePage = {.title = "Give weapon", .opened = openGroups, .keepsRows = true};

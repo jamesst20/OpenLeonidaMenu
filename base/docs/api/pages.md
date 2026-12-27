@@ -99,10 +99,10 @@ Square gives a number or a choice its normal value, when its variable is in a ta
 shows that the value is not the normal one.
 
 R3 searches the shown page and the ones below it. It leaves out pages with an `opened` function, unless they say with
-`keepsRows` that their rows work without being on the screen.
+`keepsRows` that it fills them with the same rows each time, such as those of a catalog, or with `hasFixedRows` that it
+only looks up the values of rows that are always there. Both are called again before a found row is used.
 
-The [quick wheel](quick-wheel.md) leaves them out as well, unless they say with `hasFixedRows` that they always have the
-same rows.
+The [quick wheel](quick-wheel.md) only takes rows of pages without that function, or with `hasFixedRows`.
 
 ## Pictures
 

@@ -6,6 +6,8 @@
 #include "core/nav.hpp"
 #include "core/search.hpp"
 
+#include <algorithm>
+
 using namespace ol;
 using fake::Keyboard;
 
@@ -206,6 +208,105 @@ TEST(aFoundEntryKeepsTheNameOfTheGame) {
     const Page &found = search(page, "bateau");
     CHECK_EQUAL(found.items.size(), 2);
     CHECK_EQUAL(std::string(found.items[1].label()), "Bateau");
+}
+
+/* Two catalogs in one menu use the same pages for their groups. */
+TEST(findsTheEntriesOfAllLists) {
+    static Page spawnPage;
+    static Page soundPage;
+    static const char *sound;
+    static constexpr Catalog sounds = {
+        .groups = groups,
+        .choose = [](const CatalogEntry &entry) { sound = entry.name; },
+        .gameNameOf = [](const CatalogEntry &entry) { return &entry == &bikes[1] ? "Vieux velo" : nullptr; },
+    };
+    spawnPage = {
+        .title = "Spawn",
+        .opened = [](const Page & /*page*/) { catalog.open(spawnPage); },
+        .keepsRows = true,
+    };
+    soundPage = {
+        .title = "Sound",
+        .opened = [](const Page & /*page*/) { sounds.open(soundPage); },
+        .keepsRows = true,
+    };
+    static constexpr Item items[] = {
+        Submenu("Spawn", spawnPage),
+        Submenu("Sound", soundPage),
+        Info("Old bikes", nullptr),
+    };
+    static constexpr Page first = {.title = "First", .items = items};
+    Navigation navigation(first, 10, test::openCombo);
+    Input input;
+    const auto tap = [&](uint32_t button) {
+        input = nextInput(input, button, button, {}, {});
+        navigation.update(input);
+        input = nextInput(input, 0, 0, {}, {});
+        navigation.update(input);
+    };
+    tap(test::openCombo);
+    const Page &found = search(first, "bike");
+    navigation.show(found);
+    const char *const expected[] = {"Old bikes", "Spawn", "Bikes (2)", "Spawn: Bikes",
+                                    "Old bike",  "Sound", "Bikes (2)"};
+    CHECK_EQUAL(found.items.size(), count(expected));
+    for (int32_t i = 0; i < std::min(found.items.size(), count(expected)); i++) {
+        CHECK_EQUAL(std::string(found.items[i].label()), expected[i]);
+    }
+    chosen = sound = "";
+    tap(buttons::padDown);
+    tap(buttons::padDown);
+    tap(buttons::cross);
+    CHECK_EQUAL(std::string(chosen), "Old bike");
+    CHECK_EQUAL(std::string(sound), "");
+
+    /* A group opens with its own entries. */
+    tap(buttons::padUp);
+    tap(buttons::cross);
+    CHECK_EQUAL(std::string(navigation.top().page->items[1].label()), "Old bike");
+    tap(buttons::circle);
+    tap(buttons::padDown);
+    tap(buttons::padDown);
+    tap(buttons::cross);
+    CHECK_EQUAL(std::string(navigation.top().page->items[1].label()), "Vieux velo");
+    tap(buttons::padDown);
+    tap(buttons::cross);
+    CHECK_EQUAL(std::string(sound), "Old bike");
+}
+
+TEST(findsRowsThatAreAlwaysThere) {
+    static int32_t value;
+    static constexpr IntRange values = {.min = 0, .max = 100, .step = 1, .initial = 0};
+    static constexpr Item timeItems[] = {Number("Hour", value, values)};
+    static constexpr Page timePage = {
+        .title = "Time",
+        .items = timeItems,
+        .opened = [](const Page & /*page*/) { value = 12; },
+        .hasFixedRows = true,
+    };
+    static constexpr Item items[] = {Submenu("Clock", timePage)};
+    static constexpr Page first = {.title = "First", .items = items};
+    const Page &found = search(first, "hour");
+    CHECK_EQUAL(found.items.size(), 2);
+    value = 3;
+    const PageRow row = openOriginOf(found, found.items[1]);
+    CHECK_EQUAL(value, 12);
+    CHECK(row.page == &timePage && row.item == &timeItems[0]);
+}
+
+TEST(tellsWhenThereAreMoreRowsThanFit) {
+    static CatalogEntry entries[Catalog::mostEntries];
+    for (CatalogEntry &entry : entries) {
+        entry.name = "Entry";
+    }
+    static constexpr CatalogGroup many[] = {{.name = "Many", .entries = entries}};
+    static constexpr Catalog full = {.groups = many, .choose = [](const CatalogEntry & /*entry*/) {}};
+    static Page page = {.title = "Full"};
+    full.open(page);
+    const Page &found = search(page, "entry");
+    CHECK_EQUAL(std::string(found.items[found.items.size() - 1].label()), "There is more: add a word");
+    CHECK_EQUAL(std::string(found.items[found.items.size() - 2].label()), "Entry");
+    CHECK_EQUAL(search(page, "nothing like it").items.size(), 1);
 }
 
 TEST(aSearchLeavesPagesAloneThatHaveToBeOpened) {

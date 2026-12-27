@@ -118,6 +118,6 @@ bool deleteAllPeds() {
 
 const Feature pedsFeature = {.settings = settings, .init = reset, .frame = frame};
 
-Page pedsPage = {.title = "Peds & animals", .opened = openGroups};
+Page pedsPage = {.title = "Peds & animals", .opened = openGroups, .keepsRows = true};
 
 const Page animalsPage = {.title = "Animals", .items = animalItems};
