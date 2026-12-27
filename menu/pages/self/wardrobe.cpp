@@ -1,5 +1,6 @@
 #include "self/wardrobe.hpp"
 
+#include "common/slot_changes.hpp"
 #include "common/slot_names.hpp"
 #include "misc/misc.hpp"
 #include "self/dresser.hpp"
@@ -464,14 +465,21 @@ void writeOutfit(TextWriter &out) {
 
 SavedOutfit remembered;
 
+SlotChanges changes;
+
 void saveOutfit() {
-    chosenOutfit().save();
-    showHelp("Outfit saved.");
+    if (changes.canSave(chosenOutfit().isEmpty(), outfitNumber)) {
+        chosenOutfit().save();
+        showHelp("Outfit saved.");
+    }
 }
 
 void clearOutfit() {
-    chosenOutfit().clear();
-    outfitNames[outfitNumber - 1][0] = '\0';
+    if (changes.canClear(chosenOutfit().isEmpty(), outfitNumber)) {
+        chosenOutfit().clear();
+        outfitNames[outfitNumber - 1][0] = '\0';
+        showHelp("The slot is empty now.");
+    }
 }
 
 void loadOutfit() {
@@ -645,7 +653,7 @@ constexpr Item items[] = {
     Section("Saved outfits"),
     Number("Slot", outfitNumber, outfitRange).about("20 places for outfits, kept in the settings of the menu"),
     Info("In this slot", writeOutfit),
-    Action("Save current outfit here", saveOutfit).needs(clothesNeeds).about("Replaces what is in this slot"),
+    Action("Save current outfit here", saveOutfit).needs(clothesNeeds).about("Asks before it replaces another outfit"),
     Action("Wear saved outfit", loadOutfit)
         .needs(clothesNeeds)
         .about("An outfit for women only fits a woman, and one for men only a man"),
