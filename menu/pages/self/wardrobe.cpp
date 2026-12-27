@@ -1,6 +1,8 @@
 #include "self/wardrobe.hpp"
 
 #include "misc/misc.hpp"
+#include "self/body_shape.hpp"
+#include "self/body_sliders.hpp"
 #include "self/dresser.hpp"
 #include "self/face_editor.hpp"
 #include "self/shelf.hpp"
@@ -444,6 +446,8 @@ constexpr IntRange outfitRange = {.min = 1, .max = 20, .step = 1, .initial = 1};
 
 int32_t outfitNumber;
 SavedOutfit outfits[outfitRange.max];
+SavedBody bodies[count(outfits)]; /* that belong to them, or empty ones */
+bool withBody;
 
 SavedOutfit &chosenOutfit() {
     return outfits[outfitNumber - 1];
@@ -455,22 +459,71 @@ void writeOutfit(TextWriter &out) {
         out.append("Empty");
     } else {
         out.append(outfit.madeFor() == MadeFor::Women ? "For women, " : "For men, ", outfit.size(), " pieces");
+        out.append(bodies[outfitNumber - 1].isEmpty() ? "" : " and body");
     }
 }
 
 SavedOutfit remembered;
 
 void saveOutfit() {
+    SavedBody &body = bodies[outfitNumber - 1];
     chosenOutfit().save();
-    showHelp("Outfit saved.");
+    body.clear();
+    if (!withBody) {
+        showHelp("Outfit saved.");
+    } else if (areKnown(needs<bodyNeeds>) && body.save()) {
+        showHelp("Outfit saved, with your body shape.");
+    } else {
+        showHelp("Outfit saved, but without your body shape: the game cannot tell it now.");
+    }
+}
+
+/* Both changes start from what the player wears, so the clothes wait until the body is there. */
+class OutfitAfterBody {
+  public:
+    void start(const SavedOutfit &outfit) {
+        outfit_ = &outfit;
+        player_ = Player::current();
+        since_ = frameNumber();
+    }
+
+    void frame() {
+        constexpr uint32_t settleFrames = 31;
+        if (isBodyChanging()) {
+            since_ = frameNumber();
+        } else if (outfit_ && frameNumber() - since_ >= settleFrames) {
+            if (Player::current() == player_ && !outfit_->isEmpty()) { /* the slot may be cleared since */
+                outfit_->load();
+            }
+            outfit_ = nullptr;
+        }
+    }
+
+    void cancel() { outfit_ = nullptr; }
+
+  private:
+    const SavedOutfit *outfit_ = nullptr; /* or nothing waits */
+    Player player_;
+    uint32_t since_ = 0; /* the last frame in which the body changed */
+};
+
+OutfitAfterBody outfitAfterBody;
+
+void clearOutfit() {
+    chosenOutfit().clear();
+    bodies[outfitNumber - 1].clear();
 }
 
 void loadOutfit() {
     const SavedOutfit &outfit = chosenOutfit();
+    const SavedBody &body = bodies[outfitNumber - 1];
+    outfitAfterBody.cancel();
     if (outfit.isEmpty()) {
         showHelp("This slot is empty.");
     } else if (outfit.madeFor() != Dresser::clothes().madeFor()) {
         showHelp("This outfit does not fit this character.");
+    } else if (areKnown(needs<bodyNeeds>) && body.character() == playerCharacter() && !body.isEmpty() && body.use()) {
+        outfitAfterBody.start(outfit);
     } else {
         outfit.load();
     }
@@ -588,14 +641,14 @@ OutfitLock lock;
 
 /* --- Settings -------------------------------------------------------------------------------- */
 
-/* One for each saved outfit: outfit0 to outfit19. */
+/* One for each saved outfit, such as outfit0 to outfit19. */
 struct Keys {
-    char text[count(outfits)][12] = {};
+    char text[count(outfits)][16] = {};
 
-    constexpr Keys() {
+    constexpr explicit Keys(const char *start) {
         for (int32_t i = 0; i < count(outfits); i++) {
             char *out = text[i];
-            for (const char *name = "outfit"; *name; name++) {
+            for (const char *name = start; *name; name++) {
                 *out++ = *name;
             }
             if (i >= 10) {
@@ -606,13 +659,16 @@ struct Keys {
     }
 };
 
-constexpr Keys keys;
+constexpr Keys keys("outfit");
+constexpr Keys bodyKeys("outfit_body");
 
 template <typename T, T... i> struct Settings {
     // NOLINTNEXTLINE(readability-identifier-naming): a constant, which the linter does not see in a template
     static constexpr Setting table[] = {
         {"outfit_slot", outfitNumber, outfitRange},
+        {"outfit_with_body", withBody, false},
         {keys.text[i], outfits[i].numbers()}...,
+        {bodyKeys.text[i], bodies[i].numbers()}...,
     };
 };
 
@@ -652,15 +708,19 @@ constexpr Item items[] = {
     Section("Saved outfits"),
     Number("Slot", outfitNumber, outfitRange).about("20 places for outfits, kept in the settings of the menu"),
     Info("In this slot", writeOutfit),
+    Toggle("Save my body shape with it", withBody)
+        .needs(needs<bodyNeeds>)
+        .about("The next outfit you save also keeps your body, and wearing it brings both back"),
     Action("Save current outfit here", saveOutfit).needs(clothesNeeds).about("Replaces what is in this slot"),
     Action("Wear saved outfit", loadOutfit)
         .needs(clothesNeeds)
         .about("An outfit for women only fits a woman, and one for men only a man"),
-    Action("Clear this slot", [] { chosenOutfit().clear(); }),
+    Action("Clear this slot", clearOutfit),
 };
 
 void init() {
     surprises.forget();
+    outfitAfterBody.cancel();
     for (int32_t i = 0; i < count(groups); i++) {
         groupPages[i] = {.title = groups[i].label, .items = noClothes, .opened = openGroup};
     }
@@ -689,6 +749,7 @@ const Feature wardrobeFeature = {
     .frame =
         [] {
             surprises.frame();
+            outfitAfterBody.frame();
             dresser.frame();
             lock.frame();
         },

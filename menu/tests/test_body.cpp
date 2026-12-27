@@ -3,6 +3,7 @@
 #include "core/outfit_abi.hpp"
 #include "fake_natives.hpp"
 #include "fake_shapes.hpp"
+#include "fake_wardrobe.hpp"
 #include "recorded.hpp"
 
 #include "ol/ol.hpp"
@@ -148,7 +149,7 @@ struct PartListData {
 static_assert(offsetof(PartListData, count) == 0x4c, "lists must match the game");
 static_assert(sizeof(PartListData) == 0x80, "lists must match the game");
 
-constexpr uint64_t loadedOutfit = 77;
+constexpr uint64_t loadedOutfit = 0x1122334455667788; /* which FakeWardrobe takes for a loaded one too */
 constexpr uint32_t loadedVariant = 5;
 
 PartListData lists[2];
@@ -420,6 +421,48 @@ TEST(savesABodyAndUsesItAgain) {
     CHECK(test::shows("Empty"));
     CHECK(test::choose("Reset body"));
     test::frames(3);
+}
+
+TEST(anOutfitBringsItsBodyBack) {
+    using test::FakeWardrobe;
+    constexpr uint32_t gown = 70;
+    constexpr uint32_t skirt = 71;
+    openBody();
+    FakeWardrobe wardrobe;
+    wardrobe.sell(gown, ClothesSlot::Dresses, FakeWardrobe::women);
+    wardrobe.sell(skirt, ClothesSlot::Skirts, FakeWardrobe::women);
+    wardrobe.wear({gown});
+    change("Muscle", buttons::padRight);
+    CHECK(wears(firstMuscle));
+    test::press(buttons::circle);
+    CHECK(test::choose("Wardrobe Menu"));
+    CHECK(test::choose("Save my body shape with it"));
+    CHECK(test::choose("Save current outfit here"));
+    CHECK_EQUAL(test::game.help, "Outfit saved, with your body shape.");
+    test::frame();
+    CHECK(test::shows("1 pieces and body"));
+
+    test::press(buttons::circle);
+    CHECK(test::choose("Body shape"));
+    CHECK(test::choose("Reset body"));
+    test::frames(3);
+    CHECK(!wears(firstMuscle));
+    wardrobe.wear({skirt});
+    test::press(buttons::circle);
+    CHECK(test::choose("Wardrobe Menu"));
+    CHECK(test::choose("Wear saved outfit"));
+    test::frames(5);
+    CHECK(wears(firstMuscle));
+    CHECK(wardrobe.worn() == std::vector<uint32_t>{skirt}); /* the clothes wait for the body */
+    test::frames(60);
+    CHECK(wardrobe.worn() == std::vector<uint32_t>{gown});
+
+    CHECK(test::choose("Save my body shape with it"));
+    CHECK(test::choose("Save current outfit here"));
+    CHECK_EQUAL(test::game.help, "Outfit saved.");
+    test::frame();
+    CHECK(!test::shows("and body"));
+    CHECK(test::choose("Clear this slot"));
 }
 
 TEST(keepsNegativeSlidersInASavedBody) {

@@ -318,72 +318,35 @@ void resetBody() {
 
 /* --- Saved bodies ---------------------------------------------------------------------------- */
 
-/* A body as numbers for the settings. The parts are kept by id, as their places can differ between game versions. */
-class SavedBody {
-  public:
-    constexpr List<uint32_t> numbers() { return numbers_; }
+/* Where SavedBody keeps each number. */
+constexpr int32_t ownerPlace = 0;
+constexpr int32_t firstPart = ownerPlace + 1;
+constexpr int32_t firstSlider = firstPart + bodyParts;
+constexpr int32_t fatPlace = firstSlider + bodySliderCount;
+constexpr int32_t musclePlace = fatPlace + 1;
+constexpr int32_t sizePlace = musclePlace + 1;
+static_assert(SavedBody::size == sizePlace + 1, "room for each number");
 
-    [[nodiscard]] bool isEmpty() const { return numbers_[owner] == 0 || numbers_[owner] > characterCount; }
+int32_t valueNow(int32_t group) {
+    return values[group];
+}
 
-    /* Whose body it is. */
-    [[nodiscard]] int32_t character() const { return static_cast<int32_t>(numbers_[owner]) - 1; }
+void setValue(int32_t group, int32_t value) {
+    if (value != values[group]) {
+        values[group] = value;
+        changer.change(group);
+    }
+}
 
-    void clear() {
-        for (uint32_t &number : numbers_) {
-            number = 0;
+/* What the row of this group has to be for a part. It stays the same for a part the game does not have. */
+int32_t valueOf(int32_t group, uint32_t part) {
+    for (int32_t value = ranges[group].min; value <= ranges[group].max; value++) {
+        if (part != 0 && partAt(group, value) == part) {
+            return value;
         }
     }
-
-    void save(int32_t character) {
-        numbers_[owner] = static_cast<uint32_t>(character + 1);
-        for (int32_t i = 0; i < bodyParts; i++) {
-            numbers_[firstPart + i] = partAt(i, values[i]);
-        }
-        for (int32_t i = 0; i < bodySliderCount; i++) {
-            numbers_[firstSlider + i] = static_cast<uint32_t>(bodyNow.sliders[i]);
-        }
-        numbers_[fat] = static_cast<uint32_t>(bodyNow.fat);
-        numbers_[muscle] = static_cast<uint32_t>(bodyNow.muscle);
-        numbers_[size] = static_cast<uint32_t>(bodyNow.size);
-    }
-
-    void use() const {
-        for (int32_t i = 0; i < bodyParts; i++) {
-            const int32_t value = valueOf(i, numbers_[firstPart + i]);
-            if (value != values[i]) {
-                values[i] = value;
-                changer.change(i);
-            }
-        }
-        for (int32_t i = 0; i < bodySliderCount; i++) {
-            bodyNow.sliders[i] = static_cast<int32_t>(numbers_[firstSlider + i]);
-        }
-        bodyNow.fat = static_cast<int32_t>(numbers_[fat]);
-        bodyNow.muscle = static_cast<int32_t>(numbers_[muscle]);
-        bodyNow.size = static_cast<int32_t>(numbers_[size]);
-    }
-
-  private:
-    /* The place of each number. */
-    static constexpr int32_t owner = 0;
-    static constexpr int32_t firstPart = owner + 1;
-    static constexpr int32_t firstSlider = firstPart + bodyParts;
-    static constexpr int32_t fat = firstSlider + bodySliderCount;
-    static constexpr int32_t muscle = fat + 1;
-    static constexpr int32_t size = muscle + 1;
-
-    /* What the row of this group has to be for a part. It stays the same for a part the game does not have. */
-    static int32_t valueOf(int32_t group, uint32_t part) {
-        for (int32_t value = ranges[group].min; value <= ranges[group].max; value++) {
-            if (part != 0 && partAt(group, value) == part) {
-                return value;
-            }
-        }
-        return values[group];
-    }
-
-    uint32_t numbers_[size + 1] = {};
-};
+    return values[group];
+}
 
 constexpr IntRange savedRange = {.min = 1, .max = 10, .step = 1, .initial = 1};
 
@@ -415,8 +378,7 @@ bool canReadBody() {
 }
 
 void saveBody() {
-    if (canReadBody()) {
-        chosenBody().save(playerCharacter());
+    if (chosenBody().save()) {
         showHelp("Body saved.");
     }
 }
@@ -427,7 +389,7 @@ void useSavedBody() {
         showHelp("This slot is empty.");
     } else if (body.character() != playerCharacter()) {
         showHelp("This body does not fit this character.");
-    } else if (canReadBody()) {
+    } else {
         body.use();
     }
 }
@@ -485,16 +447,14 @@ constexpr Item savedItem = saved(Info("Kept in your save", nullptr).about("Rows 
 constexpr Item lostItem =
     lost(Info("Until game restart", nullptr).about("Rows with this mark are normal again after a restart of the game"));
 
-constexpr const OffsetId *bodyNeeds = needs<outfitNeeds, partListNeeds, shapeNeeds>;
-
 constexpr Item savedSection = Section("Saved bodies");
 constexpr Item slotItem =
     Number("Slot", savedNumber, savedRange).about("10 places for bodies, kept in the settings of the menu");
 constexpr Item inSlotItem = Info("In this slot", writeSavedBody);
 constexpr Item saveItem =
-    Action("Save current body here", saveBody).needs(bodyNeeds).about("Replaces what is in this slot");
+    Action("Save current body here", saveBody).needs(needs<bodyNeeds>).about("Replaces what is in this slot");
 constexpr Item useItem = Action("Use saved body", useSavedBody)
-                             .needs(bodyNeeds)
+                             .needs(needs<bodyNeeds>)
                              .about("Also brings back what is lost after a restart of the game");
 constexpr Item clearItem = Action("Clear this slot", [] { chosenBody().clear(); });
 
@@ -641,6 +601,60 @@ void reset() {
 }
 
 } // namespace
+
+bool SavedBody::isEmpty() const {
+    return numbers_[ownerPlace] == 0 || numbers_[ownerPlace] > characterCount;
+}
+
+int32_t SavedBody::character() const {
+    return static_cast<int32_t>(numbers_[ownerPlace]) - 1;
+}
+
+void SavedBody::clear() {
+    for (uint32_t &number : numbers_) {
+        number = 0;
+    }
+}
+
+bool SavedBody::save() {
+    if (!canReadBody()) {
+        return false;
+    }
+    const List<uint32_t> numbers = numbers_;
+    numbers[ownerPlace] = static_cast<uint32_t>(playerCharacter() + 1);
+    for (int32_t i = 0; i < bodyParts; i++) {
+        numbers[firstPart + i] = partAt(i, valueNow(i));
+    }
+    for (int32_t i = 0; i < bodySliderCount; i++) {
+        numbers[firstSlider + i] = static_cast<uint32_t>(bodyNow.sliders[i]);
+    }
+    numbers[fatPlace] = static_cast<uint32_t>(bodyNow.fat);
+    numbers[musclePlace] = static_cast<uint32_t>(bodyNow.muscle);
+    numbers[sizePlace] = static_cast<uint32_t>(bodyNow.size);
+    return true;
+}
+
+bool SavedBody::use() const {
+    if (!canReadBody()) {
+        return false;
+    }
+    const List<const uint32_t> numbers = numbers_;
+    for (int32_t i = 0; i < bodyParts; i++) {
+        const int32_t value = valueOf(i, numbers[firstPart + i]);
+        setValue(i, value);
+    }
+    for (int32_t i = 0; i < bodySliderCount; i++) {
+        bodyNow.sliders[i] = static_cast<int32_t>(numbers[firstSlider + i]);
+    }
+    bodyNow.fat = static_cast<int32_t>(numbers[fatPlace]);
+    bodyNow.muscle = static_cast<int32_t>(numbers[musclePlace]);
+    bodyNow.size = static_cast<int32_t>(numbers[sizePlace]);
+    return true;
+}
+
+bool isBodyChanging() {
+    return changer.isBusy();
+}
 
 const Feature bodyShapeFeature = {.settings = settings, .init = reset, .frame = [] { changer.update(); }};
 
