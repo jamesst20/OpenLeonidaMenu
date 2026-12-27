@@ -2657,6 +2657,17 @@ const char *guideNameOf(const CatalogEntry &entry) {
     return nullptr;
 }
 
+bool isAnimalModel(uint64_t model) {
+    for (int32_t group = 0; group < peopleGroup::animals; group++) {
+        for (const CatalogEntry &entry : all[peopleGroup::firstAnimals + group].entries) {
+            if (entry.id == model) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 uint64_t randomModel(const CatalogGroup &group) {
     return group.entries[randomBelow(group.entries.size())].id;
 }
