@@ -40,12 +40,16 @@ class Shelf {
     void nameColours();
 
     static void choose(const ol::Item &item);
+    static void putOn(const Garment &garment);
     static void changeColour(const ol::Item &item);
     static void takeOff(const ol::Item &item);
 
     [[nodiscard]] const ol::ClothesPiece &chosenOf(const Garment &garment) const {
         return pieces_[garment.first + garment.chosen];
     }
+
+    /* Whether nothing has to take its place. */
+    [[nodiscard]] bool canBeTakenOff(const ol::ClothesPiece &piece) const;
 
     [[nodiscard]] ol::Item rowOf(Garment &garment) const;
     void writeRows(bool showsWorn);
