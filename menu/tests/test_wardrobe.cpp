@@ -1,4 +1,5 @@
 #include "check.hpp"
+#include "fake_keyboard.hpp"
 #include "fake_wardrobe.hpp"
 #include "recorded.hpp"
 
@@ -223,6 +224,20 @@ TEST(savesAnOutfit) {
     test::choose("Wear saved outfit");
     waitForChange();
     CHECK(town.wardrobe.worn() == Ids({Cap, Tee, Chinos, Sneakers}));
+}
+
+TEST(namesAnOutfit) {
+    test::start();
+    const Town town;
+    fake::Keyboard::use();
+    test::choose("Save current outfit here");
+    test::choose("Name this slot");
+    fake::Keyboard::confirm("Work clothes");
+    CHECK(test::shows(">Work clothes<"));
+    test::choose("Clear this slot");
+    test::choose("Save current outfit here");
+    test::frame();
+    CHECK(test::shows("For men, 4 pieces"));
 }
 
 TEST(keepsAnOutfitOn) {
