@@ -299,10 +299,13 @@ void Navigation::handlePage(const Input &input, NavigationEvents &events) {
         events.moved = true;
     }
 
-    /* A page may work out which of its rows it is from the address, so it gets its own and not the one found. */
-    const Item &item = *originOf(*level.page, level.page->items[level.cursor]).item;
     const bool left = fires(input, Left);
     const bool right = fires(input, Right);
+    if (!left && !right && !input.isPressed(buttons::square | buttons::cross)) {
+        return;
+    }
+    /* A page may work out which of its rows it is from the address, so it gets its own and not the one found. */
+    const Item &item = *openOriginOf(*level.page, level.page->items[level.cursor]).item;
     if (!item.isAvailable()) {
         return;
     }
