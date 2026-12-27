@@ -88,6 +88,22 @@ TEST(automaticTeleportGoesOncePerWaypoint) {
     CHECK_EQUAL(Place::count, 2);
 }
 
+TEST(teleportsBack) {
+    start();
+    openTeleport();
+    CHECK(test::choose("Teleport back"));
+    CHECK(test::game.help.find("not teleported yet") != std::string::npos);
+    mark(100.0F, -200.0F);
+    CHECK(test::choose("Teleport to waypoint"));
+    test::frames(20);
+    CHECK_EQUAL(placedAt().x, 100.0F);
+    CHECK(test::choose("Teleport back"));
+    test::frames(20);
+    CHECK_EQUAL(Place::count, 2);
+    CHECK_EQUAL(placedAt().x, fake::playerPosition.x);
+    CHECK_EQUAL(placedAt().z, fake::playerPosition.z);
+}
+
 TEST(savesPlaces) {
     start();
     openTeleport();
