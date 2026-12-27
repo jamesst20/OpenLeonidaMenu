@@ -175,4 +175,5 @@ constexpr Setting settings[] = {{"favourite_tools", favourites}};
 constexpr Catalog withFavourites = {.groups = {}, .favourites = favourites};
 ```
 
-A page of your own can use Square as well: `squareAction` says what it does with a row, and `onSquare` does it.
+A page of your own can use Square as well: point `square` to a `SquareAction`, which has a function that
+does it and one that names it for a row.

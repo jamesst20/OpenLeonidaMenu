@@ -112,6 +112,8 @@ void changeFavourite(const Item &item) {
     }
 }
 
+constexpr SquareAction changesFavourites = {.use = changeFavourite, .name = favouriteAction};
+
 /* What stands in brackets at the end of a name, with the space before it. */
 const char *noteOf(const char *name) {
     while (*name != '\0' && (name[0] != ' ' || name[1] != '(')) {
@@ -155,6 +157,15 @@ Texture pictureOfFavourite(const Item &item) {
     return item.kind() == ItemKind::Action ? pictureOf(item) : Texture{};
 }
 
+constexpr SquareAction changesAndShowsFavourites = {
+    .use =
+        [](const Item &item) {
+            changeFavourite(item);
+            openFavourites(favouritesPage);
+        },
+    .name = favouriteAction,
+};
+
 Item favouritesItem() {
     int32_t size = 0;
     eachFavourite([&size](const CatalogEntry & /*entry*/) { size++; });
@@ -162,11 +173,7 @@ Item favouritesItem() {
     favouritesPage.title = "Favourites";
     favouritesPage.opened = openFavourites;
     favouritesPage.picture = pictureOfFavourite;
-    favouritesPage.onSquare = [](const Item &item) {
-        changeFavourite(item);
-        openFavourites(favouritesPage);
-    };
-    favouritesPage.squareAction = favouriteAction;
+    favouritesPage.square = &changesAndShowsFavourites;
     return Submenu(favouritesLabel, favouritesPage)
         .icon(icons::star)
         .about("Square on a row of the lists adds it here");
@@ -190,8 +197,7 @@ void Catalog::openGroup(Page &page, int32_t group) const {
     current = this;
     page.items = itemsOf(groups[group]);
     page.picture = pictureOf;
-    page.onSquare = favourites.size() > 0 ? changeFavourite : nullptr;
-    page.squareAction = favourites.size() > 0 ? favouriteAction : nullptr;
+    page.square = favourites.size() > 0 ? &changesFavourites : nullptr;
     writeEntries(groups[group]);
 }
 
@@ -212,8 +218,7 @@ void Catalog::open(Page &page) const {
             .items = itemsOf(group),
             .opened = openGroupPage,
             .picture = pictureOf,
-            .onSquare = favourites.size() > 0 ? changeFavourite : nullptr,
-            .squareAction = favourites.size() > 0 ? favouriteAction : nullptr,
+            .square = favourites.size() > 0 ? &changesFavourites : nullptr,
             .keepsRows = true,
         };
         groupItems[used++] = Submenu(groupLabels[i], groupPages[i]).icon(group.icon);

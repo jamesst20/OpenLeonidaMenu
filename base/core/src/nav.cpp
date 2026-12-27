@@ -308,7 +308,7 @@ const char *Navigation::squareAction() const {
     if (settingFor(items[level.cursor])) {
         return "Reset";
     }
-    return level.page->squareAction ? level.page->squareAction(items[level.cursor]) : nullptr;
+    return level.page->square ? level.page->square->name(items[level.cursor]) : nullptr;
 }
 
 uint32_t Navigation::usedButtons() const {
@@ -394,8 +394,8 @@ void Navigation::handlePage(const Input &input, NavigationEvents &events) {
         setting->reset();
         item.changeFunction()(item);
         events.changed = true;
-    } else if (input.isPressed(buttons::square) && level.page->squareAction && level.page->squareAction(item)) {
-        level.page->onSquare(item);
+    } else if (input.isPressed(buttons::square) && level.page->square && level.page->square->name(item)) {
+        level.page->square->use(item);
         events.acted = true;
         return; /* the page may have other rows now */
     }

@@ -260,6 +260,12 @@ struct Texture {
     bool square = false; /* or else twice as wide as high */
 };
 
+/* What Square does with the rows of a page. */
+struct SquareAction {
+    void (*use)(const Item &item);
+    const char *(*name)(const Item &item); /* what the menu calls it for this row, or nullptr when it does nothing */
+};
+
 /* For a list that changes while the game runs, make the page and its items non-const and update them
  * in `opened`; the cursor stays within the new count. */
 struct Page {
@@ -273,10 +279,9 @@ struct Page {
      * pictures. */
     Texture (*picture)(const Item &item) = nullptr;
 
-    /* What Square does with a row that is not a setting, and what the menu calls that, or nullptr for nothing. A page
-     * has either both or none. It does not work on a row that a search found. */
-    void (*onSquare)(const Item &item) = nullptr;
-    const char *(*squareAction)(const Item &item) = nullptr;
+    /* What Square does with a row that is not a setting, or nullptr for nothing. It does not work on a row that a
+     * search found. */
+    const SquareAction *square = nullptr;
 
     /* For a page that `opened` fills with the same rows each time, such as those of a catalog. A search on a page above
      * it then finds them too, and calls `opened` again before one of them is used. */
