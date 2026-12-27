@@ -164,6 +164,40 @@ TEST(addsAndRemovesTattoos) {
     CHECK(town.wardrobe.worn() == Ids({Cap, Tee, Chinos, Sneakers}));
 }
 
+TEST(aSecondPressTakesItOff) {
+    test::start();
+    const Town town;
+    test::choose("Tattoos");
+    test::choose("Left leg");
+    test::choose("Rose");
+    waitForChange();
+    test::choose("Rose");
+    waitForChange();
+    CHECK(town.wardrobe.worn() == Ids({Cap, Tee, Chinos, Sneakers}));
+    test::choose("Rose");
+    waitForChange();
+    CHECK(town.wardrobe.worn() == Ids({Cap, Tee, Chinos, Sneakers, Rose}));
+
+    test::press(buttons::circle);
+    test::press(buttons::circle);
+    test::choose("Hats, masks & glasses");
+    test::choose("Hats");
+    CHECK(test::choose("Baseball cap"));
+    waitForChange();
+    CHECK(town.wardrobe.worn() == Ids({Tee, Chinos, Sneakers, Rose}));
+}
+
+TEST(aSecondPressKeepsTheTrousersOn) {
+    test::start();
+    Town town;
+    town.wardrobe.name(Chinos, "Chinos", "Beige");
+    test::choose("Bottoms & dresses");
+    test::choose("Trousers");
+    CHECK(test::choose("Chinos"));
+    waitForChange();
+    CHECK(town.wardrobe.worn() == Ids({Cap, Tee, Chinos, Sneakers}));
+}
+
 TEST(takesThingsOff) {
     test::start();
     const Town town;
