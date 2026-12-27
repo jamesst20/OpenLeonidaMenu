@@ -7,8 +7,8 @@ namespace ol {
 
 namespace {
 
-constexpr int32_t mostRowsFound = 200; /* with the headings */
-constexpr int32_t mostPages = 600;
+constexpr int32_t mostRowsFound = 100; /* with the headings */
+constexpr int32_t mostPages = 400;
 constexpr int32_t mostLists = 64;
 
 const Page *start; /* where the last search started */
@@ -122,6 +122,7 @@ class Finder {
         visit(first, opened);
         for (int32_t i = 0; i < listCount_; i++) {
             const Page &list = *lists_[i];
+            forgetOpened();
             OpenedPages listOpened;
             listOpened.add(list);
             list.opened(list);
@@ -132,17 +133,20 @@ class Finder {
     [[nodiscard]] int32_t rows() const { return rows_; }
 
   private:
-    /* The same page may have the rows of several lists, one after the other. */
-    struct Seen {
-        const Page *page;
-        const Page *list;
+    /* Each list goes to the pages with an `opened` function again, as they have other rows then. */
+    void forgetOpened() {
+        int32_t kept = 0;
+        for (int32_t i = 0; i < seenCount_; i++) {
+            if (!seen_[i]->opened) {
+                seen_[kept++] = seen_[i];
+            }
+        }
+        seenCount_ = kept;
+    }
 
-        friend bool operator==(const Seen &a, const Seen &b) = default;
-    };
-
-    // NOLINTNEXTLINE(misc-no-recursion): it goes to each page once
+    // NOLINTNEXTLINE(misc-no-recursion): it goes to each page once for a list
     void visit(const Page &page, const OpenedPages &opened) {
-        if (!isNew({.page = &page, .list = page.opened ? opened.pages[0] : nullptr})) {
+        if (!isNew(page)) {
             return;
         }
         addRowsOf(page, opened);
@@ -208,20 +212,20 @@ class Finder {
         origins[rows_++] = origin;
     }
 
-    bool isNew(const Seen &seen) {
+    bool isNew(const Page &page) {
         for (int32_t i = 0; i < seenCount_; i++) {
-            if (seen_[i] == seen) {
+            if (seen_[i] == &page) {
                 return false;
             }
         }
         if (seenCount_ == mostPages) {
             return false;
         }
-        seen_[seenCount_++] = seen;
+        seen_[seenCount_++] = &page;
         return true;
     }
 
-    static inline Seen seen_[mostPages];
+    static inline const Page *seen_[mostPages];
     static inline const Page *lists_[mostLists];
     int32_t seenCount_ = 0;
     int32_t listCount_ = 0;
