@@ -7,6 +7,9 @@
 
 #include "ol/ol.hpp"
 
+#include <string>
+#include <vector>
+
 using namespace ol;
 
 namespace {
@@ -110,6 +113,104 @@ TEST(disablesAllModsButKeepsPreferences) {
     CHECK(saved.find("flying_speed=300\n") != std::string::npos);
     CHECK(saved.find("spawn_inside=1\n") != std::string::npos);
     CHECK(saved.find("spawn_random_style=0\n") != std::string::npos);
+}
+
+TEST(disablingAllModsCanBeUndone) {
+    using Invincible = test::Recorded<natives::entityInvincible>;
+    test::start("god_mode=1\nvehicle_gravity=2\nspawn_random_style=1\nspawn_inside=1\n");
+    Invincible::use();
+    test::putRest(needs<Entity::invincibleNeeds>);
+    switchAllOff();
+    switchAllOff(); /* when nothing is on, this changes nothing */
+    test::openMenu();
+    CHECK(test::choose("Settings Menu"));
+    CHECK(test::choose("Undo: disable all mods"));
+    CHECK_EQUAL(test::game.help, "Your mods are on again.");
+    CHECK(test::choose("Undo: disable all mods"));
+    CHECK_EQUAL(test::game.help, "There is nothing to undo.");
+    test::press(test::openCombo);
+    test::openMenu();
+    CHECK(test::select("Theme"));
+    test::press(buttons::padRight);
+    test::press(test::openCombo);
+    const std::string &saved = test::game.saved;
+    CHECK(saved.find("god_mode=1\n") != std::string::npos);
+    CHECK(saved.find("vehicle_gravity=2\n") != std::string::npos);
+    CHECK(saved.find("spawn_random_style=1\n") != std::string::npos);
+}
+
+TEST(showsTheActiveMods) {
+    test::start("spawn_inside=1\n");
+    test::openMenu();
+    CHECK(test::choose("Settings Menu"));
+    CHECK(test::choose("Active mods"));
+    CHECK(test::shows(">No mod is on<"));
+    test::press(test::openCombo);
+
+    test::start("god_mode=1\nvehicle_gravity=2\n");
+    test::putRest(needs<Entity::invincibleNeeds>);
+    test::openMenu();
+    CHECK(test::choose("Settings Menu"));
+    CHECK(test::choose("Active mods"));
+    CHECK(test::shows(">Self Menu<"));
+    CHECK(test::shows(">God mode<"));
+    CHECK(test::shows(">Driving<"));
+    CHECK(!test::shows(">Spawn inside<"));
+    int32_t godModes = 0;
+    for (const Item &row : activeModsPage.items) {
+        godModes += std::string_view(row.label()) == "God mode" ? 1 : 0;
+    }
+    CHECK_EQUAL(godModes, 1);
+    CHECK(test::choose("God mode"));
+    test::press(test::openCombo);
+    CHECK(test::game.saved.find("god_mode=0\n") != std::string::npos);
+}
+
+TEST(tellsWhenMoreModsAreOnThanFit) {
+    test::start();
+    std::vector<bool *> toggles;
+    for (const Feature *feature : menuDefinition.features) {
+        for (const Setting &setting : feature->settings) {
+            if (setting.toggle() && !*setting.toggle()) {
+                toggles.push_back(setting.toggle());
+                *setting.toggle() = true;
+            }
+        }
+    }
+    activeModsPage.opened(activeModsPage);
+    const List<const Item> rows = activeModsPage.items;
+    const std::string last = rows[rows.size() - 1].label();
+    const bool isRowBefore = rows[rows.size() - 2].kind() != ItemKind::Section;
+    for (bool *toggle : toggles) {
+        *toggle = false;
+    }
+    CHECK_EQUAL(last, "There are more: switch some off first");
+    CHECK(isRowBefore);
+}
+
+TEST(undoesWhatTheUserDidNotChangeSince) {
+    test::start("vehicle_gravity=2\nspawn_random_style=1\n");
+    test::putRest(needs<Entity::velocityNeeds>);
+    switchAllOff();
+    test::openMenu();
+    CHECK(test::choose("Vehicle Menu"));
+    CHECK(test::choose("Driving"));
+    CHECK(test::select("Car gravity"));
+    test::press(buttons::padRight); /* now it is 1 */
+    undoAllOff();
+    test::press(test::openCombo);
+    CHECK(test::game.saved.find("vehicle_gravity=1\n") != std::string::npos);
+    CHECK(test::game.saved.find("spawn_random_style=1\n") != std::string::npos);
+}
+
+TEST(disablingAllModsKeepsWhatIsNotOffAtFirst) {
+    test::start("animation_blend=1\n"); /* Smooth, which it always is at first */
+    switchAllOff();
+    test::frames(2);
+    test::openMenu();
+    CHECK(test::choose("Animations Menu"));
+    CHECK(test::select("Blend"));
+    CHECK(test::shows(">Smooth"));
 }
 
 TEST(disablingAllModsEndsTheSpeedLimit) {
