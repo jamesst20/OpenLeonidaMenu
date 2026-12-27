@@ -1,5 +1,6 @@
 #include "self/model.hpp"
 
+#include "adult/adult.hpp"
 #include "common/people.hpp"
 #include "self/body_shape.hpp"
 #include "self/body_sliders.hpp"
@@ -476,6 +477,7 @@ constexpr Item items[] = {
         .needs(modelNeeds)
         .about("Puts on the first outfit of your model"),
     Submenu("Body shape", bodyShapePage),
+    Submenu("Adult", playerAdultPage).icon(icons::person),
     Section("Character"),
     Submenu("Model Changer", modelsPage)
         .needs(modelNeeds)

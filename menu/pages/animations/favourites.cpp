@@ -66,10 +66,13 @@ void change(const Clip &clip) {
 } // namespace favouriteClips
 
 const char *nameOf(const Clip &clip) {
-    for (const CatalogGroup &group : clipGroups) {
-        for (const CatalogEntry &entry : group.entries) {
-            if (Clip::of(entry) == clip) {
-                return entry.name;
+    const List<const CatalogGroup> groups[] = {clipGroups, adultClipGroups};
+    for (const List<const CatalogGroup> &list : groups) {
+        for (const CatalogGroup &group : list) {
+            for (const CatalogEntry &entry : group.entries) {
+                if (Clip::of(entry) == clip) {
+                    return entry.name;
+                }
             }
         }
     }

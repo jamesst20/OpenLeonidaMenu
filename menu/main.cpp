@@ -1,4 +1,5 @@
 #include "about/about.hpp"
+#include "adult/adult.hpp"
 #include "animations/animations.hpp"
 #include "animations/behaviour.hpp"
 #include "animations/paired.hpp"
@@ -183,6 +184,7 @@ const Feature *const features[] = {
     &pedsFeature,
     &particlesFeature,
     &animationsFeature,
+    &adultFeature,
     &behaviourFeature,
     &pairedFeature,
     &zombiesFeature,
