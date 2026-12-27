@@ -65,5 +65,6 @@ constexpr Setting settings[] = {
 };
 ```
 
-The variable gets its initial or saved value before `init`, and is saved when the menu closes. All features share the
-file, so start your keys with the name of the feature.
+The variable gets its initial or saved value before `init`, and is saved when the menu closes. What your feature changes
+while the menu is closed is saved within some seconds. All features share the file, so start your keys with the name of
+the feature.

@@ -14,7 +14,8 @@
  *     };
  *
  * They get their initial value, then the saved one, before the feature's `init` runs. A saved value
- * out of range is brought back into it. Changes are saved when the menu closes.
+ * out of range is brought back into it. Changes are saved when the menu closes, and within some
+ * seconds when a feature makes them while it is closed.
  *
  * All features share one file, so keys must be unique.
  */

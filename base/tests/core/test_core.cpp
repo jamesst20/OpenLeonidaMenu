@@ -116,6 +116,25 @@ TEST(savesChangesOnClose) {
     CHECK_EQUAL(test::game.saves, 1);
 }
 
+TEST(savesWhatChangedWithoutTheMenu) {
+    constexpr int32_t enough = 300;
+    test::start();
+    test::frames(enough);
+    CHECK_EQUAL(test::game.saves, 0);
+    test::speed = 7;
+    test::frames(enough);
+    CHECK_EQUAL(test::game.saves, 1);
+    CHECK(test::game.saved.find("speed=7\n") != std::string::npos);
+    test::frames(enough);
+    CHECK_EQUAL(test::game.saves, 1);
+
+    /* Not while the user is still at it. */
+    test::openMenu();
+    test::speed = 8;
+    test::frames(enough);
+    CHECK_EQUAL(test::game.saves, 1);
+}
+
 TEST(rowsCanBeChosenByLabel) {
     test::start();
     CHECK(!test::select("Scale"));
