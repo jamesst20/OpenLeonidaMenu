@@ -42,6 +42,8 @@ class Teleport {
         return true;
     }
 
+    bool startBack() { return hasLast_ && start(last_, Arrival::Exact); }
+
     void update() {
         const uint32_t waited = frameNumber() - started_;
         if (!isRunning_ || waited < firstLook) {
@@ -54,7 +56,10 @@ class Teleport {
         }
     }
 
-    void reset() { isRunning_ = false; }
+    void reset() {
+        isRunning_ = false;
+        hasLast_ = false;
+    }
 
     [[nodiscard]] bool isRunning() const { return isRunning_; }
 
@@ -62,7 +67,7 @@ class Teleport {
     void waitForFloor(uint32_t waited) {
         float height = 0.0F;
         if (surfaceBelow(target_, height) && height > target_.z - floorReach) {
-            finish();
+            arrive();
         } else if (waited > mostFloorFrames) {
             goBack();
         }
@@ -74,17 +79,23 @@ class Teleport {
             if (arrival_ == Arrival::Ground) {
                 target_.z = height + aboveGround;
             }
-            finish();
+            arrive();
         } else if (arrival_ == Arrival::Ground) {
             if (waited > mostFloorFrames) {
                 goBack();
             }
         } else if (waited > mostFrames || target_.z > origin_.z + highAbove) {
-            finish();
+            arrive();
         }
     }
 
     void place() const { natives::entitySetPosition.call(moved_, target_, 0.0F, 0, 0, 0, 0); }
+
+    void arrive() {
+        last_ = origin_;
+        hasLast_ = true;
+        finish();
+    }
 
     void goBack() {
         target_ = origin_;
@@ -101,11 +112,13 @@ class Teleport {
     }
 
     bool isRunning_ = false;
+    bool hasLast_ = false;
     Arrival arrival_ = Arrival::Exact;
     uint32_t started_ = 0;
     Entity moved_; /* the player or their vehicle */
     Vec3 origin_;
     Vec3 target_;
+    Vec3 last_; /* where the last one that arrived started */
 };
 
 Teleport teleporter;
@@ -114,6 +127,10 @@ Teleport teleporter;
 
 bool Player::teleport(const Vec3 &position, Arrival arrival) {
     return teleporter.start(position, arrival);
+}
+
+bool Player::teleportBack() {
+    return teleporter.startBack();
 }
 
 bool Player::isTeleporting() {

@@ -5,6 +5,8 @@
 
 #include "ol/ol.hpp"
 
+#include <cstring>
+
 using namespace ol;
 
 namespace {
@@ -105,6 +107,42 @@ TEST(goesBackWhenThereIsNoFloor) {
     CHECK(Player::teleport(target, Arrival::OnFloor));
     test::frames(20);
     CHECK_EQUAL(placedAt().x, 100.0F);
+}
+
+TEST(goesBackToWhereTheLastOneStarted) {
+    start();
+    isWorldLoaded = true;
+    constexpr Vec3 before = {.x = 1.0F, .y = 2.0F, .z = 3.0F};
+    static Vec3 place;
+    place = before;
+    test::put(
+        natives::entityPosition, +[](NativeContext *context) { std::memcpy(context->result, &place, sizeof place); });
+    CHECK(!Player::teleportBack());
+    CHECK(Player::teleport(target));
+    CHECK(!Player::teleportBack()); /* still on the way */
+    test::frames(20);
+    place = target;
+
+    CHECK(Player::teleportBack());
+    test::frames(20);
+    CHECK_EQUAL(placedAt().x, before.x);
+    CHECK_EQUAL(placedAt().z, before.z);
+    place = before;
+
+    CHECK(Player::teleportBack()); /* and forth */
+    test::frames(20);
+    CHECK_EQUAL(placedAt().x, target.x);
+
+    /* One that did not work out changes nothing. */
+    place = target;
+    ground = -500.0F;
+    CHECK(Player::teleport({.x = 7.0F}, Arrival::OnFloor));
+    test::frames(310);
+    CHECK_EQUAL(placedAt().x, target.x);
+    CHECK(Player::teleportBack());
+    test::frames(20);
+    CHECK_EQUAL(placedAt().x, before.x);
+    place = before;
 }
 
 TEST(goesAlongTheGround) {

@@ -35,6 +35,10 @@ class Player : public Person {
     static bool teleport(const Vec3 &position, Arrival arrival = Arrival::Exact);
     [[nodiscard]] static bool isTeleporting();
 
+    /* To where the last teleport started. That is a teleport too, so the next time goes forth again. Returns false when
+     * there was none, or while they are still on the way. */
+    static bool teleportBack();
+
     /* From 0 to mostStars. */
     static constexpr int32_t mostStars = 6;
     [[nodiscard]] int32_t wantedLevel() const;

@@ -27,6 +27,7 @@ screens.
 |---|---|
 | `lastVehicle()` | the vehicle they are in, or else the one they used last |
 | `Player::teleport(place, arrival)`, `Player::isTeleporting()` | |
+| `Player::teleportBack()` | to where the last teleport started; false when there was none |
 | `wantedLevel()`, `setWantedLevel(stars)` | 0 to `Player::mostStars` |
 | `money(account)`, `addMoney(amount, account)`, `takeMoney(amount, account)` | `Account::Cash` or `Account::Bank` |
 | `mostToAdd(account)` | the game takes limited amounts at once |
