@@ -64,6 +64,12 @@ void toObjective() {
     }
 }
 
+void goBack() {
+    if (!Player::isTeleporting() && !Player::teleportBack()) {
+        showHelp("You have not teleported yet.");
+    }
+}
+
 void savePosition() {
     savedPosition = Player::current().position();
     saved = true;
@@ -92,6 +98,9 @@ constexpr Item items[] = {
     Action("Teleport to objective", toObjective)
         .needs(needs<Player::teleportNeeds, menu::addresses::mapMarks, menu::addresses::mapMarkFollowed>)
         .about("Where the mission wants you, or the start of the next one"),
+    Action("Teleport back", goBack)
+        .needs(needs<Player::teleportNeeds>)
+        .about("To where you were before the last teleport; again takes you forth"),
     Submenu("Teleport to vehicles", toVehiclesPage),
     Submenu("Movement & height", heightPage),
     Section("Locations"),
