@@ -213,6 +213,38 @@ TEST(savesTheCarWithItsParts) {
     CHECK(test::game.saved.find("garage1=\n") != std::string::npos);
 }
 
+TEST(asksBeforeASlotOfTheGarageChanges) {
+    openCustomize();
+    test::press(buttons::circle);
+    test::choose("Garage Menu");
+    test::choose("Save current car here");
+    test::choose("Save current car here");
+    CHECK(test::game.help.find("Press again to replace") != std::string::npos);
+    test::choose("Save current car here");
+    CHECK_EQUAL(test::game.help, "Vehicle saved.");
+
+    test::choose("Clear this slot");
+    CHECK(test::game.help.find("Press again to clear") != std::string::npos);
+    CHECK(!test::shows("Empty"));
+
+    /* The question was about the other slot. */
+    test::select("Garage slot");
+    test::press(buttons::padRight);
+    test::choose("Clear this slot");
+    CHECK_EQUAL(test::game.help, "This slot is empty.");
+    test::choose("Save current car here");
+    test::choose("Clear this slot");
+    CHECK(test::game.help.find("Press again to clear") != std::string::npos);
+    CHECK(!test::shows("Empty"));
+
+    test::frames(200); /* too late */
+    test::choose("Clear this slot");
+    CHECK(!test::shows("Empty"));
+    test::choose("Clear this slot");
+    test::frame();
+    CHECK(test::shows("Empty"));
+}
+
 TEST(sortsNumbersByTheirSize) {
     CHECK(comesBefore("Stage 2", "Stage 10"));
     CHECK(!comesBefore("Stage 10", "Stage 2"));

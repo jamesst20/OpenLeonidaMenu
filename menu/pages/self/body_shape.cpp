@@ -2,6 +2,7 @@
 
 #include "common/parts.hpp"
 #include "common/shapes.hpp"
+#include "common/slot_changes.hpp"
 #include "self/body_sliders.hpp"
 
 using namespace ol;
@@ -414,10 +415,19 @@ bool canReadBody() {
     return false;
 }
 
+SlotChanges changes;
+
 void saveBody() {
-    if (canReadBody()) {
+    if (canReadBody() && changes.canSave(chosenBody().isEmpty(), savedNumber)) {
         chosenBody().save(playerCharacter());
         showHelp("Body saved.");
+    }
+}
+
+void clearBody() {
+    if (changes.canClear(chosenBody().isEmpty(), savedNumber)) {
+        chosenBody().clear();
+        showHelp("The slot is empty now.");
     }
 }
 
@@ -492,11 +502,11 @@ constexpr Item slotItem =
     Number("Slot", savedNumber, savedRange).about("10 places for bodies, kept in the settings of the menu");
 constexpr Item inSlotItem = Info("In this slot", writeSavedBody);
 constexpr Item saveItem =
-    Action("Save current body here", saveBody).needs(bodyNeeds).about("Replaces what is in this slot");
+    Action("Save current body here", saveBody).needs(bodyNeeds).about("Asks before it replaces another body");
 constexpr Item useItem = Action("Use saved body", useSavedBody)
                              .needs(bodyNeeds)
                              .about("Also brings back what is lost after a restart of the game");
-constexpr Item clearItem = Action("Clear this slot", [] { chosenBody().clear(); });
+constexpr Item clearItem = Action("Clear this slot", clearBody);
 
 constexpr Item partItems[] = {
     controlsItem,

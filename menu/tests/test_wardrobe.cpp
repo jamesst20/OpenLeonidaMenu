@@ -225,6 +225,23 @@ TEST(savesAnOutfit) {
     CHECK(town.wardrobe.worn() == Ids({Cap, Tee, Chinos, Sneakers}));
 }
 
+TEST(asksBeforeAnOutfitIsLost) {
+    test::start();
+    Town town;
+    test::choose("Save current outfit here");
+    town.wardrobe.wear({Vest, Sneakers});
+    test::choose("Save current outfit here");
+    CHECK(test::game.help.find("Press again to replace") != std::string::npos);
+    CHECK(test::shows("For men, 4 pieces"));
+    test::choose("Save current outfit here");
+    test::frame();
+    CHECK(test::shows("For men, 2 pieces"));
+    test::choose("Clear this slot");
+    test::choose("Clear this slot");
+    test::frame();
+    CHECK(test::shows("Empty"));
+}
+
 TEST(keepsAnOutfitOn) {
     test::start();
     Town town;
