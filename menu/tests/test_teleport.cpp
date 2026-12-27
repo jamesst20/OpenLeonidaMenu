@@ -1,4 +1,5 @@
 #include "check.hpp"
+#include "fake_keyboard.hpp"
 #include "fake_natives.hpp"
 #include "recorded.hpp"
 
@@ -114,6 +115,24 @@ TEST(savesPlaces) {
     CHECK_EQUAL(Place::count, 0);
     test::press(test::openCombo);
     CHECK(test::game.saved.find("place0_x") != std::string::npos);
+}
+
+TEST(namesAPlace) {
+    start("place3_x=1000\nplace3_y=-2000\nplace3_z=300\n");
+    fake::Keyboard::use();
+    openTeleport();
+    CHECK(test::choose("Saved locations"));
+    CHECK(test::choose("Name the next one I choose"));
+    CHECK(test::choose("4: 100, -200"));
+    CHECK_EQUAL(fake::Keyboard::opened, 1);
+    fake::Keyboard::confirm("  Beach house");
+    CHECK(test::shows(">4: Beach house<"));
+    CHECK_EQUAL(Freeze::count, 0);
+    CHECK(test::choose("4: Beach house")); /* now it goes there */
+    test::frames(200);
+    CHECK_EQUAL(placedAt().x, 100.0F);
+    test::press(test::openCombo);
+    CHECK(test::game.saved.find("place_name3=Beach house\n") != std::string::npos);
 }
 
 TEST(goesToAPlaceFromTheLastSession) {
