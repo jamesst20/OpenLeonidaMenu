@@ -2,6 +2,7 @@
 
 #include "common/parts.hpp"
 #include "common/shapes.hpp"
+#include "common/slot_names.hpp"
 #include "self/body_sliders.hpp"
 
 using namespace ol;
@@ -389,6 +390,7 @@ constexpr IntRange savedRange = {.min = 1, .max = 10, .step = 1, .initial = 1};
 
 int32_t savedNumber;
 SavedBody savedBodies[savedRange.max];
+SlotName bodyNames[count(savedBodies)];
 
 SavedBody &chosenBody() {
     return savedBodies[savedNumber - 1];
@@ -397,7 +399,12 @@ SavedBody &chosenBody() {
 void writeSavedBody(TextWriter &out) {
     constexpr const char *owners[characterCount] = {"For women", "For men"};
     const SavedBody &body = chosenBody();
-    out.append(body.isEmpty() ? "Empty" : owners[body.character()]);
+    const char *const name = bodyNames[savedNumber - 1];
+    if (body.isEmpty()) {
+        out.append("Empty");
+    } else {
+        out.append(*name != '\0' ? name : owners[body.character()]);
+    }
 }
 
 /* Reads the body again, as the page may not have been opened. Returns false when the game does not tell. */
@@ -421,6 +428,11 @@ void saveBody() {
     }
 }
 
+void clearBody() {
+    chosenBody().clear();
+    bodyNames[savedNumber - 1][0] = '\0';
+}
+
 void useSavedBody() {
     const SavedBody &body = chosenBody();
     if (body.isEmpty()) {
@@ -436,9 +448,12 @@ const Setting settings[] = {
     {"body_slot", savedNumber, savedRange}, {"body1", savedBodies[0].numbers()},  {"body2", savedBodies[1].numbers()},
     {"body3", savedBodies[2].numbers()},    {"body4", savedBodies[3].numbers()},  {"body5", savedBodies[4].numbers()},
     {"body6", savedBodies[5].numbers()},    {"body7", savedBodies[6].numbers()},  {"body8", savedBodies[7].numbers()},
-    {"body9", savedBodies[8].numbers()},    {"body10", savedBodies[9].numbers()},
+    {"body9", savedBodies[8].numbers()},    {"body10", savedBodies[9].numbers()}, {"body_name1", bodyNames[0]},
+    {"body_name2", bodyNames[1]},           {"body_name3", bodyNames[2]},         {"body_name4", bodyNames[3]},
+    {"body_name5", bodyNames[4]},           {"body_name6", bodyNames[5]},         {"body_name7", bodyNames[6]},
+    {"body_name8", bodyNames[7]},           {"body_name9", bodyNames[8]},         {"body_name10", bodyNames[9]},
 };
-static_assert(count(settings) == count(savedBodies) + 1, "one setting for each body");
+static_assert(count(settings) == (count(savedBodies) * 2) + 1, "two settings for each body");
 
 /* --- The page -------------------------------------------------------------------------------- */
 
@@ -496,7 +511,10 @@ constexpr Item saveItem =
 constexpr Item useItem = Action("Use saved body", useSavedBody)
                              .needs(bodyNeeds)
                              .about("Also brings back what is lost after a restart of the game");
-constexpr Item clearItem = Action("Clear this slot", [] { chosenBody().clear(); });
+constexpr Item nameItem = Action("Name this slot", [] { typeSlotName(bodyNames[savedNumber - 1]); })
+                              .needs(needs<typingNeeds>)
+                              .about("The slot shows this name as long as there is a body in it");
+constexpr Item clearItem = Action("Clear this slot", clearBody);
 
 constexpr Item partItems[] = {
     controlsItem,
@@ -558,6 +576,7 @@ constexpr Item partItems[] = {
     inSlotItem,
     saveItem,
     useItem,
+    nameItem,
     clearItem,
 };
 
@@ -616,6 +635,7 @@ constexpr Item sliderItems[] = {
     inSlotItem,
     saveItem,
     useItem,
+    nameItem,
     clearItem,
 };
 
