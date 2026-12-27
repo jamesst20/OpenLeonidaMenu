@@ -112,13 +112,35 @@ void Shelf::writeRows(bool showsWorn) {
                 garment.chosen = showsWorn ? i : garment.chosen;
             }
         }
-        const Item row = rowOf(garment);
-        items_[used++] = isWorn ? row.icon(icons::check, colors::green) : row;
+        Item row = rowOf(garment);
+        if (isWorn) {
+            row = row.icon(icons::check, colors::green);
+        }
+        if (isWorn && canBeTakenOff(worn)) {
+            row = row.about("Cross takes it off again");
+        }
+        items_[used++] = row;
     }
 }
 
+bool Shelf::canBeTakenOff(const ClothesPiece &piece) const {
+    return piece.slot == emptied_ || tattooAreaOf(piece) != TattooArea::None;
+}
+
+/* Puts it on, or takes it off when the player wears it already. */
 void Shelf::choose(const Item &item) {
-    const ClothesPiece &chosen = shelf.chosenOf(item.context<Garment>());
+    const auto &garment = item.context<Garment>();
+    const ClothesPiece &chosen = shelf.chosenOf(garment);
+    if (dresser.pieceIn(chosen.slot) == chosen && shelf.canBeTakenOff(chosen)) {
+        dresser.takeOff(chosen.slot);
+        shelf.writeRows(false);
+    } else {
+        putOn(garment);
+    }
+}
+
+void Shelf::putOn(const Garment &garment) {
+    const ClothesPiece &chosen = shelf.chosenOf(garment);
     dresser.putOn(chosen);
     if (const char *colour = colourOf(chosen)) {
         showHelp(colour);
@@ -133,7 +155,7 @@ void Shelf::changeColour(const Item &item) {
     const ClothesPiece worn = dresser.pieceIn(chosen.slot);
     for (int32_t i = 0; i < garment.count; i++) {
         if (worn && shelf.pieces_[garment.first + i] == worn) {
-            choose(item);
+            putOn(garment);
             return;
         }
     }
