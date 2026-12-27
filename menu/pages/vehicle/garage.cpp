@@ -1,5 +1,6 @@
 #include "vehicle/garage.hpp"
 
+#include "common/slot_changes.hpp"
 #include "common/slot_names.hpp"
 #include "vehicle/saved_car.hpp"
 #include "vehicle/vehicle.hpp"
@@ -15,6 +16,7 @@ int32_t bank;
 int32_t slot;
 SavedCar cars[banks.max * slots.max];
 SlotName names[count(cars)];
+SlotChanges changes;
 
 int32_t chosenPlace() {
     return ((bank - 1) * slots.max) + slot - 1;
@@ -37,11 +39,20 @@ void writeChosen(TextWriter &out) {
 }
 
 void save() {
-    if (const Vehicle vehicle = Player::current().lastVehicle()) {
+    const Vehicle vehicle = Player::current().lastVehicle();
+    if (!vehicle) {
+        showHelp("Get in a vehicle first.");
+    } else if (changes.canSave(chosen().isEmpty(), chosenPlace())) {
         chosen().save(vehicle);
         showHelp("Vehicle saved.");
-    } else {
-        showHelp("Get in a vehicle first.");
+    }
+}
+
+void clear() {
+    if (changes.canClear(chosen().isEmpty(), chosenPlace())) {
+        chosen().clear();
+        names[chosenPlace()][0] = '\0';
+        showHelp("The slot is empty now.");
     }
 }
 
@@ -53,11 +64,6 @@ void spawn() {
     } else {
         spawnVehicle(car.model(), {}, car.parts(room));
     }
-}
-
-void clear() {
-    chosen().clear();
-    names[chosenPlace()][0] = '\0';
 }
 
 /* --- Settings -------------------------------------------------------------------------------- */
@@ -84,7 +90,7 @@ constexpr Item items[] = {
     Info("In this slot", writeChosen),
     Action("Save current car here", save)
         .needs(needs<Vehicle::partNeeds>)
-        .about("Keeps the model and its parts in the menu settings; replaces what is there"),
+        .about("Keeps the model and its parts in the menu settings; asks before it replaces another"),
     Action("Spawn saved car", spawn).needs(needs<vehicleNeeds, Vehicle::partNeeds>),
     Action("Name this slot", [] { typeSlotName(names[chosenPlace()]); })
         .needs(needs<typingNeeds>)
