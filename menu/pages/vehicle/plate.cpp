@@ -90,6 +90,32 @@ uintptr_t drawingOf(const Vehicle &vehicle) {
     return owner ? memory::readPointer(owner + 0x28) : 0;
 }
 
+/* Only what a plate can show. A letter that it does not have becomes a space. */
+void fitToPlate(char (&out)[characters + 1], const char *text) {
+    int32_t used = 0;
+    for (; *text != '\0' && used < characters; text++) {
+        const char letter = *text >= 'a' && *text <= 'z' ? static_cast<char>(*text - 'a' + 'A') : *text;
+        const bool isShown = (letter >= '0' && letter <= '9') || (letter >= 'A' && letter <= 'Z');
+        const bool isInsideLetter = (static_cast<uint8_t>(letter) & 0xC0U) == 0x80U;
+        if (!isInsideLetter) {
+            out[used++] = isShown ? letter : ' ';
+        }
+    }
+    out[used] = '\0';
+}
+
+char ownText[characters + 1];
+
+void useText(const char *text) {
+    if (!plate::write(Player::current().lastVehicle(), text)) {
+        showHelp("There is no vehicle with a license plate.");
+    }
+}
+
+constexpr Setting settings[] = {
+    {"own_plate", ownText},
+};
+
 } // namespace
 
 namespace plate {
@@ -122,9 +148,14 @@ bool write(const Vehicle &vehicle, const char *text) {
 }
 
 void useChoice() {
-    if (!write(Player::current().lastVehicle(), texts[choice])) {
-        showHelp("There is no vehicle with a license plate.");
-    }
+    useText(texts[choice]);
+}
+
+void typeOwn() {
+    typeText("License plate", ownText, [](const char *text) {
+        fitToPlate(ownText, text);
+        useText(ownText);
+    });
 }
 
 void useRandom() {
@@ -132,3 +163,5 @@ void useRandom() {
 }
 
 } // namespace plate
+
+const Feature plateFeature = {.settings = settings};
