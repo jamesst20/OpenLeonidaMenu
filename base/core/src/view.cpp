@@ -94,9 +94,10 @@ void fillHints(Hints &hints, const Navigation &navigation) {
         if (kind == ItemKind::Number || kind == ItemKind::Decimal || kind == ItemKind::Choice) {
             addHint(hints, gfx::ButtonPicture::PadLeftRight, "Left / Right", "Change");
         }
-        const char *const typing = navigation.hasTyping() && canType(item) ? "Type" : nullptr;
-        if (const char *action = typing ? typing : crossActionOf(item)) {
-            addHint(hints, gfx::ButtonPicture::Cross, "Cross", action);
+        const bool isTyped = navigation.hasTyping() && !navigation.isPicking() && canType(item);
+        if (const char *action = isTyped ? "Type" : crossActionOf(item)) {
+            const bool isPicked = navigation.isPicking() && kind != ItemKind::Submenu;
+            addHint(hints, gfx::ButtonPicture::Cross, "Cross", isPicked ? "Pick" : action);
         }
     }
     if (navigation.canReset()) {

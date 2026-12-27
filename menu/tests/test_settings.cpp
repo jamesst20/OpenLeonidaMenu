@@ -218,6 +218,34 @@ TEST(everyHotkeyHasItsRow) {
     *index = 0;
 }
 
+TEST(anyRowCanBeAHotkey) {
+    test::start("hotkey_down=17\n");
+    test::putRest(needs<natives::entityVelocity>);
+    test::frames(3);
+    test::press(buttons::r3 | buttons::padDown);
+    CHECK(test::game.help.find("Pick a row") != std::string::npos);
+    test::openMenu();
+    CHECK(test::choose("Settings Menu"));
+    CHECK(test::choose("Hotkeys"));
+    CHECK(test::choose("Row for Square"));
+    test::press(buttons::circle);
+    test::press(buttons::circle);
+    CHECK(test::choose("Vehicle Menu"));
+    CHECK(test::choose("Driving"));
+    CHECK(test::choose("Speedometer"));
+    CHECK_EQUAL(test::game.help, "This button does it now: Speedometer");
+    test::press(test::openCombo);
+    CHECK(test::game.saved.find("speedometer=0\n") != std::string::npos); /* it was only picked */
+    CHECK(test::game.saved.find("hotkey_square=17\n") != std::string::npos);
+
+    const std::string saved = test::game.saved;
+    test::start(saved.c_str());
+    test::putRest(needs<natives::entityVelocity>);
+    test::frames(3);
+    test::press(buttons::r3 | buttons::square);
+    CHECK_EQUAL(test::game.help, "Speedometer: km/h");
+}
+
 TEST(hotkeysUseARowWhileR3IsHeld) {
     using Invincible = test::Recorded<natives::entityInvincible>;
     test::start("hotkey_up=1\nhotkey_right=1\n");

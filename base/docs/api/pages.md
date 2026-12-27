@@ -135,6 +135,23 @@ it is `square`. A `name` of 0 is no picture.
 const Page notedPage = {.title = "About", .note = [](TextWriter &out) { out.append("v", version::menu); }};
 ```
 
+## A row that the player picks
+
+`menu_row.hpp` lets the player choose any row of the menu, such as for a button of their own. After `pickRow`, the next
+row that they press Cross on is not used but given to you. `useRow` then does what Cross does with it:
+
+```cpp
+uint32_t kept[2]; /* a setting can keep them */
+
+constexpr Item items[] = {
+    Action("Pick a row", [] { pickRow([](const MenuRow &row) { row.write(kept); }); }),
+    Action("Use that row", [] { useRow(MenuRow::of(kept)); }),
+};
+```
+
+Submenus open as always. Plain numbers cannot be picked, nor can the rows of a page with an `opened` function, unless it
+has `hasFixedRows`.
+
 ## Long lists in groups
 
 For a list such as all cars, a `Catalog` makes the pages: one with the groups, and one for each group with its entries

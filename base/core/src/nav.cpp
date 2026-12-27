@@ -351,6 +351,10 @@ void Navigation::activate(const Item &item, NavigationEvents &events) {
         }
         return;
     }
+    if (isPicking_) {
+        events.picked = true;
+        return;
+    }
     if (canType_ && canType(item)) {
         events.typed = &item;
         return;

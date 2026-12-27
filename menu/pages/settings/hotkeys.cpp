@@ -40,11 +40,13 @@ const Shortcut shortcuts[] = {
 
 /* The first one is for nothing, and the others are in the order of the shortcuts. */
 constexpr const char *names[] = {
-    "None",         "God mode",     "Full heal",   "No clip",       "Super run",      "Invisible",
-    "First person", "Free cam",     "To waypoint", "To objective",  "Repair vehicle", "Flip upright",
-    "Boost",        "Never wanted", "Clear stars", "Infinite ammo", "All mods off",   nullptr,
+    "None",        "God mode",      "Full heal",    "No clip",        "Super run",    "Invisible", "First person",
+    "Free cam",    "To waypoint",   "To objective", "Repair vehicle", "Flip upright", "Boost",     "Never wanted",
+    "Clear stars", "Infinite ammo", "All mods off", "My own row",     nullptr,
 };
-static_assert(count(names) == count(shortcuts) + 2, "one name for each shortcut");
+static_assert(count(names) == count(shortcuts) + 3, "one name for each shortcut, and those for nothing and an own row");
+
+constexpr int32_t ownRow = count(shortcuts) + 1;
 
 struct Button {
     uint32_t button = 0;
@@ -68,6 +70,47 @@ bool opensMenu(const Button &button) {
 }
 
 int32_t choices[count(hotkeyButtons)];
+
+/* --- Rows that the player picked ------------------------------------------------------------- */
+
+uint32_t ownRows[count(hotkeyButtons) * 2]; /* a MenuRow for each button */
+int32_t pickedFor;                          /* the button that gets the next one */
+
+List<uint32_t> ownRowOf(int32_t button) {
+    return {&ownRows[static_cast<size_t>(button) * 2], 2};
+}
+
+void keepPicked(const MenuRow &row) {
+    row.write(ownRowOf(pickedFor));
+    choices[pickedFor] = ownRow;
+    char text[160];
+    showHelp(TextWriter(text).append("This button does it now: ", labelOf(row)).text());
+}
+
+template <int32_t button> void pickOwn() {
+    pickedFor = button;
+    pickRow(keepPicked);
+}
+
+template <int32_t button> void writeOwn(TextWriter &out) {
+    const MenuRow row = MenuRow::of(ownRowOf(button));
+    const char *const label = labelOf(row);
+    if (!row) {
+        out.append("None");
+    } else {
+        out.append(label ? label : "No longer in the menu");
+    }
+}
+
+void useOwn(int32_t button) {
+    if (const MenuRow row = MenuRow::of(ownRowOf(button))) {
+        useRow(row);
+    } else {
+        showHelp("Pick a row for this button first, on the page Hotkeys.");
+    }
+}
+
+/* --- The shortcuts --------------------------------------------------------------------------- */
 
 const Item *findRow(const Shortcut &shortcut) {
     for (const Item &item : shortcut.page.items) {
@@ -114,17 +157,32 @@ void frame() {
     for (int32_t i = 0; i < count(hotkeyButtons); i++) {
         const Button &button = hotkeyButtons[i];
         if (choices[i] != 0 && input.isPressed(button.button) && !opensMenu(button)) {
-            use(shortcuts[choices[i] - 1]);
+            if (choices[i] == ownRow) {
+                useOwn(i);
+            } else {
+                use(shortcuts[choices[i] - 1]);
+            }
         }
     }
 }
 
 constexpr Setting settings[] = {
-    {"hotkey_up", choices[0], names, 0},     {"hotkey_down", choices[1], names, 0},
-    {"hotkey_left", choices[2], names, 0},   {"hotkey_right", choices[3], names, 0},
-    {"hotkey_cross", choices[4], names, 0},  {"hotkey_circle", choices[5], names, 0},
-    {"hotkey_square", choices[6], names, 0}, {"hotkey_triangle", choices[7], names, 0},
+    {"hotkey_up", choices[0], names, 0},
+    {"hotkey_down", choices[1], names, 0},
+    {"hotkey_left", choices[2], names, 0},
+    {"hotkey_right", choices[3], names, 0},
+    {"hotkey_cross", choices[4], names, 0},
+    {"hotkey_circle", choices[5], names, 0},
+    {"hotkey_square", choices[6], names, 0},
+    {"hotkey_triangle", choices[7], names, 0},
+    {"hotkey_rows", ownRows},
 };
+
+template <int32_t button> constexpr Item ownItem(const char *label) {
+    return Info(label, writeOwn<button>)
+        .onConfirm(pickOwn<button>)
+        .about("Then go to any row of the menu and press Cross on it; Cross on this page again stops it");
+}
 
 constexpr Item items[] = {
     Section("Hold R3 and press (not what opens the menu)"),
@@ -136,6 +194,15 @@ constexpr Item items[] = {
     Choice("Circle", choices[5], names),
     Choice("Square", choices[6], names),
     Choice("Triangle", choices[7], names),
+    Section("My own row: Cross picks any row of the menu"),
+    ownItem<0>("Row for D-pad Up"),
+    ownItem<1>("Row for D-pad Down"),
+    ownItem<2>("Row for D-pad Left"),
+    ownItem<3>("Row for D-pad Right"),
+    ownItem<4>("Row for Cross"),
+    ownItem<5>("Row for Circle"),
+    ownItem<6>("Row for Square"),
+    ownItem<7>("Row for Triangle"),
 };
 
 } // namespace

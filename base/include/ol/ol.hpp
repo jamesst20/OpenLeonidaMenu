@@ -22,6 +22,7 @@
 #include "ol/made.hpp"
 #include "ol/memory.hpp"
 #include "ol/menu.hpp"
+#include "ol/menu_row.hpp"
 #include "ol/model.hpp"
 #include "ol/motion.hpp"
 #include "ol/music.hpp"

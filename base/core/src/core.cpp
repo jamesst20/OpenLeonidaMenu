@@ -10,6 +10,7 @@
 #include "core/play.hpp"
 #include "core/preview.hpp"
 #include "core/render.hpp"
+#include "core/row_picker.hpp"
 #include "core/search.hpp"
 #include "core/spawn.hpp"
 #include "core/store.hpp"
@@ -242,6 +243,7 @@ bool updateNavigation(bool canShow) {
         return false;
     }
     if (canShow) {
+        navigation.setPicking(isPickingRow());
         const NavigationEvents events = navigation.update(input);
         if (events.searched) {
             typeText("Search", lastSearch(),
@@ -254,10 +256,18 @@ bool updateNavigation(bool canShow) {
             events.wheeled && level.page->items.contains(level.cursor)) {
             changeWheel(originOf(*level.page, level.page->items[level.cursor]));
         }
+        if (const Navigation::Level &level = navigation.top(); events.picked) {
+            offerRow(originOf(*level.page, level.page->items[level.cursor]), *level.page);
+        }
+        notePickingPage(*navigation.top().page);
+        if (events.closed) {
+            stopPicking();
+        }
         return events.closed;
     }
     const bool closed = navigation.isOpen();
     navigation.close();
+    stopPicking();
     return closed;
 }
 

@@ -19,6 +19,7 @@ struct NavigationEvents {
     bool acted = false;
     bool searched = false;       /* the user wants to search on the page */
     bool wheeled = false;        /* the user wants the row on the quick wheel, or off it */
+    bool picked = false;         /* Cross on a row while rows are picked, which did nothing with it */
     const Item *typed = nullptr; /* the number that the user wants to type */
 };
 
@@ -99,6 +100,11 @@ class Navigation {
     void setWheelButton(uint32_t button) { wheelButton_ = button; }
     void setTyping(bool possible) { canType_ = possible; }
     void setCategories(bool shown) { wantsCategories_ = shown; }
+
+    /* While this is on, Cross only opens pages. */
+    void setPicking(bool on) { isPicking_ = on; }
+    [[nodiscard]] bool isPicking() const { return isPicking_; }
+
     void setOpenCombo(uint32_t buttons) { openCombo_ = buttons; }
 
     /* Of a page, and of one that is beside the categories. */
@@ -158,6 +164,7 @@ class Navigation {
     bool isOpen_ = false;
     bool wantsCategories_ = false;
     bool canType_ = false;
+    bool isPicking_ = false;
     uint32_t openCombo_ = 0;
     int32_t visibleRows_ = 1;
     int32_t rowsBeside_ = 1;
