@@ -236,6 +236,6 @@ constexpr Item items[] = {
 
 } // namespace
 
-Page thingsToDoPage = {.title = "Things to do", .opened = openThings};
+Page thingsToDoPage = {.title = "Things to do", .opened = openThings, .keepsRows = true};
 const Page facePage = {.title = "Face and walk", .items = items};
 const Feature behaviourFeature = {.settings = settings, .frame = frame};
