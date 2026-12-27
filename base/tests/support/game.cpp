@@ -99,8 +99,10 @@ void startWithoutHud(const char *settings) {
     host.clock = readClock;
     host.gameVersion = "01.003.001";
     host.gameTitle = "PPSA01547";
-    host.settings = settings;
-    host.settingsLength = settings ? std::strlen(settings) : 0;
+    static std::string file; /* it stays in memory, as the loader puts it next to the core */
+    file = settings ? settings : "";
+    host.settings = settings ? file.c_str() : nullptr;
+    host.settingsLength = file.size();
     host.shared = &shared;
     installFakeGfx(host);
 

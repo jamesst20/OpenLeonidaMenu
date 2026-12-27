@@ -8,12 +8,13 @@
 /*
  * The settings of the base and of every feature, as `key=value` lines. Blank lines, lines starting
  * with `#`, unknown keys and values that fail to parse are ignored, so an old or hand-edited file
- * never breaks loading.
+ * never breaks loading. Lines with unknown keys are written again as they were: they are from another
+ * version of the menu, which would otherwise lose them.
  */
 
 namespace ol {
 
-/* Gives every setting its initial value, then the one found in the text. */
+/* Gives every setting its initial value, then the one found in the text. The text has to stay in memory. */
 void loadSettings(const char *text, size_t length);
 
 /* The setting that keeps a variable, or nullptr. */

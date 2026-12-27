@@ -68,6 +68,38 @@ TEST(ignoresWhatItDoesNotUnderstand) {
     CHECK_EQUAL(test::size, 1.0F);
 }
 
+TEST(keepsWhatAnotherVersionSaved) {
+    test::startWithoutHud();
+    load("# note\ngarage0=00000a\nspeed=7\n other = a = b \r\nnothing\nlast=1");
+    CHECK(!changes());
+    test::speed = 8;
+    const std::string text = changes().value_or("");
+    CHECK(text.find("speed=8\n") != std::string::npos);
+    CHECK(text.find("speed=7") == std::string::npos);
+    CHECK(text.ends_with("\ngarage0=00000a\nother = a = b\nlast=1\n"));
+    CHECK(text.find("nothing") == std::string::npos);
+
+    /* No more of them each time. */
+    load(text);
+    test::speed = 9;
+    const std::string again = changes().value_or("");
+    CHECK_EQUAL(again.size(), text.size());
+    load("");
+}
+
+TEST(savesWholeLinesOnly) {
+    test::startWithoutHud();
+    const std::string line = "unknown=" + std::string(100, 'x') + "\n";
+    load(line);
+    char text[4096];
+    TextWriter all(text);
+    const size_t length = writeSettings(all);
+    CHECK_EQUAL(std::string_view(text, length).substr(length - line.size()), line);
+    TextWriter tooShort(text, length - 10);
+    CHECK_EQUAL(writeSettings(tooShort), length - line.size());
+    load("");
+}
+
 TEST(bringsValuesIntoRange) {
     test::startWithoutHud();
     load("max_options=999\naccent=-4\nmenu_scale=1\nanchor=77\nopen_left=6\nsize=9.5\nspeed=99999999999\n");

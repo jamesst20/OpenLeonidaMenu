@@ -47,6 +47,7 @@ struct Span {
 constexpr int32_t mostInLine = 8192;
 
 uint64_t savedHash; /* of the settings as last loaded or saved */
+Span loaded;        /* the text of the file, which stays in memory */
 
 /* FNV-1a, which goes on from the hash of the text before. */
 uint64_t hashOfText(const char *text, size_t length, uint64_t hash) {
@@ -83,10 +84,9 @@ const Setting *findSetting(const Span &key) {
     return found;
 }
 
-void writeLine(const Setting &setting, TextWriter &out) {
+void writeSetting(const Setting &setting, TextWriter &out) {
     out.append(setting.key(), '=');
     setting.write(out);
-    out.append('\n');
 }
 
 /* One line at a time, as there is no room for a second copy of the file. */
@@ -95,30 +95,32 @@ uint64_t hashOfSettings() {
     uint64_t hash = 0xcbf29ce484222325;
     eachSetting([&hash](const Setting &setting) {
         TextWriter writer(line);
-        writeLine(setting, writer);
+        writeSetting(setting, writer);
         hash = hashOfText(line, writer.length(), hash);
         return true;
     });
     return hash;
 }
 
-void readLine(const Span &line) {
-    const Span key = line.until('=');
-    if (line.length == 0 || line.text[0] == '#' || key.length == line.length) {
-        return;
-    }
-    const Span value = line.after(key).trimmed();
-    if (const Setting *setting = findSetting(key.trimmed())) {
-        setting->read(value.text, value.length);
+/* Calls `visit` for each line with a key and a value. */
+template <typename Visit> void eachLine(Span text, Visit visit) {
+    while (text.length > 0) {
+        const Span whole = text.until('\n');
+        const Span line = whole.trimmed();
+        const Span key = line.until('=');
+        if (line.length > 0 && line.text[0] != '#' && key.length != line.length) {
+            visit(line, key.trimmed(), line.after(key).trimmed());
+        }
+        text = text.after(whole);
     }
 }
 
-void readAll(Span text) {
-    while (text.length > 0) {
-        const Span line = text.until('\n');
-        readLine(line.trimmed());
-        text = text.after(line);
-    }
+void readAll(const Span &text) {
+    eachLine(text, [](const Span & /*line*/, const Span &key, const Span &value) {
+        if (const Setting *setting = findSetting(key)) {
+            setting->read(value.text, value.length);
+        }
+    });
 }
 
 void checkKeys() {
@@ -359,9 +361,8 @@ void loadSettings(const char *text, size_t length) {
         return true;
     });
     checkKeys();
-    if (text) {
-        readAll({.text = text, .length = length});
-    }
+    loaded = {.text = text, .length = text ? length : 0};
+    readAll(loaded);
     savedHash = hashOfSettings();
 }
 
@@ -374,15 +375,27 @@ bool haveSettingsChanged() {
 
 size_t writeSettings(TextWriter &out) {
     size_t length = 0;
+    const auto endLine = [&] {
+        out.append('\n');
+        length = out.isFull() ? length : out.length();
+        return !out.isFull();
+    };
     eachSetting([&](const Setting &setting) {
-        writeLine(setting, out);
-        if (out.isFull()) {
-            log("[ol] too many settings, the last ones are not saved");
-            return false;
-        }
-        length = out.length();
-        return true;
+        writeSetting(setting, out);
+        return endLine();
     });
+    /* They belong to another version of the menu, or to another menu with the same folder. */
+    eachLine(loaded, [&](const Span &line, const Span &key, const Span & /*value*/) {
+        if (!out.isFull() && !findSetting(key)) {
+            for (size_t i = 0; i < line.length; i++) {
+                out.append(line.text[i]);
+            }
+            endLine();
+        }
+    });
+    if (out.isFull()) {
+        log("[ol] too many settings, the last ones are not saved");
+    }
     return length;
 }
 
