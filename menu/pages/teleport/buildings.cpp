@@ -216,4 +216,5 @@ const Feature buildingsFeature = {
 Page buildingsPage = {
     .title = "Inside buildings",
     .opened = [](const Page & /*page*/) { buildings.open(buildingsPage); },
+    .keepsRows = true,
 };

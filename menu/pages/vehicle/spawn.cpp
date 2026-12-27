@@ -154,6 +154,6 @@ void shootVehicle(VehicleModel model, const Vec3 &from, const Vec3 &velocity) {
 
 const Feature spawnFeature = {.settings = settings, .init = [] { lastSpawned = {}; }};
 
-Page spawnPage = {.title = "Spawn Vehicle", .opened = openGroups};
+Page spawnPage = {.title = "Spawn Vehicle", .opened = openGroups, .keepsRows = true};
 
 const Page spawnOptionsPage = {.title = "Spawn Options Menu", .items = optionItems};

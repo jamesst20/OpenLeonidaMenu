@@ -132,4 +132,4 @@ void openGroups(const Page & /*page*/) {
 
 } // namespace
 
-Page engineSoundPage = {.title = "Engine sound", .opened = openGroups};
+Page engineSoundPage = {.title = "Engine sound", .opened = openGroups, .keepsRows = true};

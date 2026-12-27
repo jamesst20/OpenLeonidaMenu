@@ -32,7 +32,11 @@ const Catalog &allPlaces() {
 
 } // namespace
 
-Page locationsPage = {.title = "Places", .opened = [](const Page & /*page*/) { allPlaces().open(locationsPage); }};
+Page locationsPage = {
+    .title = "Places",
+    .opened = [](const Page & /*page*/) { allPlaces().open(locationsPage); },
+    .keepsRows = true,
+};
 
 Page stripClubsPage = {
     .title = "Strip clubs",
@@ -51,4 +55,5 @@ Page secretsPage = {
             secrets = catalogOf(secretGroups);
             secrets.open(secretsPage);
         },
+    .keepsRows = true,
 };
