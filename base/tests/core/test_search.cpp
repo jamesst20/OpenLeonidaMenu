@@ -173,6 +173,41 @@ TEST(findsTheEntriesOfACatalog) {
     CHECK_EQUAL(std::string(search(catalogPage, "racer x").items[0].label()), "Nothing found");
 }
 
+/* The groups of a catalog share their rows, so the last one that was searched is not the one of the row. */
+TEST(aFoundEntryOfACatalogIsTheOneThatIsUsed) {
+    static Page page = {.title = "Spawn"};
+    catalog.open(page);
+    Navigation navigation(page, 10, test::openCombo);
+    Input input;
+    const auto tap = [&](uint32_t button) {
+        input = nextInput(input, button, button, {}, {});
+        navigation.update(input);
+        input = nextInput(input, 0, 0, {}, {});
+        navigation.update(input);
+    };
+    tap(test::openCombo);
+    navigation.show(search(page, "racer"));
+    chosen = "";
+    tap(buttons::cross);
+    CHECK_EQUAL(std::string(chosen), "Caf\u00c9 Racer");
+    tap(buttons::padDown);
+    tap(buttons::cross);
+    CHECK_EQUAL(std::string(chosen), "Racer 500");
+}
+
+TEST(aFoundEntryKeepsTheNameOfTheGame) {
+    static constexpr Catalog translated = {
+        .groups = groups,
+        .choose = [](const CatalogEntry &entry) { chosen = entry.name; },
+        .gameNameOf = [](const CatalogEntry &entry) { return &entry == &boats[0] ? "Bateau" : "Velo"; },
+    };
+    static Page page = {.title = "Spawn"};
+    translated.open(page);
+    const Page &found = search(page, "bateau");
+    CHECK_EQUAL(found.items.size(), 2);
+    CHECK_EQUAL(std::string(found.items[1].label()), "Bateau");
+}
+
 TEST(aSearchLeavesPagesAloneThatHaveToBeOpened) {
     openings = 0;
     const Page &found = search(loopPage, "racer");

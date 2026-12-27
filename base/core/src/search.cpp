@@ -17,6 +17,7 @@ char title[sizeof searched + 8];
 Item found[mostRowsFound];
 const Page *foundOn[mostRowsFound]; /* the page of each row, or nullptr */
 int16_t foundAt[mostRowsFound];     /* and its place there, or -1 for a heading */
+char labels[mostRowsFound][64];     /* of those on pages that share their texts with others */
 
 Texture pictureOf(const Item &item) {
     const Page *const page = foundOn[&item - found];
@@ -119,7 +120,7 @@ class Finder {
     }
 
     void add(const Item &item, const Page &page, int32_t row) {
-        found[rows_] = item;
+        found[rows_] = page.keepsRows ? item.named(TextWriter(labels[rows_]).append(item.label()).text()) : item;
         foundAt[rows_] = static_cast<int16_t>(row);
         foundOn[rows_++] = &page;
     }
@@ -146,6 +147,14 @@ PageRow originOf(const Page &page, const Item &item) {
         return {.page = &page, .item = &item};
     }
     return {.page = foundOn[row], .item = &foundOn[row]->items[foundAt[row]]};
+}
+
+PageRow openOriginOf(const Page &page, const Item &item) {
+    const PageRow origin = originOf(page, item);
+    if (origin.page != &page && origin.page->opened && origin.page->keepsRows) {
+        origin.page->opened(*origin.page);
+    }
+    return origin;
 }
 
 const char *lastSearch() {

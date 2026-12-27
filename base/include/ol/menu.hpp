@@ -136,6 +136,13 @@ class Item {
         return item;
     }
 
+    /* The same item with another label. */
+    [[nodiscard]] constexpr Item named(const char *label) const {
+        Item item = *this;
+        item.label_ = label;
+        return item;
+    }
+
     /* Something for the item's own functions, which get it back with context<T>(). */
     [[nodiscard]] constexpr Item with(const void *context) const {
         Item item = *this;
