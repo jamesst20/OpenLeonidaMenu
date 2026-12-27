@@ -194,16 +194,24 @@ constexpr Item leaveItem = Action("Back outside", leave)
                                .needs(needs<BuildingVisit::needs>)
                                .about("Brings you back to where you were before you went in");
 
+uint32_t favourites[30];
+
+constexpr Setting settings[] = {
+    {"favourite_buildings", favourites},
+};
+
 constexpr Catalog buildings = {
     .groups = groups,
     .choose = enter,
     .needs = needs<BuildingVisit::needs>,
     .above = &leaveItem,
+    .favourites = favourites,
 };
 
 } // namespace
 
 const Feature buildingsFeature = {
+    .settings = settings,
     .init =
         [] {
             visit.reset();

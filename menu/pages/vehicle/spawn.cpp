@@ -18,6 +18,7 @@ Vehicle lastSpawned;
 List<const VehiclePart> spawnedParts; /* for the vehicle that is loading */
 Spawned<Vehicle, 8> shots;
 Vec3 shotVelocity;
+uint32_t favourites[50];
 
 bool isAircraft(VehicleModel model) {
     const VehicleInfo *info = infoOf(model);
@@ -85,7 +86,7 @@ void deleteLast() {
 constexpr Setting settings[] = {
     {"spawn_inside", spawnInside, true},     {"delete_previous", deletePrevious, true},
     {"spawn_in_air", spawnInAir, false},     {"spawn_random_style", randomStyle, false},
-    {"spawn_customised", customised, false},
+    {"spawn_customised", customised, false}, {"favourite_vehicles", favourites},
 };
 
 void openGroups(const Page & /*page*/) {
@@ -94,6 +95,7 @@ void openGroups(const Page & /*page*/) {
         .groups = vehicleGroups(),
         .choose = [](const CatalogEntry &entry) { spawnVehicle(vehicleOf(entry)); },
         .needs = needs<vehicleNeeds>,
+        .favourites = favourites,
     };
     vehicles.open(spawnPage);
 }

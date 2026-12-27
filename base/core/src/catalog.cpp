@@ -1,12 +1,16 @@
 #include "ol/catalog.hpp"
 
+#include "ol/game.hpp"
+#include "ol/hash.hpp"
+#include "ol/icons.hpp"
+
 namespace ol {
 
 namespace {
 
 /* One catalog is open at a time, so all of them share these. */
 const Catalog *current;
-Item groupItems[Catalog::mostGroups + 1]; /* with the item above them */
+Item groupItems[Catalog::mostGroups + 2]; /* with the item above them, and the favourites */
 char groupLabels[Catalog::mostGroups][64];
 Page groupPages[Catalog::mostGroups];
 Item entryItems[Catalog::mostEntries];
@@ -24,6 +28,88 @@ void choose(const Item &item) {
 /* The items of a group, without the entries there is no room for. */
 List<const Item> itemsOf(const CatalogGroup &group) {
     return {entryItems, clamp(group.entries.size(), 0, Catalog::mostEntries)};
+}
+
+/* --- Favourites ------------------------------------------------------------------------------ */
+
+char favouritesLabel[32];
+
+uint32_t keyOf(const CatalogGroup &group, const CatalogEntry &entry) {
+    const uint32_t key = (textKeyOf(group.name) * 31U) + textKeyOf(entry.name);
+    return key != 0 ? key : 1; /* 0 is a free place */
+}
+
+const CatalogGroup *groupOf(const CatalogEntry &entry) {
+    for (const CatalogGroup &group : current->groups) {
+        if (&entry >= group.entries.begin() && &entry < group.entries.end()) {
+            return &group;
+        }
+    }
+    return nullptr;
+}
+
+/* The place of a key, or that of the first free one for 0. -1 when it is not there. */
+int32_t placeOf(uint32_t key) {
+    const List<uint32_t> all = current->favourites;
+    for (int32_t i = 0; i < all.size(); i++) {
+        if (all[i] == key) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+bool isFavourite(const CatalogEntry &entry) {
+    const CatalogGroup *const group = groupOf(entry);
+    return group && placeOf(keyOf(*group, entry)) >= 0;
+}
+
+/* Calls the function with each favourite that the catalog still has, in the order of the groups. */
+template <typename Function> void eachFavourite(Function function) {
+    if (current->favourites.size() == 0 || current->favourites[0] == 0) {
+        return;
+    }
+    for (const CatalogGroup &group : current->groups) {
+        for (const CatalogEntry &entry : group.entries) {
+            if (placeOf(keyOf(group, entry)) >= 0) {
+                function(entry);
+            }
+        }
+    }
+}
+
+/* The free places stay at the end. */
+void takeOff(int32_t place) {
+    const List<uint32_t> all = current->favourites;
+    for (int32_t i = place; i < all.size() - 1; i++) {
+        all[i] = all[i + 1];
+    }
+    all[all.size() - 1] = 0;
+}
+
+const char *favouriteAction(const Item &item) {
+    if (item.kind() != ItemKind::Action) {
+        return nullptr; /* the text on an empty page */
+    }
+    return isFavourite(item.context<CatalogEntry>()) ? "Not favourite" : "Favourite";
+}
+
+void changeFavourite(const Item &item) {
+    const auto &entry = item.context<CatalogEntry>();
+    const CatalogGroup *const group = groupOf(entry);
+    if (!group) {
+        return;
+    }
+    const uint32_t key = keyOf(*group, entry);
+    if (const int32_t place = placeOf(key); place >= 0) {
+        takeOff(place);
+        showHelp("It is not a favourite any more.");
+    } else if (const int32_t free = placeOf(0); free >= 0) {
+        current->favourites[free] = key;
+        showHelp("It is a favourite now.");
+    } else {
+        showHelp("There is no room for more favourites.");
+    }
 }
 
 /* What stands in brackets at the end of a name, with the space before it. */
@@ -47,6 +133,45 @@ const char *nameOf(const CatalogEntry &entry) {
     return copy.text();
 }
 
+/* --- The pages ------------------------------------------------------------------------------- */
+
+Page favouritesPage;
+
+void openFavourites(const Page & /*page*/) {
+    int32_t used = 0;
+    gameNamesLength = 0;
+    eachFavourite([&used](const CatalogEntry &entry) {
+        if (used < Catalog::mostEntries) {
+            entryItems[used++] = Action(nameOf(entry), choose).with(&entry).needs(current->needs);
+        }
+    });
+    if (used == 0) {
+        entryItems[used++] = Info("Square on a row of the lists adds it", nullptr);
+    }
+    favouritesPage.items = {entryItems, used};
+}
+
+Texture pictureOfFavourite(const Item &item) {
+    return item.kind() == ItemKind::Action ? pictureOf(item) : Texture{};
+}
+
+Item favouritesItem() {
+    int32_t size = 0;
+    eachFavourite([&size](const CatalogEntry & /*entry*/) { size++; });
+    TextWriter(favouritesLabel).append("Favourites (", size, ")");
+    favouritesPage.title = "Favourites";
+    favouritesPage.opened = openFavourites;
+    favouritesPage.picture = pictureOfFavourite;
+    favouritesPage.onSquare = [](const Item &item) {
+        changeFavourite(item);
+        openFavourites(favouritesPage);
+    };
+    favouritesPage.squareAction = favouriteAction;
+    return Submenu(favouritesLabel, favouritesPage)
+        .icon(icons::star)
+        .about("Square on a row of the lists adds it here");
+}
+
 void writeEntries(const CatalogGroup &group) {
     gameNamesLength = 0;
     for (int32_t i = 0; i < itemsOf(group).size(); i++) {
@@ -65,6 +190,8 @@ void Catalog::openGroup(Page &page, int32_t group) const {
     current = this;
     page.items = itemsOf(groups[group]);
     page.picture = pictureOf;
+    page.onSquare = favourites.size() > 0 ? changeFavourite : nullptr;
+    page.squareAction = favourites.size() > 0 ? favouriteAction : nullptr;
     writeEntries(groups[group]);
 }
 
@@ -74,6 +201,9 @@ void Catalog::open(Page &page) const {
     if (above) {
         groupItems[used++] = *above;
     }
+    if (favourites.size() > 0) {
+        groupItems[used++] = favouritesItem();
+    }
     for (int32_t i = 0; i < groups.size() && i < mostGroups; i++) {
         const CatalogGroup &group = groups[i];
         TextWriter(groupLabels[i]).append(group.name, " (", group.entries.size(), ")");
@@ -82,6 +212,8 @@ void Catalog::open(Page &page) const {
             .items = itemsOf(group),
             .opened = openGroupPage,
             .picture = pictureOf,
+            .onSquare = favourites.size() > 0 ? changeFavourite : nullptr,
+            .squareAction = favourites.size() > 0 ? favouriteAction : nullptr,
             .keepsRows = true,
         };
         groupItems[used++] = Submenu(groupLabels[i], groupPages[i]).icon(group.icon);

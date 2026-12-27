@@ -16,6 +16,7 @@ static_assert(count(animalNames) == peopleGroup::animals + 1, "one name for each
 int32_t animal;
 bool isRaining;
 int32_t rainAmount;
+uint32_t favourites[50];
 
 Spawned<Person, 32> peds;
 Spawned<Person, mostRain> rain;
@@ -66,6 +67,7 @@ constexpr IntRange rainRange = {.min = 4, .max = mostRain, .step = 2, .initial =
 
 constexpr Setting settings[] = {
     {"animal_rain_max", rainAmount, rainRange},
+    {"favourite_peds", favourites},
 };
 
 void openGroups(const Page & /*page*/) {
@@ -75,6 +77,7 @@ void openGroups(const Page & /*page*/) {
         .choose = [](const CatalogEntry &entry) { spawnPed(entry.id); },
         .needs = needs<personNeeds>,
         .gameNameOf = guideNameOf,
+        .favourites = favourites,
     };
     everybody.open(pedsPage);
 }

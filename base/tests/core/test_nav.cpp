@@ -160,15 +160,15 @@ TEST(squareGivesASettingItsNormalValue) {
     CHECK_EQUAL(test::color, 1);
 
     menu.tap(buttons::padDown);
-    CHECK(!menu.navigation.canReset());
+    CHECK(!menu.navigation.squareAction());
     CHECK((menu.navigation.usedButtons() & buttons::square) == 0);
     CHECK(!menu.tap(buttons::square).changed);
     CHECK_EQUAL(number, 2);
 
     menu.tap(buttons::padDown);
-    CHECK(!menu.navigation.canReset());
+    CHECK(!menu.navigation.squareAction());
     menu.navigation.close();
-    CHECK(!menu.navigation.canReset());
+    CHECK(!menu.navigation.squareAction());
 }
 
 TEST(goesToASubmenuAndBack) {

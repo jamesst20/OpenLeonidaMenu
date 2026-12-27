@@ -19,7 +19,7 @@ const Feature jumpFeature = {.frame = jumpAhead};
 -128 to 127, and up and left are negative.
 
 While the menu is open, the game does not see the D-pad, Cross and Circle, nor R3 when that searches, nor Square on a
-row that it can reset, nor Triangle in a menu with the [quick wheel](quick-wheel.md). Your features do not see them
+row that it can reset or make a favourite, nor Triangle in a menu with the [quick wheel](quick-wheel.md). Your features do not see them
 either. The game keeps the sticks and all other buttons.
 
 `hideWhileHeld(buttons::r3, buttons::padUp)` keeps a button of your own from the game while another one is held.

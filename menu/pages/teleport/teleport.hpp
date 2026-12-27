@@ -41,3 +41,4 @@ extern const ol::Page hiddenMapsPage;
 /* Saved locations */
 extern const ol::Page placesPage;
 extern const ol::Feature placesFeature;
+extern const ol::Feature locationsFeature; /* the favourites of Places */

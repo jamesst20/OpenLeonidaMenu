@@ -32,6 +32,11 @@ struct Catalog {
      * the end of that name, such as "(old)", stays behind the game's name. */
     const char *(*gameNameOf)(const CatalogEntry &entry) = nullptr;
 
+    /* The player's favourites, as numbers that a setting keeps. Square on an entry adds it or takes it off again, and
+     * they have a page of their own above the groups. An entry is known by its name in the list and that of its group,
+     * so a favourite is lost when one of them changes. */
+    List<uint32_t> favourites;
+
     /* Fills the page with the groups. Call it from the page's `opened`. */
     void open(Page &page) const;
 

@@ -59,7 +59,8 @@ class ButtonTap {
  *
  * Cross on a number asks for a new one, when the console's keyboard can be used.
  *
- * Square gives a number or a choice its normal value, when it is a setting. Others have none that is known.
+ * Square gives a number or a choice its normal value, when it is a setting. Others have none that is known, but their
+ * page may do something else with them.
  *
  * The search button and the one for the quick wheel count when they are let go of by themselves, as they may also be
  * one of the open combo.
@@ -127,8 +128,8 @@ class Navigation {
     /* All that the game does not see while the menu is open. */
     [[nodiscard]] uint32_t usedButtons() const;
 
-    /* Whether Square does something with the row under the cursor. */
-    [[nodiscard]] bool canReset() const;
+    /* What Square does with the row under the cursor, or nullptr for nothing. */
+    [[nodiscard]] const char *squareAction() const;
 
     /* Where a search starts: from the page of a category it goes through the whole menu. */
     [[nodiscard]] const Page &searchedPage() const { return isOnFirstPage() ? *levels_[0].page : *top().page; }

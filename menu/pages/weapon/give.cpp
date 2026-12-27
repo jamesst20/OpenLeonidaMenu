@@ -196,9 +196,21 @@ void give(const CatalogEntry &entry) {
     }
 }
 
+uint32_t favourites[30];
+
+constexpr Setting settings[] = {
+    {"favourite_weapons", favourites},
+};
+
 void openGroups(const Page & /*page*/) {
     static Catalog weapons;
-    weapons = {.groups = weaponGroups(), .choose = give, .needs = needs<Inventory::weaponNeeds>, .above = &pickupItem};
+    weapons = {
+        .groups = weaponGroups(),
+        .choose = give,
+        .needs = needs<Inventory::weaponNeeds>,
+        .above = &pickupItem,
+        .favourites = favourites,
+    };
     weapons.open(givePage);
 }
 
@@ -228,6 +240,10 @@ void giveWeapon(const WeaponVariant &variant) {
     giver.start(variant);
 }
 
-const Feature giveFeature = {.init = [] { giver.reset(); }, .frame = [] { giver.update(); }};
+const Feature giveFeature = {
+    .settings = settings,
+    .init = [] { giver.reset(); },
+    .frame = [] { giver.update(); },
+};
 
 Page givePage = {.title = "Give weapon", .opened = openGroups, .keepsRows = true};

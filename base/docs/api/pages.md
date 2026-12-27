@@ -163,3 +163,16 @@ Page toolsPage = {.title = "Tools", .opened = openTools};
 ```
 
 With `gameNameOf` it shows the game's own names in the player's language.
+
+Give it room for the player's favourites, and Square on an entry makes it one. They have a page of their own above the
+groups:
+
+```cpp
+uint32_t favourites[50];
+
+constexpr Setting settings[] = {{"favourite_tools", favourites}};
+
+constexpr Catalog withFavourites = {.groups = {}, .favourites = favourites};
+```
+
+A page of your own can use Square as well: `squareAction` says what it does with a row, and `onSquare` does it.

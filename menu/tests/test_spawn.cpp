@@ -116,6 +116,30 @@ TEST(putsThePlayerInANewVehicle) {
     CHECK_EQUAL(IntoVehicle::args[2].u, Vehicles::handle(spawned).lo);
 }
 
+TEST(keepsFavouriteVehicles) {
+    openVehicles();
+    const CatalogGroup &group = groupOf(VehicleKind::Coupe);
+    CHECK(test::choose("Spawn Vehicle"));
+    CHECK(test::choose(labelOf(group).c_str()));
+    CHECK(test::select(group.entries[1].name));
+    test::press(buttons::square);
+    CHECK_EQUAL(test::game.help, "It is a favourite now.");
+    test::press(test::openCombo);
+    const std::string saved = test::game.saved;
+
+    openVehicles(saved.c_str());
+    CHECK(test::choose("Spawn Vehicle"));
+    CHECK(test::choose("Favourites (1)"));
+    CHECK(test::choose(group.entries[1].name));
+    waitForVehicle(101);
+    CHECK_EQUAL(requested, group.entries[1].id);
+    test::press(buttons::square);
+    CHECK_EQUAL(test::game.help, "It is not a favourite any more.");
+    CHECK(test::shows("Square on a row of the lists adds it"));
+    test::press(buttons::circle);
+    CHECK(test::shows(">Favourites (0)<"));
+}
+
 TEST(saysWhenAVehicleDoesNotLoad) {
     openVehicles();
     ModelLoaded::result = 0;

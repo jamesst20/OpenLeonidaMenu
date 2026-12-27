@@ -1,4 +1,5 @@
 #include "teleport/locations.hpp"
+#include "teleport/teleport.hpp"
 
 using namespace ol;
 
@@ -22,15 +23,24 @@ Catalog catalogOf(List<const CatalogGroup> groups) {
     return {.groups = groups, .choose = go, .needs = needs<Player::teleportNeeds>};
 }
 
+uint32_t favourites[50];
+
+constexpr Setting settings[] = {
+    {"favourite_places", favourites},
+};
+
 Catalog places;
 Catalog secrets;
 
 const Catalog &allPlaces() {
     places = catalogOf(placeGroups);
+    places.favourites = favourites;
     return places;
 }
 
 } // namespace
+
+const Feature locationsFeature = {.settings = settings};
 
 Page locationsPage = {
     .title = "Places",

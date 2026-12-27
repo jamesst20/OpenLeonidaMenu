@@ -299,15 +299,20 @@ bool Navigation::changesCategory(const Input &input) {
     return enterCategory(row + direction, direction);
 }
 
-bool Navigation::canReset() const {
+const char *Navigation::squareAction() const {
     const Level &level = top();
     const List<const Item> items = level.page->items;
-    return isOpen_ && items.contains(level.cursor) && items[level.cursor].isAvailable() &&
-           settingFor(items[level.cursor]);
+    if (!isOpen_ || !items.contains(level.cursor) || !items[level.cursor].isAvailable()) {
+        return nullptr;
+    }
+    if (settingFor(items[level.cursor])) {
+        return "Reset";
+    }
+    return level.page->squareAction ? level.page->squareAction(items[level.cursor]) : nullptr;
 }
 
 uint32_t Navigation::usedButtons() const {
-    return navigationButtons | searchButton_ | wheelButton_ | (canReset() ? buttons::square : 0) |
+    return navigationButtons | searchButton_ | wheelButton_ | (squareAction() ? buttons::square : 0) |
            (categories() ? buttons::l1 | buttons::r1 : 0);
 }
 
@@ -389,6 +394,10 @@ void Navigation::handlePage(const Input &input, NavigationEvents &events) {
         setting->reset();
         item.changeFunction()(item);
         events.changed = true;
+    } else if (input.isPressed(buttons::square) && level.page->squareAction && level.page->squareAction(item)) {
+        level.page->onSquare(item);
+        events.acted = true;
+        return; /* the page may have other rows now */
     }
     if (input.isPressed(buttons::cross)) {
         activate(item, events);

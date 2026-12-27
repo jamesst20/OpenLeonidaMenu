@@ -106,12 +106,15 @@ void frame() {
 
 extern Page objectsPage;
 
+uint32_t favourites[50];
+
 void openGroups(const Page & /*page*/) {
     static Catalog objects;
     objects = {
         .groups = objectGroups,
         .choose = [](const CatalogEntry &entry) { spawnObject(entry.id); },
         .needs = needs<propNeeds>,
+        .favourites = favourites,
     };
     objects.open(objectsPage);
 }
@@ -121,6 +124,7 @@ Page objectsPage = {.title = "Spawn objects", .opened = openGroups, .keepsRows =
 constexpr Setting settings[] = {
     {"freeze_objects", isHeld, false},
     {"spooner_on_map", isOnMap, false},
+    {"favourite_objects", favourites},
 };
 
 constexpr const OffsetId *removeNeeds = needs<Entity::removeNeeds>;
