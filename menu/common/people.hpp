@@ -9,6 +9,8 @@ extern const ol::List<const ol::CatalogGroup> peopleGroups;
  */
 const char *guideNameOf(const ol::CatalogEntry &entry);
 
+bool isAnimalModel(uint64_t model);
+
 /* The model of somebody in it. */
 uint64_t randomModel(const ol::CatalogGroup &group);
 

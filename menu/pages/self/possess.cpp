@@ -47,17 +47,44 @@ bool become(const Person &person) {
     return menu::natives::playerBecome.call<bool>(0, person, 0, 0, 0);
 }
 
-void moveInto(const Person &person) {
+/* An animal that was made for the player. */
+Person madeAnimal;
+bool isInMadeAnimal;
+Person leftAnimal; /* the one that goes away in a moment */
+
+void removeLeftAnimal() {
+    if (leftAnimal && Player::current() != leftAnimal) {
+        leftAnimal.remove();
+    }
+    leftAnimal = {};
+}
+
+void leaveMadeAnimal() {
+    constexpr uint32_t settleFrames = 30;
+    removeLeftAnimal();
+    isInMadeAnimal = false;
+    leftAnimal = madeAnimal;
+    madeAnimal = {};
+    Scheduler::later({.frames = settleFrames}, removeLeftAnimal);
+}
+
+bool moveInto(const Person &person) {
     const Player before = Player::current();
     keep(before);
     keep(person);
     if (!become(person)) {
         showHelp("You cannot possess them.");
-    } else if (person == own) {
+        return false;
+    }
+    if (isInMadeAnimal) {
+        leaveMadeAnimal();
+    }
+    if (person == own) {
         own = {};
     } else if (!own.handle()) {
         own = before;
     }
+    return true;
 }
 
 void possess() {
@@ -86,6 +113,20 @@ void goBack() {
         showHelp("Your body is gone. Load your save to get it back.");
     } else if (become(own)) {
         own = {};
+        if (isInMadeAnimal) {
+            leaveMadeAnimal();
+        }
+    }
+}
+
+void animalAppeared(const Person &animal) {
+    if (!animal) {
+        showHelp("The animal did not load. Try again.");
+    } else if (moveInto(animal)) {
+        madeAnimal = animal;
+        isInMadeAnimal = true;
+    } else {
+        animal.remove();
     }
 }
 
@@ -244,6 +285,9 @@ void frame() {
 
 void reset() {
     own = {};
+    madeAnimal = {};
+    leftAnimal = {};
+    isInMadeAnimal = false;
     animalAttack.forget();
     clones.forgetAll();
     heldSeconds = 0.0F;
@@ -289,6 +333,35 @@ constexpr Item items[] = {
 bool isInAnotherBody() {
     return static_cast<bool>(own);
 }
+
+void playAsAnimal(uint64_t model) {
+    constexpr float distance = 2.0F; /* metres */
+    const Player player = Player::current();
+    if (player.vehicle()) {
+        showHelp("Get out of the vehicle first.");
+        return;
+    }
+    const Vec3 forward = player.forward().horizontal();
+    const PersonRequest request = {
+        .model = model,
+        .position = openPlaceAlong(player, forward * distance),
+        .forward = forward,
+    };
+    if (!requestPerson(request, animalAppeared)) {
+        showHelp("Wait for the last one to appear.");
+    }
+}
+
+bool isPlayingAsAnimal() {
+    return isInMadeAnimal && Player::current() == madeAnimal; /* it is over when they load a save */
+}
+
+void endPlayingAsAnimal() {
+    goBack();
+}
+
+const OffsetId *const playAsAnimalNeeds =
+    needs<menu::natives::playerBecome, natives::entityKeep, personNeeds, Entity::removeNeeds>;
 
 const Feature possessFeature = {.settings = settings, .init = reset, .frame = frame};
 
