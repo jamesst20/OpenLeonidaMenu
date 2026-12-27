@@ -1,5 +1,6 @@
 #include "animations/animations.hpp"
 
+#include "adult/adult.hpp"
 #include "animations/behaviour.hpp"
 #include "animations/clip.hpp"
 #include "animations/clips.hpp"
@@ -148,12 +149,21 @@ constexpr Item items[] = {
     Submenu("Paired animations", pairedPage).about("You and the person nearest to you do one together"),
     Submenu("Things to do", thingsToDoPage).about("Smoke, sit, exercise or work, until you stop it"),
     Submenu("Face and walk", facePage),
+    Submenu("Adult", adultAnimationsPage).icon(icons::person),
     Section("How clips are played"),
     Toggle("Loop", loop).about("Plays the clip again and again until you stop it"),
     Choice("Blend", blend, blendNames).about("How softly one movement goes over into the next"),
 };
 
 } // namespace
+
+void stopClip() {
+    stop();
+}
+
+void playClip(const CatalogEntry &entry) {
+    choose(entry);
+}
 
 const Feature animationsFeature = {
     .settings = settings,
