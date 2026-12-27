@@ -391,6 +391,14 @@ TEST(findsAPartBehindManyOthers) {
     CHECK(wears(firstMuscle + 2) && !wears(firstMuscle + 1)); /* it was at 2 */
 }
 
+/* The first press only asks. */
+static void clearSlot() {
+    CHECK(test::choose("Clear this slot"));
+    CHECK(test::game.help.find("Press again to clear") != std::string::npos);
+    CHECK(test::choose("Clear this slot"));
+    CHECK_EQUAL(test::game.help, "The slot is empty now.");
+}
+
 TEST(savesABodyAndUsesItAgain) {
     openBody();
     CHECK(test::select("In this slot"));
@@ -416,9 +424,13 @@ TEST(savesABodyAndUsesItAgain) {
     CHECK_EQUAL(shapes[biceps], 0.45F);
     CHECK_EQUAL(bodySize(), 0.1F);
 
-    CHECK(test::choose("Clear this slot"));
+    CHECK(test::choose("Save current body here"));
+    CHECK(test::game.help.find("Press again to replace") != std::string::npos);
+    clearSlot();
     test::frame();
     CHECK(test::shows("Empty"));
+    CHECK(test::choose("Clear this slot"));
+    CHECK_EQUAL(test::game.help, "This slot is empty.");
     CHECK(test::choose("Reset body"));
     test::frames(3);
 }
@@ -430,11 +442,11 @@ TEST(namesASavedBody) {
     CHECK(test::choose("Name this slot"));
     fake::Keyboard::confirm("Summer");
     CHECK(test::shows(">Summer<"));
-    CHECK(test::choose("Clear this slot"));
+    clearSlot();
     CHECK(test::choose("Save current body here"));
     test::frame();
     CHECK(test::shows("For women"));
-    CHECK(test::choose("Clear this slot"));
+    clearSlot();
 }
 
 TEST(keepsNegativeSlidersInASavedBody) {
@@ -448,7 +460,7 @@ TEST(keepsNegativeSlidersInASavedBody) {
     CHECK(test::choose("Use saved body"));
     test::frames(3);
     CHECK_EQUAL(shapes[thinBelly], 0.1F);
-    CHECK(test::choose("Clear this slot"));
+    clearSlot();
     CHECK(test::choose("Reset body"));
     change("Controls", buttons::padLeft);
 }
@@ -463,5 +475,5 @@ TEST(aSavedBodyIsForOneCharacter) {
     test::frames(3);
     CHECK_EQUAL(test::game.help, "This body does not fit this character.");
     CHECK_EQUAL(Wear::count, 0);
-    CHECK(test::choose("Clear this slot"));
+    clearSlot();
 }
