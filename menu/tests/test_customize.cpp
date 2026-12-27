@@ -238,10 +238,44 @@ TEST(namesASlotOfTheGarage) {
     test::press(test::openCombo);
     CHECK(test::game.saved.find("garage_name0=Caf\u00e9 racer\n") != std::string::npos);
     test::openMenu();
+    test::choose("Clear this slot");
+    CHECK(test::shows("racer"));     /* the first press only asks */
     test::choose("Clear this slot"); /* its name goes too */
     test::choose("Save current car here");
     test::frame();
     CHECK(!test::shows("racer"));
+}
+
+TEST(asksBeforeASlotOfTheGarageChanges) {
+    openCustomize();
+    test::press(buttons::circle);
+    test::choose("Garage Menu");
+    test::choose("Save current car here");
+    test::choose("Save current car here");
+    CHECK(test::game.help.find("Press again to replace") != std::string::npos);
+    test::choose("Save current car here");
+    CHECK_EQUAL(test::game.help, "Vehicle saved.");
+
+    test::choose("Clear this slot");
+    CHECK(test::game.help.find("Press again to clear") != std::string::npos);
+    CHECK(!test::shows("Empty"));
+
+    /* The question was about the other slot. */
+    test::select("Garage slot");
+    test::press(buttons::padRight);
+    test::choose("Clear this slot");
+    CHECK_EQUAL(test::game.help, "This slot is empty.");
+    test::choose("Save current car here");
+    test::choose("Clear this slot");
+    CHECK(test::game.help.find("Press again to clear") != std::string::npos);
+    CHECK(!test::shows("Empty"));
+
+    test::frames(200); /* too late */
+    test::choose("Clear this slot");
+    CHECK(!test::shows("Empty"));
+    test::choose("Clear this slot");
+    test::frame();
+    CHECK(test::shows("Empty"));
 }
 
 TEST(sortsNumbersByTheirSize) {

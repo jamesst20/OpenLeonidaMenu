@@ -161,6 +161,7 @@ TEST(spawnsASavedCar) {
     CHECK_EQUAL(requested, 0x100000005);
 
     CHECK(test::choose("Clear this slot"));
+    CHECK(test::choose("Clear this slot")); /* the first time only asks */
     CHECK(test::choose("Spawn saved car"));
     CHECK_EQUAL(test::game.help, "This slot is empty.");
     CHECK_EQUAL(requests, 1);
