@@ -1,6 +1,6 @@
 #include "bodyguard/bodyguard.hpp"
 
-#include "animations/animations.hpp"
+#include "adult/adult.hpp"
 #include "bodyguard/formation.hpp"
 #include "common/arming.hpp"
 #include "common/fight.hpp"
@@ -441,7 +441,7 @@ constexpr Item items[] = {
     Choice("Weapon", weapon, weaponNames).about("For new guards; the row below gives it to those you have"),
     Action("Give weapon to guards", giveWeapon).needs(needs<Inventory::weaponNeeds>),
     Submenu("Clothes and guns", guardLooksPage),
-    Submenu("Animations", animationsPage),
+    Submenu("Adult", bodyguardAdultPage).icon(icons::person),
     Section("Vehicles"),
     Submenu("Convoy", convoyPage),
     Submenu("Chauffeur", chauffeurPage),
