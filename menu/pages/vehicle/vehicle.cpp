@@ -85,6 +85,9 @@ constexpr Item items[] = {
         .onConfirm(plate::useChoice)
         .needs(needs<plateNeeds>)
         .about("Cross puts it on the plates of your vehicle"),
+    Action("Write my own plate", plate::typeOwn)
+        .needs(needs<plateNeeds, typingNeeds>)
+        .about("Up to 8 letters and digits, for the vehicle you used last"),
     Action("Random plate", plate::useRandom).needs(needs<menu::natives::vehicleRandomPlate>),
     Section("Tuning & look"),
     Toggle("Max performance", maxPerformance)

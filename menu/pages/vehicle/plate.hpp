@@ -11,6 +11,9 @@ extern const char *const texts[];
 
 void useChoice();
 
+/* Asks for a text with the keyboard, and keeps it in the settings. */
+void typeOwn();
+
 /* A new one, as the game makes them. */
 void useRandom();
 
@@ -18,5 +21,7 @@ void useRandom();
 bool write(const ol::Vehicle &vehicle, const char *text);
 
 } // namespace plate
+
+extern const ol::Feature plateFeature;
 
 inline constexpr auto plateNeeds = ol::listOf<menu::addresses::vehicleDrawing, ol::addresses::entityObject>;
