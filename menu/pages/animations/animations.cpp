@@ -102,7 +102,7 @@ constexpr Item favouriteItem = Action("Add or remove the last clip as favourite"
 
 void openClips(const Page &page);
 
-Page clipsPage = {.title = "Clips", .opened = openClips};
+Page clipsPage = {.title = "Clips", .opened = openClips, .keepsRows = true};
 
 void openClips(const Page & /*page*/) {
     static Catalog clips;
