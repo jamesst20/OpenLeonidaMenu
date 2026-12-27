@@ -307,7 +307,7 @@ void openModels(const Page & /*page*/) {
     models.open(modelsPage);
 }
 
-Page modelsPage = {.title = "Model Changer", .opened = openModels};
+Page modelsPage = {.title = "Model Changer", .opened = openModels, .keepsRows = true};
 
 /* --- Favourites ------------------------------------------------------------------------------ */
 
