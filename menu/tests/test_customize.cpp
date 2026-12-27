@@ -1,5 +1,6 @@
 #include "check.hpp"
 #include "fake_entities.hpp"
+#include "fake_keyboard.hpp"
 #include "recorded.hpp"
 
 #include "common/natural_order.hpp"
@@ -211,6 +212,36 @@ TEST(savesTheCarWithItsParts) {
     CHECK(test::game.saved.find("garage0=000007000000" /* the model */
                                 "00000a00000k00000u00000E00000O00000T\n") != std::string::npos);
     CHECK(test::game.saved.find("garage1=\n") != std::string::npos);
+}
+
+TEST(namesASlotOfTheGarage) {
+    openCustomize();
+    fake::Keyboard::use();
+    test::press(buttons::circle);
+    test::choose("Garage Menu");
+    test::choose("Save current car here");
+    test::choose("Name this slot");
+    fake::Keyboard::confirm("Sunday car");
+    CHECK(test::shows(">Sunday car<"));
+    test::select("Garage slot");
+    test::press(buttons::padRight);
+    CHECK(test::shows(">Empty<"));
+    test::press(buttons::padLeft);
+    test::choose("Name this slot");
+    CHECK(fake::Keyboard::start == u"Sunday car");
+    fake::Keyboard::confirm("");
+    CHECK(!test::shows(">Sunday car<"));
+    CHECK(!test::shows(">Empty<"));
+
+    test::choose("Name this slot");
+    fake::Keyboard::confirm("Caf\u00e9 racer");
+    test::press(test::openCombo);
+    CHECK(test::game.saved.find("garage_name0=Caf\u00e9 racer\n") != std::string::npos);
+    test::openMenu();
+    test::choose("Clear this slot"); /* its name goes too */
+    test::choose("Save current car here");
+    test::frame();
+    CHECK(!test::shows("racer"));
 }
 
 TEST(sortsNumbersByTheirSize) {
