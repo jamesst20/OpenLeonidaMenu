@@ -13,7 +13,7 @@ using namespace ol;
 
 namespace {
 
-/* The body of an animal does not fit the player. */
+/* The body of an animal does not fit the player, so they get a whole animal instead: see playAsAnimal. */
 constexpr int32_t modelGroups = peopleGroup::firstAnimals;
 
 bool keepWeapons;
@@ -122,6 +122,10 @@ void noticeCharacter() {
 
 /* Returns false when it cannot start now. */
 bool wear(uint64_t model, uint32_t variant) {
+    if (isPlayingAsAnimal()) {
+        showHelp("You are an animal. Choose \"Back to my character\" first.");
+        return false;
+    }
     if (loading) {
         showHelp("Wait for the last one to load.");
         return false;
@@ -296,13 +300,30 @@ void chooseRandom() {
 
 /* --- Model Changer --------------------------------------------------------------------------- */
 
+void choose(const CatalogEntry &entry) {
+    if (isAnimalModel(entry.id)) {
+        playAsAnimal(entry.id);
+    } else {
+        wear(entry.id, 0);
+    }
+}
+
+void goBack() {
+    if (isPlayingAsAnimal()) {
+        endPlayingAsAnimal();
+    } else {
+        restore();
+    }
+}
+
 extern Page modelsPage;
 
 void openModels(const Page & /*page*/) {
     static Catalog models;
     models = {
-        .groups = {peopleGroups.begin(), modelGroups},
-        .choose = [](const CatalogEntry &entry) { wear(entry.id, 0); },
+        .groups = {peopleGroups.begin(), areKnown(playAsAnimalNeeds) ? peopleGroups.size() : modelGroups},
+        .choose = choose,
+        .gameNameOf = guideNameOf,
     };
     models.open(modelsPage);
 }
@@ -398,7 +419,7 @@ void openFavourites(const Page & /*page*/) {
     group.entries = {entries, size};
     catalog = {
         .groups = {&group, 1},
-        .choose = [](const CatalogEntry &entry) { wear(entry.id, 0); },
+        .choose = choose,
     };
     catalog.openGroup(favouritesPage, 0);
     if (size == 0) {
@@ -456,11 +477,13 @@ constexpr Item items[] = {
         .about("Puts on the first outfit of your model"),
     Submenu("Body shape", bodyShapePage),
     Section("Character"),
-    Submenu("Model Changer", modelsPage).needs(modelNeeds).about("Play as other people in the game"),
+    Submenu("Model Changer", modelsPage)
+        .needs(modelNeeds)
+        .about("Play as other people in the game, or as an animal while your own body stays where it is"),
     Submenu("Favourite models", favouritesPage).needs(modelNeeds),
     Action("Add or remove my model as favourite", changeFavourite),
     Action("Random model", chooseRandom).needs(modelNeeds),
-    Action("Back to my character", restore)
+    Action("Back to my character", goBack)
         .needs(modelNeeds)
         .about("Also gives back the clothes you wore before the change"),
     Toggle("Keep my weapons in a new body", keepWeapons)
