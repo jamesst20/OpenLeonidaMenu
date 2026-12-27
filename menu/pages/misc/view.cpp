@@ -137,7 +137,7 @@ void openEffects(const Page & /*page*/) {
     effects.open(allEffectsPage);
 }
 
-Page allEffectsPage = {.title = "All screen effects", .opened = openEffects};
+Page allEffectsPage = {.title = "All screen effects", .opened = openEffects, .keepsRows = true};
 
 constexpr IntRange amountRange = {.min = 1, .max = 30, .step = 1, .initial = 10};
 constexpr IntRange strengthRange = {.min = 10, .max = 100, .step = 10, .initial = 100};
