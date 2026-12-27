@@ -10,6 +10,12 @@ extern const ol::Page colorsPage; /* Colours & Fonts */
  * numbers stay. */
 void switchAllOff();
 
+/* Switches on again what the last one switched off, unless the user changed it since. */
+void undoAllOff();
+
+/* Active mods: the rows that change the game now, from all pages */
+extern ol::Page activeModsPage;
+
 /* Hotkeys: one row of the menu for each button, while R3 is held */
 extern const ol::Page hotkeysPage;
 extern const ol::Feature hotkeysFeature;
