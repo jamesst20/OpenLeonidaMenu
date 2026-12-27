@@ -1,31 +1,9 @@
+#include "teleport/saved_place.hpp"
 #include "teleport/teleport.hpp"
 
 using namespace ol;
 
 namespace {
-
-/* Positions are kept in tenths of a metre. All zero is an empty place. */
-struct SavedPlace {
-    static constexpr float unit = 0.1F;
-
-    int32_t x = 0;
-    int32_t y = 0;
-    int32_t z = 0;
-
-    static SavedPlace of(const Vec3 &position) {
-        return {
-            .x = static_cast<int32_t>(position.x / unit),
-            .y = static_cast<int32_t>(position.y / unit),
-            .z = static_cast<int32_t>(position.z / unit),
-        };
-    }
-
-    [[nodiscard]] bool isEmpty() const { return x == 0 && y == 0 && z == 0; }
-
-    [[nodiscard]] Vec3 position() const {
-        return Vec3{.x = static_cast<float>(x), .y = static_cast<float>(y), .z = static_cast<float>(z)} * unit;
-    }
-};
 
 SavedPlace places[10];
 char labels[count(places)][48];
@@ -65,7 +43,7 @@ void open(const Page & /*page*/) {
         Toggle("Save over the next one I choose", replace).about("The next place you choose gets your position now");
 }
 
-constexpr IntRange range = {.min = -200000, .max = 200000, .step = 1, .initial = 0};
+constexpr const IntRange &range = SavedPlace::range;
 
 constexpr Setting settings[] = {
     {"place0_x", places[0].x, range}, {"place0_y", places[0].y, range}, {"place0_z", places[0].z, range},
