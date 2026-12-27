@@ -89,8 +89,8 @@ void carry(int32_t slot, Weapon weapon, uint32_t owner, uint32_t id) {
     bag.count = static_cast<uint32_t>(slot) + 1;
 }
 
-void startGiving() {
-    test::start();
+void startGiving(const char *settings = nullptr) {
+    test::start(settings);
     Equip::use();
     CurrentWeapon::use();
     test::put(addresses::inventoryAdd, addItem);
@@ -437,6 +437,35 @@ TEST(restoresTheLoadoutWithTheSameGunInTheHands) {
     test::frames(5);
     CHECK_EQUAL(adds, 3);
     CHECK(added == Weapon::Duke1922);
+}
+
+TEST(restoresTheLoadoutAfterARestart) {
+    startGiving();
+    carry(0, Weapon::Duke1922, 1, 30);
+    test::openMenu();
+    CHECK(test::choose("Weapon Menu"));
+    CHECK(test::choose("Inventory"));
+    CHECK(test::choose("Save loadout"));
+    bag.count = 0;
+    CHECK(test::choose("Save loadout")); /* empty hands change nothing */
+    CHECK_EQUAL(test::game.help, "You carry no weapon.");
+    test::press(test::openCombo);
+    const std::string saved = test::game.saved;
+
+    startGiving(saved.c_str());
+    test::openMenu();
+    CHECK(test::choose("Weapon Menu"));
+    CHECK(test::choose("Inventory"));
+    CHECK(test::choose("Restore loadout"));
+    CHECK_EQUAL(adds, 1);
+    CHECK(added == Weapon::Duke1922);
+
+    startGiving();
+    test::openMenu();
+    CHECK(test::choose("Weapon Menu"));
+    CHECK(test::choose("Inventory"));
+    CHECK(test::choose("Restore loadout"));
+    CHECK_EQUAL(test::game.help, "Save a loadout first.");
 }
 
 TEST(replacesTheMeleeWeapon) {
