@@ -1,5 +1,6 @@
 #include "vehicle/garage.hpp"
 
+#include "common/slot_names.hpp"
 #include "vehicle/vehicle.hpp"
 
 using namespace ol;
@@ -56,9 +57,14 @@ constexpr IntRange slots = {.min = 1, .max = 10, .step = 1, .initial = 1};
 int32_t bank;
 int32_t slot;
 SavedCar cars[banks.max * slots.max];
+SlotName names[count(cars)];
+
+int32_t chosenPlace() {
+    return ((bank - 1) * slots.max) + slot - 1;
+}
 
 SavedCar &chosen() {
-    return cars[((bank - 1) * slots.max) + slot - 1];
+    return cars[chosenPlace()];
 }
 
 void writeChosen(TextWriter &out) {
@@ -66,6 +72,8 @@ void writeChosen(TextWriter &out) {
     const VehicleInfo *info = infoOf(car.model());
     if (car.isEmpty()) {
         out.append("Empty");
+    } else if (const char *name = names[chosenPlace()]; *name != '\0') {
+        out.append(name);
     } else {
         out.append(info ? nameOf(*info) : "A vehicle");
     }
@@ -90,27 +98,15 @@ void spawn() {
     }
 }
 
+void clear() {
+    chosen().clear();
+    names[chosenPlace()][0] = '\0';
+}
+
 /* --- Settings -------------------------------------------------------------------------------- */
 
-/* One for each vehicle: garage0 to garage99. */
-struct Keys {
-    char text[count(cars)][12] = {};
-
-    constexpr Keys() {
-        for (int32_t i = 0; i < count(cars); i++) {
-            char *out = text[i];
-            for (const char *name = "garage"; *name; name++) {
-                *out++ = *name;
-            }
-            if (i >= 10) {
-                *out++ = static_cast<char>('0' + (i / 10));
-            }
-            *out = static_cast<char>('0' + (i % 10));
-        }
-    }
-};
-
-constexpr Keys keys;
+constexpr SlotKeys<count(cars)> keys("garage");
+constexpr SlotKeys<count(cars)> nameKeys("garage_name");
 
 template <typename T, T... i> struct Settings {
     // NOLINTNEXTLINE(readability-identifier-naming): a constant, which the linter does not see in a template
@@ -118,6 +114,7 @@ template <typename T, T... i> struct Settings {
         {"garage_bank", bank, banks},
         {"garage_slot", slot, slots},
         {keys.text[i], cars[i].numbers()}...,
+        {nameKeys.text[i], names[i]}...,
     };
 };
 
@@ -132,7 +129,10 @@ constexpr Item items[] = {
         .needs(needs<Vehicle::partNeeds>)
         .about("Keeps the model and its parts in the menu settings; replaces what is there"),
     Action("Spawn saved car", spawn).needs(needs<vehicleNeeds, Vehicle::partNeeds>),
-    Action("Clear this slot", [] { chosen().clear(); }),
+    Action("Name this slot", [] { typeSlotName(names[chosenPlace()]); })
+        .needs(needs<typingNeeds>)
+        .about("The slot shows this name instead of the vehicle's"),
+    Action("Clear this slot", clear),
 };
 
 } // namespace

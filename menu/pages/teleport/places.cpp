@@ -1,3 +1,4 @@
+#include "common/slot_names.hpp"
 #include "teleport/teleport.hpp"
 
 using namespace ol;
@@ -28,9 +29,11 @@ struct SavedPlace {
 };
 
 SavedPlace places[10];
-char labels[count(places)][48];
-Item items[count(places) + 1];
+SlotName names[count(places)];
+char labels[count(places)][64];
+Item items[count(places) + 2];
 bool replace;
+bool rename;
 
 void writeLabel(int32_t index) {
     const SavedPlace &place = places[index];
@@ -38,14 +41,27 @@ void writeLabel(int32_t index) {
     label.append(index + 1, ": ");
     if (place.isEmpty()) {
         label.append("empty, X saves here");
+    } else if (names[index][0] != '\0') {
+        label.append(names[index]);
     } else {
         label.append(place.x / 10, ", ", place.y / 10);
+    }
+}
+
+void writeLabels() {
+    for (int32_t i = 0; i < count(places); i++) {
+        writeLabel(i);
     }
 }
 
 void choose(const Item &item) {
     const auto index = static_cast<int32_t>(&item.context<SavedPlace>() - places);
     SavedPlace &place = places[index];
+    if (rename && !place.isEmpty()) {
+        rename = false;
+        typeSlotName(names[index], writeLabels);
+        return;
+    }
     if (!place.isEmpty() && !replace) {
         Player::teleport(place.position());
         return;
@@ -57,12 +73,15 @@ void choose(const Item &item) {
 }
 
 void open(const Page & /*page*/) {
+    writeLabels();
     for (int32_t i = 0; i < count(places); i++) {
-        writeLabel(i);
         items[i] = Action(labels[i], choose).with(&places[i]).needs(needs<Player::teleportNeeds>);
     }
     items[count(places)] =
         Toggle("Save over the next one I choose", replace).about("The next place you choose gets your position now");
+    items[count(places) + 1] = Toggle("Name the next one I choose", rename)
+                                   .needs(needs<typingNeeds>)
+                                   .about("The next place you choose asks for a name, instead of taking you there");
 }
 
 constexpr IntRange range = {.min = -200000, .max = 200000, .step = 1, .initial = 0};
@@ -78,6 +97,10 @@ constexpr Setting settings[] = {
     {"place7_x", places[7].x, range}, {"place7_y", places[7].y, range}, {"place7_z", places[7].z, range},
     {"place8_x", places[8].x, range}, {"place8_y", places[8].y, range}, {"place8_z", places[8].z, range},
     {"place9_x", places[9].x, range}, {"place9_y", places[9].y, range}, {"place9_z", places[9].z, range},
+    {"place_name0", names[0]},        {"place_name1", names[1]},        {"place_name2", names[2]},
+    {"place_name3", names[3]},        {"place_name4", names[4]},        {"place_name5", names[5]},
+    {"place_name6", names[6]},        {"place_name7", names[7]},        {"place_name8", names[8]},
+    {"place_name9", names[9]},
 };
 
 } // namespace
