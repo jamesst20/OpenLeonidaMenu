@@ -8,7 +8,7 @@ namespace {
 
 bool endlessParachutes;
 bool isEmptying;
-Loadout loadout;
+uint32_t loadout[64]; /* the weapons that were saved, and 0 for free places at the end */
 
 bool putNextAway() {
     const CarriedWeapons carried = carriedWeapons();
@@ -86,15 +86,29 @@ void equipNext() {
 }
 
 void saveLoadout() {
-    loadout = playerLoadout();
-    showHelp(loadout.isEmpty() ? "You carry no weapon." : "Loadout saved until the game closes.");
+    const Loadout carried = playerLoadout();
+    if (carried.isEmpty()) {
+        showHelp("You carry no weapon.");
+        return;
+    }
+    const List<uint32_t> places = loadout;
+    for (int32_t i = 0; i < places.size(); i++) {
+        places[i] = i < carried.size() ? static_cast<uint32_t>(carried[i]) : 0;
+    }
+    showHelp("Loadout saved.");
 }
 
 void restoreLoadout() {
-    if (loadout.isEmpty()) {
+    Loadout weapons;
+    for (const uint32_t weapon : loadout) {
+        if (infoOf(static_cast<Weapon>(weapon))) {
+            weapons.add(static_cast<Weapon>(weapon));
+        }
+    }
+    if (weapons.isEmpty()) {
         showHelp("Save a loadout first.");
     } else {
-        giveMissingWeapons(loadout);
+        giveMissingWeapons(weapons);
     }
 }
 
@@ -121,6 +135,7 @@ void frame() {
 
 constexpr Setting settings[] = {
     {"endless_parachutes", endlessParachutes, false},
+    {"loadout", loadout},
 };
 
 constexpr Item items[] = {
@@ -138,7 +153,7 @@ constexpr Item items[] = {
     Section("Loadout"),
     Action("Save loadout", saveLoadout)
         .needs(needs<carriedNeeds, natives::pedCurrentWeapon>)
-        .about("Remembers the weapons you carry until the game closes"),
+        .about("Remembers the weapons you carry, also after a restart; replaces the last ones"),
     Action("Restore loadout", restoreLoadout)
         .needs(needs<Inventory::weaponNeeds, carriedNeeds>)
         .about("Gives back the saved weapons that you do not have"),
