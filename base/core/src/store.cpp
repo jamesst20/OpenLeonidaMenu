@@ -212,6 +212,8 @@ bool Setting::isFor(const void *value) const {
         return color_ == value;
     case Kind::Numbers:
         return numbers_.first == value;
+    case Kind::Text:
+        return text_.first == value;
     }
     return false;
 }
@@ -238,6 +240,8 @@ bool Setting::isNormal() const {
             }
         }
         return true;
+    case Kind::Text:
+        return text_.first[0] == '\0';
     }
     return true;
 }
@@ -261,6 +265,9 @@ void Setting::reset() const {
         break;
     case Kind::Numbers:
         readNumbers({.text = "", .length = 0}, {numbers_.first, numbers_.size});
+        break;
+    case Kind::Text:
+        copyText(text_.first, text_.size, "", 0);
         break;
     }
 }
@@ -296,12 +303,19 @@ void Setting::write(TextWriter &out) const {
         }
         break;
     }
+    case Kind::Text:
+        out.append(text_.first);
+        break;
     }
 }
 
 void Setting::read(const char *text, size_t length) const {
     if (kind_ == Kind::Numbers) {
         readNumbers({.text = text, .length = length}, {numbers_.first, numbers_.size});
+        return;
+    }
+    if (kind_ == Kind::Text) {
+        copyText(text_.first, text_.size, text, length);
         return;
     }
     if (kind_ == Kind::Color) {

@@ -118,6 +118,29 @@ TEST(stopsAtWhatIsNotANumber) {
     CHECK_EQUAL(test::numbers[3], 4U);
 }
 
+TEST(keepsATypedText) {
+    test::startWithoutHud();
+    load("name= My=car \n");
+    CHECK_EQUAL(test::name, "My=car");
+    copyText(test::name, "Caf\u00e9");
+    const std::string text = changes().value_or("");
+    CHECK(text.find("name=Caf\u00e9\n") != std::string::npos);
+    load("");
+    CHECK_EQUAL(test::name, "");
+    load(text);
+    CHECK_EQUAL(test::name, "Caf\u00e9");
+
+    /* No half letters, and one line. */
+    load("name=123456\u00e9\n");
+    CHECK_EQUAL(test::name, "123456");
+    load("name=12345\u00e9\n");
+    CHECK_EQUAL(test::name, "12345\u00e9");
+    copyText(test::name, "a\nb\tc");
+    CHECK_EQUAL(test::name, "a b c");
+    copyText(test::name, "\u20ac\u20ac\u20ac");
+    CHECK_EQUAL(test::name, "\u20ac\u20ac");
+}
+
 TEST(keepsColors) {
     test::startWithoutHud();
     uint32_t (&colors)[coloredPartCount] = config.theme.colors;

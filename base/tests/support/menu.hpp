@@ -11,6 +11,7 @@ extern int32_t speed;
 extern int32_t color;
 extern float size;
 extern uint32_t numbers[4];
+extern char name[8];
 
 /* How often its feature's hooks ran. */
 extern int32_t inits;

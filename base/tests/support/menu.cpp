@@ -16,6 +16,7 @@ int32_t speed;
 int32_t color;
 float size;
 uint32_t numbers[4];
+char name[8];
 int32_t inits;
 int32_t frameCalls;
 int32_t backgroundCalls;
@@ -30,8 +31,9 @@ constexpr IntRange speedRange = {.min = 0, .max = 10, .step = 1, .initial = 3};
 constexpr FloatRange sizeRange = {.min = 0.5F, .max = 2.0F, .step = 0.25F, .initial = 1.0F, .decimals = 2};
 
 constexpr Setting settings[] = {
-    {"flag", flag, true}, {"speed", speed, speedRange}, {"size", size, sizeRange}, {"color", color, accentNames, 1},
-    {"numbers", numbers},
+    {"flag", flag, true},      {"speed", speed, speedRange},
+    {"size", size, sizeRange}, {"color", color, accentNames, 1},
+    {"numbers", numbers},      {"name", name},
 };
 
 const Feature feature = {
