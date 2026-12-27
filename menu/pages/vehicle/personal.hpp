@@ -2,15 +2,16 @@
 
 #include "ol/ol.hpp"
 
-/* The player's own vehicle: the game keeps it, and it has a mark on the map. */
+/* The player's own vehicle: the game keeps it, and it has a mark on the map. The settings remember what it is. */
 namespace personal {
 
 /* The one the player is in or used last. */
 void choose();
 
+/* Puts it in front of the player. When it is gone, such as after a restart, they get the same one anew. */
 void bring();
 
-/* Takes the mark off the map. The vehicle stays where it is. */
+/* Takes the mark off the map, and out of the settings. The vehicle stays where it is. */
 void forget();
 
 } // namespace personal
