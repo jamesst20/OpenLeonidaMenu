@@ -1,11 +1,15 @@
 #include "vehicle/personal.hpp"
 
+#include "vehicle/part_room.hpp"
+#include "vehicle/saved_car.hpp"
+
 using namespace ol;
 
 namespace {
 
 Vehicle vehicle;
-int32_t mark; /* on the map, or 0 */
+int32_t mark;   /* on the map, or 0 */
+SavedCar saved; /* to make it again when it is gone, also after a restart */
 
 void removeMark() {
     if (mark != 0) {
@@ -14,37 +18,89 @@ void removeMark() {
     }
 }
 
-void frame() {
-    if (mark != 0 && !vehicle) {
-        personal::forget(); /* it is gone */
+void addMark() {
+    constexpr uint32_t style = 0xd5287ecc; /* also the key of its name */
+    removeMark();
+    natives::entityKeep.call(vehicle, true, 0);
+    mark = menu::natives::markAddFor.call<int32_t>(style, vehicle, style, 0, Handle{}, 0);
+    if (mark != 0) {
+        menu::natives::markName.call(mark, style);
     }
 }
+
+Vec3 placeAhead(const Player &player) {
+    constexpr float distance = 5.0F; /* metres */
+    constexpr Vec3 above = {.z = 1.0F};
+    return alongGround(player.position(), player.forward().horizontal() * distance) + above;
+}
+
+void made(const Vehicle &again, VehicleResult /*result*/) {
+    if (!again) {
+        showHelp("Your personal vehicle did not load. Try again.");
+        return;
+    }
+    if (const List<VehiclePart> parts = saved.parts(partRoom); parts.size() > 0) {
+        again.wear(parts);
+    }
+    vehicle = again;
+    addMark();
+}
+
+void makeAgain(const Player &player) {
+    const VehicleRequest request = {
+        .model = saved.model(),
+        .position = placeAhead(player),
+        .forward = player.forward(),
+    };
+    if (!requestVehicle(request, made)) {
+        showHelp("Wait for the last vehicle to appear.");
+    }
+}
+
+void frame() {
+    if (mark != 0 && !vehicle) { /* it is gone */
+        removeMark();
+        vehicle = {};
+    }
+}
+
+/* It may have other parts since. */
+void left(const Vehicle &last) {
+    if (last && last == vehicle && areKnown(needs<Vehicle::partNeeds>)) {
+        saved.save(last);
+    }
+}
+
+constexpr Events events = {.vehicleLeft = left};
+
+const Setting settings[] = {
+    {"personal_vehicle", saved.numbers()},
+};
 
 } // namespace
 
 namespace personal {
 
 void choose() {
-    constexpr uint32_t style = 0xd5287ecc; /* also the key of its name */
     const Vehicle chosen = Player::current().lastVehicle();
     if (!chosen) {
         showHelp("Get in a vehicle first.");
         return;
     }
-    removeMark();
     vehicle = chosen;
-    natives::entityKeep.call(vehicle, true, 0);
-    mark = menu::natives::markAddFor.call<int32_t>(style, vehicle, style, 0, Handle{}, 0);
-    if (mark != 0) {
-        menu::natives::markName.call(mark, style);
+    addMark();
+    if (areKnown(needs<Vehicle::partNeeds>)) {
+        saved.save(vehicle);
     }
     showHelp("This is your personal vehicle now.");
 }
 
 void bring() {
-    constexpr float distance = 5.0F; /* metres */
-    constexpr Vec3 above = {.z = 1.0F};
     const Player player = Player::current();
+    if (!vehicle && !saved.isEmpty() && areKnown(needs<vehicleNeeds, Vehicle::partNeeds>)) {
+        makeAgain(player);
+        return;
+    }
     if (!vehicle) {
         showHelp("You have no personal vehicle.");
         return;
@@ -52,15 +108,25 @@ void bring() {
     if (player.vehicle() == vehicle) {
         return;
     }
-    vehicle.setPosition(alongGround(player.position(), player.forward().horizontal() * distance) + above);
+    vehicle.setPosition(placeAhead(player));
     vehicle.putOnGround();
 }
 
 void forget() {
     removeMark();
     vehicle = {};
+    saved.clear();
 }
 
 } // namespace personal
 
-const Feature personalFeature = {.frame = frame};
+const Feature personalFeature = {
+    .settings = settings,
+    .init =
+        [] {
+            vehicle = {};
+            mark = 0;
+        },
+    .frame = frame,
+    .events = &events,
+};
