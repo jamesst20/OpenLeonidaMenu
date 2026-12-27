@@ -1,5 +1,6 @@
 #include "core/spawn_abi.hpp"
 #include "groups.hpp"
+#include "vehicle/personal.hpp"
 
 #include "check.hpp"
 #include "fake_entities.hpp"
@@ -163,6 +164,29 @@ TEST(spawnsASavedCar) {
     CHECK(test::choose("Spawn saved car"));
     CHECK_EQUAL(test::game.help, "This slot is empty.");
     CHECK_EQUAL(requests, 1);
+}
+
+TEST(bringsThePersonalVehicleAfterARestart) {
+    using AddMark = test::Recorded<menu::natives::markAddFor>;
+    openVehicles("personal_vehicle=000005000001\n");
+    AddMark::use();
+    AddMark::result = 7;
+    test::putRest(needs<personalNeeds, Vehicle::partNeeds, natives::entityMove>);
+    CHECK(test::choose("Bring my personal vehicle"));
+    waitForVehicle(101);
+    CHECK_EQUAL(requested, 0x100000005);
+    CHECK_EQUAL(IntoVehicle::count, 0);
+    CHECK_EQUAL(AddMark::count, 1);
+    CHECK_EQUAL(AddMark::args[1].u, Vehicles::handle(spawned).lo);
+    CHECK(test::choose("Bring my personal vehicle")); /* it is there now */
+    test::frames(5);
+    CHECK_EQUAL(requests, 1);
+
+    CHECK(test::choose("Forget my personal vehicle"));
+    CHECK(test::choose("Bring my personal vehicle"));
+    CHECK_EQUAL(test::game.help, "You have no personal vehicle.");
+    test::press(test::openCombo);
+    CHECK(test::game.saved.find("personal_vehicle=\n") != std::string::npos);
 }
 
 TEST(leavesThePlayerOutOfATrailer) {
