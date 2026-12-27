@@ -330,6 +330,58 @@ TEST(crossConfirmsAValue) {
     CHECK_EQUAL(number, 0);
 }
 
+TEST(crossOnANumberAsksForOne) {
+    static constexpr Item items[] = {
+        Number("Number", number, range).onChange(change),
+        Number("Boost", number, range).onConfirm(act),
+        Toggle("Toggle", toggle),
+    };
+    static constexpr Page page = {.title = "Page", .items = items};
+    Menu menu(page);
+    CHECK(!menu.tap(buttons::cross).typed);
+    menu.navigation.setTyping(true);
+    CHECK(menu.step(buttons::cross, buttons::cross).typed == &items[0]);
+    CHECK_EQUAL(changes, 0);
+    menu.step(0);
+    menu.tap(buttons::padDown);
+    CHECK(menu.step(buttons::cross, buttons::cross).acted);
+    menu.step(0);
+    menu.tap(buttons::padDown);
+    CHECK(menu.step(buttons::cross, buttons::cross).changed);
+}
+
+TEST(aTypedNumberComesIntoItsRange) {
+    static float size;
+    static constexpr FloatRange sizes = {.min = -1.0F, .max = 2.0F, .step = 0.25F, .initial = 1.0F, .decimals = 2};
+    static constexpr Item whole = Number("Number", number, range).onChange(change);
+    static constexpr Item decimal = Number("Size", size, sizes);
+    changes = 0;
+    CHECK(setTyped(whole, " 2 "));
+    CHECK_EQUAL(number, 2);
+    CHECK_EQUAL(changes, 1);
+    CHECK(setTyped(whole, "999999999999999999"));
+    CHECK_EQUAL(number, 3);
+    CHECK(setTyped(whole, "-5"));
+    CHECK_EQUAL(number, 0);
+    for (const char *text : {"", " ", "abc", "1.5", "1x", "18000000000000000000"}) {
+        CHECK(!setTyped(whole, text));
+    }
+    CHECK_EQUAL(number, 0);
+    CHECK_EQUAL(changes, 3);
+
+    CHECK(setTyped(decimal, "1,3"));
+    CHECK_EQUAL(size, 1.3F);
+    CHECK(setTyped(decimal, "-.5"));
+    CHECK_EQUAL(size, -0.5F);
+    CHECK(setTyped(decimal, "7"));
+    CHECK_EQUAL(size, 2.0F);
+    CHECK(!setTyped(decimal, "1.2.3"));
+    char text[16];
+    TextWriter out(text);
+    writeTyped(decimal, out);
+    CHECK_EQUAL(out.text(), "2.00");
+}
+
 TEST(aPageCanChangeItsItems) {
     static constexpr Item entries[] = {Info("a", nullptr), Info("b", nullptr), Info("c", nullptr), Info("d", nullptr)};
     static Page list;

@@ -94,7 +94,8 @@ void fillHints(Hints &hints, const Navigation &navigation) {
         if (kind == ItemKind::Number || kind == ItemKind::Decimal || kind == ItemKind::Choice) {
             addHint(hints, gfx::ButtonPicture::PadLeftRight, "Left / Right", "Change");
         }
-        if (const char *action = crossActionOf(item)) {
+        const char *const typing = navigation.hasTyping() && canType(item) ? "Type" : nullptr;
+        if (const char *action = typing ? typing : crossActionOf(item)) {
             addHint(hints, gfx::ButtonPicture::Cross, "Cross", action);
         }
     }

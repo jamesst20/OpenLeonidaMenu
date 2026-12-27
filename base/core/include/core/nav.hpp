@@ -17,8 +17,9 @@ struct NavigationEvents {
     bool moved = false;   /* the cursor, or to another page */
     bool changed = false; /* a value */
     bool acted = false;
-    bool searched = false; /* the user wants to search on the page */
-    bool wheeled = false;  /* the user wants the row on the quick wheel, or off it */
+    bool searched = false;       /* the user wants to search on the page */
+    bool wheeled = false;        /* the user wants the row on the quick wheel, or off it */
+    const Item *typed = nullptr; /* the number that the user wants to type */
 };
 
 /* What came of using a row. */
@@ -26,6 +27,15 @@ enum class ItemUse : uint8_t { Nothing, Acted, Changed };
 
 /* What Cross does with a row, apart from opening a page. */
 ItemUse useItem(const Item &item);
+
+/* What Cross does with a number while there is a keyboard. One with a function of its own keeps that. */
+bool canType(const Item &item);
+
+/* The number as the user would type it. */
+void writeTyped(const Item &item, TextWriter &out);
+
+/* Gives an item the number that the user typed, within its range. Returns false for a text that is not a number. */
+bool setTyped(const Item &item, const char *text);
 
 /* A button that counts when it is let go of soon and by itself, as it may also be one of a combination. */
 class ButtonTap {
@@ -45,6 +55,8 @@ class ButtonTap {
  * Circle goes back and closes the menu from the first page. The open combo toggles the menu; while
  * it fires, no other control is applied in the same frame. Held directions repeat after a short
  * delay.
+ *
+ * Cross on a number asks for a new one, when the console's keyboard can be used.
  *
  * Square gives a number or a choice its normal value, when it is a setting. Others have none that is known.
  *
@@ -84,6 +96,7 @@ class Navigation {
     /* 0 for none. */
     void setSearchButton(uint32_t button) { searchButton_ = button; }
     void setWheelButton(uint32_t button) { wheelButton_ = button; }
+    void setTyping(bool possible) { canType_ = possible; }
     void setCategories(bool shown) { wantsCategories_ = shown; }
     void setOpenCombo(uint32_t buttons) { openCombo_ = buttons; }
 
@@ -104,6 +117,7 @@ class Navigation {
 
     [[nodiscard]] uint32_t searchButton() const { return searchButton_; }
     [[nodiscard]] uint32_t wheelButton() const { return wheelButton_; }
+    [[nodiscard]] bool hasTyping() const { return canType_; }
     [[nodiscard]] bool isOnFirstPage() const { return depth_ <= (categories() ? 2 : 1); }
 
     /* The first page while it is beside the menu, with the cursor on the category that is shown, or nullptr. */
@@ -141,6 +155,7 @@ class Navigation {
 
     bool isOpen_ = false;
     bool wantsCategories_ = false;
+    bool canType_ = false;
     uint32_t openCombo_ = 0;
     int32_t visibleRows_ = 1;
     int32_t rowsBeside_ = 1;

@@ -95,6 +95,9 @@ void findCars(const Page & /*page*/) {
 Page carsPage = {.title = "Cars nearby", .opened = findCars};
 ```
 
+Cross on a number opens the console's keyboard to type one, which is brought into the range. A number with `onConfirm`
+keeps Cross for that.
+
 Square gives a number or a choice its normal value, when its variable is in a table of settings. A dot after the label
 shows that the value is not the normal one.
 

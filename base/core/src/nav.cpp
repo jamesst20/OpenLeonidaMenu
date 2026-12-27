@@ -130,6 +130,48 @@ ItemUse useItem(const Item &item) {
     return ItemUse::Changed;
 }
 
+bool canType(const Item &item) {
+    return (item.kind() == ItemKind::Number || item.kind() == ItemKind::Decimal) && !item.confirmFunction();
+}
+
+void writeTyped(const Item &item, TextWriter &out) {
+    if (item.kind() == ItemKind::Number) {
+        out.append(*item.number().value);
+    } else if (item.kind() == ItemKind::Decimal) {
+        out.appendFixed(*item.decimal().value, item.decimal().range->decimals);
+    }
+}
+
+bool setTyped(const Item &item, const char *text) {
+    char number[20]; /* so few that they fit into 64 bits */
+    TextWriter out(number);
+    for (; *text != '\0'; text++) {
+        if (*text != ' ') {
+            out.append(*text == ',' ? '.' : *text); /* as some languages write it */
+        }
+    }
+    if (out.isFull()) {
+        return false;
+    }
+    if (item.kind() == ItemKind::Number) {
+        const auto &[value, range, unit] = item.number();
+        int64_t typed = 0;
+        if (!parseInteger(number, out.length(), typed)) {
+            return false;
+        }
+        *value = static_cast<int32_t>(clamp<int64_t>(typed, range->min, range->max));
+    } else {
+        const auto &[value, range, unit] = item.decimal();
+        float typed = 0.0F;
+        if (!parseFloat(number, out.length(), typed)) {
+            return false;
+        }
+        *value = clamp(typed, range->min, range->max);
+    }
+    item.changeFunction()(item);
+    return true;
+}
+
 Navigation::Navigation(const Page &firstPage, int32_t visibleRows, uint32_t openCombo)
     : openCombo_(openCombo), visibleRows_(visibleRows), rowsBeside_(visibleRows) {
     levels_[0] = {.page = &firstPage};
@@ -277,6 +319,10 @@ void Navigation::activate(const Item &item, NavigationEvents &events) {
             enter(item.page());
             events.moved = true;
         }
+        return;
+    }
+    if (canType_ && canType(item)) {
+        events.typed = &item;
         return;
     }
     const ItemUse use = useItem(item);
