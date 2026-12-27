@@ -76,7 +76,7 @@ constexpr Item items[] = {
         .about("Marks your vehicle on the map, so that you can bring it to you"),
     Action("Bring my personal vehicle", personal::bring)
         .needs(needs<personalNeeds, natives::entityMove, natives::vehicleOnGround>)
-        .about("Puts it 5 m in front of you"),
+        .about("Puts it 5 m in front of you; when it is gone, also after a restart, you get the same one anew"),
     Action("Forget my personal vehicle", personal::forget)
         .needs(needs<personalNeeds>)
         .about("Removes the mark; the vehicle stays where it is"),
