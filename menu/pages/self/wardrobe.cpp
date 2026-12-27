@@ -1,5 +1,6 @@
 #include "self/wardrobe.hpp"
 
+#include "common/slot_names.hpp"
 #include "misc/misc.hpp"
 #include "self/dresser.hpp"
 #include "self/face_editor.hpp"
@@ -444,6 +445,7 @@ constexpr IntRange outfitRange = {.min = 1, .max = 20, .step = 1, .initial = 1};
 
 int32_t outfitNumber;
 SavedOutfit outfits[outfitRange.max];
+SlotName outfitNames[count(outfits)];
 
 SavedOutfit &chosenOutfit() {
     return outfits[outfitNumber - 1];
@@ -453,6 +455,8 @@ void writeOutfit(TextWriter &out) {
     const SavedOutfit &outfit = chosenOutfit();
     if (outfit.isEmpty()) {
         out.append("Empty");
+    } else if (const char *name = outfitNames[outfitNumber - 1]; *name != '\0') {
+        out.append(name);
     } else {
         out.append(outfit.madeFor() == MadeFor::Women ? "For women, " : "For men, ", outfit.size(), " pieces");
     }
@@ -463,6 +467,11 @@ SavedOutfit remembered;
 void saveOutfit() {
     chosenOutfit().save();
     showHelp("Outfit saved.");
+}
+
+void clearOutfit() {
+    chosenOutfit().clear();
+    outfitNames[outfitNumber - 1][0] = '\0';
 }
 
 void loadOutfit() {
@@ -588,31 +597,15 @@ OutfitLock lock;
 
 /* --- Settings -------------------------------------------------------------------------------- */
 
-/* One for each saved outfit: outfit0 to outfit19. */
-struct Keys {
-    char text[count(outfits)][12] = {};
-
-    constexpr Keys() {
-        for (int32_t i = 0; i < count(outfits); i++) {
-            char *out = text[i];
-            for (const char *name = "outfit"; *name; name++) {
-                *out++ = *name;
-            }
-            if (i >= 10) {
-                *out++ = static_cast<char>('0' + (i / 10));
-            }
-            *out = static_cast<char>('0' + (i % 10));
-        }
-    }
-};
-
-constexpr Keys keys;
+constexpr SlotKeys<count(outfits)> keys("outfit");
+constexpr SlotKeys<count(outfits)> nameKeys("outfit_name");
 
 template <typename T, T... i> struct Settings {
     // NOLINTNEXTLINE(readability-identifier-naming): a constant, which the linter does not see in a template
     static constexpr Setting table[] = {
         {"outfit_slot", outfitNumber, outfitRange},
         {keys.text[i], outfits[i].numbers()}...,
+        {nameKeys.text[i], outfitNames[i]}...,
     };
 };
 
@@ -656,7 +649,10 @@ constexpr Item items[] = {
     Action("Wear saved outfit", loadOutfit)
         .needs(clothesNeeds)
         .about("An outfit for women only fits a woman, and one for men only a man"),
-    Action("Clear this slot", [] { chosenOutfit().clear(); }),
+    Action("Name this slot", [] { typeSlotName(outfitNames[outfitNumber - 1]); })
+        .needs(needs<typingNeeds>)
+        .about("The slot shows this name as long as there is an outfit in it"),
+    Action("Clear this slot", clearOutfit),
 };
 
 void init() {

@@ -1,6 +1,7 @@
 #include "check.hpp"
 #include "common/parts_abi.hpp"
 #include "core/outfit_abi.hpp"
+#include "fake_keyboard.hpp"
 #include "fake_natives.hpp"
 #include "fake_shapes.hpp"
 #include "recorded.hpp"
@@ -420,6 +421,20 @@ TEST(savesABodyAndUsesItAgain) {
     CHECK(test::shows("Empty"));
     CHECK(test::choose("Reset body"));
     test::frames(3);
+}
+
+TEST(namesASavedBody) {
+    openBody();
+    fake::Keyboard::use();
+    CHECK(test::choose("Save current body here"));
+    CHECK(test::choose("Name this slot"));
+    fake::Keyboard::confirm("Summer");
+    CHECK(test::shows(">Summer<"));
+    CHECK(test::choose("Clear this slot"));
+    CHECK(test::choose("Save current body here"));
+    test::frame();
+    CHECK(test::shows("For women"));
+    CHECK(test::choose("Clear this slot"));
 }
 
 TEST(keepsNegativeSlidersInASavedBody) {
