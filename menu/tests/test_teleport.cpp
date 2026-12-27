@@ -135,6 +135,22 @@ TEST(namesAPlace) {
     CHECK(test::game.saved.find("place_name3=Beach house\n") != std::string::npos);
 }
 
+TEST(goesToTheSavedPositionAfterARestart) {
+    start("");
+    openTeleport();
+    CHECK(test::choose("Teleport to saved position"));
+    CHECK_EQUAL(test::game.help, "Save a position first.");
+    CHECK(test::choose("Save current position"));
+    test::press(test::openCombo);
+    const std::string saved = test::game.saved;
+    start(saved.c_str());
+    openTeleport();
+    CHECK(test::choose("Teleport to saved position"));
+    test::frames(200);
+    CHECK(Freeze::count > 0);
+    CHECK((placedAt() - fake::playerPosition).length() < 0.2F);
+}
+
 TEST(goesToAPlaceFromTheLastSession) {
     start("place3_x=1000\nplace3_y=-2000\nplace3_z=300\n");
     openTeleport();

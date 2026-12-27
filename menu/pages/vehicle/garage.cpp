@@ -1,55 +1,12 @@
 #include "vehicle/garage.hpp"
 
 #include "common/slot_names.hpp"
+#include "vehicle/saved_car.hpp"
 #include "vehicle/vehicle.hpp"
 
 using namespace ol;
 
 namespace {
-
-/* A vehicle and all that it wears, as numbers for the settings: the two halves of its model, then the parts. */
-class SavedCar {
-  public:
-    static constexpr int32_t partsStart = 2;
-
-    constexpr List<uint32_t> numbers() { return numbers_; }
-
-    [[nodiscard]] bool isEmpty() const { return model() == VehicleModel::None; }
-
-    [[nodiscard]] VehicleModel model() const {
-        return static_cast<VehicleModel>((uint64_t{numbers_[1]} << 32U) | numbers_[0]);
-    }
-
-    void clear() {
-        for (uint32_t &number : numbers_) {
-            number = 0;
-        }
-    }
-
-    void save(const Vehicle &vehicle) {
-        VehiclePart room[mostWornParts];
-        clear();
-        numbers_[0] = static_cast<uint32_t>(vehicle.model());
-        numbers_[1] = static_cast<uint32_t>(vehicle.model() >> 32U);
-        int32_t used = partsStart;
-        for (const VehiclePart &part : vehicle.parts(room)) {
-            numbers_[used++] = part.id;
-        }
-    }
-
-    [[nodiscard]] List<VehiclePart> parts(List<VehiclePart> room) const {
-        int32_t used = 0;
-        for (int32_t i = partsStart; i < count(numbers_); i++) {
-            if (const VehiclePart part = partOf(numbers_[i])) {
-                room[used++] = part;
-            }
-        }
-        return {room.begin(), used};
-    }
-
-  private:
-    uint32_t numbers_[partsStart + mostWornParts] = {};
-};
 
 constexpr IntRange banks = {.min = 1, .max = 10, .step = 1, .initial = 1};
 constexpr IntRange slots = {.min = 1, .max = 10, .step = 1, .initial = 1};
