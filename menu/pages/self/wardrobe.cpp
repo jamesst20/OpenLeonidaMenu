@@ -366,8 +366,9 @@ constexpr ClothesSlot randomExtras[] = {
 /* Puts on something from one of the slots, and takes off what is in the others. Without anything to put on, the old
  * clothes stay. */
 void putOnRandom(List<const ClothesSlot> slots) {
+    static ClothesPiece room[mostClothesInSlot]; /* not the shelf, as this also happens while a page is open */
     const ClothesSlot slot = slots[randomBelow(slots.size())];
-    const List<ClothesPiece> pieces = clothesFor(slot, Dresser::clothes().madeFor(), shelf.room());
+    const List<ClothesPiece> pieces = clothesFor(slot, Dresser::clothes().madeFor(), room);
     if (pieces.size() == 0) {
         return;
     }
