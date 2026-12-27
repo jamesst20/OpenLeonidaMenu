@@ -259,6 +259,61 @@ TEST(aHeldDirectionRepeats) {
     CHECK_EQUAL(menu.cursor(), 4);
 }
 
+TEST(aDirectionThatIsHeldLongerGoesFaster) {
+    static Item items[300];
+    static Page page = {.title = "Hundreds"};
+    items[0] = Section("Heading");
+    for (int32_t i = 1; i < 300; i++) {
+        items[i] = Info("Row", nullptr);
+    }
+    page.items = items;
+    Menu menu(page);
+    const auto hold = [&menu](uint32_t button, int32_t frames) {
+        for (int32_t i = 0; i < frames; i++) {
+            menu.step(button);
+        }
+    };
+    menu.step(buttons::padDown, buttons::padDown);
+    hold(buttons::padDown, 59);
+    CHECK_EQUAL(menu.cursor(), 18); /* 16 repeats */
+    hold(buttons::padDown, 60);
+    CHECK_EQUAL(menu.cursor(), 78);
+    hold(buttons::padDown, 10);
+    CHECK_EQUAL(menu.cursor(), 108);
+
+    /* It stops at both ends, and the next press goes on at the other one. */
+    hold(buttons::padDown, 100);
+    CHECK_EQUAL(menu.cursor(), 299);
+    menu.step(0);
+    menu.tap(buttons::padDown);
+    CHECK_EQUAL(menu.cursor(), 1);
+    menu.tap(buttons::padDown);
+    menu.step(buttons::padUp, buttons::padUp);
+    CHECK_EQUAL(menu.cursor(), 1);
+    menu.step(buttons::padUp);
+    menu.step(0);
+    menu.tap(buttons::padDown, 40);
+    menu.step(buttons::padUp, buttons::padUp);
+    hold(buttons::padUp, 200);
+    CHECK_EQUAL(menu.cursor(), 1);
+}
+
+TEST(aValueChangesByOneStepAtATime) {
+    static constexpr IntRange wide = {.min = 0, .max = 1000, .step = 1, .initial = 0};
+    static constexpr Item items[] = {Number("Number", number, wide)};
+    static constexpr Page page = {.title = "Wide", .items = items};
+    Menu menu(page);
+    menu.step(buttons::padRight, buttons::padRight);
+    for (int32_t i = 0; i < 119; i++) {
+        menu.step(buttons::padRight);
+    }
+    const int32_t before = number;
+    for (int32_t i = 0; i < 50; i++) {
+        menu.step(buttons::padRight);
+    }
+    CHECK_EQUAL(number, before + 50);
+}
+
 TEST(theViewFollowsTheCursor) {
     Menu menu(longPage);
     menu.tap(buttons::padDown, 5);

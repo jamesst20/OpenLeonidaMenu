@@ -10,6 +10,11 @@ namespace {
 constexpr int32_t repeatDelay = 12; /* frames a direction is held before it repeats */
 constexpr int32_t repeatRate = 3;   /* frames between repeats */
 
+/* Some pages have hundreds of rows. */
+constexpr int32_t hurryAfter = 60; /* frames a direction is held before it repeats in every frame */
+constexpr int32_t rushAfter = 120; /* and before the cursor skips rows */
+constexpr int32_t rushRows = 3;    /* in each frame */
+
 bool isSection(const Page &page, int32_t index) {
     return page.items[index].kind() == ItemKind::Section;
 }
@@ -28,6 +33,18 @@ void moveCursor(Navigation::Level &level, int32_t step) {
     for (int32_t i = 0; i < count; i++) {
         level.cursor = wrap(level.cursor + step, count);
         if (!isSection(*level.page, level.cursor)) {
+            return;
+        }
+    }
+}
+
+/* As above, but not past the last row in this direction. */
+void moveCursorToEnd(Navigation::Level &level, int32_t step, int32_t rows) {
+    for (int32_t i = 0; i < rows; i++) {
+        const int32_t before = level.cursor;
+        moveCursor(level, step);
+        if ((level.cursor - before) * step < 0) {
+            level.cursor = before;
             return;
         }
     }
@@ -141,7 +158,7 @@ void Navigation::releaseDirections() {
     }
 }
 
-/* A direction fires when pressed, then repeats while held. */
+/* A direction fires when pressed, then repeats while held, and faster after a while. */
 bool Navigation::fires(const Input &input, Direction direction) {
     constexpr uint32_t directionButtons[DirectionCount] = {
         buttons::padUp,
@@ -158,7 +175,20 @@ bool Navigation::fires(const Input &input, Direction direction) {
     if (frames < UINT16_MAX) {
         frames++;
     }
-    return frames >= repeatDelay && (frames - repeatDelay) % repeatRate == 0;
+    return frames >= hurryAfter || (frames >= repeatDelay && (frames - repeatDelay) % repeatRate == 0);
+}
+
+bool Navigation::move(const Input &input, Direction direction, int32_t step) {
+    if (!fires(input, direction)) {
+        return false;
+    }
+    const uint16_t frames = heldFrames_[direction];
+    if (frames < hurryAfter) {
+        moveCursor(current(), step);
+    } else {
+        moveCursorToEnd(current(), step, frames < rushAfter ? 1 : rushRows);
+    }
+    return true;
 }
 
 void Navigation::cancelTaps() {
@@ -290,14 +320,9 @@ void Navigation::handlePage(const Input &input, NavigationEvents &events) {
     if (level.page->items.size() == 0) {
         return;
     }
-    if (fires(input, Up)) {
-        moveCursor(level, -1);
-        events.moved = true;
-    }
-    if (fires(input, Down)) {
-        moveCursor(level, 1);
-        events.moved = true;
-    }
+    const bool up = move(input, Up, -1);
+    const bool down = move(input, Down, 1);
+    events.moved = events.moved || up || down;
 
     /* A page may work out which of its rows it is from the address, so it gets its own and not the one found. */
     const Item &item = *originOf(*level.page, level.page->items[level.cursor]).item;
