@@ -1,3 +1,4 @@
+#include "common/fixed_list.hpp"
 #include "settings/settings.hpp"
 
 using namespace ol;
@@ -53,36 +54,198 @@ bool canBeZero(const Item &item) {
     return false;
 }
 
-/* The way the user would do it, so that the item undoes what it did. */
-bool switchOff(const Item &item) {
-    if (item.kind() == ItemKind::Toggle && item.toggle() && isMod(item.toggle())) {
-        item.toggle() = false;
-    } else if (item.kind() == ItemKind::Choice && *item.choice().index != 0 && canBeOff(item.choice())) {
-        *item.choice().index = 0;
-    } else if (item.kind() == ItemKind::Number && *item.number().value != 0 && canBeZero(item)) {
-        *item.number().value = 0;
-    } else {
-        return false;
-    }
-    item.changeFunction()(item);
-    return true;
-}
-
-void switchOff(const Page &page, int32_t level) {
-    for (const Item &item : page.items) {
-        if (item.kind() != ItemKind::Submenu) {
-            switchOff(item);
-        } else if (&item.page() != &settingsPage && level < mostLevels) { /* those are no mods */
-            switchOff(item.page(), level + 1);
+/* A value that is not off at first is about how something works too, until the user changes it. */
+bool isNormal(const int32_t *value) {
+    for (const Feature *feature : menuDefinition.features) {
+        for (const Setting &setting : feature->settings) {
+            if (setting.isFor(value)) {
+                return setting.isNormal();
+            }
         }
     }
+    return false;
+}
+
+/* Whether it changes the game now. */
+bool isActive(const Item &item) {
+    switch (item.kind()) {
+    case ItemKind::Toggle:
+        return item.toggle() && isMod(item.toggle());
+    case ItemKind::Choice:
+        return *item.choice().index != 0 && canBeOff(item.choice()) && !isNormal(item.choice().index);
+    case ItemKind::Number:
+        return *item.number().value != 0 && canBeZero(item) && !isNormal(item.number().value);
+    default:
+        return false;
+    }
+}
+
+/* Calls the function with each row and its page: first those of this page, then those of the pages below it. */
+// NOLINTNEXTLINE(misc-no-recursion): never deeper than mostLevels
+template <typename Function> void eachRow(const Page &page, int32_t level, Function function) {
+    for (const Item &item : page.items) {
+        if (item.kind() != ItemKind::Submenu) {
+            function(page, item);
+        }
+    }
+    for (const Item &item : page.items) {
+        const bool isPage = item.kind() == ItemKind::Submenu;
+        if (isPage && &item.page() != &settingsPage && level < mostLevels) { /* those are no mods */
+            eachRow(item.page(), level + 1, function);
+        }
+    }
+}
+
+template <typename Function> void eachActive(Function function) {
+    eachRow(menuDefinition.firstPage, 1, [&function](const Page &page, const Item &item) {
+        if (isActive(item)) {
+            function(page, item);
+        }
+    });
+}
+
+/* --- Switching off, and on again ------------------------------------------------------------- */
+
+int32_t valueOf(const Item &item) {
+    if (item.kind() == ItemKind::Toggle) {
+        return item.toggle() ? 1 : 0;
+    }
+    return item.kind() == ItemKind::Choice ? *item.choice().index : *item.number().value;
+}
+
+/* The way the user would do it, so that the item does what belongs to it. */
+void change(const Item &item, int32_t value) {
+    if (item.kind() == ItemKind::Toggle) {
+        item.toggle() = value != 0;
+    } else {
+        *(item.kind() == ItemKind::Choice ? item.choice().index : item.number().value) = value;
+    }
+    item.changeFunction()(item);
+}
+
+/* The variable of a toggle, a choice or a number without a decimal point, or nullptr for any other row. */
+void *variableOf(const Item &item) {
+    switch (item.kind()) {
+    case ItemKind::Toggle:
+        return &item.toggle();
+    case ItemKind::Choice:
+        return item.choice().index;
+    case ItemKind::Number:
+        return item.number().value;
+    default:
+        return nullptr;
+    }
+}
+
+/* What the last switchAllOff did. A copy of each row would need much more memory. */
+struct SwitchedOff {
+    void *variable = nullptr;
+    int32_t before = 0;
+    bool isToggle = false;
+};
+
+FixedList<SwitchedOff, 200> switchedOff;
+
+/* --- The page -------------------------------------------------------------------------------- */
+
+constexpr int32_t mostRows = 100;
+FixedList<Item, mostRows> rows;
+
+/* Some rows are on several pages. */
+bool isListed(const Item &item) {
+    // NOLINTNEXTLINE(readability-use-anyofallof): there is no standard library here
+    for (const Item &row : rows) {
+        if (row.kind() != ItemKind::Section && variableOf(row) == variableOf(item)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void openActive(const Page & /*page*/) {
+    constexpr int32_t mostAtOnce = 3; /* a heading, a row, and the note at the end */
+    const Page *last = nullptr;
+    bool areAll = true;
+    rows.clear();
+    eachActive([&](const Page &page, const Item &item) {
+        if (isListed(item)) {
+            return;
+        }
+        if (rows.size() + mostAtOnce > mostRows) {
+            areAll = false;
+            return;
+        }
+        if (&page != last) {
+            rows.add(Section(page.title));
+            last = &page;
+        }
+        rows.add(item);
+    });
+    if (rows.isEmpty()) {
+        rows.add(Info("No mod is on", nullptr));
+    }
+    if (!areAll) {
+        rows.add(Info("There are more: switch some off first", nullptr));
+    }
+    activeModsPage.items = rows;
 }
 
 } // namespace
 
 void switchAllOff() {
-    switchOff(menuDefinition.firstPage, 1);
+    bool isFirst = true;
+    const auto remember = [&isFirst](const SwitchedOff &one) {
+        if (isFirst) { /* when all is off already, the last time can still be undone */
+            switchedOff.clear();
+        }
+        isFirst = false;
+        switchedOff.add(one);
+    };
+    eachActive([&](const Page & /*page*/, const Item &item) {
+        remember({
+            .variable = variableOf(item),
+            .before = valueOf(item),
+            .isToggle = item.kind() == ItemKind::Toggle,
+        });
+        change(item, 0);
+    });
     /* Those on pages that were never opened. */
-    eachSavedToggle([](const Setting &setting) { *setting.toggle() = *setting.toggle() && setting.isOnAtFirst(); });
+    eachSavedToggle([&](const Setting &setting) {
+        if (*setting.toggle() && !setting.isOnAtFirst()) {
+            remember({.variable = setting.toggle(), .before = 1, .isToggle = true});
+            *setting.toggle() = false;
+        }
+    });
     showHelp("All mods are off.");
 }
+
+void undoAllOff() {
+    if (switchedOff.isEmpty()) {
+        showHelp("There is nothing to undo.");
+        return;
+    }
+    /* What the user changed since stays as it is. */
+    eachRow(menuDefinition.firstPage, 1, [](const Page & /*page*/, const Item &item) {
+        void *const variable = variableOf(item);
+        for (SwitchedOff &one : switchedOff) {
+            if (variable && one.variable == variable) {
+                one.variable = nullptr; /* it may be on another page too */
+                if (valueOf(item) == 0) {
+                    change(item, one.before);
+                }
+            }
+        }
+    });
+    /* Those without a row now, as their page was never opened or has other rows. */
+    for (const SwitchedOff &one : switchedOff) {
+        if (one.variable && one.isToggle) {
+            *static_cast<bool *>(one.variable) = true;
+        } else if (auto *const value = static_cast<int32_t *>(one.variable); value && *value == 0) {
+            *value = one.before;
+        }
+    }
+    switchedOff.clear();
+    showHelp("Your mods are on again.");
+}
+
+Page activeModsPage = {.title = "Active mods", .opened = openActive};
