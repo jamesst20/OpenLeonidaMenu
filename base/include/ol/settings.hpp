@@ -11,6 +11,7 @@
  *         {"weather", weather, weatherNames, 0},
  *         {"paint", paintColor},
  *         {"favourites", favourites},
+ *         {"name", name},
  *     };
  *
  * They get their initial value, then the saved one, before the feature's `init` runs. A saved value
@@ -44,6 +45,11 @@ class Setting {
     constexpr Setting(const char *key, List<uint32_t> numbers)
         : key_(key), kind_(Kind::Numbers), numbers_{.first = numbers.begin(), .size = numbers.size()} {}
 
+    /* A text in an array, which is empty at first. Spaces at its ends are not kept. */
+    template <size_t size>
+    constexpr Setting(const char *key, char (&text)[size])
+        : key_(key), kind_(Kind::Text), text_{.first = text, .size = size} {}
+
     [[nodiscard]] constexpr const char *key() const { return key_; }
 
     /* What a toggle turns on and off, or nullptr for the other kinds. */
@@ -65,7 +71,7 @@ class Setting {
     void read(const char *text, size_t length) const;
 
   private:
-    enum class Kind : uint8_t { Toggle, Number, Decimal, Choice, Color, Numbers };
+    enum class Kind : uint8_t { Toggle, Number, Decimal, Choice, Color, Numbers, Text };
 
     const char *key_;
     Kind kind_;
@@ -89,6 +95,10 @@ class Setting {
             uint32_t *first;
             int32_t size;
         } numbers_;
+        struct {
+            char *first;
+            size_t size;
+        } text_;
     };
 };
 

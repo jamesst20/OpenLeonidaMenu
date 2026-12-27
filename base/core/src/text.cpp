@@ -29,6 +29,22 @@ bool sameBytes(const void *a, const void *b, size_t size) {
     return true;
 }
 
+void copyText(char *out, size_t size, const char *text, size_t length) {
+    /* The first byte of a letter in UTF-8 is none of these. */
+    const auto isInsideLetter = [](char byte) { return (static_cast<uint8_t>(byte) & 0xC0U) == 0x80U; };
+    size_t end = length;
+    if (end >= size) {
+        end = size - 1;
+        while (end > 0 && isInsideLetter(text[end])) {
+            end--;
+        }
+    }
+    for (size_t i = 0; i < size; i++) {
+        const char byte = i < end ? text[i] : '\0';
+        out[i] = i < end && static_cast<uint8_t>(byte) < ' ' ? ' ' : byte;
+    }
+}
+
 TextWriter::TextWriter(char *buffer, size_t capacity) : buffer_(buffer), capacity_(capacity) {
     if (capacity > 0) {
         buffer[0] = '\0';
