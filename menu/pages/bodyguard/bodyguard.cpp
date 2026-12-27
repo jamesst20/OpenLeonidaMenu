@@ -408,7 +408,7 @@ void openModels(const Page & /*page*/) {
     models.open(modelPage);
 }
 
-Page modelPage = {.title = "Pick model", .opened = openModels};
+Page modelPage = {.title = "Pick model", .opened = openModels, .keepsRows = true};
 
 constexpr const OffsetId *removeNeeds = needs<Entity::removeNeeds>;
 constexpr auto companionNeeds = listOf<nearbyNeeds, menu::addresses::crewMember>;

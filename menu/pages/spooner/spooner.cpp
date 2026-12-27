@@ -116,7 +116,7 @@ void openGroups(const Page & /*page*/) {
     objects.open(objectsPage);
 }
 
-Page objectsPage = {.title = "Spawn objects", .opened = openGroups};
+Page objectsPage = {.title = "Spawn objects", .opened = openGroups, .keepsRows = true};
 
 constexpr Setting settings[] = {
     {"freeze_objects", isHeld, false},
