@@ -7,6 +7,9 @@
 
 #include "ol/ol.hpp"
 
+#include <string>
+#include <vector>
+
 using namespace ol;
 
 namespace {
@@ -145,6 +148,43 @@ TEST(showsTheActiveMods) {
     CHECK(test::choose("God mode"));
     test::press(test::openCombo);
     CHECK(test::game.saved.find("god_mode=0\n") != std::string::npos);
+}
+
+TEST(tellsWhenMoreModsAreOnThanFit) {
+    test::start();
+    std::vector<bool *> toggles;
+    for (const Feature *feature : menuDefinition.features) {
+        for (const Setting &setting : feature->settings) {
+            if (setting.toggle() && !*setting.toggle()) {
+                toggles.push_back(setting.toggle());
+                *setting.toggle() = true;
+            }
+        }
+    }
+    activeModsPage.opened(activeModsPage);
+    const List<const Item> rows = activeModsPage.items;
+    const std::string last = rows[rows.size() - 1].label();
+    const bool isRowBefore = rows[rows.size() - 2].kind() != ItemKind::Section;
+    for (bool *toggle : toggles) {
+        *toggle = false;
+    }
+    CHECK_EQUAL(last, "There are more: switch some off first");
+    CHECK(isRowBefore);
+}
+
+TEST(undoesWhatTheUserDidNotChangeSince) {
+    test::start("vehicle_gravity=2\nspawn_random_style=1\n");
+    test::putRest(needs<Entity::velocityNeeds>);
+    switchAllOff();
+    test::openMenu();
+    CHECK(test::choose("Vehicle Menu"));
+    CHECK(test::choose("Driving"));
+    CHECK(test::select("Car gravity"));
+    test::press(buttons::padRight); /* now it is 1 */
+    undoAllOff();
+    test::press(test::openCombo);
+    CHECK(test::game.saved.find("vehicle_gravity=1\n") != std::string::npos);
+    CHECK(test::game.saved.find("spawn_random_style=1\n") != std::string::npos);
 }
 
 TEST(disablingAllModsKeepsWhatIsNotOffAtFirst) {
