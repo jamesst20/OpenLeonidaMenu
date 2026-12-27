@@ -1,10 +1,12 @@
 #include "check.hpp"
 #include "fake_street.hpp"
 
+#include "common/people.hpp"
 #include "common/topple.hpp"
 #include "recorded.hpp"
 
 #include <cstring>
+#include <string>
 
 /* Possess and clone in the Self Menu. */
 
@@ -85,6 +87,52 @@ TEST(becomesTheNearestAnimal) {
     setSpecies(1, human);
     CHECK(test::choose("Become the nearest animal"));
     CHECK_EQUAL(Become::count, 2);
+}
+
+TEST(playsAsAnAnimalFromTheModelChanger) {
+    static Handle body;
+    openPage([] { test::putRest(needs<outfitNeeds, personNeeds, Entity::removeNeeds>); });
+    body = fake::player;
+    test::put(
+        menu::natives::playerBecome, +[](NativeContext *context) {
+            Become::count++;
+            Become::args[1] = context->args[1];
+            std::memcpy(&body, &context->args[1], sizeof body.lo);
+            std::memcpy(&body.hi, &context->args[2], sizeof body.hi);
+            context->result[0].u = 1;
+        });
+    test::put(
+        natives::playerHandle, +[](NativeContext *context) {
+            context->result[0].u = body.lo;
+            context->result[1].u = body.hi;
+        });
+    test::press(buttons::circle);
+    CHECK(test::choose("Player Model Menu"));
+    CHECK(test::choose("Model Changer"));
+    const CatalogGroup &dogs = peopleGroups[peopleGroup::firstAnimals];
+    CHECK(test::choose((std::string(dogs.name) + " (" + std::to_string(dogs.entries.size()) + ")").c_str()));
+    test::press(buttons::cross);
+    test::frames(10);
+    CHECK_EQUAL(Street::next, 1);
+    CHECK_EQUAL(Become::count, 1);
+    CHECK_EQUAL(Become::args[1].u, Street::person(0).handle().lo);
+
+    test::press(buttons::cross); /* another one, and the first goes away */
+    test::frames(10);
+    CHECK_EQUAL(Become::count, 2);
+    test::frames(40);
+    CHECK(Street::isGone(Street::person(0)));
+    CHECK(!Street::isGone(Street::person(1)));
+
+    test::press(buttons::circle);
+    test::press(buttons::circle);
+    CHECK(test::choose("Random model"));
+    CHECK(test::game.help.find("You are an animal") != std::string::npos);
+    CHECK(test::choose("Back to my character"));
+    CHECK_EQUAL(Become::count, 3);
+    CHECK_EQUAL(Become::args[1].u, fake::player.lo);
+    test::frames(40);
+    CHECK(Street::isGone(Street::person(1)));
 }
 
 TEST(attacksWhoIsInFrontOfAnAnimal) {
