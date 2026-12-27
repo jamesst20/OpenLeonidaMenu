@@ -1,5 +1,6 @@
 #include "check.hpp"
 #include "fake_entities.hpp"
+#include "fake_keyboard.hpp"
 #include "recorded.hpp"
 
 #include "vehicle/crowd.hpp"
@@ -88,6 +89,33 @@ TEST(writesInTheMiddleOfThePlate) {
 
     group.set(0x9b, uint8_t{0});
     CHECK(!plate::write(Player::current().vehicle(), "AB 1"));
+}
+
+TEST(writesWhatThePlayerTypes) {
+    const auto shown = [] {
+        std::string text;
+        for (int32_t half = 0; half < 2; half++) {
+            uint32_t glyphs = 0;
+            std::memcpy(&glyphs, piece.bytes + 0x1e8 + (half * 4), sizeof glyphs);
+            for (int32_t i = 3; i >= 0; i--) {
+                const auto glyph = static_cast<char>((glyphs >> (static_cast<uint32_t>(i) * 8U)) & 0xffU);
+                text += glyph == 63 ? '_' : static_cast<char>(glyph < 10 ? '0' + glyph : 'A' + glyph - 10);
+            }
+        }
+        return text;
+    };
+    openMenuInCar();
+    fake::Keyboard::use();
+    CHECK(test::choose("Write my own plate"));
+    CHECK(fake::Keyboard::title == u"License plate");
+    fake::Keyboard::confirm("zi\u00e9-06 and more");
+    CHECK_EQUAL(shown(), "ZI__06_A");
+    CHECK(test::choose("Write my own plate"));
+    CHECK(fake::Keyboard::start == u"ZI  06 A");
+    fake::Keyboard::confirm("vice");
+    CHECK_EQUAL(shown(), "__VICE__");
+    test::press(test::openCombo);
+    CHECK(test::game.saved.find("own_plate=VICE\n") != std::string::npos);
 }
 
 TEST(marksThePersonalVehicle) {
