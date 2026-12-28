@@ -1,7 +1,13 @@
 #include "check.hpp"
 #include "game.hpp"
 
+#include "core/host.hpp"
 #include "ol/memory.hpp"
+#include "ol/text.hpp"
+
+#include <algorithm>
+#include <span>
+#include <string_view>
 
 using namespace ol;
 
@@ -91,44 +97,76 @@ void startWithSystem(const System &system) {
 
 alignas(pageSize) uint8_t threePages[3 * pageSize];
 
+/* How many lines say that something would be refused. */
+int64_t toldLines() {
+    const SharedBlock &shared = *host()->shared;
+    return std::ranges::count_if(std::span(shared.logLines, shared.logTail), [](const char *line) {
+        return std::string_view(line).starts_with("memory: would refuse");
+    });
+}
+
+bool isTold(const char *what, uintptr_t address, uint64_t rights) {
+    char expected[96];
+    TextWriter(expected).append("memory: would refuse to ", what, " ", Hex{address}, ", rights ", rights);
+    const SharedBlock &shared = *host()->shared;
+    return std::ranges::any_of(std::span(shared.logLines, shared.logTail),
+                               [&](const char *line) { return std::string_view(line) == expected; });
+}
+
 } // namespace
 
-TEST(refusesMemoryThatIsGone) {
-    const uintptr_t first = addressOf(threePages);
-    const uintptr_t second = first + pageSize;
+TEST(onlyTellsAboutMemoryThatIsGone) {
+    const uintptr_t second = addressOf(threePages) + pageSize;
     startWithSystem({});
     CHECK(memory::write<uint32_t>(second, 7));
+    CHECK_EQUAL(toldLines(), 0);
     pretended.gone = second;
     test::frame();
-    CHECK(!memory::isReadable(second, 4));
-    CHECK_EQUAL(memory::read<uint32_t>(second), 0);
-    CHECK(!memory::write<uint32_t>(second, 8));
     CHECK(memory::isReadable(second - 4, 4));
-    CHECK(!memory::isReadable(second - 4, 8));            /* it only starts on a page that is there */
-    CHECK(!memory::isReadable(first, sizeof threePages)); /* and here the middle is missing */
-    CHECK(memory::isReadable(second + pageSize, pageSize));
-    uintptr_t pointer = second + 16;
-    CHECK_EQUAL(memory::readPointer(addressOf(pointer)), 0);
-    CHECK_EQUAL(memory::follow(addressOf(pointer), 8, 8), 0);
-
-    pretended.gone = 0; /* the game uses it again */
-    test::frame();
+    CHECK_EQUAL(toldLines(), 0);
+    CHECK(memory::isReadable(second - 4, 8)); /* it only starts on a page that is there */
+    CHECK(isTold("read", second, 0));
     CHECK_EQUAL(memory::read<uint32_t>(second), 7);
+    CHECK(memory::write<uint32_t>(second, 8));
+    CHECK_EQUAL(memory::read<uint32_t>(second), 8);
+    uintptr_t pointer = second + 16;
+    CHECK_EQUAL(memory::readPointer(addressOf(pointer)), second + 16);
+    test::frame();
+    CHECK(memory::isReadable(second, 4));
+    CHECK_EQUAL(toldLines(), 1); /* once per area */
+}
+
+TEST(tellsAboutMemoryThatCannotBeWritten) {
+    const uintptr_t second = addressOf(threePages) + pageSize;
+    startWithSystem({});
     pretended.readOnly = second;
     test::frame();
-    CHECK_EQUAL(memory::read<uint32_t>(second), 7);
-    CHECK(!memory::write<uint32_t>(second, 9));
-    CHECK_EQUAL(memory::read<uint32_t>(second), 7);
+    (void)memory::read<uint32_t>(second);
+    CHECK_EQUAL(toldLines(), 0);
+    CHECK(memory::write<uint32_t>(second, 9));
+    CHECK_EQUAL(memory::read<uint32_t>(second), 9);
+    CHECK(isTold("write", second, 1));
 }
 
 /* On the console the system says that the pool is not there. */
-TEST(doesNotAskAboutTheGamesPool) {
+TEST(tellsAboutTheGamesPoolOnce) {
     startWithSystem({});
-    CHECK(!memory::isReadable(0x18000, 4));
     pretended.knowsNothing = true;
     CHECK(memory::isReadable(0x80422496728, 8));
-    CHECK(!memory::isReadable(0x90000000000, 8));
-    CHECK(!memory::isReadable(0x7ffffffff00, 8));
+    CHECK(isTold("read", 0x80422496728, 0));
+    CHECK(memory::isReadable(0x8f000000000, 8));
+    CHECK_EQUAL(toldLines(), 1);
+    CHECK(memory::isReadable(0x90000000000, 8));
+    CHECK_EQUAL(toldLines(), 2);
+}
+
+TEST(doesNotFillTheLog) {
+    startWithSystem({});
+    pretended.knowsNothing = true;
+    for (uintptr_t i = 0; i < 40; i++) {
+        CHECK(memory::isReadable(0x100000000000 + (i << 28), 8));
+    }
+    CHECK_EQUAL(toldLines(), 24);
 }
 
 TEST(asksOncePerPageAndFrame) {

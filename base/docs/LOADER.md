@@ -109,10 +109,17 @@ before it replaces the file.
 
 ## Memory that is gone
 
-`memory.cpp` asks the system whether an address can be read or written before it touches it, so an old pointer gives 0
-instead of a crash. It asks once per page and frame. When the menu starts, it tries three addresses of which it knows
-the answer, and measures the time. When something is not as expected, only the range of an address counts, as before.
-The game's own pool, from `0x80000000000` to `0x90000000000`, is never asked about: the system says that it is not there.
+`memory.cpp` asks the system whether an address can be read or written before it touches it, once per page and frame.
+For now it only logs what it would refuse, and refuses nothing: the system can be wrong. On firmware 14.42 it says that
+the game's own pool, from `0x80000000000` to `0x90000000000`, is not there, although it is. Logs from more firmwares
+have to show what else it is wrong about.
+
+When the menu starts, it tries three addresses of which it knows the answer, and measures the time. When something is
+not as expected, it does not ask again.
+
+Each area of 256 MB is logged once, and the pool once as a whole, up to 24 lines. When the game goes on after such a
+line, the system was probably wrong about that address, or it was only looked at and not read. When the game crashes
+right after it, it was probably an old pointer.
 
 ## Music
 
@@ -157,8 +164,8 @@ the menu is sent, and the one before stays as `loader.prev.log`.
 | `the game did not open the shared memory` | the game was not allowed to open or map it, or its frame hook did not run |
 | `the code is hidden, its size MISMATCH` | the game has another version than its files say |
 | `routines 3/4` | the game is still starting, or an address is wrong for this version; the next lines say which |
-| `memory: check on, rights 3 3 0` | old pointers are refused; after `OFF`, only their range is checked |
-| `memory: refused to read …` | something in the menu used an old pointer, and nothing broke |
+| `memory: check only logs, rights 3 3 0` | the system's answers are as expected; after `OFF`, it is not asked again |
+| `memory: would refuse to read …, rights 0` | the system says that this address is not there (0) or cannot be written (1); it was not refused |
 | `kstuff does not answer` | this copy of the game needs it; load it first |
 | `does not let its code at … be changed` | only the option that needs this hook does not work |
 | `another loader is already running` | it was sent twice; the first one goes on |

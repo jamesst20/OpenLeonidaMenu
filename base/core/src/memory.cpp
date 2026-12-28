@@ -31,7 +31,11 @@ static_assert((highest >> pageBits) <= (1ULL << rightsAt), "the number of a page
 Atomic<uint64_t> pages[knownPages];
 Atomic<uint32_t> frame{1};
 Atomic<bool> isChecking;
-Atomic<int32_t> refusals;
+
+/* The areas that were told already, as their number plus one. 0 is a free place. */
+constexpr uint32_t areaBits = 28;
+constexpr int32_t mostTold = 24;
+Atomic<uint64_t> toldAreas[mostTold];
 
 /* The game's code can be run but not read, so touching it crashes. */
 bool overlapsCode(uintptr_t address, size_t size) {
@@ -62,8 +66,8 @@ uint64_t rightsOf(uint64_t page) {
     return rights;
 }
 
-/* The game's own pool, with the inventories and more. This function says that it is not there (seen on firmware 14.42),
- * so only the range counts for it. */
+/* The game's own pool, with the inventories and more. The system says that it is not there (seen on firmware 14.42).
+ * It counts as one area, so that one line tells whether that is so on other firmwares too. */
 constexpr uintptr_t poolStart = 0x80000000000;
 constexpr uintptr_t poolEnd = 0x90000000000;
 
@@ -71,34 +75,45 @@ bool isInPool(uintptr_t address) {
     return address >= poolStart && address < poolEnd;
 }
 
-/* An old pointer. The first ones are told, to find what reads them. */
-void tellRefusal(uintptr_t address, bool writes) {
-    constexpr int32_t mostTold = 6;
-    const int32_t told = refusals.load();
-    if (told < mostTold) {
-        refusals.store(told + 1);
-        char line[96];
-        TextWriter(line).append("memory: refused to ", writes ? "write " : "read ", Hex{address},
-                                ", which is not there");
-        log(line);
+/* Once per area, so that one the system is wrong about does not fill the log. */
+void tellMissing(uintptr_t address, uint64_t rights, bool writes) {
+    const uint64_t area = ((isInPool(address) ? poolStart : address) >> areaBits) + 1;
+    for (Atomic<uint64_t> &told : toldAreas) {
+        if (told.load() == 0 && told.replace(0, area)) {
+            char line[96];
+            TextWriter(line).append("memory: would refuse to ", writes ? "write " : "read ", Hex{address}, ", rights ",
+                                    rights);
+            log(line);
+            return;
+        }
+        if (told.load() == area) {
+            return;
+        }
     }
 }
 
-/* `wanted` rights on every page of it. */
+/* Only tells when the system says that `wanted` rights are missing on a page of it. Nothing is refused for that yet:
+ * the system may be wrong about more areas than the pool, and logs from more firmwares have to show which. */
+void checkRights(uintptr_t address, size_t size, uint64_t wanted) {
+    if (!isChecking.load()) {
+        return;
+    }
+    const uint64_t last = (address + (size > 0 ? size - 1 : 0)) >> pageBits;
+    for (uint64_t page = address >> pageBits; page <= last; page++) {
+        const uint64_t rights = rightsOf(page);
+        if ((rights & wanted) != wanted) {
+            const uintptr_t pageStart = page << pageBits;
+            tellMissing(pageStart > address ? pageStart : address, rights, wanted != canRead);
+            return;
+        }
+    }
+}
+
 bool isAllowed(uintptr_t address, size_t size, uint64_t wanted) {
     if (!isInRange(address, size)) {
         return false;
     }
-    if (!isChecking.load() || isInPool(address)) {
-        return true;
-    }
-    const uint64_t last = (address + (size > 0 ? size - 1 : 0)) >> pageBits;
-    for (uint64_t page = address >> pageBits; page <= last; page++) {
-        if ((rightsOf(page) & wanted) != wanted) {
-            tellRefusal(address, wanted != canRead);
-            return false;
-        }
-    }
+    checkRights(address, size, wanted);
     return true;
 }
 
@@ -128,7 +143,7 @@ void startMemoryCheck() {
     const bool isRight = rightsOfOwn == allRights && rightsOfGame == allRights && rightsOfNothing == 0;
     char line[160];
     TextWriter(line)
-        .append("memory: check ", isRight && time <= slowest ? "on" : "OFF", ", rights ")
+        .append("memory: check ", isRight && time <= slowest ? "only logs" : "OFF", ", rights ")
         .append(rightsOfOwn, " ", rightsOfGame, " ", rightsOfNothing, " (3 3 0 expected), ", time, " us each");
     log(line);
     isChecking.store(isRight && time <= slowest);
@@ -141,7 +156,9 @@ void forgetPages() {
 
 void resetMemoryCheck() {
     isChecking.store(false);
-    refusals.store(0);
+    for (Atomic<uint64_t> &told : toldAreas) {
+        told.store(0);
+    }
     forgetPages();
 }
 
