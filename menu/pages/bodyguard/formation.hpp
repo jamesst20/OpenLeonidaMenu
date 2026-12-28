@@ -26,7 +26,7 @@ FormationPlace placeIn(Formation formation, int32_t index, int32_t count, float 
 /* Sends people to their places. */
 class FormationOrders {
   public:
-    static constexpr int32_t most = 16;
+    static constexpr int32_t most = 50;
 
     /* Call it now and then: an order is only given when something changed. */
     void update(ol::List<const ol::Person> people, Formation formation, float spacing);
