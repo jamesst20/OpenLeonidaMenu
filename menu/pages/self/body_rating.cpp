@@ -95,6 +95,23 @@ class BuildKeeper {
         return allBuilds_[0].has(wanted);
     }
 
+    /* Whether the player still wears what the new body was made from. If not, it would undo the change. */
+    [[nodiscard]] bool wearsTheSame() const {
+        const PartList list = PartList::open();
+        if (!list) {
+            return false;
+        }
+        list.copyWorn(player_);
+        const PartList::Parts now = list.parts();
+        list.close();
+        for (const uint32_t part : now) {
+            if (!worn_.has(part)) {
+                return false;
+            }
+        }
+        return now.size() == worn_.size();
+    }
+
     void check() {
         hasChecked_ = true;
         checkedAt_ = frameNumber();
@@ -105,8 +122,8 @@ class BuildKeeper {
             return;
         }
         list_.copyWorn(player_);
-        const PartList::Parts worn = list_.parts();
-        if (worn.isEmpty() || worn.has(wanted)) {
+        worn_ = list_.parts();
+        if (worn_.isEmpty() || worn_.has(wanted)) {
             list_.close();
             tries_ = 0;
             return;
@@ -131,8 +148,10 @@ class BuildKeeper {
 
     void finish() {
         if (Player::current() == player_ && !hasOtherModel()) {
-            if (body_.isLoaded()) {
+            if (body_.isLoaded() && wearsTheSame()) {
                 player_.wearEdited(body_);
+            } else if (body_.isLoaded()) {
+                tries_--; /* the game did not refuse it */
             } else if (frameNumber() - loadStart_ < loadFrames) {
                 return;
             }
@@ -148,6 +167,7 @@ class BuildKeeper {
     int32_t tries_ = 0;
     Player player_;
     PartList list_;
+    PartList::Parts worn_;
     Outfit body_;
     uint32_t checkedAt_ = 0;
     uint32_t loadStart_ = 0;

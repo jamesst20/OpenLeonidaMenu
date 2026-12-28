@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <utility>
 #include <vector>
 
 using namespace ol;
@@ -173,6 +174,7 @@ PartListData::Entry entries[2][PartListData::most];
 int32_t openLists;
 bool canLoad;
 std::vector<uint32_t> worn;
+std::vector<uint32_t> loaded; /* to be put on */
 
 bool wears(uint32_t part) {
     return std::ranges::find(worn, part) != worn.end();
@@ -225,9 +227,9 @@ bool loadList(uint32_t number, int32_t flags, menu::abi::PartListLoadOptions) {
     PartListData &list = lists[number & 1U];
     list.outfit = loadedOutfit;
     list.variant = loadedVariant;
-    worn.clear();
+    loaded.clear();
     for (uint32_t i = 0; i < list.count; i++) {
-        worn.push_back(list.entries[i].part);
+        loaded.push_back(list.entries[i].part);
     }
     return true;
 }
@@ -256,7 +258,26 @@ void makePerson(uint64_t model = FakeShapes::lucia) {
 
 /* --- The page -------------------------------------------------------------------------------- */
 
-using Wear = test::Recorded<natives::pedWear>;
+/* Keeps its last call, and gives the player what was loaded. */
+struct Wear {
+    static inline int32_t count;
+    static inline NativeSlot args[NativeCall::maxArguments];
+
+    static void use() {
+        count = 0;
+        loaded.clear();
+        test::put(natives::pedWear, run);
+    }
+
+  private:
+    static void run(NativeContext *context) {
+        count++;
+        std::copy_n(context->args, context->argumentCount, args);
+        if (!loaded.empty()) {
+            worn = std::exchange(loaded, {});
+        }
+    }
+};
 using SaveParts = test::Recorded<menu::natives::characterSaveParts>;
 
 /* The game with a player whose body can change. */
@@ -539,6 +560,23 @@ TEST(wearsTheBuildOfTheChosenRatings) {
     CHECK_EQUAL(Wear::count, 2);
     CHECK(wears(luciaBuilds[5]) && !wears(luciaBuilds[0]));
     CHECK_EQUAL(SaveParts::count, 0); /* the save of the game keeps its own body */
+    CHECK_EQUAL(openLists, 0);
+}
+
+TEST(ratingsKeepClothesThatChangeMeanwhile) {
+    constexpr uint32_t newShirt = shirt + 1;
+    startBody(shreddedLucia, FakeShapes::lucia, true);
+    addPart(newShirt, shirts);
+    canLoad = false;
+    test::frames(5);
+    CHECK_EQUAL(Wear::count, 0);
+    worn = {newShirt, wideBuild}; /* while the new body loads */
+    canLoad = true;
+    test::frames(5);
+    CHECK_EQUAL(Wear::count, 0);
+    test::frames(100);
+    CHECK_EQUAL(Wear::count, 1);
+    CHECK(wears(newShirt) && wears(luciaBuilds[5]) && !wears(shirt));
     CHECK_EQUAL(openLists, 0);
 }
 
