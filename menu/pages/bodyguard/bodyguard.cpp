@@ -4,6 +4,7 @@
 #include "bodyguard/formation.hpp"
 #include "common/arming.hpp"
 #include "common/fight.hpp"
+#include "common/fixed_list.hpp"
 #include "common/open_place.hpp"
 #include "common/people.hpp"
 #include "common/spawned.hpp"
@@ -45,10 +46,23 @@ int32_t chosen; /* the guard to delete, from 1 */
 Spawned<Person, mostGuards> guards;
 int32_t wanted; /* still to come */
 FormationOrders orders;
+FormationOrders outsideOrders; /* for guards that the crew has no room for */
 Arming arming;
 float fightLeft; /* seconds, after the player shot */
 bool isFighting;
 Spawned<Person, mostGuards> attacking; /* those who were told to */
+
+/* The number of the crew that somebody belongs to, or -1. */
+int32_t crewOf(const Person &person) {
+    constexpr int32_t none = -1;
+    auto *const find = menu::addresses::crewMember.function<uintptr_t(uint32_t number)>();
+    const uintptr_t object = person.object();
+    const uintptr_t member = find && object ? find(memory::read<uint32_t>(object + values::entityId.get())) : 0;
+    if (!member || memory::read<int32_t>(member + menu::values::crewMemberCrews.get()) <= 0) {
+        return none;
+    }
+    return memory::read<uint8_t>(member + menu::values::crewMemberCrew.get());
+}
 
 /* --- New guards ------------------------------------------------------------------------------ */
 
@@ -134,6 +148,11 @@ Person nearestTarget() {
     return nearest;
 }
 
+void forgetOrders() {
+    orders.forget();
+    outsideOrders.forget();
+}
+
 /* An order starts an attack from the beginning, so everybody gets it only once. Nobody in the player's crew obeys it:
  * they stay with the player. */
 void attackOnce(const Person &guard, const Person &target) {
@@ -162,7 +181,7 @@ void think() {
     attacking.forgetGone();
     if (isFighting != static_cast<bool>(found)) {
         isFighting = !isFighting;
-        orders.forget();
+        forgetOrders();
         if (!isFighting) {
             endFight();
         }
@@ -174,7 +193,7 @@ void think() {
             }
         } else if (guard.distanceTo(Player::current()) > static_cast<float>(chaseDistance)) {
             guard.stop();
-            orders.forget();
+            forgetOrders();
             if (following && attacking.has(guard)) {
                 guard.followPlayer();
             }
@@ -195,11 +214,29 @@ bool isAnyInConvoy() {
     return false;
 }
 
+/* The game leads its crew itself, but only has room for 19 people in one. */
+void leadOutsiders() {
+    constexpr float farAround = 4.0F; /* metres, to leave room for the crew */
+    const int32_t crew = crewOf(Player::current());
+    FixedList<Person, mostGuards> outsiders;
+    for (const Person &guard : guards) {
+        if (crewOf(guard) != crew) {
+            outsiders.add(guard);
+        }
+    }
+    outsideOrders.update(outsiders, Formation::Circle, farAround);
+}
+
 void walkAlong() {
     if (Player::current().vehicle() || isAnyInConvoy()) {
-        orders.forget();
+        forgetOrders();
+        return;
+    }
+    orders.update(guards, static_cast<Formation>(formation), static_cast<float>(spacing));
+    if (static_cast<Formation>(formation) == Formation::Loose) {
+        leadOutsiders();
     } else {
-        orders.update(guards, static_cast<Formation>(formation), static_cast<float>(spacing));
+        outsideOrders.forget();
     }
 }
 
@@ -238,7 +275,7 @@ void changeInvincible() {
 }
 
 void changeFollowing() {
-    orders.forget();
+    forgetOrders();
     attacking.forgetAll();
     if (following) {
         eachGuard([](const Person &guard) { guard.followPlayer(); });
@@ -287,22 +324,12 @@ void deleteAll() {
 
 /* --- Others who follow the player ------------------------------------------------------------- */
 
-/* The number of the crew that somebody belongs to, or -1. */
-int32_t crewOf(const Person &person) {
-    constexpr int32_t none = -1;
-    auto *const find = menu::addresses::crewMember.function<uintptr_t(uint32_t number)>();
-    const uintptr_t object = person.object();
-    const uintptr_t member = find && object ? find(memory::read<uint32_t>(object + values::entityId.get())) : 0;
-    if (!member || memory::read<int32_t>(member + menu::values::crewMemberCrews.get()) <= 0) {
-        return none;
-    }
-    return memory::read<uint8_t>(member + menu::values::crewMemberCrew.get());
-}
+constexpr int32_t mostCompanions = mostGuards + 20; /* with a whole crew of others */
 
-/* Everybody in the player's crew or away from it to fight, but not who belongs to a mission. */
-FixedList<Person, 32> companions() {
+/* The guards who follow and everybody else in the player's crew, but not who belongs to a mission. */
+FixedList<Person, mostCompanions> companions() {
     constexpr float radius = 200.0F;
-    static FixedList<Person, 32> found;
+    static FixedList<Person, mostCompanions> found;
     static int32_t crew;
     found.clear();
     crew = crewOf(Player::current());
@@ -311,8 +338,8 @@ FixedList<Person, 32> companions() {
     }
     eachNear(EntityKind::Person, radius, [](const Entity &entity) {
         const Person person = entity.asPerson();
-        const bool isGuard = guards.has(person);
-        if (attacking.has(person) || (crewOf(person) == crew && (isGuard || !person.isFromMission()))) {
+        const bool isGuard = guards.has(person) && (following || attacking.has(person) || crewOf(person) == crew);
+        if (isGuard || (crewOf(person) == crew && !person.isFromMission())) {
             found.add(person);
         }
     });
@@ -320,7 +347,7 @@ FixedList<Person, 32> companions() {
 }
 
 void sendAway() {
-    const FixedList<Person, 32> people = companions();
+    const FixedList<Person, mostCompanions> people = companions();
     for (const Person &person : people) {
         person.stopFollowing();
         if (guards.has(person)) {
@@ -329,14 +356,14 @@ void sendAway() {
         }
         walkAround(person);
     }
-    orders.forget();
+    forgetOrders();
     if (people.isEmpty()) {
         showHelp("Nobody follows you.");
     }
 }
 
 void deleteCompanions() {
-    const FixedList<Person, 32> people = companions();
+    const FixedList<Person, mostCompanions> people = companions();
     for (const Person &person : people) {
         person.remove();
     }
@@ -378,7 +405,7 @@ void reset() {
     isFighting = false;
     attacking.forgetAll();
     arming.forget();
-    orders.forget();
+    forgetOrders();
 }
 
 constexpr IntRange amountRange = {.min = 1, .max = mostGuards, .step = 1, .initial = 1};
@@ -495,7 +522,7 @@ void addGuard(const Person &person) {
 }
 
 void callGuard(const Person &guard) {
-    orders.forget();
+    forgetOrders();
     attacking.forget(guard);
     if (following) {
         guard.followPlayer();
