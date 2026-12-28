@@ -132,3 +132,56 @@ TEST(theJetpackFliesFromR1UntilTheGround) {
     CHECK_EQUAL(Move::count, moves + 5);
     CHECK(test::choose("Jetpack (R1 up, L1 down, L3 fast)"));
 }
+
+TEST(goesThroughAWallAndIsSolidAgainBehindIt) {
+    using Collision = test::Recorded<menu::natives::entityCollision>;
+    static float ground;
+    static bool isGroundThere;
+    openMovement();
+    Collision::use();
+    ground = fake::playerPosition.z - 1.0F;
+    isGroundThere = true;
+    test::put(
+        natives::surfaceHeight, +[](NativeContext *context) {
+            std::memcpy(context->args[3].p, &ground, sizeof ground);
+            context->result[0].u = isGroundThere ? 1 : 0;
+        });
+    const auto pushStick = [](int8_t way = -128) {
+        ol_core_pad(0, 0, way, 0, 0);
+        test::game.frameIndex++;
+        ol_core_tick();
+    };
+    CHECK(test::choose("Walk through walls"));
+    pushStick();
+    CHECK_EQUAL(Move::count, 0);
+
+    isBlocked = true;
+    pushStick();
+    CHECK_EQUAL(Collision::args[2].u, 0);
+    CHECK_EQUAL(Move::count, 1);
+    CHECK(movedTo().y > fake::playerPosition.y);
+    CHECK_EQUAL(movedTo().z, fake::playerPosition.z);
+
+    /* In an empty building. */
+    isBlocked = false;
+    isGroundThere = false;
+    for (int32_t i = 0; i < 20; i++) {
+        pushStick(0);
+    }
+    CHECK_EQUAL(Collision::args[2].u, 0);
+    CHECK_EQUAL(movedTo().z, fake::playerPosition.z);
+
+    isGroundThere = true;
+    pushStick();
+    CHECK_EQUAL(Collision::args[2].u, 1);
+
+    /* Without a wall in the way. */
+    isGroundThere = false;
+    pushStick();
+    CHECK_EQUAL(Collision::args[2].u, 0);
+    isGroundThere = true;
+    pushStick(0);
+    CHECK_EQUAL(Collision::count, 4);
+    CHECK_EQUAL(Collision::args[2].u, 1);
+    CHECK(test::choose("Walk through walls"));
+}
