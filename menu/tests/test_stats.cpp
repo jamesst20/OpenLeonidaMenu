@@ -1,3 +1,4 @@
+#include "self/body_rating.hpp"
 #include "stats/fitness.hpp"
 
 #include "check.hpp"
@@ -181,7 +182,10 @@ void putNatives() {
     test::put(
         menu::natives::fitnessLevel, +[](NativeContext *context) {
             static const int32_t rules[] = {0, 0, pointsForLevel, hoursForLevel};
-            const bool isLevel = context->args[2].i < SkillState::mostLevel;
+            constexpr uint64_t strengthKind = 1;
+            const Character who = context->args[0].u == luciaOwner ? Character::Lucia : Character::Jason;
+            const Skill skill = context->args[1].u == strengthKind ? Skill::Strength : Skill::Cardio;
+            const bool isLevel = context->args[2].i < mostLevelOf(who, skill);
             std::memcpy(context->args[3].p, &isLevel, sizeof isLevel);
             context->result[0].u = reinterpret_cast<uintptr_t>(rules);
         });
@@ -247,6 +251,49 @@ TEST(givesProgressAndKeepsItWithANewLevel) {
     CHECK_EQUAL(lucia().strength.points, 15);
     CHECK_EQUAL(levelsChanged, 1);
     CHECK_EQUAL(of(Character::Jason).data.strength.level, 0);
+}
+
+TEST(onlyTheStrengthOfLuciaHasAFifthLevel) {
+    openLucia();
+    change("Strength level", buttons::padRight, 4);
+    CHECK_EQUAL(lucia().strength.level, 4);
+    CHECK_EQUAL(lucia().unknown2[0], 0U); /* the body type stays the game's */
+    change("Strength window", buttons::padRight);
+    CHECK_EQUAL(timer(1), now + window);
+    change("Cardio level", buttons::padRight, 3);
+    CHECK_EQUAL(lucia().cardio.level, 3);
+    test::press(buttons::padRight);
+    CHECK(lucia().cardio.level < 4);
+
+    test::press(buttons::circle);
+    CHECK(test::choose("Jason"));
+    test::frames(60);
+    change("Strength level", buttons::padRight, 3);
+    CHECK_EQUAL(of(Character::Jason).data.strength.level, 3);
+    test::press(buttons::padRight);
+    CHECK(of(Character::Jason).data.strength.level < 4);
+}
+
+TEST(maxAllNeitherGivesNorTakesTheFifthLevel) {
+    openLucia();
+    CHECK(test::choose("Max all"));
+    CHECK_EQUAL(lucia().strength.level, 3);
+    CHECK_EQUAL(lucia().cardio.level, 3);
+    change("Strength level", buttons::padRight);
+    CHECK_EQUAL(lucia().strength.level, 4);
+    CHECK(test::choose("Max all"));
+    CHECK_EQUAL(lucia().strength.level, 4);
+    CHECK_EQUAL(lucia().cardio.level, 3);
+}
+
+TEST(lockFitnessKeepsTheFifthLevel) {
+    openLucia();
+    change("Strength level", buttons::padRight, 4);
+    CHECK(test::choose("Lock fitness"));
+    lucia().strength.level = 3; /* the game took a level */
+    test::frames(31);
+    CHECK_EQUAL(lucia().strength.level, 4);
+    CHECK(test::choose("Lock fitness"));
 }
 
 TEST(opensATrainingWindow) {
@@ -350,4 +397,99 @@ TEST(changesARelationshipThatTheStoryLimits) {
     test::frames(11);
     CHECK_EQUAL(shownTier, 2);
     CHECK_EQUAL(together.isLocked, 1);
+}
+
+TEST(keepsTheChosenRatingsOfTheBody) {
+    openLucia();
+    test::putRest(needs<bodyRatingNeeds>);
+    test::frame();
+    uint32_t &type = lucia().unknown2[0];
+    uint32_t &fat = lucia().unknown2[1];
+    uint32_t &shown = objectOf(Character::Lucia).unknown5[2];
+    type = 6; /* Medium muscle with High fat */
+    fat = 2;
+    shown = 6;
+    change("Muscle rating", buttons::padRight, 4); /* Max, and the fat stays the game's */
+    test::frames(31);
+    CHECK_EQUAL(type, 14U);
+    CHECK_EQUAL(fat, 2U);
+    CHECK_EQUAL(shown, 14U);
+    CHECK_EQUAL(keptBodyTypes[0], 14);
+
+    type = 7; /* the game worked it out again, with more fat */
+    fat = 3;
+    test::frames(31);
+    CHECK_EQUAL(type, 15U);
+    CHECK_EQUAL(fat, 3U);
+    CHECK_EQUAL(shown, 15U);
+
+    change("Body fat rating", buttons::padRight); /* Low */
+    test::frames(31);
+    CHECK_EQUAL(type, 12U);
+    CHECK_EQUAL(fat, 0U);
+    CHECK_EQUAL(shown, 12U);
+    CHECK_EQUAL(of(Character::Jason).data.unknown2[0], 0U);
+
+    change("Muscle rating", buttons::padRight, 2); /* past Max Enhanced, round to the game's own */
+    change("Body fat rating", buttons::padLeft);
+    type = 5;
+    fat = 1;
+    test::frames(31);
+    CHECK_EQUAL(type, 5U);
+    CHECK_EQUAL(shown, 12U);
+    CHECK_EQUAL(keptBodyTypes[0], BodyRating::noType);
+}
+
+TEST(enhancedMuscleIsOneBodyType) {
+    openLucia();
+    test::putRest(needs<bodyRatingNeeds>);
+    test::frame();
+    uint32_t &type = lucia().unknown2[0];
+    uint32_t &fat = lucia().unknown2[1];
+    uint32_t &shown = objectOf(Character::Lucia).unknown5[2];
+    const auto strength = Fitness::of(Character::Lucia).read(Skill::Strength).level;
+    type = 7; /* Medium muscle with Max fat */
+    fat = 3;
+    shown = 7;
+    change("Muscle rating", buttons::padLeft); /* the last one */
+    test::frames(31);
+    CHECK_EQUAL(type, 16U);
+    CHECK_EQUAL(fat, 0U);
+    CHECK_EQUAL(shown, 16U);
+    CHECK_EQUAL(Fitness::of(Character::Lucia).read(Skill::Strength).level, strength);
+
+    change("Body fat rating", buttons::padRight, 4); /* there is no such type with more fat */
+    test::frames(31);
+    CHECK_EQUAL(type, 16U);
+    CHECK_EQUAL(fat, 0U);
+
+    change("Muscle rating", buttons::padLeft); /* Max, and the chosen fat counts again */
+    test::frames(31);
+    CHECK_EQUAL(type, 15U);
+    CHECK_EQUAL(fat, 3U);
+}
+
+TEST(leavesEnhancedMuscleWithOneRatingAlone) {
+    constexpr int32_t enhanced = BodyRating::enhancedType;
+    CHECK_EQUAL((BodyRating{.muscle = 1}.typeWith(enhanced)), 0);
+    CHECK_EQUAL((BodyRating{.fat = 4}.typeWith(enhanced)), enhanced);
+    CHECK_EQUAL((BodyRating{.fat = 4}.typeWith(enhanced + 1)), BodyRating::noType);
+    CHECK_EQUAL((BodyRating{}.typeWith(enhanced)), BodyRating::noType);
+}
+
+TEST(savesTheRatingsOfEachCharacter) {
+    openLucia();
+    test::putRest(needs<bodyRatingNeeds>);
+    test::frame();
+    change("Muscle rating", buttons::padRight, 4);
+    change("Body fat rating", buttons::padRight, 2);
+    test::press(buttons::circle);
+    CHECK(test::choose("Jason"));
+    change("Muscle rating", buttons::padLeft); /* from the game's own to the last one */
+    test::press(test::openCombo);
+    const std::string &saved = test::game.saved;
+    CHECK(saved.find("muscle_rating_lucia=4\n") != std::string::npos);
+    CHECK(saved.find("fat_rating_lucia=2\n") != std::string::npos);
+    CHECK(saved.find("muscle_rating_jason=4\n") != std::string::npos);
+    CHECK(saved.find("fat_rating_jason=0\n") != std::string::npos);
 }
