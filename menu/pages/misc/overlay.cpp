@@ -256,7 +256,7 @@ constexpr auto policeNeeds = needs<natives::wantedLevel, menu::natives::policeAc
 
 constexpr Item items[] = {
     Toggle("FPS", showRate).about("How many pictures the game shows in each second"),
-    Toggle("Frame time (ms)", showFrameTime).about("How long one picture takes; only shown together with FPS"),
+    Toggle("Frame time (ms)", showFrameTime).about("How long the game needs for one picture"),
     Toggle("CPU temperature", showCpu),
     Toggle("GPU temperature (whole chip)", showChip),
     Toggle("Fan speed", showFan),
