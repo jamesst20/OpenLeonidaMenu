@@ -309,6 +309,26 @@ TEST(wearsAndSavesAPartOfTheBody) {
     CHECK(wears(firstMuscle + 3) && !wears(firstMuscle + 1)); /* the last one changes nothing */
 }
 
+TEST(doesNotSaveTheBodyOfSomebodyElse) {
+    openBody();
+    test::put(
+        addresses::outfitFind,
+        +[](uint64_t model, uint32_t variant) { return detail::GameOutfit{.id = model, .variant = variant}; });
+    test::press(buttons::circle);
+    CHECK(test::choose("Model Changer"));
+    CHECK(test::choose("Main Characters (2)"));
+    CHECK(test::choose("Jason Duval"));
+    test::frames(3);
+    CHECK_EQUAL(Wear::count, 1);
+    test::press(buttons::circle);
+    test::press(buttons::circle);
+    CHECK(test::choose("Body shape"));
+    change("Muscle", buttons::padRight);
+    CHECK_EQUAL(Wear::count, 2);
+    test::frames(60);
+    CHECK_EQUAL(SaveParts::count, 0);
+}
+
 TEST(theMiddleOfABodySliderIsNormal) {
     openBody();
     change("Body fat", buttons::padRight);
