@@ -46,15 +46,83 @@ void runFaster(const Player &player) {
     }
 }
 
-/* Only where something is in the way; elsewhere the player walks as always. */
-void walkThrough(const Player &player) {
-    constexpr float reach = 0.6F; /* metres */
-    constexpr float speed = 3.0F;
-    const Vec3 direction = flatStick();
-    if (direction.lengthSquared() > 0.0F && !player.canMoveBy(direction * reach)) {
-        player.setPosition(player.position() + (direction * (speed * frameSeconds())));
+/* Only where something is in the way; elsewhere the player walks as always. In a wall nothing holds the player, who
+ * would be pushed back out otherwise. Many buildings are empty and have no floor, so this carries them until there is
+ * ground again. */
+class WallWalk {
+  public:
+    void update(const Player &player) {
+        constexpr float reach = 0.6F; /* metres */
+        constexpr float speed = 3.0F;
+        constexpr float longest = 0.5F; /* seconds without anything in the way until the player is out */
+        const Vec3 direction = flatStick();
+        const bool isPushing = direction.lengthSquared() > 0.0F;
+        if (isPushing && !player.canMoveBy(direction * reach)) {
+            left_ = longest;
+        }
+        if (walker_ == player && isElsewhere(player)) {
+            stop();
+        }
+        const bool isInside = !hasGround(player.position()) && (walker_ == player || hasLeftWorld(player));
+        wasOnGround_ = hasGround(player.position());
+        if (!isInside && (!isPushing || left_ <= 0.0F)) {
+            stop();
+            return;
+        }
+        left_ -= frameSeconds();
+        if (walker_ != player) {
+            stop();
+            walker_ = player;
+            setSolid(false);
+            level_ = player.position().z;
+        }
+        Vec3 place = player.position() + (direction * (speed * frameSeconds()));
+        place.z = level_;
+        if (hasGround(place)) {
+            constexpr float middle = 1.0F; /* of a person, above the ground */
+            place.z = ground_ + middle;
+            level_ = place.z;
+        }
+        player.setPosition(place);
     }
-}
+
+    void stop() {
+        if (walker_.handle()) {
+            setSolid(true);
+            walker_ = {};
+        }
+    }
+
+  private:
+    void setSolid(bool solid) const { menu::natives::entityCollision.call(walker_, solid, 0, 1); }
+
+    /* Such as after a teleport. */
+    [[nodiscard]] bool isElsewhere(const Player &player) const {
+        constexpr float held = 3.0F; /* metres */
+        const float height = player.position().z - level_;
+        return height > held || height < -held;
+    }
+
+    /* Some buildings can be entered without a wall. Only there is nothing at all below. */
+    [[nodiscard]] bool hasLeftWorld(const Player &player) const {
+        float height = 0.0F;
+        return wasOnGround_ && !surfaceBelow(player.position(), height);
+    }
+
+    /* A hole or a cliff is no ground to walk on. */
+    bool hasGround(const Vec3 &place) {
+        constexpr float near = 2.0F; /* metres */
+        return surfaceBelow(place, ground_) && place.z - ground_ < near;
+    }
+
+    Entity walker_;
+    float left_ = 0.0F;
+    float level_ = 0.0F;  /* the player's height */
+    float ground_ = 0.0F; /* below the player */
+    bool wasOnGround_ = false;
+};
+
+WallWalk wallWalk;
 
 /* --- In the air ------------------------------------------------------------------------------ */
 
@@ -234,6 +302,7 @@ void frame() {
     const Player player = Player::current();
     const Vehicle vehicle = player.vehicle();
     if (fly(player, vehicle) || !player || vehicle) {
+        wallWalk.stop();
         return;
     }
     if (superJump || hulk) {
@@ -244,7 +313,9 @@ void frame() {
         runFaster(player);
     }
     if (throughWalls) {
-        walkThrough(player);
+        wallWalk.update(player);
+    } else {
+        wallWalk.stop();
     }
     if (wingsuit) {
         glide(player);
@@ -287,7 +358,9 @@ constexpr Item items[] = {
         .needs(noClipNeeds)
         .about("You or your vehicle fly through everything; steer with the left stick"),
     Choice("No clip speed", noClipSpeed, noClipNames).needs(noClipNeeds),
-    Toggle("Walk through walls", throughWalls).needs(runNeeds).about("Walk against a wall to go through it"),
+    Toggle("Walk through walls", throughWalls)
+        .needs(needs<Entity::moveNeeds, menu::natives::entityCollision, natives::surfaceHeight>)
+        .about("Walk against a wall to go through it"),
     Section("In the air"),
     Choice("Multi jump (jump in air)", airJumps, airJumpNames)
         .needs(airNeeds)
