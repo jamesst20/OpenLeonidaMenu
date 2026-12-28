@@ -15,12 +15,18 @@ constexpr bool hasWindow(Skill skill) {
 }
 
 struct SkillState {
-    int32_t level = 0;    /* from 1 to mostLevel */
+    int32_t level = 0;    /* from 1 to mostLevelOf() */
     int32_t progress = 0; /* to the next level, in percent */
     int32_t window = 0;   /* time left to train, in percent */
 
-    static constexpr int32_t mostLevel = 4;
+    static constexpr int32_t mostLevel = 4; /* that everybody can reach */
 };
+
+/* The game has a fifth level only for the strength of Lucia. */
+constexpr int32_t mostLevelOf(Character who, Skill skill) {
+    const bool hasFifth = who == Character::Lucia && skill == Skill::Strength;
+    return hasFifth ? SkillState::mostLevel + 1 : SkillState::mostLevel;
+}
 
 /* The fitness that the game keeps for one character. Get it anew in every frame. */
 class Fitness {
@@ -41,6 +47,12 @@ class Fitness {
 
     void setCondition(bool isTired, bool isHungry) const;
     void skipTrainingCooldown() const;
+
+    /* What the game last made of the strength and the weight: the rating of muscle times four, plus the one of body
+     * fat, each from 0 to 3. 16 for the enhanced muscle of Lucia. */
+    [[nodiscard]] int32_t bodyType() const;
+    /* Also changes what the fitness app shows, which the game only does some time later. */
+    void setBodyType(int32_t type) const;
 
   private:
     constexpr Fitness(Character who, uintptr_t object, uintptr_t data) : object_(object), data_(data), who_(who) {}

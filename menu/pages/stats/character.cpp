@@ -1,5 +1,6 @@
 #include "stats/character.hpp"
 
+#include "self/body_rating.hpp"
 #include "stats/fitness.hpp"
 
 using namespace ol;
@@ -90,6 +91,12 @@ void setAttribute(Character who, int32_t attribute, int32_t value) {
 
 constexpr IntRange attributeRange = {.min = 0, .max = 100, .step = 10};
 constexpr IntRange levelRange = {.min = 1, .max = SkillState::mostLevel, .step = 1, .initial = 1};
+constexpr IntRange luciaStrengthRange = {
+    .min = 1,
+    .max = mostLevelOf(Character::Lucia, Skill::Strength),
+    .step = 1,
+    .initial = 1,
+};
 constexpr IntRange percentRange = {.min = 0, .max = 100, .step = 10};
 
 namespace condition {
@@ -109,7 +116,8 @@ struct Sheet {
     constexpr SkillState &operator[](Skill skill) { return skills[static_cast<int32_t>(skill)]; }
 
     [[nodiscard]] bool isChanged() const {
-        return lockProfile || lockFitness || noCooldown || condition != condition::decidedByGame;
+        return lockProfile || lockFitness || noCooldown || condition != condition::decidedByGame ||
+               body != BodyRating{};
     }
 
     void refresh() {
@@ -143,6 +151,7 @@ struct Sheet {
     void changeProgress(Skill skill) { Fitness::of(who).setProgress(skill, (*this)[skill].progress); }
     void changeWindow(Skill skill) { Fitness::of(who).setWindow(skill, (*this)[skill].window); }
 
+    /* Leaves the fifth level of strength to who asks for it, but does not take it away. */
     void maxAll() {
         for (int32_t i = 0; i < attributeCount; i++) {
             attributes[i] = attributeRange.max;
@@ -153,7 +162,12 @@ struct Sheet {
             return;
         }
         for (const Skill skill : allSkills) {
-            (*this)[skill] = {.level = levelRange.max, .progress = percentRange.max, .window = percentRange.max};
+            const int32_t level = (*this)[skill].level;
+            (*this)[skill] = {
+                .level = level > SkillState::mostLevel ? level : SkillState::mostLevel,
+                .progress = percentRange.max,
+                .window = percentRange.max,
+            };
             changeLevel(skill);
             if (hasWindow(skill)) {
                 changeWindow(skill);
@@ -166,6 +180,8 @@ struct Sheet {
     int32_t attributes[attributeCount] = {};
     SkillState skills[count(allSkills)];
     int32_t condition = condition::decidedByGame;
+    BodyRating body;
+    int32_t gameBodyType = BodyRating::noType; /* as last read */
     bool lockProfile = false;
     bool lockFitness = false;
     bool noCooldown = false;
@@ -206,6 +222,10 @@ struct Sheet {
             const bool isBoth = condition == condition::tiredAndHungry;
             fitness.setCondition(isBoth || condition == condition::tired, isBoth || condition == condition::hungry);
         }
+        /* The game works the body type out again once a day. A rating that was not chosen is the game's, so what is
+         * read stays right for it. */
+        gameBodyType = fitness.bodyType();
+        fitness.setBodyType(body.typeWith(gameBodyType));
     }
 
     /* Whether the game changed a percentage by more than rounding. */
@@ -231,6 +251,8 @@ bool wasOpened; /* nothing has to be read before that */
 
 void frame() {
     constexpr uint32_t refreshFrames = 30;
+    keptBodyTypes[static_cast<int32_t>(Character::Lucia)] = lucia.body.typeWith(lucia.gameBodyType);
+    keptBodyTypes[static_cast<int32_t>(Character::Jason)] = jason.body.typeWith(jason.gameBodyType);
     const bool isShown = wasOpened && isMenuOpen();
     if (!isShown && !lucia.isChanged() && !jason.isChanged()) {
         return;
@@ -247,10 +269,14 @@ constexpr Setting settings[] = {
     {"lock_fitness_lucia", lucia.lockFitness, false},
     {"no_training_cooldown_lucia", lucia.noCooldown, false},
     {"condition_lucia", lucia.condition, condition::names, condition::decidedByGame},
+    {"muscle_rating_lucia", lucia.body.muscle, luciaMuscleNames, 0},
+    {"fat_rating_lucia", lucia.body.fat, bodyRatingNames, 0},
     {"lock_profile_jason", jason.lockProfile, false},
     {"lock_fitness_jason", jason.lockFitness, false},
     {"no_training_cooldown_jason", jason.noCooldown, false},
     {"condition_jason", jason.condition, condition::names, condition::decidedByGame},
+    {"muscle_rating_jason", jason.body.muscle, bodyRatingNames, 0},
+    {"fat_rating_jason", jason.body.fat, bodyRatingNames, 0},
 };
 
 /* --- The pages ------------------------------------------------------------------------------- */
@@ -292,7 +318,8 @@ template <Sheet &sheet, int32_t index> constexpr Item attribute(const char *labe
 }
 
 template <Sheet &sheet, Skill skill> constexpr Item level(const char *label) {
-    const Item item = Number(label, sheet[skill].level, levelRange);
+    constexpr bool hasFifth = &sheet == &lucia && skill == Skill::Strength;
+    const Item item = Number(label, sheet[skill].level, hasFifth ? luciaStrengthRange : levelRange);
     return skillBadge(item.onChange([] { sheet.changeLevel(skill); }).needs(skillNeeds), skill);
 }
 
@@ -304,6 +331,16 @@ template <Sheet &sheet, Skill skill> constexpr Item progress(const char *label) 
 template <Sheet &sheet, Skill skill> constexpr Item window(const char *label) {
     const Item item = Number(label, sheet[skill].window, percentRange);
     return skillBadge(item.onChange([] { sheet.changeWindow(skill); }).needs(skillNeeds), skill);
+}
+
+template <Sheet &sheet> constexpr Item muscleRating() {
+    if constexpr (&sheet == &lucia) {
+        return Choice("Muscle rating", sheet.body.muscle, luciaMuscleNames)
+            .about("Keeps this rating and its body until set to Game. Max Enhanced always has Low body fat");
+    } else {
+        return Choice("Muscle rating", sheet.body.muscle, bodyRatingNames)
+            .about("Keeps this rating and its body. Game stops keeping it: it stays until training changes it");
+    }
 }
 
 template <Sheet &sheet>
@@ -328,7 +365,7 @@ constexpr Item sheetItems[] = {
     staminaBadge(attribute<sheet, 2>("Max melee stamina")),
     focusBadge(attribute<sheet, 3>("Max focus")),
     Section("Fitness"),
-    level<sheet, Skill::Strength>("Strength level"),
+    level<sheet, Skill::Strength>("Strength level").about("Only Lucia can have level 5"),
     progress<sheet, Skill::Strength>("Strength progress").about("How far it is to the next level, in percent"),
     window<sheet, Skill::Strength>("Strength window")
         .about("How long you can wait with training before you lose progress"),
@@ -337,6 +374,12 @@ constexpr Item sheetItems[] = {
     window<sheet, Skill::Cardio>("Cardio window").about("How long you can wait with training before you lose progress"),
     level<sheet, Skill::Focus>("Focus level"),
     progress<sheet, Skill::Focus>("Focus progress").about("How far it is to the next level, in percent"),
+    Section("Body & nutrition"),
+    muscleRating<sheet>().icon(icons::weights).needs(skillNeeds),
+    Choice("Body fat rating", sheet.body.fat, bodyRatingNames)
+        .icon(icons::weights)
+        .needs(skillNeeds)
+        .about("Keeps this rating and its body. Game stops keeping it: it stays until meals change it"),
     Section("Training"),
     Toggle("Lock fitness", sheet.lockFitness)
         .icon(icons::lock)
