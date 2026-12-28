@@ -30,6 +30,13 @@ TEST(givesEverybodyTheirPlace) {
     CHECK(isPlace(Formation::Beside, 1, 2, {.right = -2.0F, .ahead = 0.0F}));
 }
 
+TEST(aBigCircleHasRoomForEverybody) {
+    constexpr float reach = 0.7F;
+    const FormationPlace first = placeIn(Formation::Circle, 0, FormationOrders::most, 2.0F);
+    const FormationPlace second = placeIn(Formation::Circle, 1, FormationOrders::most, 2.0F);
+    CHECK(std::hypot(first.right - second.right, first.ahead - second.ahead) > reach);
+}
+
 TEST(repeatsAnOrderOnlyWhenItChanges) {
     using WalkTo = test::Recorded<natives::pedWalkTo>;
     using StopTasks = test::Recorded<natives::pedStopTasks>;
