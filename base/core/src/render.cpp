@@ -156,7 +156,7 @@ void RowObjects::updateHeading(const RowPainter &painter, const RowStyle &style,
     painter.drawHeadingLines(index, label.textWidth());
 }
 
-/* Shows a choice with its position, or only one of them when both would cover the label. */
+/* Shows a choice with its position, or only one of them when both would cover the label. A long name gets smaller. */
 void RowObjects::showChoice(const Box &box, const TextSpan &name, const ViewRow &row, float space) const {
     const float gap = static_cast<float>(name.size) * 0.4F;
     const auto fits = [&] { return value.textWidth() + gap < space; };
@@ -169,6 +169,15 @@ void RowObjects::showChoice(const Box &box, const TextSpan &name, const ViewRow 
     value.place(Html(Align::Right, name).text(), box, name.text[0] != '\0');
     if (fits()) {
         return;
+    }
+    constexpr float smaller[] = {0.85F, 0.7F, 0.55F};
+    for (const float part : smaller) {
+        TextSpan small = name;
+        small.size = static_cast<int32_t>(static_cast<float>(name.size) * part);
+        value.place(Html(Align::Right, small).text(), box);
+        if (fits()) {
+            return;
+        }
     }
     if (row.choices == 0) {
         value.setVisible(false);
