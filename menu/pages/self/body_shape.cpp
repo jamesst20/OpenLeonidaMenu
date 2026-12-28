@@ -5,6 +5,7 @@
 #include "common/slot_changes.hpp"
 #include "common/slot_names.hpp"
 #include "self/body_sliders.hpp"
+#include "self/model.hpp"
 
 using namespace ol;
 
@@ -267,9 +268,9 @@ class BodyChanger {
     void finish() {
         if (Player::current() == player_) {
             if (body_.isLoaded()) {
-                player_.wear(body_);
+                player_.wearEdited(body_);
                 wornSince_ = frameNumber();
-                isUnsaved_ = true;
+                isUnsaved_ = !hasOtherModel(); /* the body of somebody else does not belong into the story */
             } else if (frameNumber() - loadStart_ < loadFrames) {
                 return;
             } else {
