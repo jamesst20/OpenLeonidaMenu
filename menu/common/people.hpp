@@ -11,6 +11,11 @@ const char *guideNameOf(const ol::CatalogEntry &entry);
 
 bool isAnimalModel(uint64_t model);
 
+enum class Sex : uint8_t { Unknown, Female, Male };
+
+/* Unknown for animals, and for the story characters other than Lucia and Jason. */
+Sex sexOf(uint64_t model);
+
 /* The model of somebody in it. */
 uint64_t randomModel(const ol::CatalogGroup &group);
 
