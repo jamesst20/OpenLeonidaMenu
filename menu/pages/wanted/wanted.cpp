@@ -1,6 +1,7 @@
 #include "wanted/wanted.hpp"
 
 #include "common/fight.hpp"
+#include "common/fixed_list.hpp"
 #include "common/map_mark.hpp"
 
 using namespace ol;
@@ -26,7 +27,13 @@ int32_t frozenStars = -1; /* before the switch has seen the level */
 bool isIgnoredByPolice;
 
 EntitySwitch switches[] = {
-    {incognito, [](const Entity &player, bool on) { menu::natives::peopleIgnore.call(player, on); }},
+    {
+        incognito,
+        [](const Entity &player, bool on) {
+            menu::natives::peopleIgnore.call(player, on);
+            menu::natives::alarmsClear.call(0);
+        },
+    },
     {isIgnoredByPolice, [](const Entity &player, bool on) { menu::natives::policeIgnore.call(player, on); }},
 };
 
@@ -119,6 +126,45 @@ class PoliceMarks {
     static inline int32_t shown_ = 0;
 };
 
+/* The game's own switch for people leaves out animals and those who noticed the player before. */
+class Unaware {
+  public:
+    static void update(const Player &player) {
+        constexpr uint32_t framesBetween = 10;
+        constexpr float radius = 40.0F; /* metres */
+        if (frameNumber() % framesBetween != 0) {
+            return;
+        }
+        for (int32_t i = people_.size() - 1; i >= 0; i--) {
+            const Person person = people_[i];
+            const bool isNear = person && person.distanceTo(player) < radius;
+            if (incognito && isNear) {
+                continue;
+            }
+            if (person) {
+                menu::natives::pedIgnoreEvents.call(person, false);
+            }
+            people_.remove(i);
+        }
+        if (incognito) {
+            constexpr float nearRadius = 30.0F;
+            eachNear(EntityKind::Person, nearRadius, [](const Entity &entity) { consider(entity.asPerson()); });
+        }
+    }
+
+  private:
+    static void consider(const Person &person) {
+        const bool isKnown = people_.has(person);
+        if (isKnown || people_.isFull() || person == Player::current() || !person.isAlive() || isFriend(person)) {
+            return;
+        }
+        menu::natives::pedIgnoreEvents.call(person, true);
+        people_.add(person);
+    }
+
+    static inline FixedList<Person, 64> people_;
+};
+
 void frame() {
     const Player player = Player::current();
     isIgnoredByPolice = ignored || incognito;
@@ -128,6 +174,11 @@ void frame() {
     if (noCrimes || incognito) {
         menu::natives::crimesIgnore.call(player, true); /* the game forgets it after each frame */
     }
+    if (incognito) {
+        menu::natives::alarmsOff.call();
+        menu::natives::angerOff.call();
+    }
+    Unaware::update(player);
     PoliceMarks::update();
     applyLimit();
     applyDifficulty(player);
