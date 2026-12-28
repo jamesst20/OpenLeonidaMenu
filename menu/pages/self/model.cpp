@@ -501,6 +501,10 @@ constexpr Item items[] = {
 
 } // namespace
 
+bool hasOtherModel() {
+    return worn.model != 0 && worn.model != ownModel;
+}
+
 const Feature modelFeature = {.settings = settings, .init = reset, .frame = frame};
 
 const Page modelPage = {.title = "Player Model Menu", .items = items};
