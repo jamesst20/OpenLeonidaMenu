@@ -236,6 +236,8 @@ class ModelKeeper {
 
     void reset() { *this = {}; }
 
+    [[nodiscard]] bool isNew() const { return isNew_; }
+
   private:
     static constexpr uint32_t settleFrames = 300;
 
@@ -503,6 +505,10 @@ constexpr Item items[] = {
 
 bool hasOtherModel() {
     return worn.model != 0 && worn.model != ownModel;
+}
+
+bool isPlayerNew() {
+    return modelKeeper.isNew();
 }
 
 const Feature modelFeature = {.settings = settings, .init = reset, .frame = frame};
