@@ -5,6 +5,7 @@
 #include "settings/settings.hpp"
 #include "vehicle/stunts.hpp"
 
+#include "core/shortcuts.hpp"
 #include "ol/ol.hpp"
 
 #include <string>
@@ -223,32 +224,45 @@ TEST(disablingAllModsEndsTheSpeedLimit) {
     CHECK(test::game.saved.find("throttle_boost=0\n") != std::string::npos);
 }
 
-TEST(everyHotkeyHasItsRow) {
-    test::start();
-    const auto &[index, names, icons] = hotkeysPage.items[1].choice();
-    for (*index = 1; *index < names.size(); ++*index) {
-        test::game.help.clear();
-        test::press(buttons::r3 | buttons::padUp);
-        CHECK(test::game.help.find("no longer") == std::string::npos);
+TEST(everyOldHotkeyHasItsRow) {
+    for (int32_t choice = 1; choice <= 16; choice++) {
+        test::start(("hotkey_up=" + std::to_string(choice) + "\n").c_str());
+        test::frame();
+        CHECK(hotkeyPath(0));
+        if (!openRow(hotkeyPath(0))) {
+            CHECK_EQUAL(hotkeyPath(0).text, "a row of the menu");
+        }
     }
-    *index = 0;
 }
 
-TEST(hotkeysUseARowWhileR3IsHeld) {
+TEST(theFirstRowsOfQuickAccessAreInTheMenu) {
+    test::start();
+    test::frame();
+    CHECK_EQUAL(quickAccessPaths().size(), 3);
+    for (int32_t i = 0; i < quickAccessPaths().size(); i++) {
+        CHECK(openRow(quickAccessPaths().at(i)));
+    }
+    test::openMenu();
+    CHECK(test::choose("Quick access"));
+    test::frame();
+    CHECK(test::shows(">God mode<"));
+}
+
+TEST(hotkeysUseARowWhileR3AndR1AreHeld) {
     using Invincible = test::Recorded<natives::entityInvincible>;
+    constexpr uint32_t hold = buttons::r3 | buttons::r1;
     test::start("hotkey_up=1\nhotkey_right=1\n");
     Invincible::use();
     test::putRest(needs<Entity::invincibleNeeds>);
-    test::press(buttons::padUp);
-    CHECK(test::game.help.find("God mode") == std::string::npos);
-    const uint32_t hidden = test::frame(buttons::r3 | buttons::padUp | buttons::cross);
-    CHECK_EQUAL(hidden, buttons::padUp | buttons::padRight); /* only what is a hotkey */
+    test::press(buttons::r3 | buttons::padRight);
+    CHECK(isMenuOpen()); /* what opens the menu is not a hotkey */
+    test::press(test::openCombo);
+    test::game.help.clear();
+    CHECK_EQUAL(test::frame(hold | buttons::padRight | buttons::cross), buttons::padRight); /* only the hotkey */
     test::frame();
-    test::press(buttons::r3 | buttons::padUp);
-    test::press(buttons::r3 | buttons::padUp);
-    CHECK_EQUAL(test::game.help, "God mode: on");
-    test::press(buttons::r3 | buttons::padUp);
-    CHECK_EQUAL(test::game.help, "God mode: off");
+    CHECK_EQUAL(test::game.help, "God mode: On");
+    test::press(hold | buttons::padRight);
+    CHECK_EQUAL(test::game.help, "God mode: Off");
     test::game.help.clear();
     test::press(test::openCombo); /* this one opens the menu */
     CHECK(isMenuOpen());

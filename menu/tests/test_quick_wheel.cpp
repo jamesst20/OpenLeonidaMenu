@@ -4,15 +4,12 @@
 
 #include "self/self.hpp"
 
-#include "core/notice.hpp"
-#include "core/page_tree.hpp"
+#include "core/row_id.hpp"
+#include "core/shortcuts.hpp"
 #include "ol/ol.hpp"
 
-#include <cstdio>
-#include <map>
-#include <string_view>
-#include <utility>
-#include <vector>
+#include <set>
+#include <string>
 
 using namespace ol;
 
@@ -21,32 +18,15 @@ namespace {
 constexpr Stick up = {.x = 0, .y = -128};
 constexpr uint32_t hold = buttons::r3 | buttons::padLeft;
 
-/* Those that the wheel can use, each one once. */
-void collect(const Page &page, std::vector<const Page *> &pages) {
-    for (const Page *known : pages) {
-        if (known == &page) {
-            return;
-        }
-    }
-    pages.push_back(&page);
-    for (const Item &item : page.items) {
-        if (item.kind() == ItemKind::Submenu && hasSameRows(item.page())) {
-            collect(item.page(), pages);
-        }
-    }
-}
-
-bool canGoOnTheWheel(const Item &item) {
-    return item.kind() == ItemKind::Toggle || item.kind() == ItemKind::Action || item.kind() == ItemKind::Choice ||
-           item.kind() == ItemKind::Submenu;
-}
-
 void addGodMode() {
     test::putRest(needs<Entity::invincibleNeeds>);
     test::openMenu();
     CHECK(test::choose("Self Menu"));
     CHECK(test::select("God mode"));
     test::press(buttons::triangle);
+    CHECK(test::choose("Quick wheel"));
+    test::press(buttons::cross);
+    test::press(buttons::circle);
     test::press(buttons::circle);
     test::press(test::openCombo);
     CHECK(!isMenuOpen());
@@ -63,23 +43,60 @@ const Item *godMode() {
 
 } // namespace
 
-/* The wheel tells rows apart by the title of their page and their label. */
-TEST(theQuickWheelCanTellTheRowsApart) {
-    test::start();
-    std::vector<const Page *> pages;
-    collect(menuDefinition.firstPage, pages);
-    CHECK(pages.size() > 30);
-    std::map<std::pair<uint32_t, uint32_t>, const Item *> rows;
-    for (const Page *page : pages) {
-        for (const Item &item : page->items) {
-            const RowKey key = keyOf(*page, item);
-            if (canGoOnTheWheel(item) && !rows.emplace(std::pair(key.page, key.row), &item).second) {
-                std::printf("%s > %s\n", page->title, item.label());
-                CHECK(!"another row looks the same");
+namespace {
+
+/* Goes through the pages whose rows can be added to something. */
+class RowCheck {
+  public:
+    // NOLINTNEXTLINE(misc-no-recursion): the menu is not that deep
+    void visit(const Page &page, const RowPath &path, int32_t depth) {
+        if (depth > FoundPage::mostSteps || !seen_.insert(&page).second) {
+            return;
+        }
+        for (const Item &item : page.items) {
+            if (!isKindToAdd(item)) {
+                continue;
+            }
+            char id[rowIdCapacity];
+            TextWriter out(id);
+            writeRowId(out, page, item);
+            const RowPath row = path.with(id);
+            if (findRowById(page, id) != &item || !rows_.insert(row.text).second) {
+                CHECK_EQUAL(row.text, "a row of its own");
+            }
+            if (item.kind() == ItemKind::Submenu && !item.page().opened) {
+                visit(item.page(), row, depth + 1);
             }
         }
     }
-    CHECK(rows.size() > 300);
+
+    [[nodiscard]] size_t size() const { return rows_.size(); }
+
+  private:
+    std::set<const Page *> seen_;
+    std::set<std::string> rows_;
+};
+
+} // namespace
+
+TEST(everyRowHasAPathOfItsOwn) {
+    test::start();
+    RowCheck check;
+    check.visit(menuDefinition.firstPage, {}, 0);
+    CHECK(check.size() > 300);
+}
+
+TEST(aCarCanBeAddedFromItsList) {
+    test::start();
+    test::openMenu();
+    CHECK(test::choose("Vehicle Menu"));
+    CHECK(test::choose("Spawn Vehicle"));
+    test::frame();
+    const OpenedRow sports = openRow(RowPath("vehicle_menu/spawn_vehicle/sports_cars"));
+    CHECK(sports && sports.on.isSteady);
+    const FoundPage cars = openPage("vehicle_menu/spawn_vehicle/sports_cars");
+    CHECK(cars.page && cars.isSteady);
+    CHECK(cars.page->items.size() > 5);
 }
 
 TEST(theQuickWheelSwitchesAMod) {
@@ -100,8 +117,7 @@ TEST(theQuickWheelSwitchesAMod) {
     CHECK(!godMode()->toggle());
     CHECK(test::choose("Quick wheel"));
     test::frame();
-    CHECK(test::shows(">God mode<"));
-    CHECK(test::shows(">Free<"));
+    CHECK(test::shows(">1 of 8<"));
 }
 
 TEST(theQuickWheelSlowsTheGameLikeTheMenu) {
@@ -120,19 +136,15 @@ TEST(theQuickWheelSlowsTheGameLikeTheMenu) {
     CHECK_EQUAL(TimeScale::args[0].f, 1.0F);
 }
 
-TEST(aHotkeyGoesBeforeTheQuickWheel) {
+TEST(anOldHotkeyDoesNotTakeTheWheelsButtons) {
     test::start("hotkey_left=1\n"); /* God mode */
     addGodMode();
-    const char *const notice = currentNotice();
-    CHECK(notice && std::string_view(notice).find("do something else") != std::string_view::npos);
     test::frame(buttons::r3);
     test::frame(hold);
+    CHECK(isQuickWheelOpen());
+    test::frame();
+    CHECK(!godMode()->toggle());
+    test::press(buttons::r1 | hold);
     CHECK(!isQuickWheelOpen());
     CHECK(godMode()->toggle());
-    test::frame();
-    test::openMenu();
-    CHECK(test::choose("Settings Menu"));
-    CHECK(test::choose("Quick wheel"));
-    test::frame();
-    CHECK(test::shows(">Taken, choose others<"));
 }
