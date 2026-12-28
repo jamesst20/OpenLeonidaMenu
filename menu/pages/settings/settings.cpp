@@ -8,9 +8,9 @@ constexpr Item items[] = {
     Choice("Theme", config.theme.accent, themeNames).icon(icons::brush),
     Submenu("Colours & Fonts", colorsPage).icon(icons::brush),
     Submenu("Layout", layoutPage).icon(icons::laptop),
-    Submenu("Hotkeys", hotkeysPage).about("Hold R3 and press another button, without opening the menu"),
+    Submenu("Hotkeys", hotkeysPage).about("Hold R3 and R1 and press another button, without opening the menu"),
     Submenu("Quick wheel", quickWheelPage)
-        .about("Up to eight rows of the menu at hand while you play; Triangle on a row puts it there"),
+        .about("Up to eight rows of the menu at hand while you play; Triangle on a row adds it"),
     Toggle("Search with R3", config.search)
         .needs(needs<typingNeeds>)
         .about("Finds rows by their name, on this page and the pages below it"),
