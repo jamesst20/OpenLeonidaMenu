@@ -14,7 +14,8 @@ using namespace ol;
 
 namespace {
 
-/* The body of an animal does not fit the player, so they get a whole animal instead: see playAsAnimal. */
+/* A model is worn like clothes, and moves with the bones of the player. Those of an animal or of the other sex do not
+ * fit: eyes, teeth and belly bulge. So the player gets that whole body instead: see playAsWhole. */
 constexpr int32_t modelGroups = peopleGroup::firstAnimals;
 
 bool keepWeapons;
@@ -112,6 +113,10 @@ uint64_t visibleModel() {
     return worn.model != 0 && model == ownModel ? worn.model : model;
 }
 
+bool isWearingAnother() {
+    return worn.model != 0 && worn.model != ownModel;
+}
+
 /* Whoever is in neither of the two known bodies is the other character, in their own. */
 void noticeCharacter() {
     const uint64_t model = Player::current().model();
@@ -123,7 +128,7 @@ void noticeCharacter() {
 
 /* Returns false when it cannot start now. */
 bool wear(uint64_t model, uint32_t variant) {
-    if (isPlayingAsAnimal()) {
+    if (isPlayingAsWhole() && Player::current().isAnimal()) {
         showHelp("You are an animal. Choose \"Back to my character\" first.");
         return false;
     }
@@ -174,6 +179,35 @@ void wearLoaded() {
     loading = {};
 }
 
+/* A whole body fits every model, so also one that may be of either sex, such as most of the story. */
+bool needsWholeBody(uint64_t model) {
+    const Sex sex = sexOf(model);
+    return (sex == Sex::Unknown || sex != sexOf(ownBody().model())) && areKnown(playAsWholeNeeds);
+}
+
+Task afterReturn; /* what waits until the player is in their own body */
+
+/* The same as wear(), but in the right kind of body. */
+void playAs(uint64_t model, uint32_t variant) {
+    constexpr uint32_t returnFrames = 31;
+    static Look next;
+    const bool isAnimal = isPlayingAsWhole() && Player::current().isAnimal();
+    afterReturn.cancel();
+    if (!isAnimal && needsWholeBody(model)) {
+        playAsWhole(model, [] {
+            if (keepWeapons) {
+                weaponKeeper.remember();
+            }
+        });
+    } else if (!isAnimal && isPlayingAsWhole()) {
+        next = {.model = model, .variant = variant};
+        returnToOwnBody();
+        afterReturn = Scheduler::later({.frames = returnFrames}, [] { wear(next.model, next.variant); });
+    } else {
+        wear(model, variant);
+    }
+}
+
 void restore() {
     noticeCharacter();
     if (worn.model == 0) {
@@ -220,7 +254,11 @@ class ModelKeeper {
             isWaiting_ = false;
             return;
         }
-        if (worn.model != 0 && !isNew_) {
+        if (isInAnotherBody()) {
+            if (isPlayingAsWhole() && !player.isAnimal()) {
+                chosen::put(characterOf(ownBody().model()), {.model = player.model()});
+            }
+        } else if (worn.model != 0 && !isNew_) {
             chosen::put(characterOf(ownModel), worn.model == ownModel ? Look() : worn);
         }
         if (!isWaiting_) {
@@ -254,7 +292,11 @@ class ModelKeeper {
         constexpr uint32_t ownChangeFrames = 120;
         const Body now = {.handle = player.handle(), .object = player.object()};
         const bool isOwnChange = changedAt != 0 && frameNumber() - changedAt < ownChangeFrames;
-        if (isOwnChange || isInAnotherBody()) {
+        if (isInAnotherBody()) {
+            waitStart_ = frameNumber();
+            return; /* their own body is still the same one when they come back */
+        }
+        if (isOwnChange) {
             isNew_ = false;
             isWaiting_ = false;
         } else if (now != body_) {
@@ -269,7 +311,7 @@ class ModelKeeper {
         const Look look = chosen::at(playerCharacter());
         if (look.model != 0) {
             worn = {};
-            wear(look.model, look.variant);
+            playAs(look.model, look.variant);
         }
     }
 
@@ -295,27 +337,35 @@ void reset() {
     changedAt = 0;
     weaponKeeper.forget();
     modelKeeper.reset();
+    afterReturn = {};
 }
 
 void chooseRandom() {
-    wear(randomModel(peopleGroups[randomBelow(modelGroups)]), 0);
+    playAs(randomModel(peopleGroups[randomBelow(modelGroups)]), 0);
 }
 
 /* --- Model Changer --------------------------------------------------------------------------- */
 
 void choose(const CatalogEntry &entry) {
     if (isAnimalModel(entry.id)) {
-        playAsAnimal(entry.id);
+        playAsWhole(entry.id);
     } else {
-        wear(entry.id, 0);
+        playAs(entry.id, 0);
     }
 }
 
 void goBack() {
-    if (isPlayingAsAnimal()) {
-        endPlayingAsAnimal();
-    } else {
+    constexpr uint32_t returnFrames = 31;
+    afterReturn.cancel();
+    if (!isInAnotherBody()) {
         restore();
+        return;
+    }
+    const int32_t character = characterOf(ownBody().model());
+    returnToOwnBody();
+    chosen::put(character, {});
+    if (isWearingAnother() && !modelKeeper.isNew()) {
+        afterReturn = Scheduler::later({.frames = returnFrames}, restore);
     }
 }
 
@@ -324,7 +374,7 @@ extern Page modelsPage;
 void openModels(const Page & /*page*/) {
     static Catalog models;
     models = {
-        .groups = {peopleGroups.begin(), areKnown(playAsAnimalNeeds) ? peopleGroups.size() : modelGroups},
+        .groups = {peopleGroups.begin(), areKnown(playAsWholeNeeds) ? peopleGroups.size() : modelGroups},
         .choose = choose,
         .gameNameOf = guideNameOf,
     };
@@ -483,7 +533,7 @@ constexpr Item items[] = {
     Section("Character"),
     Submenu("Model Changer", modelsPage)
         .needs(modelNeeds)
-        .about("Play as other people in the game, or as an animal while your own body stays where it is"),
+        .about("Play as other people or animals; your own body may stay where it is"),
     Submenu("Favourite models", favouritesPage).needs(modelNeeds),
     Action("Add or remove my model as favourite", changeFavourite),
     Action("Random model", chooseRandom).needs(modelNeeds),
@@ -504,11 +554,11 @@ constexpr Item items[] = {
 } // namespace
 
 bool hasOtherModel() {
-    return worn.model != 0 && worn.model != ownModel;
+    return isWearingAnother() || isInAnotherBody();
 }
 
 bool isPlayerNew() {
-    return modelKeeper.isNew();
+    return modelKeeper.isNew() && !isInAnotherBody();
 }
 
 const Feature modelFeature = {.settings = settings, .init = reset, .frame = frame};

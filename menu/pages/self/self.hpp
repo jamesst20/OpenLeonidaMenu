@@ -61,9 +61,11 @@ extern const ol::Feature stealthFeature;
 extern const ol::Page possessPage;
 extern const ol::Feature possessFeature;
 bool isInAnotherBody(); /* while their own stands around */
+ol::Person ownBody();   /* also while they are in another one */
+void returnToOwnBody();
 
-/* Makes an animal and gives the player its body. Their own body stays where it is, as when they possess somebody. */
-void playAsAnimal(uint64_t model);
-bool isPlayingAsAnimal(); /* one of those */
-void endPlayingAsAnimal();
-extern const ol::OffsetId *const playAsAnimalNeeds;
+/* Makes a whole person or animal and gives the player that body. Their own body stays where it is, as when they possess
+ * somebody. Calls `before` right before the player changes over. */
+void playAsWhole(uint64_t model, void (*before)() = nullptr);
+bool isPlayingAsWhole(); /* one of those */
+extern const ol::OffsetId *const playAsWholeNeeds;

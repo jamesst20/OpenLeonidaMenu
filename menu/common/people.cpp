@@ -4,9 +4,66 @@ using namespace ol;
 
 namespace {
 
-constexpr CatalogEntry person(const char *name, const char *model) {
-    return {.name = name, .id = hashOf(model)};
+struct Human {
+    CatalogEntry entry;
+    Sex sex = Sex::Unknown;
+};
+
+/* Most models have it in their name, between two lines or after the first one: s_f_y_..., fro_gasme_f_01. */
+constexpr Sex sexIn(const char *model) {
+    for (const char *at = model; at[0] != '\0' && at[1] != '\0'; at++) {
+        const bool isWord = at[0] == '_' && at[1] != '\0' && at[2] == '_';
+        if (isWord && (at[1] == 'f' || at[1] == 'm')) {
+            return at[1] == 'f' ? Sex::Female : Sex::Male;
+        }
+    }
+    return Sex::Unknown;
 }
+
+constexpr Human person(const char *name, const char *model) {
+    return {.entry = {.name = name, .id = hashOf(model)}, .sex = sexIn(model)};
+}
+
+/* Whether the name has this, and no letter after it. */
+constexpr bool hasWord(const char *name, const char *word) {
+    for (; *name != '\0'; name++) {
+        int32_t i = 0;
+        while (word[i] != '\0' && name[i] == word[i]) {
+            i++;
+        }
+        if (word[i] == '\0' && (name[i] < 'a' || name[i] > 'z')) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* A model whose own name nobody knows. */
+constexpr Human person(const char *name, uint64_t model) {
+    Sex sex = Sex::Unknown;
+    if (hasWord(name, "(F") || hasWord(name, "Woman")) {
+        sex = Sex::Female;
+    } else if (hasWord(name, "(M") || hasWord(name, "Man")) {
+        sex = Sex::Male;
+    }
+    return {.entry = {.name = name, .id = model}, .sex = sex};
+}
+
+constexpr Human person(const char *name, const char *model, Sex sex) {
+    return {.entry = {.name = name, .id = hashOf(model)}, .sex = sex};
+}
+
+template <int32_t size> struct HumanGroup {
+    CatalogEntry entries[size];
+    Sex sexes[size];
+
+    explicit constexpr HumanGroup(const Human (&all)[size]) : entries(), sexes() {
+        for (int32_t i = 0; i < size; i++) {
+            entries[i] = all[i].entry;
+            sexes[i] = all[i].sex;
+        }
+    }
+};
 
 /* `guideName` is the end of the key of its text in the game's guide. */
 struct Animal {
@@ -45,12 +102,12 @@ template <int32_t size> struct AnimalGroup {
     }
 };
 
-constexpr CatalogEntry mainCharacters[] = {
-    person("Lucia Caminos", "player_story000_00"),
-    person("Jason Duval", "player_story000_01"),
+constexpr Human mainCharacters[] = {
+    person("Lucia Caminos", "player_story000_00", Sex::Female),
+    person("Jason Duval", "player_story000_01", Sex::Male),
 };
 
-constexpr CatalogEntry storyCharacters[] = {
+constexpr Human storyCharacters[] = {
     person("Abe Gonzales", "cs_abe_gonzales"),
     person("Abel", "cs_abel"),
     person("Alex", "cs_alex"),
@@ -103,7 +160,7 @@ constexpr CatalogEntry storyCharacters[] = {
     person("Burim", "cs_burim"),
     person("Bush", "cs_bush"),
     person("Cal", "cs_cal"),
-    {.name = "Cal Brother in Law", .id = 0x9c18ac3738b41760},
+    person("Cal Brother in Law", 0x9c18ac3738b41760),
     person("Cal Sister", "cs_cal_sister"),
     person("Cameron", "cs_cameron"),
     person("Camila Fuentes", "cs_camila_fuentes"),
@@ -129,7 +186,7 @@ constexpr CatalogEntry storyCharacters[] = {
     person("Chris Cranford", "cs_chris_cranford"),
     person("Chuck", "cs_chuck"),
     person("Cisco Billysgang", "cs_cisco_billysgang"),
-    {.name = "Club VIP Guest", .id = 0x4754418711b410c1},
+    person("Club VIP Guest", 0x4754418711b410c1),
     person("Connie Gardner", "cs_connie_gardner"),
     person("Construction Boss", "cs_construction_boss"),
     person("Cordite Brown", "cs_cordite_brown"),
@@ -158,7 +215,7 @@ constexpr CatalogEntry storyCharacters[] = {
     person("Dirtycop 01", "cs_dirtycop_01"),
     person("Dirtycop 02", "cs_dirtycop_02"),
     person("DJ Pretzel", "cs_dj_pretzel"),
-    {.name = "DJ Sj Manager", .id = 0xa35fa194c4f0eb23},
+    person("DJ Sj Manager", 0xa35fa194c4f0eb23),
     person("DJ TipDollaz", "cs_dj_tipdollaz"),
     person("Dodo Steve", "cs_dodo_steve"),
     person("Donatello Assistant", "cs_donatello_assistant"),
@@ -170,7 +227,7 @@ constexpr CatalogEntry storyCharacters[] = {
     person("Doug", "cs_doug"),
     person("Dr. Bill", "cs_dr_bill"),
     person("Dr. Merle", "cs_dr_merle"),
-    {.name = "Dr Ray Dangelo", .id = 0x8d3c013202ae605d},
+    person("Dr Ray Dangelo", 0x8d3c013202ae605d),
     person("Dre'Quan", "cs_drequan"),
     person("Dumpster", "cs_dumpster"),
     person("Dunk", "cs_dunk"),
@@ -239,7 +296,7 @@ constexpr CatalogEntry storyCharacters[] = {
     person("Jermaine Dukes", "cs_jermaine_dukes"),
     person("Jerry Turner", "cs_jerry_turner"),
     person("Jess", "cs_jess"),
-    {.name = "Jimmy De Santa", .id = 0x3c8873a0accdab46},
+    person("Jimmy De Santa", 0x3c8873a0accdab46),
     person("Jimmy Speargunguy", "cs_jimmy_speargunguy"),
     person("Joe Lannuzzi", "cs_joe_lannuzzi"),
     person("Joey", "cs_joey"),
@@ -265,7 +322,7 @@ constexpr CatalogEntry storyCharacters[] = {
     person("Kordell Grant", "cs_kordell_grant"),
     person("Kyle", "cs_kyle"),
     person("Kyle Monster", "cs_kyle_monster"),
-    {.name = "Lance the Dancer", .id = 0x97eb860b08d7bfb4},
+    person("Lance the Dancer", 0x97eb860b08d7bfb4),
     person("Lavaughn", "cs_lavaughn"),
     person("LC Racer 01", "cs_lc_racer_01"),
     person("LC Racer 02", "cs_lc_racer_02"),
@@ -287,7 +344,7 @@ constexpr CatalogEntry storyCharacters[] = {
     person("Lori Heder", "cs_lori_heder"),
     person("Lucia Dad", "cs_lucia_dad"),
     person("Lucias Uncle", "cs_lucias_uncle"),
-    {.name = "Lucky the Dancer", .id = 0x67bdb9cc6a2f38bd},
+    person("Lucky the Dancer", 0x67bdb9cc6a2f38bd),
     person("Luis", "cs_luis"),
     person("Maleek Rivers", "cs_maleek_rivers"),
     person("Mam Matthews", "cs_mam_matthews"),
@@ -298,7 +355,7 @@ constexpr CatalogEntry storyCharacters[] = {
     person("Manuels Passenger", "cs_manuels_passenger"),
     person("Marcel", "cs_marcel"),
     person("Marco", "cs_marco"),
-    {.name = "Mario the Dancer", .id = 0x319748de90ce237c},
+    person("Mario the Dancer", 0x319748de90ce237c),
     person("Marissa Tercio", "cs_marissa_tercio"),
     person("Marlon Clay", "cs_marlon_clay"),
     person("Marta Ruiz", "cs_marta_ruiz"),
@@ -312,7 +369,7 @@ constexpr CatalogEntry storyCharacters[] = {
     person("Missy", "cs_missy"),
     person("Mister Mangrove", "cs_mister_mangrove"),
     person("Méndez", "cs_mendez"),
-    {.name = "Mo F Organizer", .id = 0xc83e8b4e786ee553},
+    person("Mo F Organizer", 0xc83e8b4e786ee553),
     person("Mo Organizer", "cs_mo_organizer"),
     person("Mommy", "cs_mommy"),
     person("Monalisa", "cs_monalisa"),
@@ -330,7 +387,7 @@ constexpr CatalogEntry storyCharacters[] = {
     person("Noah", "cs_noah"),
     person("Nolan Crockett", "cs_nolan_crockett"),
     person("Omar Dawoud", "cs_omar_dawoud"),
-    {.name = "Out of Towner", .id = 0x312801a48b34c518},
+    person("Out of Towner", 0x312801a48b34c518),
     person("Papa Assistant 00", "cs_papa_assistant_00"),
     person("Papa Assistant 01", "cs_papa_assistant_01"),
     person("Papa Audacity", "cs_papa_audacity"),
@@ -360,7 +417,7 @@ constexpr CatalogEntry storyCharacters[] = {
     person("Ricky Billysgang", "cs_ricky_billysgang"),
     person("Ricky Miller", "cs_ricky_miller"),
     person("Rita", "cs_rita"),
-    {.name = "Rob Car Salesman", .id = 0xf21b7db3c98f9a00},
+    person("Rob Car Salesman", 0xf21b7db3c98f9a00),
     person("Rocky Chavez", "cs_rocky_chavez"),
     person("Rolo Cristobal", "cs_rolo_cristobal"),
     person("Roman Olson", "cs_roman_olson"),
@@ -396,8 +453,8 @@ constexpr CatalogEntry storyCharacters[] = {
     person("Swamp Witch", "cs_swamp_witch"),
     person("Sweat Juicy", "cs_sweat_juicy"),
     person("Tal Bu", "cs_tal_bu"),
-    {.name = "Tal DJ Bd", .id = 0x5780abbeb2542bd8},
-    {.name = "Tal DJ Sj", .id = 0x6c0884daf00c83f0},
+    person("Tal DJ Bd", 0x5780abbeb2542bd8),
+    person("Tal DJ Sj", 0x6c0884daf00c83f0),
     person("Tal Kb", "cs_tal_kb"),
     person("Tal Sk", "cs_tal_sk"),
     person("Tal Sr", "cs_tal_sr"),
@@ -431,7 +488,7 @@ constexpr CatalogEntry storyCharacters[] = {
     person("Wax", "cs_wax"),
     person("Wesley Simmons", "cs_wesley_simmons"),
     person("Wyman", "cs_wyman"),
-    {.name = "Y Valet Svr", .id = 0x45786d24edab10d3},
+    person("Y Valet Svr", 0x45786d24edab10d3),
     person("Yago Jimenez", "cs_yago_jimenez"),
     person("Yasmani Cabrera", "cs_yasmani_cabrera"),
     person("Yolanda", "cs_yolanda"),
@@ -441,7 +498,7 @@ constexpr CatalogEntry storyCharacters[] = {
     person("Zeek", "cs_zeek"),
 };
 
-constexpr CatalogEntry policeUniformedServices[] = {
+constexpr Human policeUniformedServices[] = {
     person("Armored SWAT (M)", "s_m_x_aa_armoredswat_00"),
     person("Cellerica Security (M)", "s_m_x_cellerica_security"),
     person("Cellerica Security (M) #2", "s_m_x_cellerica_security_01"),
@@ -595,7 +652,7 @@ constexpr CatalogEntry policeUniformedServices[] = {
     person("Y Hotel Staff Security Interior YH (M)", "s_m_x_yh_yhotelstaffsecurityinterior_00"),
 };
 
-constexpr CatalogEntry emergencyServices[] = {
+constexpr Human emergencyServices[] = {
     person("EMT (F)", "s_f_x_aa_emt_00"),
     person("EMT (M)", "s_m_x_aa_emt_00"),
     person("Fire Fighter Station, Port Gellhorn (F)", "s_f_x_pg_firefighterstation_00"),
@@ -614,7 +671,7 @@ constexpr CatalogEntry emergencyServices[] = {
     person("Medical Staff (M)", "s_m_x_aa_medicalstaff_00"),
 };
 
-constexpr CatalogEntry gangs[] = {
+constexpr Human gangs[] = {
     person("Barbershop Weed (M)", "g_m_m_fro_barbw_00"),
     person("Cash City (F)", "g_f_m_cashcity_00"),
     person("Cash City (M)", "g_m_m_cashcity_00"),
@@ -679,7 +736,7 @@ constexpr CatalogEntry gangs[] = {
     person("Weapons Export (M)", "g_m_m_cmp_wpnex_00"),
 };
 
-constexpr CatalogEntry workersShopsVenues[] = {
+constexpr Human workersShopsVenues[] = {
     person("Alderney Joe's (F)", "s_f_x_aa_alderneyjoes_00"),
     person("Alderney Joe's (M)", "s_m_x_aa_alderneyjoes_00"),
     person("Ammu-Nation City (F)", "s_f_x_aa_ammunationcity_00"),
@@ -954,7 +1011,7 @@ constexpr CatalogEntry workersShopsVenues[] = {
     person("Y Hotel Staff Valet YH (M)", "s_m_x_yh_yhotelstaffvalet_00"),
 };
 
-constexpr CatalogEntry workersOtherJobs[] = {
+constexpr Human workersOtherJobs[] = {
     person("Air Boat Driver (M)", "s_m_x_aa_airboatdriver_00"),
     person("Air Line Attendant (F)", "s_f_x_aa_airlineattendant_00"),
     person("Air Line Attendant (M)", "s_m_x_aa_airlineattendant_00"),
@@ -1051,7 +1108,7 @@ constexpr CatalogEntry workersOtherJobs[] = {
     person("Yacht Staff (M)", "s_m_m_yacht_staff_00"),
 };
 
-constexpr CatalogEntry beachTourists[] = {
+constexpr Human beachTourists[] = {
     person("Beach (F, old)", "a_f_o_beach_00"),
     person("Beach Pop Swim Low (F)", "a_f_x_aa_beachpop_swim_mixed_low_00"),
     person("Beach Pop Swim Low (M)", "a_m_x_aa_beachpop_swim_mixed_low_00"),
@@ -1219,7 +1276,7 @@ constexpr CatalogEntry beachTourists[] = {
     person("Yachtwear (M)", "a_m_x_aa_yachtwear_mixed_mixed_mid_00"),
 };
 
-constexpr CatalogEntry pedestriansMen[] = {
+constexpr Human pedestriansMen[] = {
     person("Activewear Casual (M, old)", "a_m_o_aa_activewear_casual_mixed_mid_00"),
     person("Activewear Casual CA (M, old)", "a_m_o_ca_activewear_casual_mixed_mid_00"),
     person("Activewear Casual Low (M)", "a_m_x_aa_activewear_casual_mixed_low_00"),
@@ -1256,7 +1313,7 @@ constexpr CatalogEntry pedestriansMen[] = {
     person("Fitness Sport XXL (M)", "a_m_x_aa_fitness_sport_xxl_mid_00"),
     person("Gay Daywear Casual (M)", "a_m_x_aa_gaydaywear_casual_mixed_mid_00"),
     person("Gen Shopkeeper KL (M)", "a_m_x_kl_genshopkeeper_00"),
-    {.name = "Genpop (M) #3", .id = 0xceb8a08cc4a588d},
+    person("Genpop (M) #3", 0xceb8a08cc4a588d),
     person("Genpop Basic (M)", "a_m_x_aa_genpopbasic_mixed_mixed_low_00"),
     person("Genpop Casual (M, young)", "a_m_y_aa_genpop_casual_mixed_mid_00"),
     person("Genpop Casual KL (M, old)", "a_m_o_kl_genpop_casual_mixed_mid_00"),
@@ -1355,7 +1412,7 @@ constexpr CatalogEntry pedestriansMen[] = {
     person("Yoga Sport (M)", "a_m_x_aa_yoga_sport_mixed_mid_00"),
 };
 
-constexpr CatalogEntry pedestriansWomen[] = {
+constexpr Human pedestriansWomen[] = {
     person("Activewear Casual (F, old)", "a_f_o_aa_activewear_casual_mixed_mid_00"),
     person("Activewear Casual CA (F, old)", "a_f_o_ca_activewear_casual_mixed_mid_00"),
     person("Activewear Casual Low (F)", "a_f_x_aa_activewear_casual_mixed_low_00"),
@@ -1389,7 +1446,7 @@ constexpr CatalogEntry pedestriansWomen[] = {
     person("Fishing Casual KL (F)", "a_f_x_kl_fishing_casual_mixed_mid_00"),
     person("Fitness Sport XXL (F)", "a_f_x_aa_fitness_sport_xxl_mid_00"),
     person("Gen Shopkeeper KL (F)", "a_f_x_kl_genshopkeeper_00"),
-    {.name = "Genpop (F) #3", .id = 0xcd310ba7b5c219b3},
+    person("Genpop (F) #3", 0xcd310ba7b5c219b3),
     person("Genpop Basic (F)", "a_f_x_aa_genpopbasic_mixed_mixed_low_00"),
     person("Genpop Casual (F, young)", "a_f_y_aa_genpop_casual_mixed_mid_00"),
     person("Genpop Casual KL (F, old)", "a_f_o_kl_genpop_casual_mixed_mid_00"),
@@ -1406,7 +1463,7 @@ constexpr CatalogEntry pedestriansWomen[] = {
     person("Genpop Patriots Casual (F)", "a_f_x_aa_genpoppatriots_casual_mixed_mid_00"),
     person("Genpop Poor Rural (F)", "a_f_x_aa_genpoppoorrural_mixed_mixed_low_00"),
     person("Genpop Poor Rural (F) #2", "a_f_x_aa_genpoppoorrural_mixed_mixed_low_01"),
-    {.name = "Genpop Poor Rural (F) #3", .id = 0x9efd162ba8f1b7bd},
+    person("Genpop Poor Rural (F) #3", 0x9efd162ba8f1b7bd),
     person("Genpop Retiree Casual (F, old)", "a_f_o_aa_genpopretireecasual_mixed_mixed_mid_00"),
     person("Genpop Rural (F)", "a_f_x_aa_genpoprural_mixed_mixed_mid_00"),
     person("Genpop Rural Casual XXL Low (F)", "a_f_x_aa_genpoprural_casual_xxl_low_00"),
@@ -1477,7 +1534,7 @@ constexpr CatalogEntry pedestriansWomen[] = {
     person("Yoga Sport (F)", "a_f_x_aa_yoga_sport_mixed_mid_00"),
 };
 
-constexpr CatalogEntry missionsStory[] = {
+constexpr Human missionsStory[] = {
     person("Man - Adventures in Babysitting", "m_mny_escrt_m_00"),
     person("Man #2 - Adventures in Babysitting", "m_mny_escrt_m_01"),
     person("Woman - Adventures in Babysitting", "m_mny_escrt_f_00"),
@@ -1537,7 +1594,7 @@ constexpr CatalogEntry missionsStory[] = {
     person("Man #2 - Crosstown Traffic", "m_rob_boat_m_02"),
     person("Woman - Crosstown Traffic", "m_rob_boat_f_00"),
     person("Man - Day Release", "m_bil_fun_m_00"),
-    {.name = "Man #2 - Day Release", .id = 0x2745c4a4510d98e7},
+    person("Man #2 - Day Release", 0x2745c4a4510d98e7),
     person("Woman - Day Release", "m_bil_fun_f_00"),
     person("Woman #2 - Day Release", "m_bil_fun_f_01"),
     person("Man - Dealer's Choice", "m_clb_deal_m_00"),
@@ -1664,7 +1721,7 @@ constexpr CatalogEntry missionsStory[] = {
     person("Man #4 - The Cartel Heist", "m_ban_final_m_03"),
     person("Woman - The Cartel Heist", "m_ban_final_f_00"),
     person("Man - The End of the Road", "m_bil_final_m_00"),
-    {.name = "Man #2 - The End of the Road", .id = 0x1eafbadcd73cb663},
+    person("Man #2 - The End of the Road", 0x1eafbadcd73cb663),
     person("Man #3 - The End of the Road", "m_bil_pent_m_00"),
     person("Man #4 - The End of the Road", "m_bil_pent_m_01"),
     person("Man #5 - The End of the Road", "m_bil_pent_m_02"),
@@ -1708,7 +1765,7 @@ constexpr CatalogEntry missionsStory[] = {
     person("Woman - What's in the Bag?", "m_mtl_wake_f_00"),
 };
 
-constexpr CatalogEntry missionsContactsJobs[] = {
+constexpr Human missionsContactsJobs[] = {
     person("Bartender (M) - Bad Driver!", "com_rob_kill_m_00"),
     person("Man - Boobie Time", "com_cbo_cbint_m_00"),
     person("Man #2 - Boobie Time", "com_cbo_cbint_m_01"),
@@ -1753,8 +1810,8 @@ constexpr CatalogEntry missionsContactsJobs[] = {
     person("Man - Pete: Recreation Area", "cti_pil_rd_bc_m_00"),
     person("Man - Pete: Thorpe Adventures", "cti_pil_rd_bug_m_00"),
     person("Man #2 - Pete: Thorpe Adventures", "cti_pil_rd_bug_m_01"),
-    {.name = "Man - Randy's Showroom", .id = 0xca1c577d6b765a47},
-    {.name = "Receptionist (F) - Randy's Showroom", .id = 0x7e28938aec81908d},
+    person("Man - Randy's Showroom", 0xca1c577d6b765a47),
+    person("Receptionist (F) - Randy's Showroom", 0x7e28938aec81908d),
     person("Man - Spin on This", "com_deal_cook_m_00"),
     person("Man #2 - Spin on This", "com_deal_cook_m_01"),
     person("Woman - Spin on This", "com_deal_cook_f_00"),
@@ -1771,13 +1828,13 @@ constexpr CatalogEntry missionsContactsJobs[] = {
     person("Man - The Last Mile 2", "com_smglr_rp_m_00"),
     person("Hairdresser (F) - Tyrone (intro)", "com_deal_intr_f_00"),
     person("Man - Tyrone (intro)", "com_deal_intr_m_00"),
-    {.name = "Woman - Tyrone's Apartment", .id = 0xb2c35d9b5484d598},
+    person("Woman - Tyrone's Apartment", 0xb2c35d9b5484d598),
     person("Man - Unwanted Attention", "com_kbos_colat_m_00"),
     person("Woman - Unwanted Attention", "com_kbos_colat_f_00"),
-    {.name = "Clerk (M) - Yasmani's Jobs", .id = 0xa5e229b356a6d2c},
+    person("Clerk (M) - Yasmani's Jobs", 0xa5e229b356a6d2c),
 };
 
-constexpr CatalogEntry missionsSideStrangers[] = {
+constexpr Human missionsSideStrangers[] = {
     person("Man - Breaking & Entering II", "css_surcrd_m_00"),
     person("Woman - Breaking & Entering II", "css_surcrd_f_00"),
     person("Man - Bring Out the Chimp", "csc_eco_monk_m_00"),
@@ -1862,7 +1919,7 @@ constexpr CatalogEntry missionsSideStrangers[] = {
     person("Woman - Unknown Stuntman", "csc_stu_intro_f_00"),
 };
 
-constexpr CatalogEntry missionsPartnerHangouts[] = {
+constexpr Human missionsPartnerHangouts[] = {
     person("Man - Clock In", "ho_par_dtowk_m_00"),
     person("Woman - Clock In", "ho_par_dtowk_f_00"),
     person("Supervisor (M) - Clock Out", "ho_par_cfrwk_m_00"),
@@ -1885,11 +1942,11 @@ constexpr CatalogEntry missionsPartnerHangouts[] = {
     person("Man - Pool Day", "ho_par_holpo_m_00"),
     person("Man #2 - Pool Day", "ho_par_holpo_m_01"),
     person("Woman - Pool Day", "ho_par_holpo_f_00"),
-    {.name = "Trainer (M) - Widow at the Gym", .id = 0x9fc039aea82912a7},
+    person("Trainer (M) - Widow at the Gym", 0x9fc039aea82912a7),
     person("Woman - Widow at the Pool", "ci_up_hotwdpl_f_00"),
 };
 
-constexpr CatalogEntry compoundsCriminalFronts[] = {
+constexpr Human compoundsCriminalFronts[] = {
     person("Barber (F) - Barbershop Weed", "fro_barbw_f_00"),
     person("Man - Barbershop Weed", "fro_barbw_m_00"),
     person("Bartender (M) - Biker Hideout", "fro_bikbr_m_01"),
@@ -1954,8 +2011,8 @@ constexpr CatalogEntry compoundsCriminalFronts[] = {
     person("Man #3 - Palmer Fishing Warehouse", "cmp_fshwh_m_02"),
     person("Guard (M) - Prison Contraband", "cmp_cpris_m_00"),
     person("Man - Radar Base Lab", "cmp_grlab_m_00"),
-    {.name = "Clerk (M) - Rare Shoes", .id = 0x1ffe9a44d5f3d03a},
-    {.name = "Man - Rare Shoes", .id = 0x6cca299c1f0295f1},
+    person("Clerk (M) - Rare Shoes", 0x1ffe9a44d5f3d03a),
+    person("Man - Rare Shoes", 0x6cca299c1f0295f1),
     person("Man - San4San Import Garage", "cmp_imprt_m_00"),
     person("Cameraman (M) - San4San Studio", "cmp_recrd_m_00"),
     person("Director (M) - San4San Studio", "cmp_recrd_m_01"),
@@ -1978,7 +2035,7 @@ constexpr CatalogEntry compoundsCriminalFronts[] = {
     person("Man #2 - Weapons Export", "cmp_wpnex_m_02"),
 };
 
-constexpr CatalogEntry eventsRandom[] = {
+constexpr Human eventsRandom[] = {
     person("Man - Alley Ambush", "ie_allam_m_00"),
     person("Woman - Alley Ambush", "ie_allam_f_00"),
     person("Man - Armored Car Robbery", "ie_armcr_m_00"),
@@ -2203,41 +2260,41 @@ constexpr CatalogEntry eventsRandom[] = {
     person("Woman - Yard Sale", "ie_yards_f_00"),
 };
 
-constexpr CatalogEntry eventsStreetEncounters[] = {
+constexpr Human eventsStreetEncounters[] = {
     person("Woman - Annoying Ped", "sws_annped_1_f_00"),
-    {.name = "Man - Apartment Bag", .id = 0xde0c6be83f0b2b30},
+    person("Man - Apartment Bag", 0xde0c6be83f0b2b30),
     person("Clerk (F) - Bank Scene", "sws_bansco_f_00"),
     person("Clerk (M) - Bank Scene", "sws_bansco_m_00"),
-    {.name = "Man - Dog Owner", .id = 0x910f6c8316199264},
-    {.name = "Woman - Dog Owner", .id = 0xa192d7f0f47c7877},
+    person("Man - Dog Owner", 0x910f6c8316199264),
+    person("Woman - Dog Owner", 0xa192d7f0f47c7877),
     person("Worker (M) - Gun Range", "sws_gunrng_m_00"),
-    {.name = "Man - Gun Threat", .id = 0x40fe2107be8e1b0a},
-    {.name = "Woman - Gun Threat", .id = 0xbfa5cd57b4a09f3c},
+    person("Man - Gun Threat", 0x40fe2107be8e1b0a),
+    person("Woman - Gun Threat", 0xbfa5cd57b4a09f3c),
     person("Man - Gym Argument", "sws_gymarg_m_00"),
-    {.name = "Man - Jaywalker", .id = 0xd4835f31118f3844},
-    {.name = "Woman - Jaywalker", .id = 0x163a9283e6bf1d95},
+    person("Man - Jaywalker", 0xd4835f31118f3844),
+    person("Woman - Jaywalker", 0x163a9283e6bf1d95),
     person("Woman - Jewelry Store", "sws_jwstsc_f_00"),
     person("Man - Mia's Business", "sws_mombus_m_00"),
     person("Woman - Mia's Business", "sws_mombus_f_00"),
     person("Challenger (F) - Race Challenge", "sws_racec_f_00"),
-    {.name = "Woman - Rude Salesman", .id = 0x7a0463e1990c48f5},
+    person("Woman - Rude Salesman", 0x7a0463e1990c48f5),
     person("Woman - Shop Exit", "sws_shexit_f_00"),
     person("Clerk (M) - Shop Scene", "sws_brenew_m_00"),
     person("Shopkeeper (F) - Shop Scene", "sws_brenew_f_00"),
-    {.name = "Man - Squatter", .id = 0x552301479ab6b3e7},
-    {.name = "Man - Street Scene", .id = 0x18ad8adba9dc7696},
+    person("Man - Squatter", 0x552301479ab6b3e7),
+    person("Man - Street Scene", 0x18ad8adba9dc7696),
     person("Man - Street Scene 2", "sws_misdr_m_00"),
-    {.name = "Woman - Street Scene 3", .id = 0xa4fd538215e23989},
+    person("Woman - Street Scene 3", 0xa4fd538215e23989),
     person("Man - Street Scene 4", "sws_pulpho_m_00"),
-    {.name = "Man - Street Scene 5", .id = 0x43f2f3d2924995b9},
-    {.name = "Dancer (F) - Strip Club Tip", .id = 0x66953cc030998c4e},
+    person("Man - Street Scene 5", 0x43f2f3d2924995b9),
+    person("Dancer (F) - Strip Club Tip", 0x66953cc030998c4e),
     person("Customer (M) - Sun Insurance", "sws_sunins_m_00"),
     person("Woman - Sun Insurance", "sws_sunins_f_00"),
-    {.name = "Man - Tech Bro", .id = 0x6d0291d151416128},
-    {.name = "Man - Vagrant", .id = 0xdc04d2bc3416d295},
+    person("Man - Tech Bro", 0x6d0291d151416128),
+    person("Man - Vagrant", 0xdc04d2bc3416d295),
 };
 
-constexpr CatalogEntry explorablesSecrets[] = {
+constexpr Human explorablesSecrets[] = {
     person("Ghost (M) - Cursed Knife Secret", "ex_secrelm_m_00"),
     person("Boss Demon - Demon Attack", "ex_dtchdt_m_01"),
     person("Exploding Demon - Demon Attack", "ex_dtchdt_m_03"),
@@ -2247,7 +2304,7 @@ constexpr CatalogEntry explorablesSecrets[] = {
     person("Man - Discoverable 2", "ex_discopa_m_00"),
     person("Man - Discoverable 3", "ex_discosc_m_00"),
     person("Man - Discoverable 4", "ex_discoasp_m_00"),
-    {.name = "BMX Rider (M) - Discoverable 5", .id = 0x2f42a2073cfbbedf},
+    person("BMX Rider (M) - Discoverable 5", 0x2f42a2073cfbbedf),
     person("Man - Discoverable 6", "ex_discoba_m_00"),
     person("Husband - Discoverable 7", "ex_discobc_m_00"),
     person("Wife - Discoverable 7", "ex_discobc_f_00"),
@@ -2267,7 +2324,7 @@ constexpr CatalogEntry explorablesSecrets[] = {
     person("Man - Discoverable 20", "ex_discoscmg_m_00"),
     person("Man - Discoverable 21", "ex_discoscpsg_m_00"),
     person("Woman - Discoverable 22", "ex_discoti_f_00"),
-    {.name = "Tower Influencer (F) - Discoverable 23", .id = 0xbc39293861889a37},
+    person("Tower Influencer (F) - Discoverable 23", 0xbc39293861889a37),
     person("Man - Discoverable 24", "ex_discowc_m_00"),
     person("Woman - Discoverable 24", "ex_discowc_f_00"),
     person("Man - Discoverable 25", "ex_discowdc_m_00"),
@@ -2275,18 +2332,18 @@ constexpr CatalogEntry explorablesSecrets[] = {
     person("Man - Discoverable 26", "ex_discowmls_m_00"),
     person("Woman - Discoverable 26", "ex_discowmls_f_00"),
     person("Woman - Locked Research Site", "ex_secrearo_f_00"),
-    {.name = "Manager (M) - Puzzle 1", .id = 0x62423e4dce036039},
+    person("Manager (M) - Puzzle 1", 0x62423e4dce036039),
     person("Man - Puzzle 2", "ex_puzzbwhsp_m_00"),
     person("Bartender (F) - Puzzle 3", "ex_puzzbwprb_f_00"),
     person("Man - Puzzle 4", "ex_puzzepc_m_00"),
     person("Karen (F) - Puzzle 5", "ex_puzzkkp_f_00"),
     person("Man - Puzzle 5", "ex_puzzkkp_m_00"),
-    {.name = "Biker (M) - Puzzle 6", .id = 0x2219d37a88504e63},
+    person("Biker (M) - Puzzle 6", 0x2219d37a88504e63),
     person("Man - Puzzle 7", "ex_puzzmba2_m_00"),
     person("Robot (F) - Puzzle 8", "ex_puzzsdp_f_00"),
     person("Man - Puzzle 9", "ex_puzzsubstn_m_00"),
     person("Woman - Puzzle 9", "ex_puzzsubstn_f_00"),
-    {.name = "Man - Puzzle 10", .id = 0x731e24246c145492},
+    person("Man - Puzzle 10", 0x731e24246c145492),
     person("Man - Puzzle 11", "ex_puzzys_m_00"),
     person("Man - Secret 1", "ex_secredim_m_00"),
     person("Man - Secret 2", "ex_secreiic_m_00"),
@@ -2295,24 +2352,24 @@ constexpr CatalogEntry explorablesSecrets[] = {
     person("Man - Secret 5", "ex_secresdr_m_00"),
     person("Man - Secret 6", "ex_secrevbcs_m_00"),
     person("Woman - Secret 6", "ex_secrevbcs_f_00"),
-    {.name = "Chainsaw Man - Secret 7", .id = 0xcb1103a5f52c924},
+    person("Chainsaw Man - Secret 7", 0xcb1103a5f52c924),
 };
 
-constexpr CatalogEntry arcadeGames[] = {
+constexpr Human arcadeGames[] = {
     person("Big Zombie (M) - Beat 'em Up", "ag_beuz_m_01"),
     person("Boss (F) - Beat 'em Up", "ag_beu_bosses_f_00"),
     person("Boss (M) - Beat 'em Up", "ag_beu_bosses_m_00"),
     person("Man - Beat 'em Up", "ag_beu_m_00"),
-    {.name = "Player 1 (M) - Beat 'em Up", .id = 0x682f75490eda43fb},
-    {.name = "Player 2 (F) - Beat 'em Up", .id = 0xfaafcb17db4446fe},
-    {.name = "Player 3 (M) - Beat 'em Up", .id = 0x4394769d3930d70},
+    person("Player 1 (M) - Beat 'em Up", 0x682f75490eda43fb),
+    person("Player 2 (F) - Beat 'em Up", 0xfaafcb17db4446fe),
+    person("Player 3 (M) - Beat 'em Up", 0x4394769d3930d70),
     person("Woman - Beat 'em Up", "ag_beu_f_00"),
     person("Zombie (F) - Beat 'em Up", "ag_beuz_f_00"),
     person("Zombie (M) - Beat 'em Up", "ag_beuz_m_00"),
     person("Man - Puzzle Adventure", "ag_pag_m_00"),
     person("Man - Twin-Stick Shooter", "ag_tss_m_00"),
-    {.name = "Player 1 (M) - Twin-Stick Shooter", .id = 0x16b317afc9c8ef3e},
-    {.name = "Player 2 (F) - Twin-Stick Shooter", .id = 0x7993ed5ca8978529},
+    person("Player 1 (M) - Twin-Stick Shooter", 0x16b317afc9c8ef3e),
+    person("Player 2 (F) - Twin-Stick Shooter", 0x7993ed5ca8978529),
 };
 
 constexpr Animal animalsDogs[] = {
@@ -2611,26 +2668,70 @@ constexpr const uint32_t *animalTexts[] = {
 };
 static_assert(count(animalTexts) == peopleGroup::animals);
 
+constexpr HumanGroup mainCharactersGroup(mainCharacters);
+constexpr HumanGroup storyCharactersGroup(storyCharacters);
+constexpr HumanGroup policeUniformedServicesGroup(policeUniformedServices);
+constexpr HumanGroup emergencyServicesGroup(emergencyServices);
+constexpr HumanGroup gangsGroup(gangs);
+constexpr HumanGroup workersShopsVenuesGroup(workersShopsVenues);
+constexpr HumanGroup workersOtherJobsGroup(workersOtherJobs);
+constexpr HumanGroup beachTouristsGroup(beachTourists);
+constexpr HumanGroup pedestriansMenGroup(pedestriansMen);
+constexpr HumanGroup pedestriansWomenGroup(pedestriansWomen);
+constexpr HumanGroup missionsStoryGroup(missionsStory);
+constexpr HumanGroup missionsContactsJobsGroup(missionsContactsJobs);
+constexpr HumanGroup missionsSideStrangersGroup(missionsSideStrangers);
+constexpr HumanGroup missionsPartnerHangoutsGroup(missionsPartnerHangouts);
+constexpr HumanGroup compoundsCriminalFrontsGroup(compoundsCriminalFronts);
+constexpr HumanGroup eventsRandomGroup(eventsRandom);
+constexpr HumanGroup eventsStreetEncountersGroup(eventsStreetEncounters);
+constexpr HumanGroup explorablesSecretsGroup(explorablesSecrets);
+constexpr HumanGroup arcadeGamesGroup(arcadeGames);
+
+/* In the order of their groups. */
+constexpr const Sex *humanSexes[] = {
+    mainCharactersGroup.sexes,
+    storyCharactersGroup.sexes,
+    policeUniformedServicesGroup.sexes,
+    emergencyServicesGroup.sexes,
+    gangsGroup.sexes,
+    workersShopsVenuesGroup.sexes,
+    workersOtherJobsGroup.sexes,
+    beachTouristsGroup.sexes,
+    pedestriansMenGroup.sexes,
+    pedestriansWomenGroup.sexes,
+    missionsStoryGroup.sexes,
+    missionsContactsJobsGroup.sexes,
+    missionsSideStrangersGroup.sexes,
+    missionsPartnerHangoutsGroup.sexes,
+    compoundsCriminalFrontsGroup.sexes,
+    eventsRandomGroup.sexes,
+    eventsStreetEncountersGroup.sexes,
+    explorablesSecretsGroup.sexes,
+    arcadeGamesGroup.sexes,
+};
+static_assert(count(humanSexes) == peopleGroup::firstAnimals);
+
 constexpr CatalogGroup all[] = {
-    {.name = "Main Characters", .icon = icons::people, .entries = mainCharacters},
-    {.name = "Story Characters", .icon = icons::people, .entries = storyCharacters},
-    {.name = "Police & Uniformed Services", .icon = icons::people, .entries = policeUniformedServices},
-    {.name = "Emergency Services", .icon = icons::people, .entries = emergencyServices},
-    {.name = "Gangs", .icon = icons::people, .entries = gangs},
-    {.name = "Workers: Shops & Venues", .icon = icons::people, .entries = workersShopsVenues},
-    {.name = "Workers: Other Jobs", .icon = icons::people, .entries = workersOtherJobs},
-    {.name = "Beach & Tourists", .icon = icons::people, .entries = beachTourists},
-    {.name = "Pedestrians: Men", .icon = icons::people, .entries = pedestriansMen},
-    {.name = "Pedestrians: Women", .icon = icons::people, .entries = pedestriansWomen},
-    {.name = "Missions: Story", .icon = icons::people, .entries = missionsStory},
-    {.name = "Missions: Contacts & Jobs", .icon = icons::people, .entries = missionsContactsJobs},
-    {.name = "Missions: Side & Strangers", .icon = icons::people, .entries = missionsSideStrangers},
-    {.name = "Missions: Partner & Hangouts", .icon = icons::people, .entries = missionsPartnerHangouts},
-    {.name = "Compounds & Criminal Fronts", .icon = icons::people, .entries = compoundsCriminalFronts},
-    {.name = "Events: Random", .icon = icons::people, .entries = eventsRandom},
-    {.name = "Events: Street Encounters", .icon = icons::people, .entries = eventsStreetEncounters},
-    {.name = "Explorables & Secrets", .icon = icons::people, .entries = explorablesSecrets},
-    {.name = "Arcade Games", .icon = icons::people, .entries = arcadeGames},
+    {.name = "Main Characters", .icon = icons::people, .entries = mainCharactersGroup.entries},
+    {.name = "Story Characters", .icon = icons::people, .entries = storyCharactersGroup.entries},
+    {.name = "Police & Uniformed Services", .icon = icons::people, .entries = policeUniformedServicesGroup.entries},
+    {.name = "Emergency Services", .icon = icons::people, .entries = emergencyServicesGroup.entries},
+    {.name = "Gangs", .icon = icons::people, .entries = gangsGroup.entries},
+    {.name = "Workers: Shops & Venues", .icon = icons::people, .entries = workersShopsVenuesGroup.entries},
+    {.name = "Workers: Other Jobs", .icon = icons::people, .entries = workersOtherJobsGroup.entries},
+    {.name = "Beach & Tourists", .icon = icons::people, .entries = beachTouristsGroup.entries},
+    {.name = "Pedestrians: Men", .icon = icons::people, .entries = pedestriansMenGroup.entries},
+    {.name = "Pedestrians: Women", .icon = icons::people, .entries = pedestriansWomenGroup.entries},
+    {.name = "Missions: Story", .icon = icons::people, .entries = missionsStoryGroup.entries},
+    {.name = "Missions: Contacts & Jobs", .icon = icons::people, .entries = missionsContactsJobsGroup.entries},
+    {.name = "Missions: Side & Strangers", .icon = icons::people, .entries = missionsSideStrangersGroup.entries},
+    {.name = "Missions: Partner & Hangouts", .icon = icons::people, .entries = missionsPartnerHangoutsGroup.entries},
+    {.name = "Compounds & Criminal Fronts", .icon = icons::people, .entries = compoundsCriminalFrontsGroup.entries},
+    {.name = "Events: Random", .icon = icons::people, .entries = eventsRandomGroup.entries},
+    {.name = "Events: Street Encounters", .icon = icons::people, .entries = eventsStreetEncountersGroup.entries},
+    {.name = "Explorables & Secrets", .icon = icons::people, .entries = explorablesSecretsGroup.entries},
+    {.name = "Arcade Games", .icon = icons::people, .entries = arcadeGamesGroup.entries},
     {.name = "Animals: Dogs", .icon = icons::people, .entries = dogs.entries},
     {.name = "Animals: Cats", .icon = icons::people, .entries = cats.entries},
     {.name = "Animals: Birds", .icon = icons::people, .entries = birds.entries},
@@ -2655,6 +2756,18 @@ const char *guideNameOf(const CatalogEntry &entry) {
         }
     }
     return nullptr;
+}
+
+Sex sexOf(uint64_t model) {
+    for (int32_t group = 0; group < peopleGroup::firstAnimals; group++) {
+        const List<const CatalogEntry> &entries = all[group].entries;
+        for (int32_t i = 0; i < entries.size(); i++) {
+            if (entries[i].id == model) {
+                return List<const Sex>(humanSexes[group], entries.size())[i];
+            }
+        }
+    }
+    return Sex::Unknown;
 }
 
 bool isAnimalModel(uint64_t model) {
