@@ -443,7 +443,7 @@ constexpr auto companionNeeds = listOf<nearbyNeeds, menu::addresses::crewMember>
 constexpr Item items[] = {
     Action("Spawn bodyguard(s)", [] { wanted = amount; })
         .needs(needs<personNeeds, fightNeeds, Person::followNeeds, natives::pedAccuracy>)
-        .about("As many as Count says; up to 16 at the same time"),
+        .about("As many as Count says; up to 50 at the same time"),
     Number("Count", amount, amountRange),
     Section("Model"),
     Submenu("Pick model", modelPage).about("Switches Random look per guard off"),
