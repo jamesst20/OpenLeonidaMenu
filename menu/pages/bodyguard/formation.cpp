@@ -44,8 +44,12 @@ FormationPlace placeIn(Formation formation, int32_t index, int32_t count, float 
     case Formation::Wedge:
         return {.right = side * pair * spacing, .ahead = -pair * spacing};
     case Formation::Circle: {
-        const float angle = fullTurn * static_cast<float>(index) / static_cast<float>(count);
-        return {.right = ol::sin(angle) * spacing, .ahead = ol::cos(angle) * spacing};
+        constexpr float elbowRoom = 0.8F; /* metres between two people in a big circle */
+        const auto people = static_cast<float>(count);
+        const float needed = people * elbowRoom / fullTurn;
+        const float radius = needed > spacing ? needed : spacing;
+        const float angle = fullTurn * static_cast<float>(index) / people;
+        return {.right = ol::sin(angle) * radius, .ahead = ol::cos(angle) * radius};
     }
     case Formation::Beside:
         return {.right = side * pair * spacing};
