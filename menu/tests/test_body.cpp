@@ -6,6 +6,8 @@
 #include "fake_shapes.hpp"
 #include "recorded.hpp"
 
+#include "settings/settings.hpp"
+
 #include "ol/ol.hpp"
 
 #include <algorithm>
@@ -30,6 +32,13 @@ constexpr uint32_t slimBuild = 0x300;
 constexpr uint32_t otherBuild = 0x301;
 constexpr uint32_t wideBuild = 0x302;
 constexpr uint32_t shirt = 0x500;
+
+/* The builds that the story has for the body types of its characters, by their real ids. */
+constexpr uint32_t luciaBuilds[] = {0x9d40f390, 0x29a6278b, 0x0493f95d, 0x22a15897, 0xd3dd051d,
+                                    0x4f23a9d1, 0xe3213548, 0x595dfcfc, 0x7a9cf563};
+constexpr uint32_t enhancedLucia = 0x4eec8703;
+constexpr uint32_t jasonBuilds[] = {0x3d95302f, 0xd88fe72d, 0xbe8672b5, 0xac77002e, 0xbe097ca3,
+                                    0x01b58f25, 0x154286cd, 0x8595c4c1, 0xd6304f1e};
 
 struct Property {
     uint32_t name;
@@ -75,13 +84,13 @@ struct PartTable {
     const Bucket *buckets;
 };
 
-Part parts[32];
+Part parts[64];
 int32_t partCount;
-Bucket buckets[2];
-const PartTable table = {.unknown1 = {}, .parts = parts, .bucketCount = 2, .unknown2 = 0, .buckets = buckets};
+Bucket buckets[8];
+const PartTable table = {.unknown1 = {}, .parts = parts, .bucketCount = 8, .unknown2 = 0, .buckets = buckets};
 
 void addPart(uint32_t id, uint32_t group, const Property *property = nullptr) {
-    Bucket &bucket = buckets[id % 2];
+    Bucket &bucket = buckets[id % 8];
     int32_t slot = Bucket::size - 1;
     while (bucket.state[slot] != Bucket::empty) {
         slot--;
@@ -105,7 +114,7 @@ uintptr_t findPart(uintptr_t in, uint32_t id) {
     return part == end ? 0 : reinterpret_cast<uintptr_t>(part);
 }
 
-void makeParts() {
+void makeParts(bool hasStoryBuilds = false) {
     constexpr uint32_t fits = 0xfa177698;
     static constexpr uint32_t jason = 1;
     static constexpr uint32_t lucia = 2;
@@ -125,6 +134,13 @@ void makeParts() {
     addPart(otherBuild, builds, &forLucia);
     addPart(wideBuild, builds, &forJason);
     addPart(shirt, shirts);
+    for (int32_t i = 0; hasStoryBuilds && i < ol::count(luciaBuilds); i++) {
+        addPart(luciaBuilds[i], builds, &forLucia);
+        addPart(jasonBuilds[i], builds, &forJason);
+    }
+    if (hasStoryBuilds) {
+        addPart(enhancedLucia, builds, &forLucia);
+    }
 }
 
 /* --- Lists of parts --- */
@@ -243,10 +259,11 @@ void makePerson(uint64_t model = FakeShapes::lucia) {
 using Wear = test::Recorded<natives::pedWear>;
 using SaveParts = test::Recorded<menu::natives::characterSaveParts>;
 
-void openBody() {
-    test::start();
-    makeParts();
-    makePerson();
+/* The game with a player whose body can change. */
+void startBody(const char *settings = nullptr, uint64_t model = FakeShapes::lucia, bool hasStoryBuilds = false) {
+    test::start(settings);
+    makeParts(hasStoryBuilds);
+    makePerson(model);
     std::memset(lists, 0, sizeof lists);
     openLists = 0;
     canLoad = true;
@@ -271,6 +288,10 @@ void openBody() {
     test::put(menu::addresses::partFind, findPart);
     test::put(menu::addresses::partLists, lists);
     test::put(menu::addresses::partListLoad, loadList);
+}
+
+void openBody() {
+    startBody();
     test::openMenu();
     CHECK(test::choose("Self Menu"));
     CHECK(test::choose("Player Model Menu"));
@@ -496,4 +517,136 @@ TEST(aSavedBodyIsForOneCharacter) {
     CHECK_EQUAL(test::game.help, "This body does not fit this character.");
     CHECK_EQUAL(Wear::count, 0);
     clearSlot();
+}
+
+/* --- Ratings, from the pages of the characters ----------------------------------------------- */
+
+constexpr const char *shreddedLucia = "muscle_rating_lucia=4\nfat_rating_lucia=1\n"; /* Max and Low */
+
+TEST(wearsTheBuildOfTheChosenRatings) {
+    startBody(shreddedLucia, FakeShapes::lucia, true);
+    test::frames(5);
+    CHECK_EQUAL(Wear::count, 1);
+    CHECK(wears(luciaBuilds[5]) && !wears(wideBuild));
+    CHECK(wears(shirt));
+    CHECK_EQUAL(openLists, 0);
+
+    test::frames(300); /* it stays, so nothing more is put on */
+    CHECK_EQUAL(Wear::count, 1);
+
+    worn = {shirt, luciaBuilds[0]}; /* the game made the body again */
+    test::frames(100);
+    CHECK_EQUAL(Wear::count, 2);
+    CHECK(wears(luciaBuilds[5]) && !wears(luciaBuilds[0]));
+    CHECK_EQUAL(SaveParts::count, 0); /* the save of the game keeps its own body */
+    CHECK_EQUAL(openLists, 0);
+}
+
+TEST(bodyTypesShareBuilds) {
+    startBody("muscle_rating_lucia=3\nfat_rating_lucia=4\n", FakeShapes::lucia, true); /* Overweight Muscular */
+    test::frames(5);
+    CHECK(wears(luciaBuilds[4]));
+    startBody("muscle_rating_lucia=2\nfat_rating_lucia=2\n", FakeShapes::lucia, true); /* Average Athletic */
+    test::frames(5);
+    CHECK(wears(luciaBuilds[4]));
+    startBody("muscle_rating_lucia=1\nfat_rating_lucia=4\n", FakeShapes::lucia, true); /* Overweight */
+    test::frames(5);
+    CHECK(wears(luciaBuilds[1]));
+}
+
+TEST(enhancedMuscleHasItsOwnBuildWhateverTheFat) {
+    startBody("muscle_rating_lucia=5\nfat_rating_lucia=4\n", FakeShapes::lucia, true);
+    test::frames(5);
+    CHECK_EQUAL(Wear::count, 1);
+    CHECK(wears(enhancedLucia) && !wears(wideBuild));
+}
+
+TEST(jasonHasNoEnhancedMuscle) {
+    startBody("muscle_rating_jason=5\nfat_rating_jason=1\n", FakeShapes::jason, true);
+    test::frames(200);
+    CHECK(!wears(enhancedLucia));
+    CHECK_EQUAL(openLists, 0);
+}
+
+TEST(oneRatingAloneWaitsForTheFitnessOfTheGame) {
+    startBody("fat_rating_lucia=4\n", FakeShapes::lucia, true);
+    test::frames(300);
+    CHECK_EQUAL(Wear::count, 0); /* the other rating is the game's, and it is not known here */
+    CHECK_EQUAL(openLists, 0);
+}
+
+TEST(eachCharacterHasTheirOwnRatings) {
+    startBody("muscle_rating_jason=3\nfat_rating_jason=2\n", FakeShapes::lucia, true); /* Muscular */
+    test::frames(200);
+    CHECK_EQUAL(Wear::count, 0); /* the player is Lucia */
+    makePerson(FakeShapes::jason);
+    test::frames(5);
+    CHECK_EQUAL(Wear::count, 1);
+    CHECK(wears(jasonBuilds[8]));
+}
+
+TEST(ratingsLeaveAnotherModelAlone) {
+    startBody(shreddedLucia, FakeShapes::lucia, true);
+    test::frames(5);
+    CHECK_EQUAL(Wear::count, 1);
+    test::put(
+        addresses::outfitFind,
+        +[](uint64_t model, uint32_t variant) { return detail::GameOutfit{.id = model, .variant = variant}; });
+    test::openMenu();
+    CHECK(test::choose("Self Menu"));
+    CHECK(test::choose("Player Model Menu"));
+    CHECK(test::choose("Model Changer"));
+    CHECK(test::choose("Main Characters (2)"));
+    CHECK(test::choose("Jason Duval"));
+    test::frames(3);
+    CHECK_EQUAL(Wear::count, 2); /* the model */
+    worn = {shirt, wideBuild};
+    test::frames(300);
+    CHECK_EQUAL(Wear::count, 2);
+    CHECK(wears(wideBuild) && !wears(luciaBuilds[5]));
+    CHECK_EQUAL(openLists, 0);
+}
+
+TEST(leavesTheBodyToTheGameWithoutARating) {
+    startBody(nullptr, FakeShapes::lucia, true);
+    test::frames(300);
+    CHECK_EQUAL(Wear::count, 0);
+    CHECK_EQUAL(openLists, 0);
+
+    startBody(shreddedLucia, 0x1234, true); /* another model */
+    test::frames(300);
+    CHECK_EQUAL(Wear::count, 0);
+
+    startBody(shreddedLucia); /* a game that does not have these builds */
+    test::frames(300);
+    CHECK_EQUAL(Wear::count, 0);
+    CHECK_EQUAL(openLists, 0);
+}
+
+TEST(givesUpWhenTheGameDoesNotKeepTheBuild) {
+    startBody(shreddedLucia, FakeShapes::lucia, true);
+    test::put(
+        menu::addresses::partListLoad, +[](uint32_t number, int32_t /*flags*/, menu::abi::PartListLoadOptions) {
+            lists[number & 1U].outfit = loadedOutfit; /* loads, but the player keeps the old body */
+            lists[number & 1U].variant = loadedVariant;
+            return true;
+        });
+    test::frames(2000);
+    CHECK_EQUAL(Wear::count, 3);
+    CHECK_EQUAL(test::game.help, "The game does not keep the body of this rating.");
+    CHECK_EQUAL(openLists, 0);
+}
+
+TEST(disablingAllModsGivesTheBodyBackToTheGame) {
+    startBody(shreddedLucia, FakeShapes::lucia, true);
+    test::frames(5);
+    CHECK_EQUAL(Wear::count, 1);
+    switchAllOff();
+    worn = {shirt, luciaBuilds[0]};
+    test::frames(200);
+    CHECK_EQUAL(Wear::count, 1);
+    test::openMenu();
+    test::press(test::openCombo);
+    CHECK(test::game.saved.find("muscle_rating_lucia=0\n") != std::string::npos);
+    CHECK(test::game.saved.find("fat_rating_lucia=0\n") != std::string::npos);
 }
