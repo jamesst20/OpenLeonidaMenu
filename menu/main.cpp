@@ -12,6 +12,7 @@
 #include "misc/night_goggles.hpp"
 #include "misc/wireframe.hpp"
 #include "particles/particles.hpp"
+#include "self/body_rating.hpp"
 #include "self/body_shape.hpp"
 #include "self/body_sliders.hpp"
 #include "self/condition.hpp"
@@ -103,6 +104,7 @@ const Feature *const features[] = {
     &jetpackFeature,
     &statsFeature,
     &characterFeature,
+    &bodyRatingFeature, /* after the pages where the ratings are chosen */
     &wantedFeature,
     &spawnFeature,
     &controlsFeature,
