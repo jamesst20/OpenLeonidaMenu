@@ -21,6 +21,7 @@ using ResetDifficulty = test::Recorded<menu::natives::policeResetDifficulty>;
 using IgnoreCrimes = test::Recorded<menu::natives::crimesIgnore>;
 using IgnoredByPolice = test::Recorded<menu::natives::policeIgnore>;
 using IgnoredByPeople = test::Recorded<menu::natives::peopleIgnore>;
+using IgnoreEvents = test::Recorded<menu::natives::pedIgnoreEvents>;
 using Group = test::Recorded<menu::natives::pedGroup>;
 using AddMark = test::Recorded<menu::natives::mapMarkAdd>;
 using MoveMark = test::Recorded<menu::natives::mapMarkMove>;
@@ -39,12 +40,22 @@ void openWanted(uint64_t level) {
     IgnoreCrimes::use();
     IgnoredByPolice::use();
     IgnoredByPeople::use();
-    test::putRest(needs<Player::wantedNeeds, menu::natives::policeActive>);
+    IgnoreEvents::use();
+    test::putRest(needs<Player::wantedNeeds, menu::natives::policeActive, menu::natives::alarmsClear,
+                        menu::natives::alarmsOff, menu::natives::angerOff, nearbyNeeds>);
     Level::result = level;
     Max::result = 5;
     Points::result = 1000;
     test::openMenu();
     CHECK(test::choose("Wanted Level Menu"));
+}
+
+/* From the page of the wanted level. */
+void chooseIncognito() {
+    test::press(buttons::circle);
+    CHECK(test::choose("Self Menu"));
+    CHECK(test::choose("Stealth & invisibility"));
+    CHECK(test::choose("Incognito mode"));
 }
 
 } // namespace
@@ -136,10 +147,7 @@ TEST(countsNoCrimesUntilItIsOffAgain) {
 
 TEST(incognitoHidesThePlayerFromEverybody) {
     openWanted(3);
-    test::press(buttons::circle);
-    CHECK(test::choose("Self Menu"));
-    CHECK(test::choose("Stealth & invisibility"));
-    CHECK(test::choose("Incognito mode"));
+    chooseIncognito();
     CHECK_EQUAL(IgnoredByPeople::args[2].u, 1);
     CHECK_EQUAL(IgnoredByPolice::args[2].u, 1);
     CHECK_EQUAL(IgnoreCrimes::args[2].u, 1);
@@ -229,4 +237,28 @@ TEST(marksNobodyElse) {
     test::frames(8);
     CHECK_EQUAL(AddMark::count, 0);
     CHECK(test::choose("Police on map"));
+}
+
+TEST(incognitoLeavesNobodyAroundAware) {
+    constexpr int32_t framesBetween = 10;
+    openWantedNear(0x1234);
+    chooseIncognito();
+    test::frames(3 * framesBetween);
+    CHECK_EQUAL(IgnoreEvents::count, 1);
+    CHECK_EQUAL(IgnoreEvents::args[0].u, People::handle(0).lo);
+    CHECK_EQUAL(IgnoreEvents::args[2].u, 1);
+
+    CHECK(test::choose("Incognito mode"));
+    test::frames(framesBetween);
+    CHECK_EQUAL(IgnoreEvents::count, 2);
+    CHECK_EQUAL(IgnoreEvents::args[2].u, 0);
+}
+
+TEST(incognitoLeavesFriendsAsTheyAre) {
+    constexpr int32_t framesBetween = 10;
+    openWantedNear(static_cast<uint64_t>(PersonGroup::Player));
+    chooseIncognito();
+    test::frames(framesBetween);
+    CHECK_EQUAL(IgnoreEvents::count, 0);
+    CHECK(test::choose("Incognito mode"));
 }
