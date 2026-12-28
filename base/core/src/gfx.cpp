@@ -278,7 +278,10 @@ bool Text::create(const Object &parent, const TextShadow &shadow) {
     if (!Object::create("flash.text.TextField")) {
         return false;
     }
-    set("embedFonts", true);
+    /* Japanese (and other CJK) names show as solid boxes with embedFonts on: the game's embedded
+     * $fontN faces only carry Latin glyphs. Turning embedFonts off lets Scaleform fall back to a
+     * device font for glyphs the embedded face does not have. */
+    set("embedFonts", false);
     set("wordWrap", false);
     set("multiline", false);
     set("selectable", false);
