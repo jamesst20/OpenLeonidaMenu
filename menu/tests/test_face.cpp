@@ -2,6 +2,8 @@
 #include "fake_shapes.hpp"
 #include "fake_wardrobe.hpp"
 
+#include "settings/settings.hpp"
+
 #include <string>
 
 /* The Face Editor. */
@@ -163,4 +165,49 @@ TEST(keepsTheSkinOfPeopleWithoutTones) {
     test::frames(3);
     CHECK(mirror.wardrobe.worn().empty());
     CHECK_EQUAL(test::game.help, "The skin tone cannot be changed now.");
+}
+
+/* A face that nobody remembers making: the values of a console where one ear of Jason was large. */
+TEST(disablingAllModsGivesTheOwnFaceBack) {
+    constexpr uint32_t rightEar = 0x5e6e92d3;
+    constexpr uint32_t rightEarOut = 0xe9dd4978;
+    const std::vector<FakeShapes::Shape> own = {
+        {bigHead, 0.0F},    {smallHead, 0.03F},  {leftEar, 0.0F},     {rightEar, 0.0F},
+        {leftEarOut, 0.0F}, {leftEarFlat, 0.0F}, {rightEarOut, 0.0F}, {rightEarFlat, 0.0F},
+    };
+    Mirror mirror("face_head_size=-5\nface_left_ear_size=0\nface_right_ear_size=100\nface_left_ear_angle=50\n"
+                  "face_right_ear_angle=10\n",
+                  own);
+    test::frame();
+    CHECK_EQUAL(mirror.shapes[rightEar], 1.0F);
+    CHECK_EQUAL(mirror.shapes[leftEarOut], 0.5F);
+
+    switchAllOff();
+    test::frame();
+    for (const FakeShapes::Shape &shape : own) {
+        CHECK_EQUAL(mirror.shapes[shape.name], shape.value);
+    }
+    CHECK(mirror.wardrobe.worn() == std::vector<uint32_t>({ownTone})); /* the skin tone is no slider of the face */
+    test::press(test::openCombo);
+    const std::string saved = test::game.saved;
+    CHECK(saved.find("face_right_ear_size=0\n") != std::string::npos);
+    CHECK(saved.find("face_left_ear_angle=0\n") != std::string::npos);
+    CHECK(saved.find("face_head_size=0\n") != std::string::npos);
+
+    undoAllOff();
+    test::frame();
+    CHECK_EQUAL(mirror.shapes[rightEar], 1.0F);
+    CHECK_EQUAL(mirror.shapes[leftEarOut], 0.5F);
+    CHECK_EQUAL(mirror.shapes[smallHead], 0.05F);
+}
+
+TEST(aFaceIsNotListedAmongTheActiveMods) {
+    test::start("face_right_ear_size=100\n");
+    FakeShapes shapes;
+    shapes.make(FakeShapes::jason, usual);
+    test::openMenu();
+    CHECK(test::choose("Settings Menu"));
+    CHECK(test::choose("Active mods"));
+    CHECK(!test::shows(">Right ear size<"));
+    test::press(test::openCombo);
 }

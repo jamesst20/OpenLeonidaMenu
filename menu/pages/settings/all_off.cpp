@@ -1,4 +1,5 @@
 #include "common/fixed_list.hpp"
+#include "self/face_editor.hpp"
 #include "settings/settings.hpp"
 
 using namespace ol;
@@ -94,6 +95,22 @@ template <typename Function> void eachRow(const Page &page, int32_t level, Funct
             eachRow(item.page(), level + 1, function);
         }
     }
+}
+
+/* A changed face is no mod to list among the active ones, but it changes the game, and comes back each time the menu
+ * loads. Only the rows that are saved: the skin tone is a piece of clothing. */
+bool isChangedFace(const Page &page, const Item &item) {
+    if (&page != &faceEditorPage || item.kind() != ItemKind::Number || *item.number().value == 0) {
+        return false;
+    }
+    for (const Feature *feature : menuDefinition.features) {
+        for (const Setting &setting : feature->settings) {
+            if (setting.isFor(item.number().value)) {
+                return !setting.isNormal();
+            }
+        }
+    }
+    return false;
 }
 
 template <typename Function> void eachActive(Function function) {
@@ -208,6 +225,12 @@ void switchAllOff() {
             .isToggle = item.kind() == ItemKind::Toggle,
         });
         change(item, 0);
+    });
+    eachRow(menuDefinition.firstPage, 1, [&](const Page &page, const Item &item) {
+        if (isChangedFace(page, item)) {
+            remember({.variable = variableOf(item), .before = valueOf(item), .isToggle = false});
+            change(item, 0);
+        }
     });
     /* Those on pages that were never opened. */
     eachSavedToggle([&](const Setting &setting) {
