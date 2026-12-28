@@ -45,7 +45,12 @@ template <typename Info, typename Kind, int32_t kinds, int32_t most> class Group
 
     void writeEntry(int32_t index, const Info &info) {
         TextWriter(names_[index]).append(nameOf(info));
-        entries_[index] = {.name = names_[index], .id = idOf(info), .picture = info.picture};
+        entries_[index] = {
+            .name = names_[index],
+            .id = idOf(info),
+            .picture = info.picture,
+            .rowId = info.englishName,
+        };
     }
 
     CatalogGroup groups_[kinds];
