@@ -645,6 +645,69 @@ TEST(ratingsLeaveAnotherModelAlone) {
     CHECK_EQUAL(openLists, 0);
 }
 
+TEST(ratingsWaitForTheOwnBodyAfterAnotherModel) {
+    startBody(shreddedLucia, FakeShapes::lucia, true);
+    test::frames(5);
+    test::put(
+        addresses::outfitFind,
+        +[](uint64_t model, uint32_t variant) { return detail::GameOutfit{.id = model, .variant = variant}; });
+    test::openMenu();
+    CHECK(test::choose("Self Menu"));
+    CHECK(test::choose("Player Model Menu"));
+    CHECK(test::choose("Model Changer"));
+    CHECK(test::choose("Main Characters (2)"));
+    CHECK(test::choose("Jason Duval"));
+    test::frames(3);
+    worn = {shirt, jasonBuilds[7]};
+    test::frames(200);
+    test::press(buttons::circle);
+    test::press(buttons::circle);
+    CHECK(test::choose("Back to my character"));
+    test::frames(400); /* the game still shows the other body */
+    CHECK(wears(jasonBuilds[7]) && !wears(luciaBuilds[5]));
+
+    worn = {shirt, luciaBuilds[0]}; /* now it has changed it */
+    test::frames(200);
+    CHECK(wears(luciaBuilds[5]) && !wears(luciaBuilds[0]));
+    CHECK_EQUAL(openLists, 0);
+}
+
+TEST(ratingsWorkAgainAfterLoadingASaveAsAnotherModel) {
+    startBody(shreddedLucia, FakeShapes::lucia, true);
+    test::frames(5);
+    test::put(
+        addresses::outfitFind,
+        +[](uint64_t model, uint32_t variant) { return detail::GameOutfit{.id = model, .variant = variant}; });
+    test::openMenu();
+    CHECK(test::choose("Self Menu"));
+    CHECK(test::choose("Player Model Menu"));
+    CHECK(test::choose("Model Changer"));
+    CHECK(test::choose("Main Characters (2)"));
+    CHECK(test::choose("Jason Duval"));
+    test::frames(3);
+    worn = {shirt, jasonBuilds[7]};
+    test::frames(200);
+    /* The game makes the player anew, at first still as the other one, as it may after a death. */
+    test::put(addresses::entityObject, +[](const Handle * /*entity*/) { return uintptr_t{0}; });
+    test::frames(5);
+    test::put(addresses::entityObject, fake::entityObject);
+    test::frames(400);
+    CHECK(wears(jasonBuilds[7]) && !wears(luciaBuilds[5]));
+
+    worn = {shirt, luciaBuilds[0]};
+    test::frames(200);
+    CHECK(wears(luciaBuilds[5]) && !wears(luciaBuilds[0]));
+    CHECK_EQUAL(openLists, 0);
+}
+
+TEST(aRatingGoesBeforeAnyBuildOfTheOwnBody) {
+    startBody(shreddedLucia, FakeShapes::lucia, true);
+    test::frames(5);
+    worn = {shirt, otherBuild}; /* from Body shape */
+    test::frames(200);
+    CHECK(wears(luciaBuilds[5]) && !wears(otherBuild));
+}
+
 TEST(leavesTheBodyToTheGameWithoutARating) {
     startBody(nullptr, FakeShapes::lucia, true);
     test::frames(300);
