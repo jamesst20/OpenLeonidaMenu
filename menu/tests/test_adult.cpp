@@ -180,6 +180,64 @@ TEST(nakedTakesOffEveryGarmentButKeepsHairAndBodyParts) {
     CHECK(wardrobe.worn() == (std::vector<uint32_t>{1, 2, 3, 4}));
 }
 
+TEST(putsBackClothesOfEverySlot) {
+    test::start();
+    Health::use();
+    Health::result = 100;
+    test::FakeWardrobe wardrobe;
+    wardrobe.add(1, ClothesSlot::TShirts);
+    wardrobe.add(2, ClothesSlot::Trousers);
+    wardrobe.add(3, ClothesSlot::Undies);
+    wardrobe.add(4, ClothesSlot::Towel);
+    wardrobe.add(5, ClothesSlot::BackPacks);
+    wardrobe.add(6, ClothesSlot::Hair);
+    wardrobe.wear({1, 2, 3, 4, 5, 6});
+    test::putRest(needs<Clothes::needs>);
+    openPlayerAdult();
+    CHECK(test::choose("Naked"));
+    test::frames(3);
+    CHECK(wardrobe.worn() == (std::vector<uint32_t>{6}));
+    CHECK(test::choose("Put clothes back"));
+    test::frames(3);
+    CHECK(wardrobe.worn() == (std::vector<uint32_t>{1, 2, 3, 4, 5, 6}));
+}
+
+TEST(remembersTheClothesOfBothCharacters) {
+    test::start();
+    Health::use();
+    Health::result = 100;
+    static Handle current;
+    current = fake::player;
+    constexpr auto playsAs = [](NativeContext *context) { std::memcpy(context->result, &current, sizeof current); };
+    test::put(natives::playerHandle, +playsAs);
+    FakeStreet::use();
+    FakeStreet::addPerson();
+    const Handle other = FakeStreet::Entities::handle(0);
+    test::FakeWardrobe wardrobe;
+    wardrobe.add(1, ClothesSlot::TShirts);
+    wardrobe.add(2, ClothesSlot::Trousers);
+    wardrobe.add(3, ClothesSlot::Shorts);
+    test::putRest(needs<Clothes::needs, nearbyNeeds>);
+    openPlayerAdult();
+    const auto changeClothes = [](const char *row) {
+        CHECK(test::choose(row));
+        test::frames(3);
+    };
+
+    wardrobe.wear({1, 2});
+    changeClothes("Naked");
+    current = other;
+    wardrobe.wear({1, 3});
+    changeClothes("Naked");
+    changeClothes("Put clothes back");
+    CHECK(wardrobe.worn() == (std::vector<uint32_t>{1, 3}));
+
+    current = fake::player;
+    wardrobe.wear({});
+    changeClothes("Put clothes back");
+    CHECK(wardrobe.worn() == (std::vector<uint32_t>{1, 2}));
+}
+
 TEST(stripsAPieceThatIsNotInTheItemCatalog) {
     test::start();
     Health::use();

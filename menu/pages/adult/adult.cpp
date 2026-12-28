@@ -15,7 +15,7 @@ namespace {
 
 constexpr int32_t mostGarments = 48; /* on one person */
 constexpr int32_t mostJobs = 64;
-constexpr int32_t mostSaved = 1; /* only the player's clothes are kept for putting back */
+constexpr int32_t mostSaved = 2; /* clothes for putting back: only those of the two characters are kept */
 
 struct Undressed {
     Person person;
@@ -113,9 +113,10 @@ class ClothesChange {
         }
         Undressed *saved = find(person);
         if (!saved) {
-            if (!saved_.add({.person = person})) {
-                return;
+            if (saved_.isFull()) {
+                saved_.remove(0);
             }
+            saved_.add({.person = person});
             saved = &saved_[saved_.size() - 1];
         }
         saved->model = person.model();
