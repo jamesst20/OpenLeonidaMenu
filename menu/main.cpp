@@ -63,6 +63,7 @@ using namespace ol;
 namespace {
 
 constexpr Item items[] = {
+    Submenu("Quick access", quickAccessPage).icon(icons::star),
     Submenu("Self Menu", selfPage).icon(icons::heart),
     Submenu("Stats Menu", statsPage).icon(icons::weights),
     Submenu("Wanted Level Menu", wantedPage).icon(icons::star),
@@ -195,8 +196,11 @@ const Feature *const features[] = {
     &chauffeurFeature,
     &guardLooksFeature,
     &companionsFeature,
+    &quickAccessFeature,
     &hotkeysFeature,
     &quickWheelFeature,
+    &pinsFeature,
+    &firstShortcutsFeature,
     &garageFeature, /* last, as its settings take the most room */
 };
 /* clang-format on */
