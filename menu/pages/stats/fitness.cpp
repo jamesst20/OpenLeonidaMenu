@@ -11,12 +11,16 @@ constexpr uintptr_t objectOwner = 0x0c;
 constexpr uintptr_t objectStats = 0x14;
 constexpr uintptr_t objectData = 0x50;
 constexpr uintptr_t objectTime = 0x60;
+constexpr uintptr_t objectShownBodyType = 0x6c; /* for the fitness app */
 constexpr uintptr_t objectTired = 0x80;
 constexpr uintptr_t objectHungry = 0x81;
 constexpr uintptr_t objectSize = 0x90;
 
 /* In its data, which starts with the owner too. */
 constexpr uintptr_t dataStart = 8;
+constexpr uintptr_t dataBodyType = 0x4;
+constexpr uintptr_t dataBodyFat = 0x8;
+constexpr int32_t fatRatings = 4;
 constexpr uintptr_t dataTimers = 0x68;
 
 /* In the data of a skill. Focus has its points where the others have those of this session. */
@@ -288,6 +292,23 @@ void Fitness::setTimer(uint32_t timer, uint32_t time) const {
     const PairList list(memory::readPointer(data_ + dataTimers));
     if (const uintptr_t found = list.find(timer)) {
         memory::write<uint32_t>(found, time);
+    }
+}
+
+int32_t Fitness::bodyType() const {
+    return *this ? memory::read<int32_t>(data_ + dataBodyType) : -1;
+}
+
+void Fitness::setBodyType(int32_t type) const {
+    if (!*this || type < 0) {
+        return;
+    }
+    const int32_t numbers[] = {type, type % fatRatings, type};
+    const uintptr_t places[] = {data_ + dataBodyType, data_ + dataBodyFat, object_ + objectShownBodyType};
+    for (int32_t i = 0; i < count(places); i++) {
+        if (memory::read<int32_t>(places[i]) != numbers[i]) {
+            memory::write<int32_t>(places[i], numbers[i]);
+        }
     }
 }
 
