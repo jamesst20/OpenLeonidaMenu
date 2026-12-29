@@ -58,6 +58,7 @@ class Dresser {
     Pieces wanted_; /* without an id for a slot to empty */
     Wearer wantedFor_;
     Pieces before_;
+    ol::Person wornBy_; /* those from before */
     uint32_t busyAt_ = 0;
     uint32_t changes_ = 0;
 };
