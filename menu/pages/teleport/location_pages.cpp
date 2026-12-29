@@ -4,9 +4,6 @@ using namespace ol;
 
 namespace {
 
-constexpr int32_t stripClubs = 0;
-constexpr int32_t nightclubs = 1;
-
 void go(const CatalogEntry &entry) {
     constexpr float middle = 1.0F; /* of the player, above the ground */
     Vec3 position = positionOf(entry);
@@ -18,43 +15,76 @@ void go(const CatalogEntry &entry) {
     }
 }
 
-Catalog catalogOf(List<const CatalogGroup> groups) {
-    return {.groups = groups, .choose = go, .needs = needs<Player::teleportNeeds>};
+/* Each page has a catalog of its own, as one may be open while another one below it is. */
+struct Places {
+    Catalog catalog;
+
+    void open(Page &page, List<const CatalogGroup> groups, const Item *above = nullptr) {
+        catalog = {
+            .groups = groups,
+            .choose = go,
+            .needs = needs<Player::teleportNeeds>,
+            .above = above,
+            .gameNameOf = secretNameOf,
+        };
+        catalog.open(page);
+    }
+};
+
+Places cards;
+Places collectibles;
+Places sights;
+
+/* --- Places ---------------------------------------------------------------------------------- */
+
+/* The order of placeKinds */
+constexpr const char *kindNames[] = {
+    "Shops",  "Food & nightlife", "Fun & sport",       "Cars & fuel",       "Homes & hotels",
+    "Travel", "City & money",     "Police & no entry", "Industry & sights",
+};
+constexpr int32_t kindCount = count(kindNames);
+Places placesOf[kindCount];
+
+template <int32_t kind> void openKind(const Page &page);
+
+template <int32_t kind> Page kindPage = {.title = kindNames[kind], .opened = openKind<kind>, .keepsRows = true};
+
+template <int32_t kind> void openKind(const Page & /*page*/) {
+    placesOf[kind].open(kindPage<kind>, placeGroups[kind]);
 }
 
-Catalog places;
-Catalog secrets;
-
-const Catalog &allPlaces() {
-    places = catalogOf(placeGroups);
-    return places;
+template <int32_t kind> constexpr Item kindItem() {
+    return Submenu(kindNames[kind], kindPage<kind>);
 }
 
-} // namespace
+constexpr Item kindItems[] = {
+    kindItem<0>(), kindItem<1>(), kindItem<2>(), kindItem<3>(), kindItem<4>(),
+    kindItem<5>(), kindItem<6>(), kindItem<7>(), kindItem<8>(),
+};
+static_assert(count(kindItems) == kindCount, "each kind has its row");
 
-Page locationsPage = {
-    .title = "Places",
-    .opened = [](const Page & /*page*/) { allPlaces().open(locationsPage); },
+/* --- Collectibles ---------------------------------------------------------------------------- */
+
+Page cardsPage = {
+    .title = "Cards",
+    .opened = [](const Page & /*page*/) { cards.open(cardsPage, cardGroups); },
     .keepsRows = true,
 };
 
-Page stripClubsPage = {
-    .title = "Strip clubs",
-    .opened = [](const Page & /*page*/) { allPlaces().openGroup(stripClubsPage, stripClubs); },
+constexpr Item cardsItem = Submenu("Cards", cardsPage).icon(icons::cards).about("All 480 cards, one page for each set");
+
+} // namespace
+
+const Page locationsPage = {.title = "Places", .items = kindItems};
+
+Page collectiblesPage = {
+    .title = "Collectibles",
+    .opened = [](const Page & /*page*/) { collectibles.open(collectiblesPage, collectibleGroups, &cardsItem); },
+    .keepsRows = true,
 };
 
-Page nightclubsPage = {
-    .title = "Nightclubs",
-    .opened = [](const Page & /*page*/) { allPlaces().openGroup(nightclubsPage, nightclubs); },
-};
-
-Page secretsPage = {
-    .title = "Secrets",
-    .opened =
-        [](const Page & /*page*/) {
-            secrets = catalogOf(secretGroups);
-            secrets.gameNameOf = secretNameOf;
-            secrets.open(secretsPage);
-        },
+Page sightsPage = {
+    .title = "Jumps & sights",
+    .opened = [](const Page & /*page*/) { sights.open(sightsPage, sightGroups); },
     .keepsRows = true,
 };

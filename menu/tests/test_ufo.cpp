@@ -4,6 +4,7 @@
 #include "fake_entities.hpp"
 #include "fake_natives.hpp"
 #include "recorded.hpp"
+#include "rows.hpp"
 
 #include "ol/ol.hpp"
 
@@ -94,7 +95,7 @@ void openVehicles() {
     vehiclesDeleted = 0;
     objectsDeleted = 0;
     test::openMenu();
-    CHECK(test::choose("Vehicle Menu"));
+    CHECK(rows::choose("Vehicles"));
 }
 
 } // namespace
@@ -102,7 +103,7 @@ void openVehicles() {
 TEST(fliesAUfo) {
     constexpr int32_t enoughFrames = 30;
     openVehicles();
-    CHECK(test::choose("Fly a UFO"));
+    CHECK(rows::choose("Fly a UFO"));
     test::frames(enoughFrames);
     CHECK_EQUAL(IntoVehicle::count, 1);
     CHECK_EQUAL(Attach::count, 1);
@@ -112,7 +113,7 @@ TEST(fliesAUfo) {
     CHECK_EQUAL(Visible::args[0].u, Things::handle(saucer).lo);
     CHECK_EQUAL(Visible::args[2].u, 1);
 
-    CHECK(test::choose("Fly a UFO"));
+    CHECK(rows::choose("Fly a UFO"));
     CHECK_EQUAL(objectsDeleted, 1);
     CHECK_EQUAL(Visible::args[0].u, Things::handle(helicopter).lo); /* seen again, for when it stays */
     CHECK_EQUAL(Visible::args[2].u, 1);
@@ -127,13 +128,13 @@ TEST(putsTheUfoAroundTheHelicopterOfThePlayer) {
     openVehicles();
     appear(helicopter, EntityKind::Vehicle, &model);
     PedVehicle::result = Things::handle(helicopter).lo;
-    CHECK(test::choose("Fly a UFO"));
+    CHECK(rows::choose("Fly a UFO"));
     test::frames(enoughFrames);
     CHECK_EQUAL(IntoVehicle::count, 0); /* no other one came */
     CHECK_EQUAL(Attach::count, 1);
     CHECK_EQUAL(Attach::args[2].u, Things::handle(helicopter).lo);
 
-    CHECK(test::choose("Fly a UFO"));
+    CHECK(rows::choose("Fly a UFO"));
     CHECK_EQUAL(objectsDeleted, 1);
     CHECK_EQUAL(vehiclesDeleted, 0);
     PedVehicle::result = 0;
@@ -160,13 +161,13 @@ TEST(silencesTheHelicopterInTheUfo) {
             return &controls[added++];
         });
     test::put(menu::addresses::soundControlRemove, +[](uintptr_t, menu::detail::SoundControl *) { removed++; });
-    CHECK(test::choose("Fly a UFO"));
+    CHECK(rows::choose("Fly a UFO"));
     test::frames(enoughFrames);
     CHECK_EQUAL(added, 2);
     CHECK_EQUAL(controls[0].volume, 0.0F);
     CHECK_EQUAL(controls[1].volume, 0.0F);
     CHECK_EQUAL(removed, 0);
-    CHECK(test::choose("Fly a UFO"));
+    CHECK(rows::choose("Fly a UFO"));
     CHECK_EQUAL(removed, 2);
 }
 
@@ -174,8 +175,8 @@ TEST(stopsTheUfoWhileItLoads) {
     constexpr int32_t enoughFrames = 30;
     openVehicles();
     ModelLoaded::result = 0;
-    CHECK(test::choose("Fly a UFO"));
-    CHECK(test::choose("Fly a UFO"));
+    CHECK(rows::choose("Fly a UFO"));
+    CHECK(rows::choose("Fly a UFO"));
     ModelLoaded::result = 1;
     test::frames(enoughFrames);
     CHECK_EQUAL(IntoVehicle::count, 0);

@@ -188,6 +188,12 @@ constexpr Item pickupItem = Toggle("Put it on the ground", asPickup)
                                 .needs(needs<menu::natives::pedDropWeapon>)
                                 .about("The weapon you choose falls on the ground; on foot only");
 
+constexpr Item specialItems[] = {
+    Submenu("Special weapons", variantsPage)
+        .icon(icons::gun)
+        .about("Weapons with a look of their own, such as those of the characters"),
+};
+
 void give(const CatalogEntry &entry) {
     const Weapon weapon = weaponOf(entry);
     if (!asPickup) {
@@ -201,7 +207,13 @@ void give(const CatalogEntry &entry) {
 
 void openGroups(const Page & /*page*/) {
     static Catalog weapons;
-    weapons = {.groups = weaponGroups(), .choose = give, .needs = needs<Inventory::weaponNeeds>, .above = &pickupItem};
+    weapons = {
+        .groups = weaponGroups(),
+        .choose = give,
+        .needs = needs<Inventory::weaponNeeds>,
+        .above = &pickupItem,
+        .extra = specialItems,
+    };
     weapons.open(givePage);
 }
 
@@ -233,4 +245,4 @@ void giveWeapon(const WeaponVariant &variant) {
 
 const Feature giveFeature = {.init = [] { giver.reset(); }, .frame = [] { giver.update(); }};
 
-Page givePage = {.title = "Give weapon", .opened = openGroups, .keepsRows = true};
+Page givePage = {.title = "Get a weapon", .opened = openGroups, .keepsRows = true};

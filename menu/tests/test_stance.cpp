@@ -1,6 +1,7 @@
 #include "check.hpp"
 #include "fake_car.hpp"
 #include "recorded.hpp"
+#include "rows.hpp"
 
 /* Stance & Wheels, the neon and the other pages that work with parts of the car. */
 
@@ -40,15 +41,15 @@ void openVehicleMenu(const std::vector<uint32_t> &worn) {
     Wake::use();
     test::putRest(needs<Vehicle::partNeeds>);
     test::openMenu();
-    CHECK(test::choose("Vehicle Menu"));
+    CHECK(rows::choose("Vehicles"));
 }
 
 } // namespace
 
 TEST(startsWithTheStanceOfTheCar) {
     openVehicleMenu({higher1, rims});
-    CHECK(test::choose("Stance & Wheels"));
-    test::select("Ride height");
+    CHECK(rows::choose("Stance & Wheels"));
+    rows::select("Ride height");
     test::press(buttons::padRight);
     CHECK(FakeCar::wears(higher2));
     CHECK(!FakeCar::wears(higher1));
@@ -59,28 +60,28 @@ TEST(startsWithTheStanceOfTheCar) {
 
 TEST(resetsTheStanceToWhatTheCarHad) {
     openVehicleMenu({higher1});
-    CHECK(test::choose("Stance & Wheels"));
-    test::select("Ride height");
+    CHECK(rows::choose("Stance & Wheels"));
+    rows::select("Ride height");
     test::press(buttons::padLeft);
     CHECK_EQUAL(FakeCar::wornParts(), 0U);
     test::press(buttons::padLeft);
     CHECK(FakeCar::wears(lower1));
-    test::select("Tyre colour");
+    rows::select("Tyre colour");
     test::press(buttons::padRight);
     test::press(buttons::padRight);
     CHECK(FakeCar::wears(whiteTyres));
 
-    CHECK(test::choose("Reset stance & tyres"));
+    CHECK(rows::choose("Reset stance & tyres"));
     CHECK(FakeCar::wears(higher1));
     CHECK_EQUAL(FakeCar::wornParts(), 1U);
 }
 
 TEST(changesOneAxle) {
     openVehicleMenu({frontWidth3});
-    CHECK(test::choose("Stance & Wheels"));
-    test::select("Wheels");
+    CHECK(rows::choose("Stance & Wheels"));
+    rows::select("Wheels");
     test::press(buttons::padRight);
-    test::select("Wheel width");
+    rows::select("Wheel width");
     test::press(buttons::padRight);
     CHECK(FakeCar::wears(frontWidth4));
     CHECK(!FakeCar::wears(frontWidth3));
@@ -88,16 +89,16 @@ TEST(changesOneAxle) {
 
 TEST(lightsAllSidesInOneColour) {
     openVehicleMenu({});
-    CHECK(test::choose("Vehicle Controls"));
-    test::select("Neon underglow");
+    CHECK(rows::choose("Doors, lights & seats"));
+    rows::select("Neon underglow");
     test::press(buttons::padRight); /* white, which this game does not have */
     test::press(buttons::padRight);
     for (const uint32_t part : purpleNeon) {
         CHECK(FakeCar::wears(part));
     }
     test::press(buttons::circle);
-    test::choose("Vehicle Controls");
-    test::select("Neon underglow");
+    rows::choose("Doors, lights & seats");
+    rows::select("Neon underglow");
     CHECK(test::shows("Purple"));
     test::press(buttons::padLeft);
     test::press(buttons::padLeft);

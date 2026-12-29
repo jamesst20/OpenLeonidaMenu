@@ -1,6 +1,7 @@
 #include "check.hpp"
 #include "fake_entities.hpp"
 #include "recorded.hpp"
+#include "rows.hpp"
 
 #include "common/fight.hpp"
 #include "common/map_mark.hpp"
@@ -47,40 +48,44 @@ void openWanted(uint64_t level) {
     Max::result = 5;
     Points::result = 1000;
     test::openMenu();
-    CHECK(test::choose("Wanted Level Menu"));
+    CHECK(rows::choose("Police & stealth"));
 }
 
 /* From the page of the wanted level. */
 void chooseIncognito() {
     test::press(buttons::circle);
-    CHECK(test::choose("Self Menu"));
-    CHECK(test::choose("Stealth & invisibility"));
-    CHECK(test::choose("Incognito mode"));
+    CHECK(rows::choose("Player"));
+    CHECK(rows::choose("Police & stealth"));
+    CHECK(rows::choose("Incognito mode"));
 }
 
 } // namespace
 
 TEST(showsTheWantedLevel) {
     openWanted(2);
-    CHECK(test::shows("2 of 6 stars"));
+    test::frames(60);
+    CHECK(test::shows("2/6"));
+    Level::result = 4;
+    test::frames(2);
+    CHECK(test::shows("4/6"));
 }
 
 TEST(setsAndClearsTheStars) {
     openWanted(0);
-    CHECK(test::select("Set wanted stars"));
+    CHECK(rows::select("Wanted level"));
     test::press(buttons::padRight);
     CHECK_EQUAL(Set::args[2].u, 1);
     CHECK_EQUAL(SetMaxPoints::count, 0);
     CHECK(test::shows("1/6"));
 
-    CHECK(test::choose("Clear wanted level"));
+    CHECK(rows::choose("Clear wanted level"));
     CHECK_EQUAL(Clear::count, 1);
     CHECK_EQUAL(Set::args[2].u, 0);
 }
 
 TEST(neverWantedClearsNewStars) {
     openWanted(0);
-    CHECK(test::choose("Never wanted"));
+    CHECK(rows::choose("Never wanted"));
     Clear::use();
     Level::result = 1;
     test::frame();
@@ -90,7 +95,7 @@ TEST(neverWantedClearsNewStars) {
 TEST(neverWantedEndsAChaseWithoutStars) {
     using Active = test::Recorded<menu::natives::policeActive>;
     openWanted(0);
-    CHECK(test::choose("Never wanted"));
+    CHECK(rows::choose("Never wanted"));
     Clear::use();
     Active::use();
     test::frames(120);
@@ -102,7 +107,7 @@ TEST(neverWantedEndsAChaseWithoutStars) {
 
 TEST(givesTheGameItsOwnLimitBack) {
     openWanted(0);
-    CHECK(test::select("Max wanted level"));
+    CHECK(rows::select("Max wanted level"));
     test::press(buttons::padRight);
     test::frames(120);
     CHECK(SetMaxPoints::count > 0);
@@ -115,7 +120,7 @@ TEST(givesTheGameItsOwnLimitBack) {
 
 TEST(repeatsThePoliceDifficultyAndResetsIt) {
     openWanted(0);
-    CHECK(test::select("Police difficulty"));
+    CHECK(rows::select("Police difficulty"));
     CHECK_EQUAL(Difficulty::count, 0);
     test::press(buttons::padRight);
     test::frames(120);
@@ -130,12 +135,12 @@ TEST(repeatsThePoliceDifficultyAndResetsIt) {
 
 TEST(crimesAddNoStarsWhileThePoliceIgnoreThePlayer) {
     openWanted(0);
-    CHECK(test::choose("Police ignore me"));
+    CHECK(rows::choose("Police ignore me"));
     CHECK_EQUAL(IgnoredByPolice::args[2].u, 1);
     const auto calls = IgnoreCrimes::count;
     test::frames(3);
     CHECK_EQUAL(IgnoreCrimes::count, calls + 3);
-    CHECK(test::choose("Police ignore me"));
+    CHECK(rows::choose("Police ignore me"));
     const auto last = IgnoreCrimes::count;
     test::frames(3);
     CHECK_EQUAL(IgnoreCrimes::count, last);
@@ -144,7 +149,7 @@ TEST(crimesAddNoStarsWhileThePoliceIgnoreThePlayer) {
 
 TEST(countsNoCrimesUntilItIsOffAgain) {
     openWanted(0);
-    CHECK(test::choose("Crimes add no stars"));
+    CHECK(rows::choose("Crimes add no stars"));
     CHECK_EQUAL(IgnoreCrimes::args[0].u, fake::player.lo);
     CHECK_EQUAL(IgnoreCrimes::args[2].u, 1);
     CHECK_EQUAL(IgnoredByPolice::count, 0);
@@ -153,7 +158,7 @@ TEST(countsNoCrimesUntilItIsOffAgain) {
     const auto calls = IgnoreCrimes::count;
     test::frames(3);
     CHECK_EQUAL(IgnoreCrimes::count, calls + 3);
-    CHECK(test::choose("Crimes add no stars"));
+    CHECK(rows::choose("Crimes add no stars"));
     const auto last = IgnoreCrimes::count;
     test::frames(3);
     CHECK_EQUAL(IgnoreCrimes::count, last);
@@ -167,7 +172,7 @@ TEST(incognitoHidesThePlayerFromEverybody) {
     CHECK_EQUAL(IgnoreCrimes::args[2].u, 1);
     CHECK(Clear::count > 0);
 
-    CHECK(test::choose("Incognito mode"));
+    CHECK(rows::choose("Incognito mode"));
     CHECK_EQUAL(IgnoredByPeople::args[2].u, 0);
     CHECK_EQUAL(IgnoredByPolice::args[2].u, 0);
     const auto calls = IgnoreCrimes::count;
@@ -229,7 +234,7 @@ void openWantedNear(uint64_t group) {
 
 TEST(marksThePoliceOnTheMap) {
     openWantedNear(static_cast<uint64_t>(PersonGroup::Police));
-    CHECK(test::choose("Police on map"));
+    CHECK(rows::choose("Police on map"));
     test::frames(8);
     CHECK_EQUAL(AddMark::count, 1);
     CHECK(MoveMark::count > 0);
@@ -240,17 +245,17 @@ TEST(marksThePoliceOnTheMap) {
     test::frames(8);
     CHECK(AddMark::count > 1);
 
-    CHECK(test::choose("Police on map"));
+    CHECK(rows::choose("Police on map"));
     CHECK_EQUAL(removedMark, newMark);
     CHECK_EQUAL(mapLockDepth, 0);
 }
 
 TEST(marksNobodyElse) {
     openWantedNear(0x1234);
-    CHECK(test::choose("Police on map"));
+    CHECK(rows::choose("Police on map"));
     test::frames(8);
     CHECK_EQUAL(AddMark::count, 0);
-    CHECK(test::choose("Police on map"));
+    CHECK(rows::choose("Police on map"));
 }
 
 TEST(incognitoLeavesNobodyAroundAware) {
@@ -262,7 +267,7 @@ TEST(incognitoLeavesNobodyAroundAware) {
     CHECK_EQUAL(IgnoreEvents::args[0].u, People::handle(0).lo);
     CHECK_EQUAL(IgnoreEvents::args[2].u, 1);
 
-    CHECK(test::choose("Incognito mode"));
+    CHECK(rows::choose("Incognito mode"));
     test::frames(framesBetween);
     CHECK_EQUAL(IgnoreEvents::count, 2);
     CHECK_EQUAL(IgnoreEvents::args[2].u, 0);
@@ -274,5 +279,5 @@ TEST(incognitoLeavesFriendsAsTheyAre) {
     chooseIncognito();
     test::frames(framesBetween);
     CHECK_EQUAL(IgnoreEvents::count, 0);
-    CHECK(test::choose("Incognito mode"));
+    CHECK(rows::choose("Incognito mode"));
 }

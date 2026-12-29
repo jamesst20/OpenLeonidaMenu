@@ -260,7 +260,7 @@ const Setting settings[] = {
 
 constexpr const OffsetId *effectNeeds = needs<particleNeeds>;
 
-constexpr Item moreItems[] = {
+constexpr Item moreParticleItems[] = {
     Choice("One-shot target", burstTarget, targetNames).about("Last aimed: whoever or whatever you aimed at with L2"),
     Toggle("Repeat one-shot", repeat).needs(effectNeeds).about("Shows One-shot FX again and again"),
     Number("Repeat every (0.1 s)", repeatEvery, repeatRange).partOf(repeat).about("10 is one second"),
@@ -279,9 +279,7 @@ constexpr Item moreItems[] = {
     Action("Remove placed FX", [] { placedEffects.removeAll(); }).needs(needs<natives::particleStop>),
 };
 
-constexpr Page morePage = {.title = "More particles", .items = moreItems};
-
-constexpr Item items[] = {
+constexpr Item particleItems[] = {
     Choice("One-shot FX", burst, burstNames)
         .onConfirm([] { isBurstWanted = true; })
         .needs(effectNeeds)
@@ -295,7 +293,6 @@ constexpr Item items[] = {
         .needs(effectNeeds)
         .about("Backfire pops when you let go of R2; Coal roll while you hold it"),
     Number("FX scale (10 = normal)", scale, scaleRange),
-    Submenu("More particles", morePage),
 };
 
 } // namespace
@@ -314,4 +311,5 @@ const Feature particlesFeature = {
         },
 };
 
-const Page particlesPage = {.title = "Particles Menu", .items = items};
+const Rows moreParticleRows = moreParticleItems;
+const Rows particleRows = particleItems;

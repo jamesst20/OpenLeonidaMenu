@@ -190,8 +190,21 @@ constexpr Setting settings[] = {
 constexpr const OffsetId *fighterNeeds = needs<personNeeds, fightNeeds, natives::pedAccuracy>;
 constexpr const OffsetId *removeNeeds = needs<Entity::removeNeeds>;
 
-constexpr Item items[] = {
-    Section("Attackers"),
+constexpr Item spawnedPedItems[] = {
+    Action("Delete everybody I spawned", deleteAll).needs(removeNeeds).about("Attackers, sentries and your pet"),
+};
+
+constexpr Item petItems[] = {
+    Choice("Pet", pet, petNames)
+        .onConfirm(spawnPet)
+        .needs(needs<personNeeds, formationNeeds, fightNeeds>)
+        .about("Cross brings it; it walks beside you, and there is one at a time"),
+    Toggle("Pet fights for me", petFights)
+        .needs(needs<fightNeeds>)
+        .about("It attacks the same people as your bodyguards do"),
+};
+
+constexpr Item enemyItems[] = {
     Choice("Model", model, modelNames),
     Number("Count", amount, amountRange),
     Action("Spawn attackers", [] { wanted = amount; }).needs(fighterNeeds),
@@ -205,16 +218,6 @@ constexpr Item items[] = {
         .needs(fighterNeeds)
         .about("Somebody on your side who stays here and fights"),
     Action("Delete attackers", deleteAttackers).needs(removeNeeds),
-    Section("Pet"),
-    Choice("Pet", pet, petNames)
-        .onConfirm(spawnPet)
-        .needs(needs<personNeeds, formationNeeds, fightNeeds>)
-        .about("Cross brings it; it walks beside you, and there is one at a time"),
-    Toggle("Pet fights for me", petFights)
-        .needs(needs<fightNeeds>)
-        .about("It attacks the same people as your bodyguards do"),
-    Section("Clean up"),
-    Action("Delete spawned peds", deleteAll).needs(removeNeeds).about("Attackers, sentries and your pet"),
 };
 
 } // namespace
@@ -240,4 +243,6 @@ const Feature otherPedsFeature = {
         },
 };
 
-const Page otherPedsPage = {.title = "Other peds", .items = items};
+const Rows spawnedPedRows = spawnedPedItems;
+const Rows petRows = petItems;
+const Rows enemyRows = enemyItems;

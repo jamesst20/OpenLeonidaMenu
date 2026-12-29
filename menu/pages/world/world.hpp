@@ -1,9 +1,12 @@
 #pragma once
 
+#include "common/arranged.hpp"
+
 #include "ol/ol.hpp"
 
-/* World Menu, with ghost town and EMP mode */
-extern const ol::Page worldPage;
+/* Ghost town, EMP mode and more */
+extern const Rows densityRows;
+extern const Rows blackoutRows;
 extern const ol::Feature worldFeature;
 
 extern const ol::Page weatherPage;
@@ -15,18 +18,22 @@ extern const ol::Feature waterFeature;
 extern const ol::Page timePage;
 extern const ol::Feature timeFeature;
 
-extern const ol::Page trafficPage;
+extern const Rows trafficDensityRows;
+extern const Rows trafficRows;
 extern const ol::Feature trafficFeature;
 
 /* Sky & Physics */
-extern const ol::Page skyPage;
+extern const Rows gravityRows;
+extern const Rows blackHoleRows;
+extern const Rows skyRows;
 extern const ol::Feature skyFeature;
 
 extern const ol::Page clearPage;
 extern const ol::Feature clearFeature;
 
 /* Doors & safes */
-extern const ol::Page locksPage;
+extern const Rows masterKeyRows;
+extern const Rows safeCodeRows;
 extern const ol::Feature locksFeature;
 
 /* Whether an object is one of the doors that can be locked. */
@@ -43,7 +50,10 @@ extern const ol::Page pedGodPage;
 extern const ol::Feature pedGodFeature;
 
 /* Chaos */
-extern const ol::Page chaosPage;
+extern const Rows lightningRows;
+extern const Rows chaosRows;
+extern const Rows bigBangRows;
+extern const Rows zombieRows;
 extern const ol::Feature chaosFeature;
 
 /* Switches the engine of a vehicle off. */

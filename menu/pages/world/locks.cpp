@@ -185,12 +185,15 @@ constexpr Setting settings[] = {
     {"master_key", masterKey, false},
 };
 
-constexpr Item items[] = {
+constexpr Item masterKeyItems[] = {
     Toggle("Master key (opens locked doors)", masterKey)
         .needs(
             needs<nearbyNeeds, menu::natives::doorLocked, menu::natives::doorSetLocked, menu::addresses::objectMapName,
                   menu::addresses::doorNumber, menu::addresses::doorFind, menu::values::doorWish>)
         .about("Unlocks doors within 6 m; switching it off locks them again"),
+};
+
+constexpr Item safeCodeItems[] = {
     Action("Learn all safe codes (for good)", [] { safeCodes.press(); })
         .needs(needs<menu::natives::safeCodeKnown, menu::natives::safeCodeLearn, menu::addresses::safeCodes>)
         .about("It stays in your save, so you have to press it twice"),
@@ -213,4 +216,5 @@ const Feature locksFeature = {
         },
 };
 
-const Page locksPage = {.title = "Doors & safes", .items = items};
+const Rows masterKeyRows = masterKeyItems;
+const Rows safeCodeRows = safeCodeItems;

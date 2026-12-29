@@ -1,6 +1,7 @@
 #include "check.hpp"
 #include "fake_natives.hpp"
 #include "recorded.hpp"
+#include "rows.hpp"
 
 #include "ol/ol.hpp"
 
@@ -28,7 +29,7 @@ void openSelf() {
     MaxHealth::result = 200;
     test::putRest(needs<Entity::invincibleNeeds, Person::healthNeeds>);
     test::openMenu();
-    CHECK(test::choose("Self Menu"));
+    CHECK(rows::choose("Player"));
 }
 
 /* Somebody whose second meter is the one for focus. */
@@ -51,13 +52,13 @@ uintptr_t metersOf(uint32_t number) {
 
 TEST(godModeAppliesAndLifts) {
     openSelf();
-    CHECK(test::choose("God mode"));
+    CHECK(rows::choose("God mode"));
     CHECK(Invincible::count > 0);
     CHECK_EQUAL(Invincible::args[0].u, fake::player.lo);
     CHECK_EQUAL(Invincible::args[2].u, 1);
     CHECK_EQUAL(DamageScale::args[3].f, 0.0F);
 
-    CHECK(test::choose("God mode"));
+    CHECK(rows::choose("God mode"));
     CHECK_EQUAL(Invincible::args[2].u, 0);
     CHECK_EQUAL(DamageScale::args[3].f, 1.0F);
     const int32_t count = Invincible::count;
@@ -67,33 +68,33 @@ TEST(godModeAppliesAndLifts) {
 
 TEST(healsToTheMaximum) {
     openSelf();
-    CHECK(test::choose("Full heal"));
+    CHECK(rows::choose("Full heal"));
     CHECK_EQUAL(SetHealth::args[2].u, 200);
 }
 
 TEST(setsAPartOfTheHealth) {
     openSelf();
-    CHECK(test::choose("Health & body"));
-    CHECK(test::select("Health (%)"));
+    CHECK(rows::choose("Health & needs"));
+    CHECK(rows::select("Health (%)"));
     test::press(buttons::padRight);
-    CHECK(test::choose("Set health"));
+    CHECK(rows::choose("Set health"));
     CHECK_EQUAL(SetHealth::args[2].u, 110);
 }
 
 TEST(keepsTheBodyThinEveryFrame) {
     openSelf();
-    CHECK(test::choose("Abilities"));
-    CHECK(test::choose("Body, look, sound"));
+    CHECK(rows::choose("Powers"));
+    CHECK(rows::choose("Health & needs"));
     test::frame();
     CHECK_EQUAL(Thickness::count, 0);
-    CHECK(test::choose("Thin body (squeeze through gaps)"));
+    CHECK(rows::choose("Thin body (squeeze through gaps)"));
     const int32_t count = Thickness::count;
     test::frames(10);
     CHECK_EQUAL(Thickness::count, count + 10);
     CHECK_EQUAL(Thickness::args[2].f, 0.05F);
     CHECK_EQUAL(Thickness::args[3].u, 1);
 
-    CHECK(test::choose("Thin body (squeeze through gaps)"));
+    CHECK(rows::choose("Thin body (squeeze through gaps)"));
     test::frame();
     CHECK_EQUAL(Thickness::args[2].f, 0.0F);
     CHECK_EQUAL(Thickness::args[3].u, 0);
@@ -110,12 +111,12 @@ TEST(fillsTheFocusAsFarAsThePersonCan) {
     std::memcpy(&focusMeter[0x54], &scale, sizeof scale);
     test::put(values::entityId, 0x9c);
     test::put(menu::addresses::pedMeters, metersOf);
-    CHECK(test::choose("Health & body"));
-    CHECK(test::choose("Infinite focus"));
+    CHECK(rows::choose("Health & needs"));
+    CHECK(rows::choose("Infinite focus"));
     test::frame();
     CHECK_EQUAL(SetFocus::args[2].i, 1);
     CHECK_EQUAL(SetFocus::args[3].f, 0.75F);
-    CHECK(test::choose("Infinite focus"));
+    CHECK(rows::choose("Infinite focus"));
 }
 
 TEST(lendsFocusToOtherModels) {
@@ -145,8 +146,8 @@ TEST(lendsFocusToOtherModels) {
             std::memcpy(&given[place][0x54], &full, sizeof full);
             others.all[place] = given[place];
         });
-    CHECK(test::choose("Health & body"));
-    CHECK(test::choose("Focus with any model"));
+    CHECK(rows::choose("Health & needs"));
+    CHECK(rows::choose("Focus with any model"));
     test::frames(60); /* the game first has to know the body */
     CHECK_EQUAL(given[0][0x78], 2);
     CHECK_EQUAL(given[1][0x78], 9);
@@ -160,16 +161,16 @@ TEST(lendsFocusToOtherModels) {
 
     given[0][0xb9] = 3;
     MeterActive::result = 1;
-    CHECK(test::choose("Focus with any model"));
+    CHECK(rows::choose("Focus with any model"));
     test::frame();
     CHECK_EQUAL(StopMeter::count, 2);
     CHECK_EQUAL(given[0][0xb9] & 1, 0);
     CHECK_EQUAL(given[1][0xb9] & 1, 0);
 
-    CHECK(test::choose("Focus with any model"));
+    CHECK(rows::choose("Focus with any model"));
     test::frame();
     CHECK_EQUAL(given[0][0xb9] & 1, 1);
-    CHECK(test::choose("Focus with any model"));
+    CHECK(rows::choose("Focus with any model"));
 }
 
 TEST(leavesTheFocusOfAMainCharacterAlone) {
@@ -189,12 +190,12 @@ TEST(leavesTheFocusOfAMainCharacterAlone) {
     test::put(values::entityId, 0x9c);
     test::put(menu::values::meterState, 0xb9);
     test::put(menu::addresses::pedMeters, +[](uint32_t /*number*/) { return reinterpret_cast<uintptr_t>(&all); });
-    CHECK(test::choose("Health & body"));
-    CHECK(test::choose("Focus with any model"));
+    CHECK(rows::choose("Health & needs"));
+    CHECK(rows::choose("Focus with any model"));
     test::frame();
     own[0][0xb9] = own[1][0xb9] = 1; /* the game does this a bit after the player gets the body */
     test::frames(60);
-    CHECK(test::choose("Focus with any model"));
+    CHECK(rows::choose("Focus with any model"));
     test::frame();
     CHECK_EQUAL(GiveMeter::count, 0);
     CHECK_EQUAL(StopMeter::count, 0);
@@ -233,16 +234,16 @@ TEST(staysCrouchedUntilSwitchedOff) {
             CHECK(signals == reinterpret_cast<uintptr_t>(movement.signals));
             movement.isCrouched = *on ? 1 : 0;
         });
-    CHECK(test::choose("Abilities"));
-    CHECK(test::choose("Body, look, sound"));
-    CHECK(test::choose("Stay crouched"));
+    CHECK(rows::choose("Powers"));
+    CHECK(rows::choose("Health & needs"));
+    CHECK(rows::choose("Stay crouched"));
     test::frame();
     CHECK_EQUAL(movement.isCrouched, 1);
     CHECK_EQUAL(task[0], 1);
     movement.isCrouched = 0;
     test::frame();
     CHECK_EQUAL(movement.isCrouched, 1);
-    CHECK(test::choose("Stay crouched"));
+    CHECK(rows::choose("Stay crouched"));
     test::frame();
     CHECK_EQUAL(movement.isCrouched, 0);
 }
@@ -261,11 +262,11 @@ TEST(makesTheStepsAsQuietAsChosen) {
     test::put(menu::values::presenceNoise, offsetof(Presence, noise));
     test::put(
         menu::addresses::pedPresence, +[](uint32_t /*number*/) { return reinterpret_cast<uintptr_t>(&presence); });
-    CHECK(test::choose("Stealth & invisibility"));
+    CHECK(rows::choose("Police & stealth"));
     test::frame();
     CHECK_EQUAL(presence.heard, 20.0F);
 
-    CHECK(test::select("Noise of my steps (%)"));
+    CHECK(rows::select("Noise of my steps (%)"));
     for (int32_t i = 0; i < 5; ++i) {
         test::press(buttons::padLeft);
     }
@@ -296,10 +297,10 @@ TEST(walksLikeTheOtherCharacter) {
     std::memcpy(fake::playerObject + 0x20, &archetype, sizeof archetype);
     test::put(values::entityArchetype, 0x20);
     test::put(values::archetypeModel, 0);
-    CHECK(test::choose("Abilities"));
-    CHECK(test::choose("Body, look, sound"));
+    CHECK(rows::choose("Powers"));
+    CHECK(rows::choose("Health & needs"));
     CHECK_EQUAL(WalkStyle::count, 0);
-    CHECK(test::choose("Walk like the other character"));
+    CHECK(rows::choose("Walk like the other character"));
     test::frame();
     CHECK_EQUAL(WalkStyle::args[2].u, 0x080b4e9b);
     test::frames(240);
@@ -311,17 +312,17 @@ TEST(walksLikeTheOtherCharacter) {
     const int32_t walks = WalkStyle::count;
     test::frames(240);
     CHECK_EQUAL(WalkStyle::count, walks);
-    CHECK(test::choose("Walk like the other character"));
+    CHECK(rows::choose("Walk like the other character"));
 }
 
 TEST(keepsTheChosenSweatUntilItIsUnlocked) {
     openSelf();
     SetSweat::use();
-    CHECK(test::choose("Health & body"));
-    CHECK(test::choose("Lock sweat"));
-    CHECK(test::select("Sweat (%)"));
+    CHECK(rows::choose("Health & needs"));
+    CHECK(rows::choose("Lock sweat"));
+    CHECK(rows::select("Sweat (%)"));
     test::press(buttons::padRight);
     CHECK_EQUAL(SetSweat::args[2].f, 0.1F);
-    CHECK(test::choose("Lock sweat"));
+    CHECK(rows::choose("Lock sweat"));
     CHECK_EQUAL(SetSweat::args[2].f, -1.0F);
 }

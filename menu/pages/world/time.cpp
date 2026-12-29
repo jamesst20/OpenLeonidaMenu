@@ -145,7 +145,7 @@ const Feature timeFeature = {
 };
 
 const Page timePage = {
-    .title = "Time Menu",
+    .title = "Time & slow motion",
     .items = items,
     .opened = [](const Page & /*page*/) { readClock(); },
     .hasFixedRows = true,

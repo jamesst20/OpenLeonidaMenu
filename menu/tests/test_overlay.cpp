@@ -2,6 +2,7 @@
 #include "fake_gfx.hpp"
 #include "game.hpp"
 #include "recorded.hpp"
+#include "rows.hpp"
 
 #include "ol/ol.hpp"
 
@@ -109,9 +110,9 @@ TEST(showsTheTemperatures) {
     CHECK(test::shows("#5CE07A\">60 \u00b0C</font>"));
     CHECK(test::shows("#B4B4B4\">--</font>"));
     test::openMenu();
-    CHECK(test::choose("Misc Menu"));
-    CHECK(test::choose("Overlay Menu"));
-    CHECK(test::choose("Temperature unit"));
+    CHECK(rows::choose("Screen & sound"));
+    CHECK(rows::choose("Numbers on the screen"));
+    CHECK(rows::choose("Temperature unit"));
     test::game.cpuTemperature = 95;
     test::frames(61);
     CHECK(test::shows("#FF4B4B\">203 \u00b0F</font>"));

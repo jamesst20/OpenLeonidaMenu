@@ -172,9 +172,6 @@ constexpr Item items[] = {
         .needs(markNeeds)
         .about("Every number is another wound, bruise or stain"),
     Action("Any kind", putAnyMark).needs(markNeeds).about("Puts on a random wound, bruise or stain"),
-    Action("Clean player", cleanPlayer)
-        .needs(needs<menu::natives::pedCleanBlood, menu::natives::pedCleanDirt>)
-        .about("Removes blood, dirt, marks and water from you"),
 };
 
 } // namespace

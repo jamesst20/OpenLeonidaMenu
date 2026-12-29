@@ -1,6 +1,7 @@
 #include "check.hpp"
 #include "fake_entities.hpp"
 #include "recorded.hpp"
+#include "rows.hpp"
 
 #include "ol/ol.hpp"
 
@@ -77,8 +78,8 @@ void openHandling() {
         Cars::set(static_cast<int32_t>(i), idField, i);
     }
     test::openMenu();
-    CHECK(test::choose("Vehicle Menu"));
-    CHECK(test::choose("Handling"));
+    CHECK(rows::choose("Vehicles"));
+    CHECK(rows::choose("Handling & speed"));
     drive(0);
 }
 
@@ -86,7 +87,7 @@ void openHandling() {
 
 TEST(turnsTheWheelsFurther) {
     openHandling();
-    test::select("Steering lock");
+    rows::select("Steering lock");
     for (int32_t i = 0; i < 10; i++) {
         test::press(buttons::padRight);
     }
@@ -98,38 +99,38 @@ TEST(turnsTheWheelsFurther) {
     CHECK_EQUAL(cars[0].wheels.steering, 0.5F);
     CHECK_EQUAL(cars[0].wheels.steeringInverse, 2.0F);
     CHECK_EQUAL(cars[1].wheels.steering, 0.75F);
-    CHECK(test::choose("Reset handling"));
+    CHECK(rows::choose("Reset handling"));
     test::frames(20);
     CHECK_EQUAL(cars[1].wheels.steering, 0.5F);
 }
 
 TEST(changesTheTopSpeedAndBack) {
     openHandling();
-    test::select("Top speed");
+    rows::select("Top speed");
     test::press(buttons::padRight);
     test::frames(20);
     CHECK_EQUAL(TopSpeed::args[2].f, 10.0F);
-    CHECK(test::choose("Reset handling"));
+    CHECK(rows::choose("Reset handling"));
     test::frames(20);
     CHECK_EQUAL(TopSpeed::args[2].f, 0.0F);
 }
 
 TEST(copiesTheHandlingOfAnotherCar) {
     openHandling();
-    CHECK(test::choose("Use copied handling"));
+    CHECK(rows::choose("Use copied handling"));
     CHECK(test::game.message.find("first") != std::string::npos);
-    test::select("Grip");
+    rows::select("Grip");
     test::press(buttons::padRight);
     test::frames(20);
-    CHECK(test::choose("Copy this vehicle's handling"));
+    CHECK(rows::choose("Copy this vehicle's handling"));
     drive(1);
-    CHECK(test::choose("Use copied handling"));
+    CHECK(rows::choose("Use copied handling"));
     test::frames(20);
     CHECK_EQUAL(cars[1].wheels.numbers[0], 1.0F);
     CHECK_EQUAL(cars[1].axles[1][grip], 1.1F); /* the slider is on top of the copy, and not in it */
 
-    CHECK(test::choose("Use copied handling"));
-    CHECK(test::choose("Reset handling"));
+    CHECK(rows::choose("Use copied handling"));
+    CHECK(rows::choose("Reset handling"));
     test::frames(20);
     CHECK_EQUAL(cars[1].wheels.numbers[0], 2.0F);
     CHECK_EQUAL(cars[1].axles[1][grip], 2.0F);

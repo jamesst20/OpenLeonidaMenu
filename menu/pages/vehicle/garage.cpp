@@ -128,8 +128,7 @@ template <typename T, T... i> struct Settings {
 
 using AllSettings = __make_integer_seq<Settings, int32_t, count(cars)>;
 
-constexpr Item items[] = {
-    Section("Slots (10 banks of 10)"),
+constexpr Item garageItems[] = {
     Number("Garage bank", bank, banks).about("10 banks with 10 slots each: room for 100 vehicles"),
     Number("Garage slot", slot, slots),
     Info("In this slot", writeChosen),
@@ -151,7 +150,9 @@ constexpr Item items[] = {
 
 const Feature garageFeature = {.settings = AllSettings::table};
 
-const Page garagePage = {.title = "Garage Menu", .items = items};
+const Rows garageRows = garageItems;
+
+const Page garagePage = {.title = "Choose from my garage", .items = garageItems};
 
 GarageVehicle garageVehicle(int32_t turn) {
     static VehiclePart room[mostWornParts];

@@ -1,5 +1,6 @@
 #include "check.hpp"
 #include "game.hpp"
+#include "rows.hpp"
 
 #include "ol/ol.hpp"
 
@@ -37,27 +38,27 @@ void openBullets() {
     test::put(menu::values::explosionShake, offsetof(Kind, shake));
     test::put(menu::values::explosionEffect, offsetof(Kind, effect));
     test::openMenu();
-    CHECK(test::choose("Weapon Menu"));
-    CHECK(test::choose("Bullets"));
+    CHECK(rows::choose("Weapons"));
+    CHECK(rows::choose("Bullets & damage"));
 }
 
 } // namespace
 
 TEST(hidesExplosionsAndShowsThemAgain) {
     openBullets();
-    CHECK(test::choose("No explosion effects"));
+    CHECK(rows::choose("No explosion effects"));
     CHECK_EQUAL(kinds[0].effect, 0);
     CHECK_EQUAL(kinds[1].effect, 0);
     CHECK_EQUAL(kinds[0].shake, 0.2F);
 
-    CHECK(test::choose("No explosion effects"));
+    CHECK(rows::choose("No explosion effects"));
     CHECK_EQUAL(kinds[0].effect, 7);
     CHECK_EQUAL(kinds[1].effect, 8);
 }
 
 TEST(findsTheExplosionsThatTheGameLoadedAgain) {
     openBullets();
-    CHECK(test::choose("No explosion camera shake"));
+    CHECK(rows::choose("No explosion camera shake"));
     CHECK_EQUAL(kinds[0].shake, 0.0F);
 
     newKinds[0].shake = 0.0F;
@@ -66,7 +67,7 @@ TEST(findsTheExplosionsThatTheGameLoadedAgain) {
     test::frames(30);
     CHECK_EQUAL(newKinds[1].shake, 0.0F);
 
-    CHECK(test::choose("No explosion camera shake"));
+    CHECK(rows::choose("No explosion camera shake"));
     CHECK_EQUAL(newKinds[0].shake, 0.0F);
     CHECK_EQUAL(newKinds[1].shake, 0.5F);
 }

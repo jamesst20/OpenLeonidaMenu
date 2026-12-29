@@ -94,7 +94,7 @@ constexpr Setting settings[] = {
     {"no_motion_blur", noMotionBlur, false}, {"no_depth_of_field", noDepthOfField, false},
 };
 
-constexpr Item items[] = {
+constexpr Item cleanPictureItems[] = {
     Toggle("No vignette", noVignette)
         .needs(needs<shownChangeNeeds, menu::addresses::pictureChanges, menu::values::pictureVignette,
                      menu::values::pictureBorrowed>)
@@ -118,4 +118,4 @@ constexpr Item items[] = {
 
 const Feature cleanPictureFeature = {.settings = settings, .init = init, .frame = frame};
 
-const Page cleanPicturePage = {.title = "Clean Picture", .items = items};
+const Rows cleanPictureRows = cleanPictureItems;

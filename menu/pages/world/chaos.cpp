@@ -213,7 +213,16 @@ constexpr auto launchNeeds = listOf<nearbyNeeds, Entity::velocityNeeds, natives:
 constexpr auto strikeNeeds = listOf<menu::natives::lightning, natives::explosion>;
 constexpr const OffsetId *waypointNeeds = needs<natives::explosion, menu::addresses::waypoint>;
 
-constexpr Item items[] = {
+constexpr Item lightningItems[] = {
+    Action("Lightning strike (aim)", strikeAim)
+        .needs(needs<strikeNeeds, cameraRayNeeds>)
+        .about("Hits the place you look at, up to 300 m away"),
+    Toggle("Lightning storm", storm)
+        .needs(needs<strikeNeeds, nearbyNeeds>)
+        .about("Lightning hits people around you every 3 seconds"),
+};
+
+constexpr Item chaosItems[] = {
     Toggle("Chaos mode", chaosOn)
         .needs(needs<launchNeeds, strikeNeeds, natives::vehicleStartEngine>)
         .about("Something bad happens again and again, such as lightning or explosions"),
@@ -233,9 +242,10 @@ constexpr Item items[] = {
     Toggle("Jump-around", jumping)
         .needs(needs<Player::teleportNeeds>)
         .about("Takes you to a random place 25 to 60 m away every 3 seconds"),
-    Toggle("Waypoint blasts", waypointBlasts).needs(waypointNeeds).about("Rockets keep exploding around your waypoint"),
     Toggle("Fans around me", fansOn).needs(needs<fansNeeds>).about("People nearby run to you and cheer"),
-    Section("Mayhem"),
+};
+
+constexpr Item bigBangItems[] = {
     Action("Launch everything into the sky", launchAll)
         .needs(needs<launchNeeds>)
         .about("All cars and people within 80 m, once"),
@@ -243,14 +253,10 @@ constexpr Item items[] = {
     Action("Nuke the waypoint", [] { nuke.start(); })
         .needs(waypointNeeds)
         .about("A big explosion at your waypoint on the map"),
-    Section("Lightning"),
-    Action("Lightning strike (aim)", strikeAim)
-        .needs(needs<strikeNeeds, cameraRayNeeds>)
-        .about("Hits the place you look at, up to 300 m away"),
-    Toggle("Lightning storm", storm)
-        .needs(needs<strikeNeeds, nearbyNeeds>)
-        .about("Lightning hits people around you every 3 seconds"),
-    Section("Zombies"),
+    Toggle("Waypoint blasts", waypointBlasts).needs(waypointNeeds).about("Rockets keep exploding around your waypoint"),
+};
+
+constexpr Item zombieItems[] = {
     Toggle("Zombie mode", zombies::isOn).needs(needs<zombieNeeds>).about("Zombies come from all sides and attack you"),
     Number("Zombies", zombies::most, zombies::mostRange)
         .partOf(zombies::isOn)
@@ -265,4 +271,7 @@ constexpr Item items[] = {
 
 const Feature chaosFeature = {.settings = settings, .frame = frame};
 
-const Page chaosPage = {.title = "Chaos & Zombies", .items = items};
+const Rows lightningRows = lightningItems;
+const Rows chaosRows = chaosItems;
+const Rows bigBangRows = bigBangItems;
+const Rows zombieRows = zombieItems;

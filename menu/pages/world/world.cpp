@@ -104,36 +104,27 @@ void frame() {
     }
 }
 
-constexpr Item items[] = {
-    Section("Environment"),
-    Submenu("Weather Menu", weatherPage).icon(icons::umbrella),
-    Submenu("Water Menu", waterPage),
-    Submenu("Time Menu", timePage).icon(icons::clock),
-    Submenu("Sky & Physics", skyPage).about("No gravity, meteors, fireworks, a black hole and more"),
-    Choice("Blackout", blackout, blackoutNames)
-        .needs(blackoutNeeds)
-        .about("City puts out the lights of the city, Everything all the others too"),
-    Section("People & traffic"),
-    Submenu("Traffic", trafficPage).icon(icons::car),
+constexpr Item densityItems[] = {
     Number("People density (%)", peoplePercent, peopleRange)
         .needs(needs<peopleDensityNeeds>)
         .about("Over 100 also raises the game's limit for people, which can cost frames"),
     Toggle("Packed streets", packedStreets)
         .needs(needs<trafficDensityNeeds, fillNeeds>)
         .about("As many cars as the game allows"),
-    Submenu("Ped god mode", pedGodPage).about("Keeps other people from being hurt"),
     Toggle("Ghost town", ghostTown)
         .needs(needs<menu::natives::peopleDensity, menu::natives::streetPeopleDensity, menu::natives::scenarioDensity,
                      menu::natives::trafficDensity>)
         .about("Takes away all people and cars, and no new ones come"),
     Action("Fill the streets now", fillStreets).needs(needs<fillNeeds>).about("Brings new people and cars at once"),
+};
+
+constexpr Item blackoutItems[] = {
+    Choice("Blackout", blackout, blackoutNames)
+        .needs(blackoutNeeds)
+        .about("City puts out the lights of the city, Everything all the others too"),
     Toggle("EMP mode", emp)
         .needs(needs<nearbyNeeds, natives::vehicleStartEngine, natives::entitySetVelocity>)
         .about("Stops the engines of all vehicles within 100 m, but not yours"),
-    Submenu("Clear area", clearPage).about("Removes cars, people, animals or objects around you"),
-    Submenu("Doors & safes", locksPage),
-    Section("Special events"),
-    Submenu("Chaos & Zombies", chaosPage),
 };
 
 } // namespace
@@ -144,4 +135,5 @@ void cutEngine(const Entity &vehicle) {
 
 const Feature worldFeature = {.init = init, .frame = frame};
 
-const Page worldPage = {.title = "World Menu", .items = items};
+const Rows densityRows = densityItems;
+const Rows blackoutRows = blackoutItems;

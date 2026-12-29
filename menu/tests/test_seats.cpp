@@ -1,6 +1,7 @@
 #include "check.hpp"
 #include "fake_street.hpp"
 #include "recorded.hpp"
+#include "rows.hpp"
 
 #include "ol/ol.hpp"
 
@@ -26,8 +27,8 @@ Vehicle sitAt(int32_t seat) {
     const Vehicle car = FakeStreet::addCar();
     FakeStreet::sit(Player::current(), car, seat);
     test::openMenu();
-    CHECK(test::choose("Vehicle Menu"));
-    CHECK(test::choose("Extras"));
+    CHECK(rows::choose("Vehicles"));
+    CHECK(rows::choose("Vehicles"));
     return car;
 }
 
@@ -47,7 +48,7 @@ TEST(climbsOverToTheSeatBeside) {
     };
     for (const auto &[seat, beside] : seatsAndBeside) {
         const Vehicle car = sitAt(seat);
-        CHECK(test::choose("Climb over to the seat beside me"));
+        CHECK(rows::choose("Climb over to the seat beside me"));
         CHECK_EQUAL(ShiftSeat::count, 1);
         CHECK_EQUAL(ShiftSeat::args[2].u, car.handle().lo);
         CHECK_EQUAL(ShiftSeat::args[4].i, beside);
@@ -56,7 +57,7 @@ TEST(climbsOverToTheSeatBeside) {
 
 TEST(staysAPassengerUntilThePlayerGetsOut) {
     const Vehicle car = sitAt(seats::driver);
-    CHECK(test::choose("Climb over to the seat beside me"));
+    CHECK(rows::choose("Climb over to the seat beside me"));
     CHECK_EQUAL(SetFlag::args[3].u, 1);
     FakeStreet::sit(Player::current(), car, seats::passenger);
     const int32_t calls = SetFlag::count;
@@ -71,7 +72,7 @@ TEST(staysAPassengerUntilThePlayerGetsOut) {
 
 TEST(isFreeToGoWhenTakingTheWheelAgain) {
     sitAt(seats::passenger);
-    CHECK(test::choose("Climb over to the seat beside me"));
+    CHECK(rows::choose("Climb over to the seat beside me"));
     CHECK_EQUAL(ShiftSeat::args[4].i, seats::driver);
     CHECK_EQUAL(SetFlag::args[3].u, 0);
     FakeStreet::getOut(Player::current());
@@ -81,7 +82,7 @@ TEST(isFreeToGoWhenTakingTheWheelAgain) {
 TEST(staysWhenSomebodySitsBeside) {
     const Vehicle car = sitAt(seats::driver);
     putSomebodyAt(car, seats::passenger);
-    CHECK(test::choose("Climb over to the seat beside me"));
+    CHECK(rows::choose("Climb over to the seat beside me"));
     CHECK_EQUAL(ShiftSeat::count, 0);
     CHECK(test::game.message == "There is no free seat.");
 }
@@ -89,10 +90,10 @@ TEST(staysWhenSomebodySitsBeside) {
 TEST(sitsInTheBack) {
     const Vehicle car = sitAt(seats::driver);
     putSomebodyAt(car, behindDriver);
-    CHECK(test::choose("Sit in the back"));
+    CHECK(rows::choose("Sit in the back"));
     CHECK(FakeStreet::isIn(Player::current(), car, behindPassenger));
-    CHECK(test::choose("Sit in the back"));
+    CHECK(rows::choose("Sit in the back"));
     CHECK(FakeStreet::isIn(Player::current(), car, behindPassenger));
-    CHECK(test::choose("Next seat"));
+    CHECK(rows::choose("Next seat"));
     CHECK(FakeStreet::isIn(Player::current(), car, seats::driver));
 }

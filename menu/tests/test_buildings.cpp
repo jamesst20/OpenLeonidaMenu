@@ -2,6 +2,7 @@
 #include "fake_natives.hpp"
 #include "game.hpp"
 #include "recorded.hpp"
+#include "rows.hpp"
 
 #include "ol/ol.hpp"
 #include "teleport/building_visit.hpp"
@@ -208,12 +209,12 @@ TEST(waitsUntilTheBuildingIsLoaded) {
 TEST(goesIntoABuildingFromTheMenuAndBack) {
     start();
     test::openMenu();
-    CHECK(test::choose("Teleport Menu"));
-    CHECK(test::choose("Inside buildings"));
-    CHECK(test::choose("Back outside"));
+    CHECK(rows::choose("Teleport"));
+    CHECK(rows::choose("Inside buildings"));
+    CHECK(rows::choose("Back outside"));
     CHECK_EQUAL(Place::count, 0);
-    CHECK(test::choose("Secret bases (14)"));
-    CHECK(test::choose("Abandoned site entrance"));
+    CHECK(rows::choose("Secret bases (14)"));
+    CHECK(rows::choose("Abandoned site entrance"));
     CHECK_EQUAL(Place::count, 1);
     CHECK_EQUAL(Freeze::args[2].u, 1);
     test::frames(700);

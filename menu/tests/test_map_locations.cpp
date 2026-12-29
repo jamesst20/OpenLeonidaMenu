@@ -3,6 +3,7 @@
 #include "fake_natives.hpp"
 #include "fake_texts.hpp"
 #include "recorded.hpp"
+#include "rows.hpp"
 
 #include "ol/ol.hpp"
 
@@ -34,7 +35,7 @@ void start() {
 
 void openTeleport() {
     test::openMenu();
-    CHECK(test::choose("Teleport Menu"));
+    CHECK(rows::choose("Teleport"));
 }
 
 Vec3 placedAt() {
@@ -56,12 +57,12 @@ TEST(listsTheMarksByNameWithTheNearestFirst) {
     FakeMarks::put(4, shop, 0, east(1.0F));
     FakeMarks::put(5, markStyles::waypoint, bank, east(2.0F));
     openTeleport();
-    CHECK(test::choose("Map locations"));
+    CHECK(rows::choose("Nearest on the map"));
     CHECK(test::shows("100 m"));
     CHECK(test::shows("500 m"));
     CHECK(!test::shows("2 m"));
 
-    CHECK(test::select("Bar"));
+    CHECK(rows::select("Bar"));
     test::press(buttons::padRight);
     CHECK(test::shows("2.5 km"));
     test::press(buttons::cross);
@@ -77,21 +78,21 @@ TEST(rowsKeepTheirMarkWhenTheGameChangesItsOwn) {
     FakeMarks::put(1, shop, bank, east(500.0F));
     FakeMarks::put(2, shop, bar, east(100.0F));
     openTeleport();
-    CHECK(test::choose("Map locations"));
+    CHECK(rows::choose("Nearest on the map"));
 
     /* Another mark gets the slot, and then the same one moves. */
     FakeMarks::put(1, shop, bar, east(9000.0F));
-    CHECK(test::choose("Bank"));
+    CHECK(rows::choose("Bank"));
     CHECK_EQUAL(placedAt().x, east(500.0F).x);
     FakeMarks::put(2, shop, bar, east(150.0F));
-    CHECK(test::choose("Bar"));
+    CHECK(rows::choose("Bar"));
     CHECK_EQUAL(placedAt().x, east(150.0F).x);
 }
 
 TEST(mapWithoutMarksHasNoLocations) {
     start();
     openTeleport();
-    CHECK(test::choose("Map locations"));
+    CHECK(rows::choose("Nearest on the map"));
     CHECK(test::shows("on the map"));
 }
 
@@ -100,10 +101,10 @@ TEST(goesToTheObjectiveThatTheGameLeadsTo) {
     FakeMarks::put(1, markStyles::objective, 0, east(50.0F));
     FakeMarks::put(2, markStyles::objective, 0, east(900.0F));
     openTeleport();
-    CHECK(test::choose("Teleport to objective"));
+    CHECK(rows::choose("Teleport to objective"));
     CHECK_EQUAL(placedAt().x, east(50.0F).x);
     FakeMarks::followed = FakeMarks::number(2);
-    CHECK(test::choose("Teleport to objective"));
+    CHECK(rows::choose("Teleport to objective"));
     CHECK_EQUAL(placedAt().x, east(900.0F).x);
 }
 
@@ -112,7 +113,7 @@ TEST(theWaypointIsNoObjective) {
     FakeMarks::put(1, markStyles::waypoint, 0, east(50.0F));
     FakeMarks::followed = FakeMarks::number(1);
     openTeleport();
-    CHECK(test::choose("Teleport to objective"));
+    CHECK(rows::choose("Teleport to objective"));
     CHECK(test::game.message.find("no objective") != std::string::npos);
     CHECK_EQUAL(Place::count, 0);
 }
@@ -122,7 +123,7 @@ TEST(goesToTheNextMissionWithoutAnObjective) {
     FakeMarks::put(3, shop, 0, {.x = 70.0F, .y = 80.0F, .z = 0.0F});
     FakeMarks::followed = FakeMarks::number(3);
     openTeleport();
-    CHECK(test::choose("Teleport to objective"));
+    CHECK(rows::choose("Teleport to objective"));
     CHECK_EQUAL(placedAt().x, 70.0F);
     CHECK_EQUAL(placedAt().z, 43.0F);
 }

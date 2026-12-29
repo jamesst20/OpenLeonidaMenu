@@ -169,4 +169,4 @@ const List<const CatalogEntry> drinkItems = drinks;
 
 const Feature consumablesFeature = {.settings = settings, .init = laidItems::reset, .frame = laidItems::update};
 
-Page consumablesPage = {.title = "Consumables Menu", .opened = openGroups, .keepsRows = true};
+Page consumablesPage = {.title = "Food, drinks and medicine", .opened = openGroups, .keepsRows = true};

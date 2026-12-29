@@ -1,5 +1,6 @@
 #include "check.hpp"
 #include "recorded.hpp"
+#include "rows.hpp"
 
 #include "ol/ol.hpp"
 
@@ -139,8 +140,8 @@ void openWeather() {
     FakeDrops::use(-1);
     FakeCover::use();
     test::openMenu();
-    CHECK(test::choose("World Menu"));
-    CHECK(test::choose("Weather Menu"));
+    CHECK(rows::choose("World"));
+    CHECK(rows::choose("Weather"));
 }
 
 } // namespace
@@ -149,7 +150,7 @@ TEST(letsItSnow) {
     openWeather();
     test::frame();
     CHECK_EQUAL(FakeDrops::falling.kind, -1);
-    CHECK(test::select("Snowfall"));
+    CHECK(rows::select("Snowfall"));
     test::press(buttons::padRight);
     CHECK_EQUAL(FakeDrops::falling.kind, 1);
     CHECK_EQUAL(FakeDrops::falling.rain, 0.0F);
@@ -180,7 +181,7 @@ TEST(letsItSnow) {
 TEST(needsFlakesThatAreLoaded) {
     openWeather();
     FakeDrops::kinds[1].isLoaded = 0;
-    CHECK(test::select("Snowfall"));
+    CHECK(rows::select("Snowfall"));
     test::press(buttons::padRight);
     test::frames(3);
     CHECK_EQUAL(FakeDrops::falling.kind, -1);
@@ -197,7 +198,7 @@ TEST(stopsTheSnowOfAnEarlierMenu) {
 
 TEST(coversTheGroundWithSnow) {
     openWeather();
-    CHECK(test::choose("Snow on the ground"));
+    CHECK(rows::choose("Snow on the ground"));
     test::frames(2);
     CHECK_EQUAL(FakeCover::object.kind, 2);
     CHECK_EQUAL(FakeCover::object.isFull, 1);
@@ -213,7 +214,7 @@ TEST(coversTheGroundWithSnow) {
     CHECK_EQUAL(FakeCover::used[3], 103.0F);
     CHECK_EQUAL(FakeCover::used[16], 116.0F);
     CHECK_EQUAL(FakeCover::used[7], 7.0F);
-    CHECK(test::choose("Snow on the ground"));
+    CHECK(rows::choose("Snow on the ground"));
     test::frame();
     CHECK_EQUAL(FakeCover::object.kind, 0);
     CHECK_EQUAL(FakeCover::object.isFull, 0);
@@ -226,10 +227,10 @@ TEST(coversTheGroundWithSnow) {
 TEST(leavesTheGroundWhenSnowCannotBeDrawn) {
     openWeather();
     FakeCover::object.passes[1] = 0xff;
-    CHECK(test::choose("Snow on the ground"));
+    CHECK(rows::choose("Snow on the ground"));
     test::frames(2);
     CHECK_EQUAL(FakeCover::object.kind, 0);
-    CHECK(test::choose("Snow on the ground"));
+    CHECK(rows::choose("Snow on the ground"));
     test::frame();
 }
 

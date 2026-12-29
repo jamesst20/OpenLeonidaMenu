@@ -2,6 +2,7 @@
 #include "fake_natives.hpp"
 #include "game.hpp"
 #include "recorded.hpp"
+#include "rows.hpp"
 
 #include "common/water.hpp"
 #include "ol/ol.hpp"
@@ -52,9 +53,9 @@ void openFlight() {
     test::put(values::entityId, 0);
     test::put(menu::addresses::entityWater, +[](uint32_t /*number*/) { return reinterpret_cast<uintptr_t>(&water); });
     test::openMenu();
-    CHECK(test::choose("Self Menu"));
-    CHECK(test::choose("Abilities"));
-    CHECK(test::choose("Walk on water / air, flight"));
+    CHECK(rows::choose("Player"));
+    CHECK(rows::choose("Powers"));
+    CHECK(rows::choose("Fly & walk anywhere"));
 }
 
 } // namespace
@@ -62,14 +63,14 @@ void openFlight() {
 TEST(walksUnderWaterWhileItIsOn) {
     water = {.unknown1 = {}, .flags = 3, .unknown2 = {}, .depth = 1.0F};
     openFlight();
-    CHECK(test::choose("Walk under water"));
+    CHECK(rows::choose("Walk under water"));
     test::frame();
     CHECK_EQUAL(water.flags, 0x43);
     water.flags = 0; /* as when the game wrote it at the same time */
     test::frame();
     CHECK_EQUAL(water.flags, 0x40);
 
-    CHECK(test::choose("Walk under water"));
+    CHECK(rows::choose("Walk under water"));
     test::frame();
     CHECK_EQUAL(water.flags, 0);
     water.flags = 0x41; /* the game's own wish is left alone */
@@ -89,7 +90,7 @@ TEST(sinksToTheBottomAndWalksThere) {
     test::put(menu::natives::pedSwimming, +[](NativeContext *context) { context->result[0].u = water.flags == 0; });
     test::put(menu::natives::pedMaxBreath, +[](NativeContext * /*context*/) {});
     height = 20.0F;
-    CHECK(test::choose("Sink in water (infinite breath)"));
+    CHECK(rows::choose("Sink in water (infinite breath)"));
     test::frame();
     CHECK(Move::count > 0);
     CHECK_EQUAL(water.flags, 0);
@@ -108,7 +109,7 @@ TEST(sinksToTheBottomAndWalksThere) {
 
     height = 1.0F;
     test::frames(2);
-    CHECK(test::choose("Sink in water (infinite breath)"));
+    CHECK(rows::choose("Sink in water (infinite breath)"));
     test::frame();
     CHECK_EQUAL(water.flags, 0);
 }
@@ -127,7 +128,7 @@ TEST(hearsTheWaterWhileWalkingUnderIt) {
     test::frames(2);
     CHECK_EQUAL(sounds::OpenSet::count, 0); /* the game plays it for one who swims */
 
-    CHECK(test::choose("Walk under water"));
+    CHECK(rows::choose("Walk under water"));
     test::frames(5);
     CHECK_EQUAL(sounds::OpenSet::count, 1);
     CHECK_EQUAL(sounds::OpenSet::args[0].u, textKeyOf("underwater_sounds"));
@@ -147,7 +148,7 @@ TEST(hearsTheWaterWhileWalkingUnderIt) {
     sounds::isCameraUnderWater = true;
     test::frames(2);
     CHECK_EQUAL(sounds::Start::count, 2);
-    CHECK(test::choose("Walk under water"));
+    CHECK(rows::choose("Walk under water"));
     test::frames(2);
     CHECK_EQUAL(sounds::Stop::count, 2);
     CHECK_EQUAL(sounds::Free::count, 2);
@@ -157,7 +158,7 @@ TEST(hearsTheWaterWhileWalkingUnderIt) {
 TEST(startsTheWaterAgainAfterTheGameDroppedIt) {
     openFlight();
     sounds::use();
-    CHECK(test::choose("Walk under water"));
+    CHECK(rows::choose("Walk under water"));
     test::frames(2);
     sounds::areKept = false;
     test::frame();
@@ -171,7 +172,7 @@ TEST(letsGoOfTheSetWhenTheGameHasNoRoomForASound) {
     openFlight();
     sounds::use();
     sounds::Create::result = ~uint64_t{0};
-    CHECK(test::choose("Walk under water"));
+    CHECK(rows::choose("Walk under water"));
     test::frames(3);
     CHECK_EQUAL(sounds::Start::count, 0);
     CHECK(sounds::OpenSet::count > 0);
@@ -181,10 +182,10 @@ TEST(letsGoOfTheSetWhenTheGameHasNoRoomForASound) {
 TEST(endsTheWaterWhenAnotherBuildTakesOver) {
     openFlight();
     sounds::use();
-    CHECK(test::choose("Walk under water"));
+    CHECK(rows::choose("Walk under water"));
     test::frames(2);
     CHECK(!flightFeature.stop());
-    CHECK(test::choose("Walk under water"));
+    CHECK(rows::choose("Walk under water"));
     test::frames(2);
     CHECK_EQUAL(sounds::Stop::count, 1);
     CHECK(flightFeature.stop());

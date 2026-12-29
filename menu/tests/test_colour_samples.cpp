@@ -2,6 +2,7 @@
 #include "fake_car.hpp"
 #include "fake_gun.hpp"
 #include "fake_swatches.hpp"
+#include "rows.hpp"
 
 /* The samples on rows that stand for a colour. */
 
@@ -34,29 +35,29 @@ TEST(partsOfACarShowTheirColour) {
                  {Paint, Pattern, Wing});
     test::putRest(needs<Vehicle::partNeeds>);
     test::openMenu();
-    test::choose("Vehicle Menu");
-    test::choose("Customize");
+    rows::choose("Vehicles");
+    rows::choose("Parts");
 
-    test::choose("Wheels");
-    test::choose("Rim colour (2)");
+    rows::choose("Wheels");
+    rows::choose("Rim colour (2)");
     CHECK_EQUAL(selectedSample(), noColor); /* None */
-    test::select("Rim colour 1");
+    rows::select("Rim colour 1");
     CHECK_EQUAL(selectedSample(), 0x003366U);
-    test::select("Rim colour 2");
+    rows::select("Rim colour 2");
     CHECK_EQUAL(selectedSample(), noColor);
     CHECK_EQUAL(FakeCar::wornParts(), 3U); /* looking changes nothing */
     test::press(buttons::circle);
     test::press(buttons::circle);
 
-    test::choose("Bodywork");
-    test::choose("Spoiler (1)");
-    test::select("Spoiler 1");
+    rows::choose("Bodywork");
+    rows::choose("Spoiler (1)");
+    rows::select("Spoiler 1");
     CHECK_EQUAL(selectedSample(), noColor);
     test::press(buttons::circle);
     test::press(buttons::circle);
 
-    test::choose("Lights & Windows");
-    test::select("Front neon");
+    rows::choose("Lights & Windows");
+    rows::select("Front neon");
     CHECK_EQUAL(selectedSample(), noColor);
     CHECK_EQUAL(nextSample(), 0xff0101U);
 }
@@ -76,12 +77,12 @@ TEST(finishesOfAGunShowTheirColour) {
         natives::pedCurrentWeapon,
         +[](NativeContext *context) { *static_cast<Weapon *>(context->args[2].p) = Weapon::KloseK17; });
     test::openMenu();
-    test::choose("Weapon Menu");
-    test::choose("Weapon Editor (held gun)");
-    CHECK(test::choose("Finishes"));
-    CHECK(test::choose("Primary metal"));
+    rows::choose("Weapons");
+    rows::choose("Customize a gun");
+    CHECK(rows::choose("Finishes"));
+    CHECK(rows::choose("Primary metal"));
     CHECK_EQUAL(selectedSample(), noColor);
-    CHECK(test::select("Type 1"));
+    CHECK(rows::select("Type 1"));
     CHECK_EQUAL(selectedSample(), 0xd4b044U);
 }
 
@@ -89,26 +90,26 @@ TEST(readyPaintsShowTheirColour) {
     test::start();
     test::putRest(needs<Vehicle::partNeeds>);
     test::openMenu();
-    test::choose("Vehicle Menu");
-    test::choose("Paint");
-    CHECK(test::choose("Colour"));
-    CHECK(test::select("Navy blue"));
+    rows::choose("Vehicles");
+    rows::choose("Paint");
+    CHECK(rows::choose("Colour"));
+    CHECK(rows::select("Navy blue"));
     CHECK_EQUAL(selectedSample(), 0x07143dU);
 }
 
 TEST(themesShowTheirColour) {
     test::start("accent=0\n");
     test::openMenu();
-    test::choose("Settings Menu");
-    CHECK(test::select("Theme"));
+    rows::choose("Settings");
+    CHECK(rows::select("Theme"));
     CHECK_EQUAL(selectedSample(), accents[0].left);
     CHECK_EQUAL(nextSample(), accents[1].left);
 
-    test::choose("Colours & Fonts");
-    test::choose("Own colours");
-    CHECK(test::select("Colour"));
+    rows::choose("Colours & Fonts");
+    rows::choose("Own colours");
+    CHECK(rows::select("Colour"));
     CHECK_EQUAL(selectedSample(), accents[1].left);
-    CHECK(test::select("Red"));
+    CHECK(rows::select("Red"));
     CHECK_EQUAL(selectedSample(), noColor);
 }
 
@@ -116,17 +117,17 @@ TEST(themesShowTheirColour) {
 TEST(choicesShowTheColourTheyStandFor) {
     test::start("laser=1\nesp_people=1\n");
     test::openMenu();
-    test::choose("Weapon Menu");
-    test::choose("Gun modes and aim");
-    CHECK(test::select("Laser colour"));
+    rows::choose("Weapons");
+    rows::choose("Aim & sight");
+    CHECK(rows::select("Laser colour"));
     CHECK_EQUAL(selectedSample(), 0xff0000U);
     CHECK_EQUAL(nextSample(), 0x00ff00U);
     test::press(buttons::circle);
     test::press(buttons::circle);
 
-    test::choose("Misc Menu");
-    test::choose("ESP Menu");
-    CHECK(test::select("Colour"));
+    rows::choose("Screen & sound");
+    rows::choose("ESP (see everybody)");
+    CHECK(rows::select("Colour"));
     CHECK_EQUAL(selectedSample(), noColor); /* By kind */
     CHECK_EQUAL(nextSample(), noColor);     /* Friend or enemy */
     CHECK_EQUAL(nextSample(), 0xf2f2f2U);

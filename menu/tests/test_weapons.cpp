@@ -1,5 +1,6 @@
 #include "core/inventory_abi.hpp"
 #include "groups.hpp"
+#include "rows.hpp"
 #include "weapon/ammo_abi.hpp"
 #include "weapon/weapon.hpp"
 
@@ -127,9 +128,9 @@ void startGiving(const char *settings = nullptr) {
 void openGroup(WeaponKind kind) {
     startGiving();
     test::openMenu();
-    CHECK(test::choose("Weapon Menu"));
-    CHECK(test::choose("Give weapon"));
-    CHECK(test::choose(labelOf(groupOf(kind)).c_str()));
+    CHECK(rows::choose("Weapons"));
+    CHECK(rows::choose("Get a weapon"));
+    CHECK(rows::choose(labelOf(groupOf(kind)).c_str()));
 }
 
 bool isRefused() {
@@ -160,18 +161,18 @@ TEST(theListsAreComplete) {
 TEST(theLastVehicleOfEachGroupCanBeReached) {
     test::start();
     test::openMenu();
-    CHECK(test::choose("Vehicle Menu"));
-    CHECK(test::choose("Spawn Vehicle"));
+    CHECK(rows::choose("Vehicles"));
+    CHECK(rows::choose("All vehicles"));
     for (const CatalogGroup &group : vehicleGroups()) {
-        CHECK(test::choose(labelOf(group).c_str()));
-        CHECK(test::select(group.entries[group.entries.size() - 1].name));
+        CHECK(rows::choose(labelOf(group).c_str()));
+        CHECK(rows::select(group.entries[group.entries.size() - 1].name));
         test::press(buttons::circle);
     }
 }
 
 TEST(showsThePictureOfAWeapon) {
     openGroup(WeaponKind::Pistol);
-    CHECK(test::select("Duke 1922"));
+    CHECK(rows::select("Duke 1922"));
     fake::loadedTextures.insert(infoOf(Weapon::Duke1922)->picture.name);
     test::frame();
     CHECK(!fake::drawTextureCalls.empty());
@@ -242,8 +243,8 @@ struct GunWithAmmo {
 
 void chooseAmmo(const char *label) {
     test::openMenu();
-    CHECK(test::choose("Weapon Menu"));
-    CHECK(test::choose(label));
+    CHECK(rows::choose("Weapons"));
+    CHECK(rows::choose(label));
     test::frames(15);
 }
 
@@ -264,7 +265,7 @@ TEST(refillingTheClipKeepsTheReserve) {
     CHECK_EQUAL(gun.rounds(), 30);
     CHECK_EQUAL(gun.reserve(), 90);
 
-    CHECK(test::choose("Refill clip"));
+    CHECK(rows::choose("Refill clip"));
     test::frames(15);
     CHECK_EQUAL(gun.reserve(), 90);
 }
@@ -281,7 +282,7 @@ TEST(anEmptyReserveStillFillsTheClip) {
 
 TEST(givesAWeaponAndEquipsItWhenItArrives) {
     openGroup(WeaponKind::Pistol);
-    CHECK(test::choose("Duke 1922"));
+    CHECK(rows::choose("Duke 1922"));
     CHECK(added == Weapon::Duke1922);
     CHECK_EQUAL(lock, 0);
     test::frames(10);
@@ -297,7 +298,7 @@ TEST(givesAWeaponAndEquipsItWhenItArrives) {
 TEST(onlyEquipsAWeaponThatIsCarried) {
     openGroup(WeaponKind::Pistol);
     owned = Weapon::Duke1922;
-    CHECK(test::choose("Duke 1922"));
+    CHECK(rows::choose("Duke 1922"));
     test::frames(2);
     CHECK_EQUAL(adds, 0);
     CHECK_EQUAL(Equip::count, 1);
@@ -308,9 +309,9 @@ TEST(dropsAWeaponToBePickedUp) {
     openGroup(WeaponKind::Pistol);
     Drop::use();
     test::press(buttons::circle);
-    CHECK(test::choose("Put it on the ground"));
-    CHECK(test::choose(labelOf(groupOf(WeaponKind::Pistol)).c_str()));
-    CHECK(test::choose("Duke 1922"));
+    CHECK(rows::choose("Put it on the ground"));
+    CHECK(rows::choose(labelOf(groupOf(WeaponKind::Pistol)).c_str()));
+    CHECK(rows::choose("Duke 1922"));
     owned = added;
     test::frames(40);
     CHECK_EQUAL(Equip::count, 1);
@@ -329,11 +330,11 @@ TEST(dropsAWeaponToBePickedUp) {
 
     /* One that the player carries stays with them. */
     owned = Weapon::Duke1922;
-    CHECK(test::choose("Duke 1922"));
+    CHECK(rows::choose("Duke 1922"));
     test::frames(40);
     CHECK_EQUAL(Drop::count, 1);
     test::press(buttons::circle);
-    CHECK(test::choose("Put it on the ground"));
+    CHECK(rows::choose("Put it on the ground"));
 }
 
 TEST(makesRoomWithAWeaponOfTheSameKind) {
@@ -341,7 +342,7 @@ TEST(makesRoomWithAWeaponOfTheSameKind) {
     carry(0, Weapon::KloseK17, 0, 20);
     carry(1, Weapon::Duke556, 0, 10);
     isFull = true;
-    CHECK(test::choose("Duke 1922"));
+    CHECK(rows::choose("Duke 1922"));
     CHECK_EQUAL(removedId[0], 21); /* the game wants the halves of the id swapped */
     CHECK_EQUAL(removedId[1], 20);
     CHECK_EQUAL(removedId[2], 23);
@@ -360,7 +361,7 @@ TEST(aWeaponThatWasPickedUpGoesFirst) {
     carry(0, Weapon::KloseK17, carrier, 20);
     carry(1, Weapon::KloseK17, 0, 30);
     isFull = true;
-    CHECK(test::choose("Duke 1922"));
+    CHECK(rows::choose("Duke 1922"));
     CHECK_EQUAL(removedId[0], 31);
     CHECK_EQUAL(storedId[0], 0);
 }
@@ -369,7 +370,7 @@ TEST(putsAnOwnedWeaponInTheStorage) {
     openGroup(WeaponKind::Pistol);
     carry(0, Weapon::KloseK17, carrier, 20);
     isFull = true;
-    CHECK(test::choose("Duke 1922"));
+    CHECK(rows::choose("Duke 1922"));
     CHECK_EQUAL(removedId[0], 0);
     CHECK_EQUAL(storedId[0], 21);
     CHECK_EQUAL(storedId[1], 20);
@@ -398,16 +399,16 @@ TEST(storesTheOtherGuns) {
     carry(0, Weapon::KloseK17, carrier, 20);
     carry(1, Weapon::Duke556, carrier, 30);
     test::openMenu();
-    CHECK(test::choose("Weapon Menu"));
-    CHECK(test::choose("Inventory"));
-    CHECK(test::choose("Put my other guns in storage"));
+    CHECK(rows::choose("Weapons"));
+    CHECK(rows::choose("My guns"));
+    CHECK(rows::choose("Put my other guns in storage"));
     test::frames(60);
     CHECK_EQUAL(stored, 1);
     CHECK_EQUAL(storedId[0], 31);
     CHECK(test::game.message.find("storage") != std::string::npos);
 
     carry(1, Weapon::Duke556, 0, 30); /* not their own */
-    CHECK(test::choose("Put my other guns in storage"));
+    CHECK(rows::choose("Put my other guns in storage"));
     test::frames(60);
     CHECK_EQUAL(stored, 1);
 }
@@ -422,16 +423,16 @@ TEST(restoresTheLoadoutWithTheSameGunInTheHands) {
             std::memcpy(context->args[2].p, &held, sizeof held);
         });
     test::openMenu();
-    CHECK(test::choose("Weapon Menu"));
-    CHECK(test::choose("Inventory"));
-    CHECK(test::choose("Save loadout"));
-    CHECK(test::choose("Restore loadout"));
+    CHECK(rows::choose("Weapons"));
+    CHECK(rows::choose("My guns"));
+    CHECK(rows::choose("Save loadout"));
+    CHECK(rows::choose("Restore loadout"));
     test::frames(5);
     CHECK_EQUAL(adds, 1); /* no more of what is thrown */
     CHECK(added == Weapon::Duke1922);
 
     bag.count = 0;
-    CHECK(test::choose("Restore loadout"));
+    CHECK(rows::choose("Restore loadout"));
     CHECK(added == Weapon::Molotov);
     owned = Weapon::Molotov; /* it arrived */
     test::frames(5);
@@ -443,35 +444,35 @@ TEST(restoresTheLoadoutAfterARestart) {
     startGiving();
     carry(0, Weapon::Duke1922, 1, 30);
     test::openMenu();
-    CHECK(test::choose("Weapon Menu"));
-    CHECK(test::choose("Inventory"));
-    CHECK(test::choose("Save loadout"));
+    CHECK(rows::choose("Weapons"));
+    CHECK(rows::choose("My guns"));
+    CHECK(rows::choose("Save loadout"));
     bag.count = 0;
-    CHECK(test::choose("Save loadout")); /* empty hands change nothing */
+    CHECK(rows::choose("Save loadout")); /* empty hands change nothing */
     CHECK_EQUAL(test::game.message, "You carry no weapon.");
     test::press(test::openCombo);
     const std::string saved = test::game.saved;
 
     startGiving(saved.c_str());
     test::openMenu();
-    CHECK(test::choose("Weapon Menu"));
-    CHECK(test::choose("Inventory"));
-    CHECK(test::choose("Restore loadout"));
+    CHECK(rows::choose("Weapons"));
+    CHECK(rows::choose("My guns"));
+    CHECK(rows::choose("Restore loadout"));
     CHECK_EQUAL(adds, 1);
     CHECK(added == Weapon::Duke1922);
 
     startGiving();
     test::openMenu();
-    CHECK(test::choose("Weapon Menu"));
-    CHECK(test::choose("Inventory"));
-    CHECK(test::choose("Restore loadout"));
+    CHECK(rows::choose("Weapons"));
+    CHECK(rows::choose("My guns"));
+    CHECK(rows::choose("Restore loadout"));
     CHECK_EQUAL(test::game.message, "Save a loadout first.");
 }
 
 TEST(replacesTheMeleeWeapon) {
     openGroup(WeaponKind::Melee);
     carry(0, Weapon::CombatKnife, 0, 20);
-    CHECK(test::choose("Crowbar"));
+    CHECK(rows::choose("Crowbar"));
     CHECK_EQUAL(removedId[0], 21);
     CHECK_EQUAL(adds, 0);
     test::frames(15);
@@ -481,23 +482,23 @@ TEST(replacesTheMeleeWeapon) {
 
 TEST(onlyThrownWeaponsHaveAnAmount) {
     openGroup(WeaponKind::Thrown);
-    CHECK(test::choose(infoOf(Weapon::Molotov)->englishName));
+    CHECK(rows::choose(infoOf(Weapon::Molotov)->englishName));
     CHECK_EQUAL(amount, 5);
     openGroup(WeaponKind::Melee);
-    CHECK(test::choose("Crowbar"));
+    CHECK(rows::choose("Crowbar"));
     CHECK_EQUAL(amount, 0);
 }
 
 TEST(saysWhenTheGameRefusesAWeapon) {
     openGroup(WeaponKind::Pistol);
     isFull = true;
-    CHECK(test::choose("Duke 1922"));
+    CHECK(rows::choose("Duke 1922"));
     CHECK(isRefused());
 }
 
 TEST(saysWhenAWeaponDoesNotArrive) {
     openGroup(WeaponKind::Pistol);
-    CHECK(test::choose("Duke 1922"));
+    CHECK(rows::choose("Duke 1922"));
     test::frames(250);
     CHECK_EQUAL(Equip::count, 0);
     CHECK(isRefused());
@@ -514,9 +515,10 @@ void openSpecialPistols(test::FakeVariants &variants) {
     variants.add(nightHawk, Weapon::KloseK17, "Klose K17 Night Hawk");
     variants.add(0x600, Weapon::KloseK17, "Klose K17 Gold");
     test::openMenu();
-    CHECK(test::choose("Weapon Menu"));
-    CHECK(test::choose("Special weapons"));
-    CHECK(test::choose("Pistols (2)"));
+    CHECK(rows::choose("Weapons"));
+    CHECK(rows::choose("Get a weapon"));
+    CHECK(rows::choose("Special weapons"));
+    CHECK(rows::choose("Pistols (2)"));
 }
 
 } // namespace
@@ -525,7 +527,7 @@ TEST(givesASpecialWeapon) {
     startGiving();
     test::FakeVariants variants;
     openSpecialPistols(variants);
-    CHECK(test::choose("Klose K17 Night Hawk"));
+    CHECK(rows::choose("Klose K17 Night Hawk"));
     CHECK_EQUAL(addedVariant, nightHawk);
     CHECK_EQUAL(adds, 1);
 
@@ -568,7 +570,7 @@ TEST(aSpecialWeaponReplacesTheOrdinaryOne) {
     openSpecialPistols(variants);
     carry(0, Weapon::KloseK17, carrier, 20);
     owned = Weapon::KloseK17;
-    CHECK(test::choose("Klose K17 Night Hawk"));
+    CHECK(rows::choose("Klose K17 Night Hawk"));
     CHECK_EQUAL(storedId[0], 21);
     test::frames(5);
     CHECK_EQUAL(adds, 0);
@@ -585,7 +587,7 @@ TEST(saysWhenTheOrdinaryWeaponStays) {
     test::FakeVariants variants;
     openSpecialPistols(variants);
     owned = Weapon::KloseK17;
-    CHECK(test::choose("Klose K17 Night Hawk"));
+    CHECK(rows::choose("Klose K17 Night Hawk"));
     CHECK(isRefused());
     CHECK_EQUAL(adds, 0);
 }
@@ -595,6 +597,6 @@ TEST(numbersSpecialWeaponsWithoutAName) {
     test::FakeVariants variants;
     openSpecialPistols(variants);
     test::press(buttons::circle);
-    CHECK(test::choose("Sports (1)"));
-    CHECK(test::select("Basketball 1"));
+    CHECK(rows::choose("Sports (1)"));
+    CHECK(rows::select("Basketball 1"));
 }

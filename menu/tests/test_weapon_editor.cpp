@@ -1,5 +1,6 @@
 #include "check.hpp"
 #include "fake_gun.hpp"
+#include "rows.hpp"
 
 /* The Weapon Editor, with a gun that has a few parts. */
 
@@ -60,8 +61,8 @@ class Range {
 
 void openEditor() {
     test::openMenu();
-    test::choose("Weapon Menu");
-    test::choose("Weapon Editor (held gun)");
+    rows::choose("Weapons");
+    rows::choose("Customize a gun");
 }
 
 /* The menu waits a little between changes. */
@@ -80,7 +81,7 @@ TEST(asksForAGunToEdit) {
     test::press(buttons::circle);
 
     held = Weapon::KloseK17;
-    test::choose("Weapon Editor (held gun)");
+    rows::choose("Customize a gun");
     CHECK(test::shows("Klose K17"));
     CHECK(test::shows("Attachments"));
 }
@@ -89,12 +90,12 @@ TEST(changesAttachmentsInPlace) {
     test::start();
     const Range range;
     openEditor();
-    test::choose("Attachments");
+    rows::choose("Attachments");
     CHECK(test::shows("Optic"));
     CHECK(test::shows("Muzzle"));
     CHECK(test::shows("Type 1"));
 
-    test::select("Optic");
+    rows::select("Optic");
     test::press(buttons::padRight);
     waitForChange();
     CHECK(range.gun.worn() == std::vector<uint32_t>({Sight, Short}));
@@ -114,9 +115,9 @@ TEST(showsPartsOfAnUnknownKind) {
     range.gun.sell(OnlyFrame, frame, FakeGun::attachment);
     range.gun.wear({Short, OnlyFrame});
     openEditor();
-    test::choose("Attachments");
+    rows::choose("Attachments");
     CHECK(test::shows("Other part"));
-    test::select("Other part");
+    rows::select("Other part");
     test::press(buttons::padLeft);
     waitForChange();
     CHECK(range.gun.worn() == std::vector<uint32_t>({Short}));
@@ -128,25 +129,25 @@ TEST(changesTheLookOfAGun) {
     openEditor();
     CHECK(test::shows(">None<"));
     CHECK(!test::shows(">Type 2<"));
-    test::choose("Camo");
-    test::choose("Type 2");
+    rows::choose("Camo");
+    rows::choose("Type 2");
     waitForChange();
     CHECK(range.gun.worn() == std::vector<uint32_t>({Short, Dots}));
     test::press(buttons::circle);
     test::frame();
     CHECK(test::shows(">Type 2<"));
 
-    test::select("Camo layout");
+    rows::select("Camo layout");
     test::press(buttons::padRight);
     waitForChange();
     CHECK(test::shows("Full"));
     CHECK(range.gun.worn() == std::vector<uint32_t>({Short, Dots, fullLayout}));
 
-    test::choose("Reset look");
+    rows::choose("Reset look");
     waitForChange();
     CHECK(range.gun.worn() == std::vector<uint32_t>({Short}));
 
-    test::choose("Gold plating");
+    rows::choose("Gold plating");
     waitForChange();
     CHECK(range.gun.worn() == std::vector<uint32_t>({Short, gold}));
     CHECK(range.gun.used() == range.gun.worn());
@@ -156,7 +157,7 @@ TEST(equipsAGunWithEverything) {
     test::start();
     const Range range;
     openEditor();
-    test::choose("Fully equip");
+    rows::choose("Fully equip");
     waitForChange();
     CHECK(range.gun.worn() == std::vector<uint32_t>({Sight, Brake, Long}));
 }
@@ -167,7 +168,7 @@ TEST(keepsLooksOutOfTheAttachments) {
     range.gun.sell(OnlyFrame, skin, FakeGun::attachment);
     openEditor();
     CHECK(test::shows("Signature"));
-    test::choose("Fully equip");
+    rows::choose("Fully equip");
     waitForChange();
     CHECK(range.gun.worn() == std::vector<uint32_t>({Sight, Brake, Long}));
 }
@@ -177,7 +178,7 @@ TEST(saysWhenTheGameRefusesAPart) {
     Range range;
     openEditor();
     range.gun.refuse();
-    test::choose("Gold plating");
+    rows::choose("Gold plating");
     waitForChange();
     CHECK_EQUAL(test::game.message, "The game did not accept this change.");
     CHECK(range.gun.worn() == std::vector<uint32_t>({Short}));
