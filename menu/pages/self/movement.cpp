@@ -130,6 +130,51 @@ bool isJumping(const Player &player) {
     return menu::natives::pedJumping.call<bool>(player);
 }
 
+bool isInAir(const Player &player) {
+    constexpr float onGround = 1.3F; /* metres */
+    return isJumping(player) || player.height() >= onGround;
+}
+
+/* The control scheme decides which of the two jumps, so this looks at what the player jumped with. */
+class JumpButton {
+  public:
+    void update(const Player &player) {
+        constexpr uint32_t mostFrames = 20; /* from the press to the jump */
+        for (Press &press : presses_) {
+            if (padInput().isPressed(press.button)) {
+                press.frame = frameNumber();
+                press.isKnown = true;
+            }
+        }
+        const bool jumping = isJumping(player);
+        if (jumping && !wasJumping_) {
+            const auto isRecent = [](const Press &press) {
+                return press.isKnown && frameNumber() - press.frame <= mostFrames;
+            };
+            const bool withCross = isRecent(presses_[0]);
+            const bool withSquare = isRecent(presses_[1]);
+            if (withCross != withSquare) {
+                isSquare_ = withSquare;
+            }
+        }
+        wasJumping_ = jumping;
+    }
+
+    [[nodiscard]] uint32_t jump() const { return isSquare_ ? buttons::square : buttons::cross; }
+    [[nodiscard]] uint32_t other() const { return isSquare_ ? buttons::cross : buttons::square; }
+
+  private:
+    struct Press {
+        uint32_t button = 0;
+        uint32_t frame = 0;
+        bool isKnown = false;
+    };
+
+    Press presses_[2] = {{.button = buttons::cross}, {.button = buttons::square}};
+    bool isSquare_ = false;
+    bool wasJumping_ = false;
+};
+
 /* The jump's animation decides the speed, so this carries the player up. They fall by themselves. */
 class Rise {
   public:
@@ -152,7 +197,8 @@ void jumpHigher(const Player &player) {
     static bool wasJumping;
     const bool jumping = isJumping(player);
     if (jumping && !wasJumping) {
-        rise.start(__builtin_sqrtf(2.0F * gravity * static_cast<float>(jumpHeight)));
+        const float speed = __builtin_sqrtf(2.0F * gravity * static_cast<float>(jumpHeight));
+        rise.start(speed);
     }
     wasJumping = jumping;
 }
@@ -187,21 +233,22 @@ class Dash {
 };
 
 void moveInAir(const Player &player) {
-    constexpr float onGround = 1.3F; /* metres */
     constexpr float jumpSpeed = 6.0F;
+    static JumpButton button;
     static Dash dash;
     static int32_t jumps;
+    button.update(player);
     dash.update(player);
-    if (!isJumping(player) && player.height() < onGround) {
+    if (!isInAir(player)) {
         jumps = 0;
         dash.land();
         return;
     }
-    if (jumps < airJumps && padInput().isPressed(buttons::cross)) {
+    if (jumps < airJumps && padInput().isPressed(button.jump())) {
         rise.start(jumpSpeed);
         jumps++;
     }
-    if (airDash && padInput().isPressed(buttons::square)) {
+    if (airDash && padInput().isPressed(button.other())) {
         dash.start(player);
     }
 }
@@ -368,7 +415,7 @@ constexpr Item items[] = {
         .about("How many more times you can jump in the air"),
     Toggle("Air dash (Square in air)", airDash)
         .needs(airNeeds)
-        .about("Shoots you forward, or where the left stick points, once in each jump"),
+        .about("Shoots you forward or where the left stick points; Cross if you jump with Square"),
     Number("Air dash power (m/s)", dashSpeed, dashRange).needs(airNeeds),
     Toggle("Wingsuit glide", wingsuit)
         .needs(needs<Entity::velocityNeeds, natives::entityHeight>)
