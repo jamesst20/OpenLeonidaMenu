@@ -1,5 +1,6 @@
 #include "bodyguard/bodyguard.hpp"
 
+#include "bodyguard/formation.hpp"
 #include "bodyguard/lookalike.hpp"
 #include "common/entity_box.hpp"
 #include "common/fixed_list.hpp"
@@ -12,7 +13,7 @@ namespace {
 
 /* --- Who it is about -------------------------------------------------------------------------- */
 
-using People = FixedList<Person, 16>;
+using People = FixedList<Person, FormationOrders::most>;
 
 int32_t chosenGuard; /* 0 for all of them */
 
@@ -95,7 +96,11 @@ class Dresser {
   public:
     static constexpr uint32_t anyVariant = 0;
 
+    /* Everybody who is chosen. */
     void start(uint32_t variant);
+
+    /* One of the guards. Says nothing when the model has no other clothes, as animals. */
+    void dress(const Person &guard) { waiting_.add({.guard = guard, .variant = anyVariant, .isQuiet = true}); }
 
     void update() {
         constexpr uint32_t mostFrames = 300;
@@ -117,6 +122,12 @@ class Dresser {
     void forget() { *this = {}; }
 
   private:
+    struct Order {
+        Person guard;
+        uint32_t variant = anyVariant;
+        bool isQuiet = false;
+    };
+
     /* Any of the everyday clothes that the game has for a model, or 0. */
     static uint32_t randomVariant(uint64_t model) {
         uint32_t chosen = 0;
@@ -133,22 +144,24 @@ class Dresser {
         if (waiting_.isEmpty()) {
             return;
         }
-        guard_ = waiting_[0];
+        const Order order = waiting_[0];
         waiting_.remove(0);
+        guard_ = order.guard;
         if (!guard_) {
             return;
         }
-        const uint32_t variant = variant_ == anyVariant ? randomVariant(guard_.model()) : variant_;
+        const uint32_t variant = order.variant == anyVariant ? randomVariant(guard_.model()) : order.variant;
         if (variant == 0 || !Outfit::exists(guard_.model(), variant)) {
-            showHelp("There are no other clothes for this one.");
+            if (!order.isQuiet) {
+                showHelp("There are no other clothes for this one.");
+            }
             return;
         }
         outfit_ = Outfit::startLoading(guard_.model(), variant);
         since_ = frameNumber();
     }
 
-    People waiting_;
-    uint32_t variant_ = anyVariant;
+    FixedList<Order, FormationOrders::most> waiting_;
     Person guard_;
     Outfit outfit_;
     uint32_t since_ = 0;
@@ -157,8 +170,10 @@ class Dresser {
 Dresser dresser;
 
 void Dresser::start(uint32_t variant) {
-    waiting_ = chosenGuards();
-    variant_ = variant;
+    waiting_.clear();
+    for (const Person &guard : chosenGuards()) {
+        waiting_.add({.guard = guard, .variant = variant});
+    }
     if (waiting_.isEmpty()) {
         showNobody();
     }
@@ -291,7 +306,7 @@ Page gunsPage = {
 
 /* --- The page -------------------------------------------------------------------------------- */
 
-constexpr IntRange guardRange = {.min = 0, .max = 16, .step = 1, .initial = 0};
+constexpr IntRange guardRange = {.min = 0, .max = FormationOrders::most, .step = 1, .initial = 0};
 
 constexpr Item items[] = {
     Number("Guard (0 = all)", chosenGuard, guardRange)
@@ -313,6 +328,12 @@ constexpr Item items[] = {
 };
 
 } // namespace
+
+void dressRandomly(const Person &guard) {
+    if (areKnown(needs<outfitNeeds>)) {
+        dresser.dress(guard);
+    }
+}
 
 const Feature guardLooksFeature = {
     .init =
