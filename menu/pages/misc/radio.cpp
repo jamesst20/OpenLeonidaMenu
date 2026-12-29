@@ -256,6 +256,11 @@ const Feature radioFeature = {
             updateRadioOnFoot();
             updateEveryCar();
         },
+    .stop =
+        [] {
+            radioVolume = radioVolumeRange.initial; /* or the next build would turn it down once more */
+            return true;
+        },
 };
 
 const Page radioPage = {
