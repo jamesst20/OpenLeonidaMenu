@@ -79,6 +79,11 @@ class TargetList {
 TargetList targets;
 Vec3 center;
 
+/* Only for a choice that is the same for all. */
+uint32_t chosenColor(const Item & /*item*/) {
+    return color >= colorChoice::firstColor ? colors[color - colorChoice::firstColor] : noColor;
+}
+
 /* `usual` is the colour for its kind. */
 uint32_t colorOf(const Entity &entity, uint32_t usual) {
     if (color >= colorChoice::firstColor) {
@@ -256,7 +261,9 @@ constexpr Item items[] = {
         .needs(needs<Inventory::weaponNeeds>)
         .about("Only for the 8 nearest ones"),
     Section("Look"),
-    Choice("Colour", color, colorNames).about("By kind: another colour for people, animals and vehicles"),
+    Choice("Colour", color, colorNames)
+        .color(chosenColor)
+        .about("By kind: another colour for people, animals and vehicles"),
     Number("Thickness", thickness, thicknessRange).needs(barNeeds),
 };
 

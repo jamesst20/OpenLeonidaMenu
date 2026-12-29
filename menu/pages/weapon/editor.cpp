@@ -539,6 +539,10 @@ void takeOffListed() {
     writeListed();
 }
 
+uint32_t colorOfListed(const Item &item) {
+    return colorOf(item.context<Option>().part);
+}
+
 void writeListed() {
     const WeaponPart worn = bench.partIn(listedSlot->slot);
     const auto marked = [](const Item &item, bool isWorn) {
@@ -548,7 +552,8 @@ void writeListed() {
     for (int32_t i = 0; i < listed.size(); i++) {
         const Option &option = listed[i];
         listedItems[i + 1] =
-            marked(Action(option.name, fitListed).with(&option).needs(needs<Gun::partNeeds>), option.part == worn);
+            marked(Action(option.name, fitListed).with(&option).color(colorOfListed).needs(needs<Gun::partNeeds>),
+                   option.part == worn);
     }
 }
 
