@@ -239,7 +239,7 @@ constexpr Item items[] = {
     Action("Boost now", boost).needs(speedNeeds).about("One push forward"),
     Toggle("Jump (L3)", jump).needs(speedNeeds).about("Works while the wheels are on the ground"),
     Toggle("Flying car (hold R1)", flying).needs(speedNeeds).about("The car flies to where the camera looks"),
-    Number("Flying top speed", flyingSpeed, flyingRange, " km/h").needs(speedNeeds),
+    Number("Flying top speed", flyingSpeed, flyingRange, " km/h").partOf(flying).needs(speedNeeds),
     Toggle("No speed cap (over 335 mph)", noSpeedCap)
         .needs(needs<handlingNeeds>)
         .about("Takes away the limit of the game; you still need the power"),
@@ -251,7 +251,9 @@ constexpr Item items[] = {
     Toggle("Drive in air", airDrive)
         .needs(needs<Entity::velocityNeeds, natives::entitySpin>)
         .about("The car stays at its height; R2 and L2 drive, the left stick turns"),
-    Number("Lift car (m)", lift, liftRange).about("For Drive in air: how many metres above where you started"),
+    Number("Lift car (m)", lift, liftRange)
+        .partOf(airDrive)
+        .about("For Drive in air: how many metres above where you started"),
     Toggle("Drive on water", waterDrive)
         .needs(needs<Entity::velocityNeeds, natives::entitySpin, natives::surfaceHeight>)
         .about("The car floats; R2 and L2 drive, the left stick turns"),
@@ -272,8 +274,12 @@ constexpr Item items[] = {
         .about("How fast your car falls when it is in the air"),
     Section("Speedometer"),
     Choice("Speedometer", speedometer::unit, speedometer::unitNames).needs(needs<natives::entityVelocity>),
-    Choice("Speedometer position", speedometer::place, speedometer::placeNames),
-    Number("Speedometer height", speedometer::height, speedometer::heights),
+    Choice("Speedometer position", speedometer::place, speedometer::placeNames).partOf([] {
+        return speedometer::unit != 0;
+    }),
+    Number("Speedometer height", speedometer::height, speedometer::heights).partOf([] {
+        return speedometer::unit != 0;
+    }),
 };
 
 } // namespace

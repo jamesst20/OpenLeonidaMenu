@@ -116,7 +116,9 @@ constexpr Item items[] = {
     Toggle("Follow the real time", followRealTime)
         .needs(needs<menu::natives::realTime, World::minuteNeeds, World::timeNeeds>)
         .about("The clock of the game shows the real time; set your time zone below"),
-    Number("Hours from UTC", timeZone, zoneRange).about("For Follow the real time: your time zone"),
+    Number("Hours from UTC", timeZone, zoneRange)
+        .partOf(followRealTime)
+        .about("For Follow the real time: your time zone"),
     addHours<1>("+1 hour"),
     addHours<-1>("-1 hour"),
     slowMotion::item,

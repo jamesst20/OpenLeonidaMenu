@@ -426,15 +426,15 @@ constexpr const OffsetId *noClipNeeds = needs<natives::entityFreeze, natives::en
 
 constexpr Item items[] = {
     Toggle("Super jump", superJump).needs(jumpNeeds).about("You jump as high as set below"),
-    Number("Jump height (m)", jumpHeight, heightRange).needs(jumpNeeds),
+    Number("Jump height (m)", jumpHeight, heightRange).partOf(superJump).needs(jumpNeeds),
     Toggle("Super run", superRun).needs(runNeeds).about("You run faster; walking and swimming stay the same"),
-    Choice("Run speed", runSpeed, runNames).withoutPosition().needs(runNeeds),
+    Choice("Run speed", runSpeed, runNames).partOf(superRun).withoutPosition().needs(runNeeds),
     slowMotion::item,
     Section("No clip"),
     Toggle("No clip (L1/R1 down/up, L3 fast)", noClip)
         .needs(noClipNeeds)
         .about("You or your vehicle fly through everything; steer with the left stick"),
-    Choice("No clip speed", noClipSpeed, noClipNames).needs(noClipNeeds),
+    Choice("No clip speed", noClipSpeed, noClipNames).partOf(noClip).needs(noClipNeeds),
     Toggle("Walk through walls", throughWalls)
         .needs(needs<Entity::moveNeeds, menu::natives::entityCollision, natives::surfaceHeight>)
         .about("Walk against a wall to go through it"),
@@ -445,7 +445,7 @@ constexpr Item items[] = {
     Toggle("Air dash (Square in air)", airDash)
         .needs(airNeeds)
         .about("Shoots you forward or where the left stick points; Cross if you jump with Square"),
-    Number("Air dash power (m/s)", dashSpeed, dashRange).needs(airNeeds),
+    Number("Air dash power (m/s)", dashSpeed, dashRange).partOf(airDash).needs(airNeeds),
     Toggle("Wingsuit glide", wingsuit)
         .needs(needs<Entity::velocityNeeds, natives::entityHeight>)
         .about("When you fall, you glide to where the camera looks; look down to dive"),

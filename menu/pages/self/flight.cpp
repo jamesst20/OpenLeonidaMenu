@@ -392,6 +392,7 @@ constexpr Item items[] = {
         .needs(floatNeeds)
         .about("Up to 8 vehicles within 20 m float in a circle around you"),
     Action("Throw the floating cars", throwAll)
+        .partOf(psychokinesis)
         .needs(floatNeeds)
         .about("Throws them to where you look and switches the row above off"),
     Toggle("Sink in water (infinite breath)", sinking)

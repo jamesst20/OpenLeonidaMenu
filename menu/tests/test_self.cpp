@@ -318,6 +318,7 @@ TEST(keepsTheChosenSweatUntilItIsUnlocked) {
     openSelf();
     SetSweat::use();
     CHECK(test::choose("Health & body"));
+    CHECK(test::choose("Lock sweat"));
     CHECK(test::select("Sweat (%)"));
     test::press(buttons::padRight);
     CHECK_EQUAL(SetSweat::args[2].f, 0.1F);
