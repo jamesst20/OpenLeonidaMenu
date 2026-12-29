@@ -43,7 +43,8 @@ int32_t formation;
 int32_t spacing;
 const CatalogEntry *model; /* of new guards, or nullptr for one of the main characters */
 uint32_t savedModel[2];
-bool randomLook;
+bool randomModels;
+bool randomOutfits;
 int32_t chosen; /* the guard to delete, from 1 */
 
 Spawned<Person, mostGuards> guards;
@@ -72,6 +73,9 @@ int32_t crewOf(const Person &person) {
 void appeared(const Person &guard) {
     if (guard) {
         addGuard(guard);
+        if (randomOutfits) {
+            dressRandomly(guard);
+        }
     } else {
         wanted = 0;
         showHelp("The bodyguard did not load. Try again.");
@@ -80,7 +84,7 @@ void appeared(const Person &guard) {
 
 uint64_t nextModel() {
     constexpr int32_t armedGroups = 3; /* the police, emergency services and gangs */
-    if (randomLook) {
+    if (randomModels) {
         return randomModel(peopleGroups[peopleGroup::police + randomBelow(armedGroups)]);
     }
     return model ? model->id : randomModel(peopleGroups[0]);
@@ -429,6 +433,8 @@ const Setting settings[] = {
     {"guard_spacing", spacing, spacingRange},
     {"guard_targets", targets, targetNames, 0},
     {"guard_model", savedModel},
+    {"guard_random_model", randomModels, false},
+    {"guard_random_outfit", randomOutfits, false},
 };
 
 const char *nameOf(const CatalogEntry &entry) {
@@ -439,12 +445,12 @@ const char *nameOf(const CatalogEntry &entry) {
 void chooseModel(const CatalogEntry &entry) {
     model = &entry;
     putModel(savedModel, 0, entry.id);
-    randomLook = false;
+    randomModels = false;
     showHelp(nameOf(entry));
 }
 
 void writeModel(TextWriter &out) {
-    out.append(model && !randomLook ? nameOf(*model) : "Random");
+    out.append(model && !randomModels ? nameOf(*model) : "Random");
 }
 
 extern Page modelPage;
@@ -466,8 +472,11 @@ constexpr Item items[] = {
         .about("As many as Count says; up to 50 at the same time"),
     Number("Count", amount, amountRange),
     Section("Model"),
-    Submenu("Pick model", modelPage).shows(writeModel).about("Switches Random look per guard off"),
-    Toggle("Random look per guard", randomLook),
+    Submenu("Pick model", modelPage).shows(writeModel).about("Switches Random model per guard off"),
+    Toggle("Random model per guard", randomModels).about("Police, emergency services and gangs"),
+    Toggle("Random outfit per guard", randomOutfits)
+        .needs(needs<outfitNeeds>)
+        .about("New guards wear any of the everyday clothes of their model"),
     Section("Behaviour"),
     Toggle("Invincible", invincible).onChange(changeInvincible).needs(needs<Entity::invincibleNeeds>),
     Toggle("Follow me", following).onChange(changeFollowing).needs(needs<Person::followNeeds>),
