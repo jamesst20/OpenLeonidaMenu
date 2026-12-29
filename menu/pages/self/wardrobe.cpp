@@ -30,6 +30,14 @@ struct NumberedSlot {
     Emptied emptied = Emptied::Always;
 };
 
+/* A single piece that no shop has, from the characters' own outfits in the story. It has no name either. */
+struct StoryPiece {
+    const char *label = "";
+    uint32_t id = 0;
+    MadeFor madeFor = MadeFor::Anyone;
+    const char *about = nullptr;
+};
+
 // NOLINTBEGIN(modernize-use-designated-initializers): tables in the order of Slot
 constexpr Slot hair[] = {
     {"Hair styles", ClothesSlot::Hair},
@@ -108,6 +116,11 @@ constexpr Slot accessories[] = {
     {"Grillz", ClothesSlot::Grillz},
 };
 
+/* The other ties are for the bodies of men, and only exist while somebody in the street wears one. */
+constexpr StoryPiece fromStory[] = {
+    {"Tie", 0xebdc77de, MadeFor::Women, "From an outfit of the story. Goes with a shirt"},
+};
+
 constexpr NumberedSlot beards[] = {
     {"Beard", ClothesSlot::Beard},          {"Moustache", ClothesSlot::Moustache},
     {"Chin beard", ClothesSlot::ChinBeard}, {"Chops", ClothesSlot::Chops},
@@ -139,16 +152,17 @@ struct Group {
     uint32_t icon = icons::none;
     List<const NumberedSlot> numbered;
     List<const Slot> slots;
+    List<const StoryPiece> storyPieces;
 };
 
 constexpr Group groups[] = {
-    {.label = "Hair & beard", .icon = icons::person, .numbered = beards, .slots = hair},
-    {.label = "Face & nails", .icon = icons::brush, .numbered = makeup, .slots = face},
-    {.label = "Tops", .icon = icons::hanger, .numbered = {}, .slots = tops},
-    {.label = "Bottoms & dresses", .icon = icons::hanger, .numbered = {}, .slots = bottoms},
-    {.label = "Shoes", .icon = icons::hanger, .numbered = {}, .slots = feet},
-    {.label = "Hats, masks & glasses", .icon = icons::hanger, .numbered = {}, .slots = headwear},
-    {.label = "Accessories", .icon = icons::hanger, .numbered = {}, .slots = accessories},
+    {.label = "Hair & beard", .icon = icons::person, .numbered = beards, .slots = hair, .storyPieces = {}},
+    {.label = "Face & nails", .icon = icons::brush, .numbered = makeup, .slots = face, .storyPieces = {}},
+    {.label = "Tops", .icon = icons::hanger, .numbered = {}, .slots = tops, .storyPieces = {}},
+    {.label = "Bottoms & dresses", .icon = icons::hanger, .numbered = {}, .slots = bottoms, .storyPieces = {}},
+    {.label = "Shoes", .icon = icons::hanger, .numbered = {}, .slots = feet, .storyPieces = {}},
+    {.label = "Hats, masks & glasses", .icon = icons::hanger, .numbered = {}, .slots = headwear, .storyPieces = {}},
+    {.label = "Accessories", .icon = icons::hanger, .numbered = {}, .slots = accessories, .storyPieces = fromStory},
 };
 
 /* --- Slots with names ------------------------------------------------------------------------ */
@@ -231,6 +245,46 @@ class NumberedPieces {
 
 NumberedPieces numbered[count(makeup)]; /* the longest table */
 
+/* --- Pieces from the story ------------------------------------------------------------------- */
+
+/* Puts a single piece on and takes it off. */
+class StoryPieceSwitch {
+  public:
+    /* Returns false when the game does not have it, or not for this wearer. */
+    bool show(const StoryPiece &story, MadeFor wearer) {
+        story_ = &story;
+        piece_ = pieceOf(story.id);
+        isOn_ = piece_ && dresser.pieceIn(piece_.slot) == piece_;
+        /* The outfits of the story have nothing from the shops that tells who they are for. */
+        return piece_ && (story.madeFor == wearer || isOn_);
+    }
+
+    [[nodiscard]] Item item() {
+        return Toggle(story_->label, isOn_)
+            .with(this)
+            .onChange(change)
+            .needs(needs<Clothes::needs>)
+            .about(story_->about);
+    }
+
+  private:
+    static void change(const Item &item) { item.context<StoryPieceSwitch>().apply(); }
+
+    void apply() const {
+        if (isOn_) {
+            dresser.putOn(piece_);
+        } else {
+            dresser.takeOff(piece_.slot);
+        }
+    }
+
+    const StoryPiece *story_ = nullptr;
+    ClothesPiece piece_;
+    bool isOn_ = false;
+};
+
+StoryPieceSwitch storySwitches[count(fromStory)];
+
 void openGroup(const Page &page) {
     const auto index = static_cast<int32_t>(&page - groupPages);
     const Group &group = groups[index];
@@ -250,6 +304,12 @@ void openGroup(const Page &page) {
     for (int32_t i = 0; i < group.numbered.size(); i++) {
         numbered[i].show(group.numbered[i]);
         groupItems[used++] = numbered[i].item();
+    }
+    for (const StoryPiece &story : group.storyPieces) {
+        StoryPieceSwitch &control = storySwitches[&story - fromStory];
+        if (control.show(story, wearer)) {
+            groupItems[used++] = control.item();
+        }
     }
     groupPages[index].items = {groupItems, used};
 }
@@ -313,8 +373,20 @@ bool hasNumbers(ClothesSlot wanted) {
     return false;
 }
 
+bool isFromStory(const ClothesPiece &piece) {
+    for (const Group &group : groups) {
+        for (const StoryPiece &story : group.storyPieces) {
+            if (story.id == piece.id) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 bool isInWardrobe(const ClothesPiece &piece) {
-    return findSlot(piece.slot) || hasNumbers(piece.slot) || tattooAreaOf(piece) != TattooArea::None;
+    return findSlot(piece.slot) || hasNumbers(piece.slot) || isFromStory(piece) ||
+           tattooAreaOf(piece) != TattooArea::None;
 }
 
 /* Everything worn that the wardrobe can change. The shelf has other pieces, for the page in view. */
