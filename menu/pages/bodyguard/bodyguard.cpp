@@ -541,6 +541,16 @@ bool areGuardsFighting() {
     return isFighting;
 }
 
-const Feature bodyguardFeature = {.settings = settings, .init = reset, .frame = frame};
+const Feature bodyguardFeature = {
+    .settings = settings,
+    .init = reset,
+    .frame = frame,
+    .stop =
+        [] {
+            wanted = 0;
+            guards.removeAll();
+            return true;
+        },
+};
 
 const Page bodyguardPage = {.title = "Bodyguard Menu", .items = items};

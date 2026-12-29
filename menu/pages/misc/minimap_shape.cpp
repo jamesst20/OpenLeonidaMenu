@@ -173,6 +173,7 @@ Point originOf(const gfx::Object &map, const PartBox &box) {
 class Minimap {
   public:
     void render(Shape shape);
+    void close();
     void forget();
 
   private:
@@ -186,7 +187,6 @@ class Minimap {
 
     void search();
     bool open(uint32_t place);
-    void close();
 
     bool putInFrame();
     void takeOutOfFrame();
@@ -501,4 +501,5 @@ const Feature minimapShapeFeature = {
             }
         },
     .hudGone = [] { minimap.forget(); },
+    .leaveHud = [] { minimap.close(); },
 };
