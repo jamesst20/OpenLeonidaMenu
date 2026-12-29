@@ -29,6 +29,8 @@ bool seaFloorDrive;
 Diving diving;
 int32_t lift;
 
+constexpr const OffsetId *nitrousNeeds = needs<menu::natives::vehicleHasNitrous, menu::natives::vehicleSetNitrous>;
+
 constexpr const char *gravityNames[] = {"Normal", "Moon", "Mars", "Low", "Heavy", nullptr};
 constexpr float gravities[] = {1.0F, 0.165F, 0.378F, 0.5F, 2.0F};
 static_assert(count(gravityNames) == count(gravities) + 1, "one name for each gravity");
@@ -48,11 +50,21 @@ void useNitro(const Vehicle &vehicle) {
     constexpr float refill = 12.0F;
     static float left = lasts;
     const float seconds = frameSeconds();
+    if (endlessNitro) {
+        left = lasts;
+    }
     if (!padInput().isHeld(buttons::l3)) {
         left = clamp(left + (seconds * lasts / refill), 0.0F, lasts);
-    } else if (endlessNitro || left > 0.0F) {
+    } else if (left > 0.0F) {
         left -= seconds;
         vehicle.push(vehicle.forward(), power * seconds);
+    }
+}
+
+/* The tank that the game itself gives some vehicles. */
+void refillNitrous(const Vehicle &vehicle) {
+    if (menu::natives::vehicleHasNitrous.call<bool>(vehicle)) {
+        menu::natives::vehicleSetNitrous.call(vehicle, 1.0F);
     }
 }
 
@@ -157,13 +169,10 @@ void updateDiving() {
     diving.update(player, info && info->kind == VehicleKind::Boat ? Vehicle() : vehicle);
 }
 
-void frame() {
+void drive() {
     constexpr float jumpSpeed = 8.0F; /* metres per second */
-    speedometer::draw();
-    crowd::update();
-    updateDiving();
-    const bool isAnyOn = nitro || jump || flying || throttleSpeed != 0 || stickToGround || gravityChoice != 0 ||
-                         slowJumps || airDrive || waterDrive;
+    const bool isAnyOn = nitro || endlessNitro || jump || flying || throttleSpeed != 0 || stickToGround ||
+                         gravityChoice != 0 || slowJumps || airDrive || waterDrive;
     if (!isAnyOn) {
         return;
     }
@@ -171,8 +180,11 @@ void frame() {
     if (!vehicle) {
         return;
     }
-    if (nitro) {
+    if (nitro || endlessNitro) {
         useNitro(vehicle);
+    }
+    if (endlessNitro && areKnown(nitrousNeeds)) {
+        refillNitrous(vehicle);
     }
     if (jump && padInput().isPressed(buttons::l3) && vehicle.height() < onGround) {
         vehicle.push(up, jumpSpeed);
@@ -185,6 +197,13 @@ void frame() {
     } else if (!driveWithoutGround(vehicle)) {
         changeJump(vehicle);
     }
+}
+
+void frame() {
+    speedometer::draw();
+    crowd::update();
+    updateDiving();
+    drive();
 }
 
 constexpr IntRange flyingRange = {.min = 50, .max = 500, .step = 25, .initial = 200};
@@ -214,7 +233,9 @@ constexpr const OffsetId *speedNeeds = needs<Entity::velocityNeeds>;
 constexpr Item items[] = {
     Section("Boost, jump, fly"),
     Toggle("Nitro (fire with L3)", nitro).needs(speedNeeds).about("Lasts 4 seconds, and is full again after 12"),
-    Toggle("Infinite nitro", endlessNitro).needs(speedNeeds).about("Nitro never runs out"),
+    Toggle("Infinite nitro", endlessNitro)
+        .needs(speedNeeds)
+        .about("Hold L3 for as long as you like; the car's own nitrous stays full too"),
     Action("Boost now", boost).needs(speedNeeds).about("One push forward"),
     Toggle("Jump (L3)", jump).needs(speedNeeds).about("Works while the wheels are on the ground"),
     Toggle("Flying car (hold R1)", flying).needs(speedNeeds).about("The car flies to where the camera looks"),
