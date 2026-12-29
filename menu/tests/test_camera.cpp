@@ -33,7 +33,7 @@ struct GameCamera {
     Vec3 right;
     Vec3 forward;
 
-    void turn(float degrees) { forward = {.x = -sin(degrees * degree), .y = cos(degrees * degree)}; }
+    void turn(float degrees) { forward = {.x = -ol::sin(degrees * degree), .y = ol::cos(degrees * degree)}; }
 };
 GameCamera gameCamera;
 const GameCamera *gameCameraPointer;
@@ -119,7 +119,7 @@ TEST(theViewFromAboveTurnsWithTheCameraOfTheGame) {
     constexpr float nearly = 0.02F;
     const auto isAt = [](float degrees) {
         const float away = Rotation::argument<Vec3>(1).z - (degrees * degree); /* after the number of the camera */
-        return cos(away) > 1.0F - (nearly * nearly);
+        return ol::cos(away) > 1.0F - (nearly * nearly);
     };
     openViews();
     Rotation::use();
