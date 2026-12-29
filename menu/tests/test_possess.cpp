@@ -1,5 +1,6 @@
 #include "check.hpp"
 #include "fake_street.hpp"
+#include "fake_wardrobe.hpp"
 
 #include "common/people.hpp"
 #include "common/topple.hpp"
@@ -770,4 +771,59 @@ TEST(theNextBuildAlsoFindsADriverInTheirOwnBody) {
     CHECK(test::game.host.shared->leave.stage == LeaveBox::Stage::Gone);
     CHECK(isInOwnBody());
     CHECK_EQUAL(Become::count, 2);
+}
+
+/* --- A borrowed tie -------------------------------------------------------------------------- */
+
+namespace {
+
+std::set<uint32_t> dressed; /* the numbers of those who wear the clothes of the wardrobe; all others are naked */
+uintptr_t (*lookOfWardrobe)(uint32_t number);
+
+} // namespace
+
+TEST(theTieOfTheOwnBodyStaysLent) {
+    constexpr uint32_t shirt = 80;
+    constexpr uint32_t tie = 0xc2919766;
+    constexpr uint32_t ownNumber = 5;
+    openPage([] {
+        Street::addPerson(fake::playerPosition + Vec3{.x = 3.0F});
+        Street::addPerson(fake::playerPosition + Vec3{.x = 6.0F});
+        makeHuman(0, abel);
+        makeHuman(1, abel);
+    });
+    bePlayer(jason);
+    ol::test::FakeWardrobe wardrobe;
+    wardrobe.sell(shirt, ClothesSlot::Shirts, ol::test::FakeWardrobe::men);
+    wardrobe.lend(tie, ClothesSlot::Neckwear, hashOf("a_m_m_aa_corporate_formal_mixed_high_00"),
+                  textKeyOf("outfit_16"));
+    wardrobe.wear({shirt});
+    test::press(buttons::circle);
+    CHECK(test::choose("Player Model Menu"));
+    CHECK(test::choose("Wardrobe Menu"));
+    CHECK(test::choose("Accessories"));
+    CHECK(test::select("Tie"));
+    test::press(buttons::padRight);
+    test::frames(100);
+    CHECK_EQUAL(wardrobe.lent(), 1);
+    test::press(buttons::circle);
+    test::press(buttons::circle);
+    test::press(buttons::circle);
+
+    /* The next body has the same tie, and loses it. */
+    dressed = {ownNumber, 0};
+    lookOfWardrobe = reinterpret_cast<uintptr_t (*)(uint32_t)>(addresses::personLook.get());
+    test::put(
+        addresses::personLook,
+        +[](uint32_t number) { return dressed.contains(number) ? lookOfWardrobe(number) : uintptr_t{0}; });
+    CHECK(test::choose("Possess and clone"));
+    CHECK(test::choose("Possess nearest ped"));
+    CHECK(isPerson(0));
+    test::frames(100);
+    dressed = {ownNumber};
+    test::frames(100);
+    CHECK_EQUAL(wardrobe.lent(), 1);
+    dressed = {};
+    test::frames(100);
+    CHECK_EQUAL(wardrobe.lent(), 0);
 }
