@@ -259,6 +259,7 @@ class Flight {
         if (flying.position().distance(place_) > held) {
             place_ = flying.position();
         }
+        hideButtons(buttons::l1 | buttons::r1 | buttons::l3); /* or the game opens its weapon wheel */
         const Input &input = padInput();
         Vec3 direction = stickDirection();
         direction.z += input.isHeld(buttons::r1) ? 1.0F : 0.0F;
