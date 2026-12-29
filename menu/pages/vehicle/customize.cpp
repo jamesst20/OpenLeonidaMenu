@@ -202,16 +202,156 @@ Offer offerOf(const Slot &slot) {
 
 /* --- The vehicle ----------------------------------------------------------------------------- */
 
+/* What the game puts on the vehicle for each tyre: its shape, and three more without a name. */
+constexpr PartSlot tyreSlots[] = {
+    PartSlot::TyreShape,
+    PartSlot{0x17937b6a},
+    PartSlot{0x40665bb5},
+    PartSlot{0x892f1b11},
+};
+
+/* Without a part in these slots, something of the vehicle is missing, such as its wheels. */
+constexpr PartSlot neededSlots[] = {
+    PartSlot::Rims,       PartSlot::RearRims,   PartSlot::BrakeDiscs,  PartSlot::Calipers,
+    PartSlot::Handlebars, PartSlot::BoatEngine, PartSlot::PlateDesign, tyreSlots[0],
+    tyreSlots[1],         tyreSlots[2],         tyreSlots[3],
+};
+
+/* The tyres themselves are not among the parts of the vehicle. */
+constexpr PartSlot slotOnVehicle(PartSlot slot) {
+    return slot == PartSlot::Tyres ? PartSlot::TyreShape : slot;
+}
+
+/* What the last vehicles had in those slots when the player came to change them. */
+class StandardParts {
+  public:
+    void remember(const Vehicle &vehicle) {
+        if (!vehicle || find(vehicle)) {
+            return;
+        }
+        Entry &entry = entries_[next_];
+        next_ = (next_ + 1) % count(entries_);
+        entry.vehicle = vehicle;
+        entry.model = vehicle.model();
+        for (int32_t i = 0; i < count(neededSlots); i++) {
+            entry.parts[i] = vehicle.partIn(neededSlots[i]);
+        }
+    }
+
+    [[nodiscard]] VehiclePart of(const Vehicle &vehicle, PartSlot slot) const {
+        const Entry *const entry = find(vehicle);
+        for (int32_t i = 0; entry && i < count(neededSlots); i++) {
+            if (neededSlots[i] == slotOnVehicle(slot)) {
+                return entry->parts[i];
+            }
+        }
+        return {};
+    }
+
+  private:
+    struct Entry {
+        Vehicle vehicle;
+        uint64_t model = 0;
+        VehiclePart parts[count(neededSlots)];
+    };
+
+    [[nodiscard]] const Entry *find(const Vehicle &vehicle) const {
+        for (const Entry &entry : entries_) {
+            if (entry.vehicle == vehicle && entry.model == vehicle.model()) { /* the game uses its numbers again */
+                return &entry;
+            }
+        }
+        return nullptr;
+    }
+
+    Entry entries_[8];
+    int32_t next_ = 0;
+};
+
+/* The tyres that the player picked, as several of them have the same shape. */
+class PickedTyres {
+  public:
+    void pick(const Vehicle &vehicle, const VehiclePart &tyres) {
+        *this = {};
+        vehicle_ = vehicle;
+        tyres_ = tyres;
+        since_ = frameNumber();
+    }
+
+    void forget() { *this = {}; }
+
+    /* Returns them while the vehicle still has their shape. */
+    [[nodiscard]] VehiclePart on(const Vehicle &vehicle, const VehiclePart &shape) {
+        constexpr uint32_t mostFrames = 30; /* until the game has made the shape */
+        if (!tyres_ || vehicle != vehicle_) {
+            return {};
+        }
+        if (!shape_ || frameNumber() - since_ < mostFrames) {
+            shape_ = shape;
+        }
+        return shape_ == shape ? tyres_ : VehiclePart{};
+    }
+
+  private:
+    Vehicle vehicle_;
+    VehiclePart tyres_;
+    VehiclePart shape_;
+    uint32_t since_ = 0;
+};
+
 /* The player's vehicle, and the parts that fit it. */
 class Garage {
   public:
     void enter() {
         vehicle_ = Player::current().lastVehicle();
         fitting_ = vehicle_.fittingParts(room_);
+        standard_.remember(vehicle_);
     }
 
     [[nodiscard]] const Vehicle &vehicle() const { return vehicle_; }
     [[nodiscard]] List<const VehiclePart> fitting() const { return fitting_; }
+
+    void forget() {
+        standard_ = {};
+        tyres_ = {};
+    }
+
+    /* What the vehicle has in a slot. The tyres are the ones that the player picked, or else their shape. */
+    [[nodiscard]] VehiclePart partIn(PartSlot slot) {
+        const VehiclePart part = vehicle_.partIn(slotOnVehicle(slot));
+        const VehiclePart tyres = slot == PartSlot::Tyres ? tyres_.on(vehicle_, part) : VehiclePart{};
+        return tyres ? tyres : part;
+    }
+
+    /* What it had there at first, for a slot that may not be empty. */
+    [[nodiscard]] VehiclePart standardIn(PartSlot slot) const { return standard_.of(vehicle_, slot); }
+
+    void fit(const VehiclePart &part) {
+        vehicle_.fit(part);
+        if (part.slot == PartSlot::Tyres) {
+            tyres_.pick(vehicle_, part);
+        } else if (part.slot == PartSlot::TyreShape) {
+            tyres_.forget();
+        } else if (part.slot == PartSlot::Rims) {
+            vehicle_.takeOff(PartSlot::RearRims); /* without them the rear wheels have the same as the front */
+        }
+    }
+
+    /* Returns what is there now. */
+    VehiclePart fitStandard(PartSlot slot) {
+        if (slotOnVehicle(slot) == PartSlot::TyreShape) {
+            tyres_.forget();
+            for (const PartSlot part : tyreSlots) {
+                putBack(part);
+            }
+        } else {
+            putBack(slot);
+        }
+        if (slot == PartSlot::Rims) {
+            putBack(PartSlot::RearRims);
+        }
+        return standardIn(slot);
+    }
 
     [[nodiscard]] int32_t countOf(PartSlot slot) const {
         int32_t found = 0;
@@ -219,6 +359,18 @@ class Garage {
             found += part.slot == slot ? 1 : 0;
         }
         return found;
+    }
+
+    /* Which one it is of the parts without a name in its slot, from 1, or 0 when it does not fit. */
+    [[nodiscard]] int32_t numberOf(const VehiclePart &unnamed) const {
+        int32_t number = 0;
+        for (const VehiclePart &part : fitting_) {
+            number += part.slot == unnamed.slot && !nameOf(part) ? 1 : 0;
+            if (part == unnamed) {
+                return number;
+            }
+        }
+        return 0;
     }
 
     /* Moves the parts to the front that are of the same kind as those that fit, such as plates for cars. Returns how
@@ -237,16 +389,17 @@ class Garage {
     }
 
     /* Whether there is something to change in this slot. */
-    [[nodiscard]] bool offers(const Slot &slot) const {
+    [[nodiscard]] bool offers(const Slot &slot) {
         const int32_t parts = countOf(slot.slot);
         if (offerOf(slot) != Offer::Fitting) {
             return offerOf(slot) == Offer::All || parts > 0;
         }
-        const bool isWorn = static_cast<bool>(vehicle_.partIn(slot.slot));
-        return parts > 1 || (parts == 1 && (slot.isRemovable || !isWorn));
+        const VehiclePart worn = partIn(slot.slot);
+        const bool isOnlyOne = worn.slot == slot.slot && worn == standardIn(slot.slot);
+        return parts > 1 || (parts == 1 && (slot.isRemovable || !isOnlyOne));
     }
 
-    [[nodiscard]] bool offers(const Group &group) const {
+    [[nodiscard]] bool offers(const Group &group) {
         // NOLINTNEXTLINE(readability-use-anyofallof): there is no standard library here
         for (const Slot &slot : group.slots) {
             if (offers(slot)) {
@@ -257,6 +410,14 @@ class Garage {
     }
 
   private:
+    void putBack(PartSlot slot) const {
+        if (const VehiclePart standard = standardIn(slot)) {
+            vehicle_.fit(standard);
+        } else {
+            vehicle_.takeOff(slot);
+        }
+    }
+
     [[nodiscard]] bool isKindOf(const VehiclePart &part) const {
         // NOLINTNEXTLINE(readability-use-anyofallof): there is no standard library here
         for (const VehiclePart &other : fitting_) {
@@ -270,6 +431,8 @@ class Garage {
     Vehicle vehicle_;
     VehiclePart room_[mostFittingParts];
     List<VehiclePart> fitting_;
+    StandardParts standard_;
+    PickedTyres tyres_;
 };
 
 Garage garage;
@@ -286,7 +449,7 @@ struct ShownPart {
 const Slot *shownSlot;
 ShownPart shownParts[mostShown];
 int32_t shownCount;
-Item partItems[mostShown + 1]; /* with the one that takes the part off */
+Item partItems[mostShown + 1]; /* with "None" or "Standard" */
 
 void writePartItems(const VehiclePart &worn);
 
@@ -295,12 +458,13 @@ void takeOff() {
     writePartItems({});
 }
 
+void fitStandard() {
+    writePartItems(garage.fitStandard(shownSlot->slot));
+}
+
 void fit(const Item &item) {
     const VehiclePart &part = item.context<ShownPart>().part;
-    garage.vehicle().fit(part);
-    if (part.slot == PartSlot::Rims) {
-        garage.vehicle().takeOff(PartSlot::RearRims); /* without them the rear wheels have the same as the front */
-    }
+    garage.fit(part);
     writePartItems(part);
 }
 
@@ -312,34 +476,27 @@ Texture pictureOfShown(const Item &item) {
     return item.hasContext() ? pictureOf(item.context<ShownPart>().part) : Texture{};
 }
 
-/* Writes what the vehicle has in a slot, by the name on the page of the slot. Nothing for what is not there. */
+/* Writes what the vehicle has in a slot, by the name on the page of the slot. */
 void writeWorn(TextWriter &out, const Item &item) {
     const auto &slot = item.context<Slot>();
-    const VehiclePart worn = garage.vehicle().partIn(slot.slot);
-    if (!worn) {
-        out.append(slot.isRemovable ? "None" : "");
-        return;
-    }
-    if (const char *const name = nameOf(worn)) {
+    const VehiclePart worn = garage.partIn(slot.slot);
+    if (const char *const name = worn ? nameOf(worn) : nullptr) {
         out.append(name);
-        return;
-    }
-    if (offerOf(slot) != Offer::Fitting) {
-        return;
-    }
-    int32_t number = 0;
-    for (const VehiclePart &part : garage.fitting()) {
-        number += part.slot == slot.slot && !nameOf(part) ? 1 : 0;
-        if (part == worn) {
-            out.append(slot.label, " ", number);
-            return;
-        }
+    } else if (!slot.isRemovable && worn == garage.standardIn(slot.slot)) {
+        out.append("Standard");
+    } else if (!worn) {
+        out.append("None");
+    } else if (const int32_t number = garage.numberOf(worn);
+               number > 0 && worn.slot == slot.slot && offerOf(slot) == Offer::Fitting) {
+        out.append(slot.label, " ", number);
+    } else {
+        out.append("Unnamed");
     }
 }
 
 /* Returns how many items there are. */
 int32_t itemCount() {
-    return shownCount + (shownSlot->isRemovable ? 1 : 0);
+    return shownCount + 1;
 }
 
 void writePartItems(const VehiclePart &worn) {
@@ -349,6 +506,9 @@ void writePartItems(const VehiclePart &worn) {
     int32_t used = 0;
     if (shownSlot->isRemovable) {
         partItems[used++] = marked(Action("None", takeOff).needs(needs<Vehicle::partNeeds>), !worn);
+    } else {
+        partItems[used++] = marked(Action("Standard", fitStandard).needs(needs<Vehicle::partNeeds>),
+                                   worn == garage.standardIn(shownSlot->slot));
     }
     for (int32_t i = 0; i < shownCount; i++) {
         const ShownPart &shown = shownParts[i];
@@ -545,7 +705,7 @@ void openSlot(const Page &page) {
     garage.enter();
     shownSlot = offeredSlots[&page - slotPages];
     collectParts(offerOf(*shownSlot) == Offer::Fitting ? List<VehiclePart>() : allPartsIn({&shownSlot->slot, 1}));
-    writePartItems(garage.vehicle().partIn(shownSlot->slot));
+    writePartItems(garage.partIn(shownSlot->slot));
     own.items = garage.vehicle() ? List<const Item>(partItems, itemCount()) : List<const Item>(noVehicle);
 }
 
@@ -640,6 +800,8 @@ List<const Item> writeGroups() {
 } // namespace
 
 VehiclePart partRoom[mostInSlot];
+
+const Feature customizeFeature = {.init = [] { garage.forget(); }};
 
 Page customizePage = {
     .title = "Customize",

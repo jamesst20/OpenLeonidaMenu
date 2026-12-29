@@ -1,4 +1,5 @@
 #include "check.hpp"
+#include "fake_car.hpp"
 #include "fake_entities.hpp"
 #include "fake_keyboard.hpp"
 #include "recorded.hpp"
@@ -189,6 +190,56 @@ TEST(showsThePartOfASlotOnItsRow) {
     test::frame();
     CHECK(!test::shows(">Spoiler 1<"));
     CHECK(test::shows(">None<"));
+}
+
+TEST(givesBackTheStandardPart) {
+    test::start();
+    FakeCar::use({{.id = 10, .slot = PartSlot::BrakeDiscs}, {.id = 20, .slot = PartSlot::BrakeDiscs}}, {10});
+    test::putRest(needs<Vehicle::partNeeds>);
+    test::openMenu();
+    test::choose("Vehicle Menu");
+    test::choose("Customize");
+    test::choose("Parts of all vehicles");
+    test::choose("Wheels");
+    CHECK(test::select("Brake discs"));
+    test::frame();
+    CHECK(test::shows(">Standard<"));
+    test::choose("Brake discs");
+    test::choose("Brake discs 2");
+    CHECK(FakeCar::wears(20) && !FakeCar::wears(10));
+    test::choose("Standard");
+    CHECK(FakeCar::wears(10) && !FakeCar::wears(20));
+    test::press(buttons::circle);
+    test::press(buttons::circle);
+    test::choose("Parts of all vehicles");
+}
+
+TEST(offersTheOnlyTyres) {
+    test::start();
+    constexpr auto tread = PartSlot{0x40665bb5};
+    FakeCar::use({{.id = 10, .slot = PartSlot::TyreShape},
+                  {.id = 20, .slot = PartSlot::Tyres},
+                  {.id = 30, .slot = tread},
+                  {.id = 40, .slot = tread}},
+                 {10, 30});
+    test::putRest(needs<Vehicle::partNeeds>);
+    test::openMenu();
+    test::choose("Vehicle Menu");
+    test::choose("Customize");
+    test::choose("Parts of all vehicles");
+    test::choose("Wheels");
+    CHECK(test::select("Tyres"));
+    test::frame();
+    CHECK(test::shows(">Standard<"));
+    test::choose("Tyres");
+    test::choose("Tyres 1");
+    CHECK(FakeCar::wears(20) && FakeCar::wears(10));
+    Player::current().vehicle().fit(partOf(40)); /* the game does so for new tyres */
+    test::choose("Standard");
+    CHECK(FakeCar::wears(30) && !FakeCar::wears(40));
+    test::press(buttons::circle);
+    test::press(buttons::circle);
+    test::choose("Parts of all vehicles");
 }
 
 TEST(takesAPartOffTheVehicle) {
