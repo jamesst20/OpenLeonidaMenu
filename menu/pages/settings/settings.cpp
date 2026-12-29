@@ -7,6 +7,7 @@ namespace {
 constexpr Item items[] = {
     Choice("Theme", config.theme.accent, themeNames)
         .icon(icons::brush)
+        .color([](const Item & /*item*/) { return colorOf(config.theme, ColoredPart::SelectionLeft); })
         .about("Your own ones go into the folder \"themes\" beside the settings on the console"),
     Submenu("Colours & Fonts", colorsPage).icon(icons::brush),
     Submenu("Layout", layoutPage).icon(icons::laptop),

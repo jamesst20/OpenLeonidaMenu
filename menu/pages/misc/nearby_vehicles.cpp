@@ -320,6 +320,7 @@ constexpr Item items[] = {
     act<customise>("Random look", partNeeds).about("Random parts, a random colour and the best performance"),
     act<maxOut>("Max out (chrome)", partNeeds).about("The best parts and chrome"),
     Choice("Neon underglow", neon, devices::neonNames)
+        .color(devices::neonColorOf)
         .onConfirm([] { pick.each(withVehicle<useNeon>); })
         .needs(partNeeds)
         .about("Cross puts it on"),

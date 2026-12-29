@@ -128,6 +128,7 @@ void openPages(const Page & /*page*/) {
         colourItems[used++] =
             Action(colour.name, [](const Item &item) { paint(paintLayers, item.context<PaintColour>().parts); })
                 .with(&colour)
+                .color(colour.color)
                 .needs(needs<Vehicle::partNeeds>);
     }
     colourPage = {.title = "Colour", .items = {colourItems, used}};
