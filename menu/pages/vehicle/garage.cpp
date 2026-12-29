@@ -26,16 +26,19 @@ SavedCar &chosen() {
     return cars[chosenPlace()];
 }
 
-void writeChosen(TextWriter &out) {
-    const SavedCar &car = chosen();
-    const VehicleInfo *info = infoOf(car.model());
-    if (car.isEmpty()) {
-        out.append("Empty");
-    } else if (const char *name = names[chosenPlace()]; *name != '\0') {
-        out.append(name);
-    } else {
-        out.append(info ? nameOf(*info) : "A vehicle");
+const char *nameOfSlot(int32_t place) {
+    const VehicleInfo *info = infoOf(cars[place].model());
+    if (cars[place].isEmpty()) {
+        return "Empty";
     }
+    if (names[place][0] != '\0') {
+        return names[place];
+    }
+    return info ? nameOf(*info) : "A vehicle";
+}
+
+void writeChosen(TextWriter &out) {
+    out.append(nameOfSlot(chosenPlace()));
 }
 
 void save() {
@@ -56,14 +59,56 @@ void clear() {
     }
 }
 
-void spawn() {
+void spawn(const SavedCar &car) {
     static VehiclePart room[mostWornParts];
-    const SavedCar &car = chosen();
     if (car.isEmpty()) {
         showHelp("This slot is empty.");
     } else {
         spawnVehicle(car.model(), {}, car.parts(room));
     }
+}
+
+/* --- A row for each slot --------------------------------------------------------------------- */
+
+constexpr const OffsetId *spawnNeeds = needs<vehicleNeeds, Vehicle::partNeeds>;
+
+char labels[count(cars)][sizeof(SlotName)];
+
+constexpr SlotKeys<banks.max> bankNames("Bank ", 1);
+constexpr SlotKeys<count(cars)> slotIds("slot_", 1); /* they stay whatever is in the slots */
+
+struct SlotRows {
+    Item items[count(cars) + banks.max];
+
+    constexpr SlotRows() {
+        int32_t used = 0;
+        for (int32_t i = 0; i < count(cars); i++) {
+            if (i % slots.max == 0) {
+                items[used++] = Section(bankNames.text[i / slots.max]);
+            }
+            items[used++] = Action(labels[i], [](const Item &item) { spawn(item.context<SavedCar>()); })
+                                .with(&cars[i])
+                                .id(slotIds.text[i])
+                                .needs(spawnNeeds);
+        }
+    }
+};
+constexpr SlotRows slotRows;
+
+constexpr Page allCarsPage = {
+    .title = "All saved cars",
+    .items = slotRows.items,
+    .opened =
+        [](const Page & /*page*/) {
+            for (int32_t i = 0; i < count(cars); i++) {
+                setSlotLabel(labels[i], nameOfSlot(i));
+            }
+        },
+    .hasFixedRows = true,
+};
+
+void writeChosenRow(TextWriter &out) {
+    out.append("all_saved_cars/", slotIds.text[chosenPlace()]);
 }
 
 /* --- Settings -------------------------------------------------------------------------------- */
@@ -91,11 +136,15 @@ constexpr Item items[] = {
     Action("Save current car here", save)
         .needs(needs<Vehicle::partNeeds>)
         .about("Keeps the model and its parts in the menu settings; asks before it replaces another"),
-    Action("Spawn saved car", spawn).needs(needs<vehicleNeeds, Vehicle::partNeeds>),
+    Action("Spawn saved car", [] { spawn(chosen()); })
+        .needs(spawnNeeds)
+        .addedAs(writeChosenRow)
+        .about("Triangle adds this slot to the wheel and the like; it stays when you choose another"),
     Action("Name this slot", [] { typeSlotName(names[chosenPlace()]); })
         .needs(needs<typingNeeds>)
         .about("The slot shows this name instead of the vehicle's"),
     Action("Clear this slot", clear),
+    Submenu("All saved cars", allCarsPage).about("Every slot in one list, to spawn or to add with Triangle"),
 };
 
 } // namespace

@@ -6,6 +6,8 @@
 #include "self/wardrobe.hpp"
 #include "settings/settings.hpp"
 
+#include "core/shortcuts.hpp"
+
 #include <algorithm>
 #include <cstring>
 
@@ -672,6 +674,48 @@ TEST(namesAnOutfit) {
     test::choose("Save current outfit here");
     test::frame();
     CHECK(test::shows("For men, 4 pieces"));
+}
+
+TEST(aSavedOutfitOnAHotkeyStaysWithItsSlot) {
+    test::start();
+    Town town;
+    CHECK(test::select("Slot"));
+    test::press(buttons::padRight);
+    test::choose("Save current outfit here");
+    test::select("Wear saved outfit");
+    test::press(buttons::triangle);
+    test::frame();
+    CHECK(test::shows(">Add to: For men, 4 pieces<"));
+    CHECK(test::choose("Hotkey"));
+    CHECK(test::choose("Square"));
+    CHECK(findHotkey(RowPath("self_menu/player_model_menu/wardrobe_menu/all_saved_outfits/slot_2")) >= 0);
+    test::press(buttons::circle);
+    test::select("Slot");
+    test::press(buttons::padLeft); /* an empty one */
+    test::press(test::openCombo);
+    CHECK(!isMenuOpen());
+
+    const auto pressHotkey = [] {
+        test::frame(buttons::r3 | buttons::r1);
+        test::frame(buttons::r3 | buttons::r1 | buttons::square);
+        test::frame();
+    };
+    town.wardrobe.wear({Vest, Shorts, Sneakers});
+    pressHotkey();
+    waitForChange();
+    CHECK(town.wardrobe.worn() == Ids({Cap, Tee, Chinos, Sneakers}));
+
+    test::openMenu();
+    test::select("Slot");
+    test::press(buttons::padRight);
+    test::choose("Clear this slot");
+    test::choose("Clear this slot"); /* the first press only asks */
+    test::press(test::openCombo);
+    town.wardrobe.wear({Vest, Shorts, Sneakers});
+    pressHotkey();
+    CHECK_EQUAL(test::game.help, "This slot is empty.");
+    waitForChange();
+    CHECK(town.wardrobe.worn() == Ids({Vest, Shorts, Sneakers}));
 }
 
 TEST(asksBeforeAnOutfitIsLost) {
