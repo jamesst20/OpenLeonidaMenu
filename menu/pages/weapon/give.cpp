@@ -76,6 +76,9 @@ class WeaponGiver {
         queue_.remove(0);
         askedAt_ = frameNumber();
         mustRetry_ = false;
+        if (!variant_ && expected_ == Weapon::HawkAndLittleMorgan) {
+            variant_ = shopVariantOf(expected_); /* the one that the game gives by its name is invisible */
+        }
         if (inventory().hasWeapon(expected_)) {
             if (isForGround_) {
                 showHelp("You carry this one already. Drop it first.");
