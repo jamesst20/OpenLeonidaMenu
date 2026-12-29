@@ -94,7 +94,11 @@ TEST(colorsTheSmokeOfMyTyresOnly) {
     CHECK(test::choose("Vehicle Menu"));
     CHECK(test::choose("Extras"));
     CHECK(test::select("Tyre smoke colour"));
+    CHECK_EQUAL(test::selectedSample(), 0xff0c0cU);
     test::press(buttons::padLeft);
     test::frame();
     CHECK_EQUAL(FakeEffects::green(0), 1.0F);
+    CHECK_EQUAL(test::selectedSample(), noColor); /* Natural */
+    test::press(buttons::padLeft);
+    CHECK_EQUAL(test::selectedSample(), noColor); /* Rainbow */
 }

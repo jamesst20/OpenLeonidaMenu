@@ -269,6 +269,7 @@ constexpr Item moreItems[] = {
         .about("Stays on whoever or whatever you aimed at with L2"),
     Choice("Looped on my vehicle", vehicleEffect, loopNames).needs(effectNeeds),
     Choice("Loop colour", color, particleColors)
+        .color([](const Item & /*item*/) { return particleColorAt(color); })
         .needs(needs<natives::particleColor>)
         .about("Not every effect can change its colour"),
     Choice("Place looped FX here", placedEffect, loopNames)

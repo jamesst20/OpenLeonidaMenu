@@ -26,6 +26,7 @@ void setAlarm(const ol::Vehicle &vehicle, bool on);
 
 /* The colours of the light below it, in the order of the names. The first one is "Off". */
 extern const char *const neonNames[];
+uint32_t neonColorOf(const ol::Item &choice);
 void setNeon(const ol::Vehicle &vehicle, int32_t color);
 int32_t neonOf(const ol::Vehicle &vehicle);
 
