@@ -11,7 +11,7 @@ int32_t door; /* 0 for all, or its number */
 int32_t doorAction;
 bool locked;
 int32_t windowAction;
-int32_t lights; /* as the game wants it */
+int32_t lights; /* index into lightNames */
 int32_t indicators;
 bool engineOn;
 bool alarm;
@@ -58,7 +58,9 @@ void useWindows() {
 
 /* --- Lights ---------------------------------------------------------------------------------- */
 
-constexpr const char *lightNames[] = {"Auto", "Off", "On", nullptr};
+constexpr const char *lightNames[] = {"Auto", "Off", "On", "Full beam", nullptr};
+constexpr int32_t lightsOn = 2;
+constexpr int32_t fullBeam = 3;
 
 namespace indicator {
 
@@ -98,11 +100,28 @@ void applyEngine(const Entity &entity, bool on) {
     }
 }
 
-bool areLightsSet;
 bool areIndicatorsSet;
 
-void applyLights(const Entity &vehicle, bool on) {
-    menu::natives::vehicleSetLights.call(vehicle, on ? lights : 0);
+void setLights(const Vehicle &vehicle, int32_t choice) {
+    menu::natives::vehicleSetLights.call(vehicle, choice == fullBeam ? lightsOn : choice);
+    menu::natives::vehicleSetFullBeam.call(vehicle, choice == fullBeam);
+}
+
+/* Only once for a choice and a vehicle, so that the player can still use the light switch of the game. */
+void updateLights(const Vehicle &vehicle) {
+    static Vehicle lit;
+    static int32_t set;
+    if (vehicle != lit) {
+        if (lit && set != 0) {
+            setLights(lit, 0);
+        }
+        lit = vehicle;
+        set = 0;
+    }
+    if (vehicle && set != lights) {
+        setLights(vehicle, lights);
+        set = lights;
+    }
 }
 
 EntitySwitch switches[] = {
@@ -111,18 +130,17 @@ EntitySwitch switches[] = {
     {alarm, [](const Entity &vehicle, bool on) { devices::setAlarm(vehicle.asVehicle(), on); }},
     {siren, [](const Entity &vehicle, bool on) { menu::natives::vehicleSiren.call(vehicle, on); }},
     {sirenMuted, [](const Entity &vehicle, bool on) { menu::natives::vehicleMuteSiren.call(vehicle, on); }},
-    {areLightsSet, applyLights},
     {areIndicatorsSet, applyIndicators},
 };
 
 void frame() {
     constexpr uint32_t hazardFrames = 20;
     const Vehicle vehicle = Player::current().lastVehicle();
-    areLightsSet = lights != 0;
     areIndicatorsSet = indicators != 0;
     for (EntitySwitch &each : switches) {
         each.update(vehicle);
     }
+    updateLights(vehicle);
     if (indicators == indicator::hazards && frameNumber() % hazardFrames == 0 && vehicle) {
         isOtherSide = !isOtherSide;
         applyIndicators(vehicle, true);
@@ -153,7 +171,9 @@ constexpr Item items[] = {
         .needs(needs<menu::natives::vehicleLowerWindows, menu::natives::vehicleRaiseWindow>)
         .about("Cross does this with all windows"),
     Section("Lights"),
-    Choice("Lights", lights, lightNames).needs(needs<menu::natives::vehicleSetLights>),
+    Choice("Lights", lights, lightNames)
+        .needs(needs<menu::natives::vehicleSetLights, menu::natives::vehicleSetFullBeam>)
+        .about("You can still change them with the game's own controls"),
     Choice("Indicators", indicators, indicator::names).needs(needs<menu::natives::vehicleIndicator>),
     Choice("Neon underglow", neon, devices::neonNames)
         .onChange([] { devices::setNeon(Player::current().lastVehicle(), neon); })
