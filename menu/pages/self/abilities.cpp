@@ -190,9 +190,9 @@ constexpr Item items[] = {
         .needs(needs<natives::pedExplosion>)
         .about("Cross makes this explosion where you stand"),
     Toggle("Hulk: god, jump, punch", hulk)
-        .needs(
-            needs<Entity::invincibleNeeds, Entity::moveNeeds, menu::natives::pedJumping, menu::natives::pedMeleeTarget>)
-        .about("Nothing hurts you, you jump high and your punches throw people and cars"),
+        .needs(needs<Entity::invincibleNeeds, Entity::moveNeeds, menu::natives::pedJumping,
+                     menu::natives::pedMeleeTarget, natives::entityHeight>)
+        .about("Nothing hurts you, you jump high and far, and your punches throw people and cars"),
     Choice("Light aura", aura, auraNames).needs(needs<menu::natives::light>).about("A light that moves with you"),
     Number("Aura range (m)", auraRange, auraRanges).needs(needs<menu::natives::light>),
 };
