@@ -217,10 +217,6 @@ constexpr Item items[] = {
     about<writeHealth>("Health").needs(needs<findNeeds>),
     about<writeDistance>("Distance").needs(needs<findNeeds>),
     about<writeSpeed>("Speed").needs(needs<findNeeds>),
-    Section("Everything around me"),
-    Submenu("People nearby", nearbyPeoplePage).icon(icons::people),
-    Submenu("Vehicles nearby", nearbyVehiclesPage).icon(icons::car),
-    Submenu("Objects nearby", nearbyObjectsPage),
     Section("What to do with it"),
     Action("Make a copy", withTarget<copy>)
         .needs(needs<findNeeds, vehicleNeeds, personNeeds, propNeeds>)
@@ -243,4 +239,4 @@ Entity inspectedEntity() {
 
 const Feature inspectorFeature = {.settings = settings, .init = [] { target = {}; }, .frame = frame};
 
-const Page inspectorPage = {.title = "Inspector Menu", .items = items};
+const Page inspectorPage = {.title = "What I look at", .items = items};

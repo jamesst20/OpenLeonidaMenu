@@ -378,12 +378,6 @@ void clone() {
     requestPerson(request, cloned);
 }
 
-void deleteClones() {
-    if (!clones.removeAll()) {
-        showProblem("There are no clones.");
-    }
-}
-
 /* --- The page -------------------------------------------------------------------------------- */
 
 float heldSeconds; /* how long Square is held */
@@ -428,8 +422,13 @@ constexpr Setting settings[] = {
 
 constexpr const OffsetId *possessNeeds = needs<menu::natives::playerBecome, natives::entityKeep, nearbyNeeds>;
 
-constexpr Item items[] = {
-    Section("Possess"),
+constexpr Item cloneMyselfItems[] = {
+    Action("Clone yourself", clone)
+        .needs(needs<personNeeds>)
+        .about("Puts somebody with your model beside you, maybe in other clothes"),
+};
+
+constexpr Item possessItems[] = {
     Number("Possess radius (m)", radius, radiusRange).about("How far away the person may be"),
     Action("Possess nearest ped", possess)
         .needs(possessNeeds)
@@ -446,11 +445,6 @@ constexpr Item items[] = {
     Toggle("Attack with R2 as an animal", attacksAsAnimal)
         .needs(needs<AnimalAttack::needs>)
         .about("Hold R2 to run at whoever is in front of you and bite them"),
-    Section("Clone"),
-    Action("Clone yourself", clone)
-        .needs(needs<personNeeds>)
-        .about("Puts somebody with your model beside you, maybe in other clothes"),
-    Action("Delete clones", deleteClones).needs(needs<Entity::removeNeeds>),
 };
 
 } // namespace
@@ -538,6 +532,10 @@ bool cancelBody() {
 
 constexpr Events events = {.playEnded = [] { cancelBody(); }};
 
+bool deleteCloneOfMyself() {
+    return clones.removeAll();
+}
+
 const Feature possessFeature = {
     .settings = settings,
     .init = reset,
@@ -546,4 +544,5 @@ const Feature possessFeature = {
     .stop = [] { return !leftBody.handle(); }, /* the page for the models brings the player back */
 };
 
-const Page possessPage = {.title = "Possess and clone", .items = items};
+const Rows cloneMyselfRows = cloneMyselfItems;
+const Rows possessRows = possessItems;

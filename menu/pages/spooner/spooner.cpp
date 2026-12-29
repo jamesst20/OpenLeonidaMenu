@@ -125,15 +125,19 @@ constexpr Setting settings[] = {
 
 constexpr const OffsetId *removeNeeds = needs<Entity::removeNeeds>;
 
-constexpr Item items[] = {
+constexpr Item spawnObjectItems[] = {
     Submenu("Spawn objects", objectsPage),
-    Submenu("Spawn peds & animals", pedsPage),
-    Submenu("Animals", animalsPage),
-    Submenu("Objects around me", aroundPage).about("Shows what stands within 40 m; go there, copy it or delete it"),
+};
+
+constexpr Item spawnedThingItems[] = {
     Submenu("Everything I spawned", madePage)
         .needs(needs<menu::natives::entityAttached>)
         .about("Go to each one, bring it to you or delete it"),
-    Section("Remove Entities"),
+    Toggle("Freeze spawned objects", isHeld)
+        .onChange(changeHold)
+        .needs(needs<menu::natives::entityHold>)
+        .about("They stay in place when something hits them"),
+    Toggle("Show spawned things on the map", isOnMap).needs(needs<mapMarkNeeds>),
     Action("Delete last object", deleteLastObject).needs(removeNeeds),
     Action("Delete all objects", [] { placed.removeAll(); }).needs(removeNeeds),
     Action("Delete last ped", deleteLastSpawned).needs(removeNeeds),
@@ -141,12 +145,6 @@ constexpr Item items[] = {
     Action("Delete everything spawned", deleteEverything)
         .needs(removeNeeds)
         .about("All objects, people and animals; vehicles stay"),
-    Section("Settings"),
-    Toggle("Freeze spawned objects", isHeld)
-        .onChange(changeHold)
-        .needs(needs<menu::natives::entityHold>)
-        .about("They stay in place when something hits them"),
-    Toggle("Show spawned things on the map", isOnMap).needs(needs<mapMarkNeeds>),
 };
 
 } // namespace
@@ -164,4 +162,5 @@ void spawnObject(uint64_t model) {
 
 const Feature spoonerFeature = {.settings = settings, .frame = frame};
 
-const Page spoonerPage = {.title = "Object Spooner Menu", .items = items};
+const Rows spawnObjectRows = spawnObjectItems;
+const Rows spawnedThingRows = spawnedThingItems;

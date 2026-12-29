@@ -327,18 +327,15 @@ constexpr const OffsetId *moveNeeds = needs<nearbyNeeds, Entity::velocityNeeds, 
 constexpr const OffsetId *holeNeeds =
     needs<nearbyNeeds, Entity::velocityNeeds, menu::addresses::entityAttachment, menu::natives::entityWake>;
 
-constexpr Item items[] = {
+constexpr Item gravityItems[] = {
     Toggle("No gravity (nearby)", noGravity)
         .needs(moveNeeds)
         .about("Vehicles within 60 m float a few metres above the ground"),
-    Toggle("Meteor shower", meteorShower)
-        .needs(needs<natives::explosion>)
-        .about("They explode where they land, in front of you"),
-    Toggle("Fireworks", fireworks).needs(needs<natives::explosion>).about("They go off in the sky in front of you"),
-    Toggle("Money rain (to look at)", moneyRain)
-        .needs(needs<particleNeeds, natives::particleStartAt>)
-        .about("You cannot pick up the notes"),
-    Section("Black hole"),
+    Toggle("Bouncy mode", bouncy).needs(moveNeeds).about("Vehicles within 60 m, and yours, bounce like a ball"),
+    Number("Bouncy strength (%)", bounce, bounceRange).partOf(bouncy).needs(moveNeeds),
+};
+
+constexpr Item blackHoleItems[] = {
     Toggle("Black hole", holeOn).needs(holeNeeds).about("Pulls things within 80 m to a place in front of you"),
     Number("Black hole strength", holeStrength, strengthRange).partOf(holeOn).needs(holeNeeds),
     Choice("Black hole pulls", holePulls, pulls::names).partOf(holeOn).needs(holeNeeds),
@@ -350,13 +347,22 @@ constexpr Item items[] = {
         .partOf(holeOn)
         .needs(holeNeeds)
         .about("It moves to where you look; otherwise it stays where it started"),
-    Section("Bouncy"),
-    Toggle("Bouncy mode", bouncy).needs(moveNeeds).about("Vehicles within 60 m, and yours, bounce like a ball"),
-    Number("Bouncy strength (%)", bounce, bounceRange).partOf(bouncy).needs(moveNeeds),
+};
+
+constexpr Item skyItems[] = {
+    Toggle("Meteor shower", meteorShower)
+        .needs(needs<natives::explosion>)
+        .about("They explode where they land, in front of you"),
+    Toggle("Fireworks", fireworks).needs(needs<natives::explosion>).about("They go off in the sky in front of you"),
+    Toggle("Money rain (to look at)", moneyRain)
+        .needs(needs<particleNeeds, natives::particleStartAt>)
+        .about("You cannot pick up the notes"),
 };
 
 } // namespace
 
 const Feature skyFeature = {.settings = settings, .frame = frame};
 
-const Page skyPage = {.title = "Sky & Physics", .items = items};
+const Rows gravityRows = gravityItems;
+const Rows blackHoleRows = blackHoleItems;
+const Rows skyRows = skyItems;

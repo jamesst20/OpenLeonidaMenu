@@ -2,8 +2,11 @@
 
 #include "ol/ol.hpp"
 
-extern const ol::List<const ol::CatalogGroup> placeGroups;
-extern const ol::List<const ol::CatalogGroup> secretGroups;
+/* One list for each kind, such as the shops, with a group for each kind of shop */
+extern const ol::List<const ol::List<const ol::CatalogGroup>> placeGroups;
+extern const ol::List<const ol::CatalogGroup> cardGroups;
+extern const ol::List<const ol::CatalogGroup> collectibleGroups;
+extern const ol::List<const ol::CatalogGroup> sightGroups;
 
 /* What the game calls it, or nullptr when it has no name for it. */
 const char *secretNameOf(const ol::CatalogEntry &entry);
@@ -45,7 +48,6 @@ constexpr ol::Vec3 positionOf(const ol::CatalogEntry &entry) {
     };
 }
 
-extern ol::Page locationsPage;
-extern ol::Page stripClubsPage;
-extern ol::Page nightclubsPage;
-extern ol::Page secretsPage;
+extern const ol::Page locationsPage;
+extern ol::Page collectiblesPage; /* with the cards */
+extern ol::Page sightsPage;

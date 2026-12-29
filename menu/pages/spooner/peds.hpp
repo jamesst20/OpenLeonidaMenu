@@ -1,11 +1,13 @@
 #pragma once
 
+#include "common/arranged.hpp"
+
 #include "ol/ol.hpp"
 
 extern ol::Page pedsPage;
 extern const ol::Feature pedsFeature;
 
-extern const ol::Page animalsPage;
+extern const Rows animalRows;
 
 /* In front of the player, looking at them. */
 void spawnPed(uint64_t model);

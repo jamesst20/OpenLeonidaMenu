@@ -3,6 +3,7 @@
 #include "fake_marks.hpp"
 #include "fake_natives.hpp"
 #include "recorded.hpp"
+#include "rows.hpp"
 
 #include "ol/ol.hpp"
 
@@ -61,7 +62,7 @@ void openPage() {
     test::put(natives::surfaceHeight, +[](NativeContext *context) { context->result[0].u = 1; });
     test::putRest(needs<Player::teleportNeeds, Person::enterNeeds>);
     test::openMenu();
-    CHECK(test::choose("Teleport Menu"));
+    CHECK(rows::choose("Teleport"));
 }
 
 } // namespace
@@ -70,23 +71,23 @@ TEST(entersTheNearestVehicleOfAType) {
     openPage();
     putCar(0, north(5.0F), VehicleKind::Super);
     putCar(1, north(50.0F), VehicleKind::Boat);
-    CHECK(test::choose("Teleport to vehicles"));
-    CHECK(test::choose("Nearest vehicle"));
+    CHECK(rows::choose("Vehicles"));
+    CHECK(rows::choose("Nearest vehicle"));
     CHECK_EQUAL(Enter::args[2].u, Cars::handle(0).lo);
-    CHECK(test::select("Nearest: type"));
+    CHECK(rows::select("Nearest: type"));
     for (int32_t i = 0; i < vehicleKinds && !test::shows("Boat"); i++) {
         test::press(buttons::padRight);
     }
-    CHECK(test::choose("Nearest vehicle"));
+    CHECK(rows::choose("Nearest vehicle"));
     CHECK_EQUAL(Enter::args[2].u, Cars::handle(1).lo);
 }
 
 TEST(goesToAPersonalVehicleAndGetsInOnceItIsThere) {
     openPage();
     FakeMarks::put(1, markStyles::personalVehicle, 0, north(2000.0F));
-    CHECK(test::choose("Teleport to vehicles"));
+    CHECK(rows::choose("Vehicles"));
     CHECK(test::shows("1: 2000 m"));
-    CHECK(test::choose("Personal vehicle"));
+    CHECK(rows::choose("Personal vehicle"));
     test::frames(20);
     CHECK_EQUAL(Place::count, 1);
     CHECK_EQUAL(Enter::count, 0);
@@ -98,7 +99,7 @@ TEST(goesToAPersonalVehicleAndGetsInOnceItIsThere) {
 
 TEST(saysWhenThereIsNoPersonalVehicle) {
     openPage();
-    CHECK(test::choose("Teleport to vehicles"));
-    CHECK(test::choose("Personal vehicle"));
+    CHECK(rows::choose("Vehicles"));
+    CHECK(rows::choose("Personal vehicle"));
     CHECK(test::game.message.find("no personal vehicle") != std::string::npos);
 }

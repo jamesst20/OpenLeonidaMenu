@@ -247,40 +247,39 @@ const Setting settings[] = {
     {"firework_muzzle", firework, false},
 };
 
-constexpr Item items[] = {
-    Section("Bullets"),
-    Toggle("Airstrike gun (shoot > 10 m)", airstrike)
-        .needs(needs<shotNeeds, natives::pedExplosion>)
-        .about("Four rockets fall on the place you shoot"),
-    Toggle("Tenfold bullets", tenfold)
-        .needs(needs<shotNeeds, bulletNeeds>)
-        .about("Each shot fires nine more bullets around it"),
-    Section("Gun modes"),
-    Choice("Gun mode", mode, shotModeNames)
-        .needs(needs<shotNeeds, Entity::moveNeeds, addresses::entityObject>)
-        .about("What your shots do; Magnet already works while you aim with L2"),
-    Choice("Magnet pulls", magnetTarget, magnetTargetNames)
-        .partOf([] { return mode == static_cast<int32_t>(ShotMode::Magnet); })
-        .about("What comes from up to 60 m to the place you aim at with L2"),
-    Section("Aim"),
+constexpr Item aimModeItems[] = {
     Choice("Slow-mo aim", slowAim, slowNames)
         .needs(needs<menu::natives::timeScale>)
         .about("Slows the game down while you aim with L2, or only while you also shoot"),
-    Toggle("Night vision on aim (L2)", aimNightVision).needs(needs<effectNeeds>),
-    Toggle("Invisible weapon", invisible)
-        .needs(needs<menu::natives::pedWeaponVisible>)
-        .about("Only the look: it still shoots"),
-    Toggle("Triggerbot (aim)", triggerbot)
-        .needs(needs<cameraRayNeeds, bulletNeeds>)
-        .about("Shoots by itself when you aim at somebody with L2"),
     Toggle("Aim snap", aimSnap)
         .needs(needs<aimbotNeeds>)
         .about("Turns the camera to the nearest target for a moment when you press L2"),
+    Toggle("Triggerbot (aim)", triggerbot)
+        .needs(needs<cameraRayNeeds, bulletNeeds>)
+        .about("Shoots by itself when you aim at somebody with L2"),
+    Toggle("Night vision on aim (L2)", aimNightVision).needs(needs<effectNeeds>),
     Toggle("Laser sight (L2)", laser)
         .needs(needs<cameraRayNeeds, menu::natives::light>)
         .about("A small light on the place you aim at"),
     Choice("Laser colour", laserColor, laserNames).partOf(laser).color(laserSample),
-    Section("Effects"),
+};
+
+constexpr Item invisibleWeaponItems[] = {
+    Toggle("Invisible weapon", invisible)
+        .needs(needs<menu::natives::pedWeaponVisible>)
+        .about("Only the look: it still shoots"),
+};
+
+constexpr Item moreBulletItems[] = {
+    Toggle("Tenfold bullets", tenfold)
+        .needs(needs<shotNeeds, bulletNeeds>)
+        .about("Each shot fires nine more bullets around it"),
+    Toggle("Airstrike gun (shoot > 10 m)", airstrike)
+        .needs(needs<shotNeeds, natives::pedExplosion>)
+        .about("Four rockets fall on the place you shoot"),
+};
+
+constexpr Item impactItems[] = {
     Choice("Impact FX", impact, impactNames)
         .needs(needs<shotNeeds, particleNeeds, natives::particleStartAt>)
         .about("An effect where your shots hit; it does no damage"),
@@ -289,8 +288,21 @@ constexpr Item items[] = {
         .about("Fireworks at your hand with every shot"),
 };
 
+constexpr Item gunModeItems[] = {
+    Choice("Gun mode", mode, shotModeNames)
+        .needs(needs<shotNeeds, Entity::moveNeeds, addresses::entityObject>)
+        .about("What your shots do; Magnet already works while you aim with L2"),
+    Choice("Magnet pulls", magnetTarget, magnetTargetNames)
+        .partOf([] { return mode == static_cast<int32_t>(ShotMode::Magnet); })
+        .about("What comes from up to 60 m to the place you aim at with L2"),
+};
+
 } // namespace
 
 const Feature gunModesFeature = {.settings = settings, .frame = frame};
 
-const Page gunModesPage = {.title = "Gun modes and aim", .items = items};
+const Rows aimModeRows = aimModeItems;
+const Rows invisibleWeaponRows = invisibleWeaponItems;
+const Rows moreBulletRows = moreBulletItems;
+const Rows impactRows = impactItems;
+const Rows gunModeRows = gunModeItems;

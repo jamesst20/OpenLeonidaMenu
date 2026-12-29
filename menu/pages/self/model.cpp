@@ -596,7 +596,7 @@ void openModels(const Page & /*page*/) {
     models.open(modelsPage);
 }
 
-Page modelsPage = {.title = "Model Changer", .opened = openModels, .keepsRows = true};
+Page modelsPage = {.title = "Choose a character", .opened = openModels, .keepsRows = true};
 
 /* --- Favourites ------------------------------------------------------------------------------ */
 
@@ -733,7 +733,7 @@ void openOutfits(const Page & /*page*/) {
     outfits.openGroup(outfitsPage, 0);
 }
 
-Page outfitsPage = {.title = "Game Ready Outfits", .opened = openOutfits};
+Page outfitsPage = {.title = "Ready-made outfits", .opened = openOutfits};
 
 /* --- The page -------------------------------------------------------------------------------- */
 
@@ -749,30 +749,36 @@ const Setting settings[] = {
 
 constexpr const OffsetId *modelNeeds = needs<outfitNeeds>;
 
-constexpr Item items[] = {
-    Submenu("Wardrobe Menu", wardrobePage).icon(icons::people),
-    Submenu("Game Ready Outfits", outfitsPage)
+constexpr Item bodyAndOutfitItems[] = {
+    Submenu("Body shape", bodyShapePage),
+    Submenu("Ready-made outfits", outfitsPage)
         .needs(modelNeeds)
         .about("Complete outfits that the game has for your model"),
+};
+
+constexpr Item resetOutfitItems[] = {
     Action("Reset my outfit", [] { wear(visibleModel(), 0); })
         .needs(modelNeeds)
         .about("Puts on the first outfit of your model"),
-    Submenu("Body shape", bodyShapePage),
-    Submenu("Adult", playerAdultPage).icon(icons::person),
-    Section("Character"),
-    Submenu("Model Changer", modelsPage)
+};
+
+constexpr Item modelItems[] = {
+    Submenu("Choose a character", modelsPage)
         .shows(writeMyModel)
         .needs(modelNeeds)
         .about("Play as other people or animals; your own body may stay where it is"),
-    Toggle("Swap the whole body", swapsBody)
-        .needs(playAsWholeNeeds)
-        .about("Your own body stays behind. Switch it off before a mission or to change between Jason and Lucia"),
     Submenu("Favourite models", favouritesPage).needs(modelNeeds),
-    Action("Add or remove my model as favourite", changeFavourite),
     Action("Random model", chooseRandom).needs(modelNeeds),
     Action("Back to my character", goBack)
         .needs(modelNeeds)
         .about("Also gives back the clothes from before, and stops a body that still loads"),
+    Action("Add or remove my model as favourite", changeFavourite),
+};
+
+constexpr Item modelOptionItems[] = {
+    Toggle("Swap the whole body", swapsBody)
+        .needs(playAsWholeNeeds)
+        .about("Your own body stays behind. Switch it off before a mission or to change between Jason and Lucia"),
     Toggle("Keep my weapons in a new body", keepWeapons)
         .needs(needs<carriedNeeds, Inventory::weaponNeeds>)
         .about("Gives back the weapons that a new model does not have"),
@@ -796,4 +802,7 @@ bool isPlayerNew() {
 
 const Feature modelFeature = {.settings = settings, .init = reset, .frame = frame, .stop = stop};
 
-const Page modelPage = {.title = "Player Model Menu", .items = items};
+const Rows bodyAndOutfitRows = bodyAndOutfitItems;
+const Rows resetOutfitRows = resetOutfitItems;
+const Rows modelRows = modelItems;
+const Rows modelOptionRows = modelOptionItems;

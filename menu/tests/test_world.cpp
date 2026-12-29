@@ -1,6 +1,7 @@
 #include "check.hpp"
 #include "fake_entities.hpp"
 #include "recorded.hpp"
+#include "rows.hpp"
 #include "world/water_abi.hpp"
 
 #include "ol/ol.hpp"
@@ -32,26 +33,26 @@ void openWorld(const char *page) {
     TrafficDensity::use();
     test::put(addresses::clock, halfPastTwo);
     test::openMenu();
-    CHECK(test::choose("World Menu"));
-    CHECK(test::choose(page));
+    CHECK(rows::choose("World"));
+    CHECK(rows::choose(page));
 }
 
 } // namespace
 
 TEST(changesTheTime) {
-    openWorld("Time Menu");
+    openWorld("Time & slow motion");
     CHECK(test::shows("14"));
-    CHECK(test::select("Hour"));
+    CHECK(rows::select("Hour"));
     test::press(buttons::padRight);
     CHECK_EQUAL(TimeSet::args[0].u, 15);
     CHECK_EQUAL(TimeSet::args[1].u, 30);
 }
 
 TEST(stopsAndStartsTheClock) {
-    openWorld("Time Menu");
-    CHECK(test::choose("Freeze time"));
+    openWorld("Time & slow motion");
+    CHECK(rows::choose("Freeze time"));
     CHECK_EQUAL(TimeSpeed::args[0].u, std::numeric_limits<int32_t>::max());
-    CHECK(test::choose("Freeze time"));
+    CHECK(rows::choose("Freeze time"));
     test::frame();
     CHECK_EQUAL(TimeSpeed::args[0].u, 5000);
     const int32_t count = TimeSpeed::count;
@@ -60,8 +61,8 @@ TEST(stopsAndStartsTheClock) {
 }
 
 TEST(goesBackToTheNaturalWeather) {
-    openWorld("Weather Menu");
-    CHECK(test::choose("Natural weather"));
+    openWorld("Weather");
+    CHECK(rows::choose("Natural weather"));
     CHECK_EQUAL(WeatherClear::count, 1);
     CHECK_EQUAL(WeatherSet::count, 0);
 }
@@ -108,10 +109,10 @@ void openStreets(const char *page) {
 } // namespace
 
 TEST(thinsOutTheTrafficInEveryFrame) {
-    openStreets("Traffic");
+    openStreets("Traffic & people");
     test::frame();
     CHECK_EQUAL(TrafficDensity::count, 0);
-    CHECK(test::select("Traffic density (%)"));
+    CHECK(rows::select("Traffic density (%)"));
     test::press(buttons::padLeft);
     CHECK_EQUAL(TrafficDensity::args[0].f, 0.8F);
     const int32_t count = TrafficDensity::count;
@@ -122,8 +123,8 @@ TEST(thinsOutTheTrafficInEveryFrame) {
 }
 
 TEST(addsTraffic) {
-    openStreets("Traffic");
-    CHECK(test::select("Traffic density (%)"));
+    openStreets("Traffic & people");
+    CHECK(rows::select("Traffic density (%)"));
     const int32_t count = TrafficDensity::count;
     test::press(buttons::padRight);
     CHECK_EQUAL(trafficScale, 1.2F);
@@ -133,22 +134,22 @@ TEST(addsTraffic) {
 }
 
 TEST(packsTheStreets) {
-    openStreets("Traffic");
+    openStreets("Traffic & people");
     test::press(buttons::circle);
-    CHECK(test::choose("Packed streets"));
+    CHECK(rows::choose("Packed streets"));
     test::frames(2);
     CHECK_EQUAL(trafficScale, 3.0F);
     CHECK_EQUAL(PeopleFill::count, 1);
     CHECK_EQUAL(TrafficFill::count, 1);
-    CHECK(test::choose("Packed streets"));
+    CHECK(rows::choose("Packed streets"));
     CHECK_EQUAL(trafficScale, 1.0F);
     CHECK_EQUAL(PeopleFill::count, 1);
 }
 
 TEST(thinsOutThePeople) {
-    openStreets("Traffic");
+    openStreets("Traffic & people");
     test::press(buttons::circle);
-    CHECK(test::select("People density (%)"));
+    CHECK(rows::select("People density (%)"));
     CHECK_EQUAL(PeopleDensity::count, 0);
     test::press(buttons::padLeft);
     CHECK_EQUAL(PeopleDensity::args[0].f, 0.8F);
@@ -162,9 +163,9 @@ TEST(thinsOutThePeople) {
 }
 
 TEST(raisesTheLimitForPeople) {
-    openStreets("Traffic");
+    openStreets("Traffic & people");
     test::press(buttons::circle);
-    CHECK(test::select("People density (%)"));
+    CHECK(rows::select("People density (%)"));
     test::press(buttons::padRight);
     CHECK_EQUAL(limitTable.people, 360);
     CHECK_EQUAL(PeopleDensity::args[0].f, 1.2F);
@@ -179,7 +180,7 @@ TEST(raisesTheLimitForPeople) {
 }
 
 TEST(leavesALimitItDoesNotKnow) {
-    openStreets("Traffic");
+    openStreets("Traffic & people");
     limitTable.people = 5000;
     test::frame();
     CHECK_EQUAL(limitTable.people, 5000);
@@ -188,7 +189,7 @@ TEST(leavesALimitItDoesNotKnow) {
 }
 
 TEST(undoesWhatTheLastMenuLeft) {
-    openStreets("Traffic");
+    openStreets("Traffic & people");
     trafficScale = 3.0F;
     limitTable.people = 480;
     test::frame();
@@ -244,9 +245,9 @@ TEST(stopsFollowingWhenThePlayerPicksATime) {
     test::put(menu::natives::realTime, lateEvening);
     test::put(addresses::clock, clock);
     test::openMenu();
-    CHECK(test::choose("World Menu"));
-    CHECK(test::choose("Time Menu"));
-    CHECK(test::choose("Noon 12:00"));
+    CHECK(rows::choose("World"));
+    CHECK(rows::choose("Time & slow motion"));
+    CHECK(rows::choose("Noon 12:00"));
     CHECK_EQUAL(TimeSet::args[0].i, 12);
     TimeSet::count = 0;
     test::frames(aCheck);
@@ -276,9 +277,9 @@ TEST(soaksTheGroundAndLetsItDry) {
     test::openMenu();
     CHECK_EQUAL(shown, 0.65F);
     puddles = wish = 0.65F; /* what the natives do */
-    CHECK(test::choose("World Menu"));
-    CHECK(test::choose("Weather Menu"));
-    CHECK(test::select("Ground"));
+    CHECK(rows::choose("World"));
+    CHECK(rows::choose("Weather"));
+    CHECK(rows::select("Ground"));
     test::press(buttons::padRight);
     CHECK_EQUAL(shown, 1.0F);
     CHECK_EQUAL(WetnessSet::args[0].f, 1.0F);
@@ -297,9 +298,9 @@ TEST(soaksTheGroundAndLetsItDry) {
 
 TEST(makesWindAndLeavesItToTheWeatherAgain) {
     using WindSet = test::Recorded<menu::natives::windSet>;
-    openWorld("Weather Menu");
+    openWorld("Weather");
     WindSet::use();
-    CHECK(test::select("Wind"));
+    CHECK(rows::select("Wind"));
     test::press(buttons::padRight);
     CHECK_EQUAL(WindSet::args[0].f, -1.0F); /* calm */
     test::press(buttons::padRight);
@@ -353,11 +354,11 @@ struct FakeWeathers {
 } // namespace
 
 TEST(changesTheCloudsOfEveryWeather) {
-    openWorld("Weather Menu");
+    openWorld("Weather");
     FakeWeathers::use();
     test::frame();
     CHECK(FakeWeathers::records[1].clouds == FakeWeathers::sets[0]);
-    CHECK(test::select("Clouds"));
+    CHECK(rows::select("Clouds"));
     test::press(buttons::padRight);
     test::frame();
     for (const auto &record : FakeWeathers::records) {
@@ -373,10 +374,10 @@ TEST(changesTheCloudsOfEveryWeather) {
 }
 
 TEST(changesTheWindOfEveryWeather) {
-    openWorld("Weather Menu");
+    openWorld("Weather");
     FakeWeathers::use();
     test::Recorded<menu::natives::windSet>::use();
-    CHECK(test::select("Wind"));
+    CHECK(rows::select("Wind"));
     test::press(buttons::padRight);
     test::press(buttons::padRight);
     test::frame();
@@ -487,11 +488,11 @@ struct FakeDarkness {
 } // namespace
 
 TEST(changesTheWaves) {
-    openWorld("Water Menu");
+    openWorld("Water");
     FakeWater::use();
     test::frame();
     CHECK_EQUAL(FakeWater::shown, 0U);
-    CHECK(test::select("Waves"));
+    CHECK(rows::select("Waves"));
     test::press(buttons::padRight);
     test::press(buttons::padRight);
     CHECK(FakeWater::shows(light));
@@ -502,9 +503,9 @@ TEST(changesTheWaves) {
 }
 
 TEST(colorsTheWaterAndPutsTheNumbersBack) {
-    openWorld("Water Menu");
+    openWorld("Water");
     FakeWater::use();
-    CHECK(test::select("Water colour"));
+    CHECK(rows::select("Water colour"));
     test::press(buttons::padRight);
     CHECK(FakeWater::shows(borrowedChange));
     CHECK_EQUAL(FakeWater::numbers[0].id, 0x509U);
@@ -531,9 +532,9 @@ TEST(hidesTheWaterOfAnEarlierMenu) {
 
 TEST(raisesTheWaterAndLowersItAgain) {
     using WaterHeight = test::Recorded<menu::natives::waterHeight>;
-    openWorld("Water Menu");
+    openWorld("Water");
     WaterHeight::use();
-    CHECK(test::select("Water level"));
+    CHECK(rows::select("Water level"));
     test::press(buttons::padRight);
     test::press(buttons::padRight);
     CHECK_EQUAL(WaterHeight::args[0].f, 2.0F);
@@ -550,7 +551,7 @@ TEST(pushesTheWaterAwayInEveryFrame) {
     static float spread;
     static float strength;
     pushes = 0;
-    openWorld("Water Menu");
+    openWorld("Water");
     test::put(
         menu::addresses::waterPush, +[](const menu::abi::WaterPush *request) {
             pushes++;
@@ -559,13 +560,13 @@ TEST(pushesTheWaterAwayInEveryFrame) {
         });
     test::frame();
     CHECK_EQUAL(pushes, 0);
-    CHECK(test::choose("Water force field"));
+    CHECK(rows::choose("Water force field"));
     pushes = 0;
     test::frames(3);
     CHECK_EQUAL(pushes, 3);
     CHECK_EQUAL(spread, 5.0F);
     CHECK(strength < 0.0F);
-    CHECK(test::choose("Water force field"));
+    CHECK(rows::choose("Water force field"));
     pushes = 0;
     test::frames(3);
     CHECK_EQUAL(pushes, 0);
@@ -574,11 +575,11 @@ TEST(pushesTheWaterAwayInEveryFrame) {
 TEST(showsOneKindOfFogAtATime) {
     constexpr uint32_t denseFog = 0x97f0ee9f;
     constexpr uint32_t seaFog = 0x4d71a6c0;
-    openWorld("Weather Menu");
+    openWorld("Weather");
     FakeWater::use();
     test::frame();
     CHECK_EQUAL(FakeWater::shown, 0U);
-    CHECK(test::select("Fog & haze"));
+    CHECK(rows::select("Fog & haze"));
     test::press(buttons::padRight);
     CHECK(FakeWater::shows(denseFog));
     test::press(buttons::padRight);
@@ -604,11 +605,11 @@ TEST(turnsTheLightsOfTheCityOff) {
     LampsOut::use();
     FakeDarkness::use();
     test::openMenu();
-    CHECK(test::choose("World Menu"));
+    CHECK(rows::choose("World"));
     test::frames(120);
     CHECK_EQUAL(LampsOut::count, 0);
     CHECK_EQUAL(FakeWater::shown, 0U);
-    CHECK(test::select("Blackout"));
+    CHECK(rows::select("Blackout"));
     test::press(buttons::padRight);
     CHECK_EQUAL(LampsOut::args[0].u, 1);
     CHECK(FakeWater::shows(FakeDarkness::name));

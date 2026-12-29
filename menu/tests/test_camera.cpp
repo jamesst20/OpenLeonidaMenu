@@ -1,6 +1,7 @@
 #include "check.hpp"
 #include "fake_natives.hpp"
 #include "recorded.hpp"
+#include "rows.hpp"
 
 #include "misc/misc.hpp"
 
@@ -58,9 +59,9 @@ void openViews() {
     test::putRest(needs<cameraNeeds, menu::natives::cameraSetRotation, menu::natives::cameraLookAt, natives::sceneFocus,
                         Player::teleportNeeds, rayNeeds>);
     test::openMenu();
-    CHECK(test::choose("Misc Menu"));
-    CHECK(test::choose("View & Camera"));
-    CHECK(test::choose("Camera"));
+    CHECK(rows::choose("Screen & sound"));
+    CHECK(rows::choose("Camera"));
+    CHECK(rows::choose("Camera"));
 }
 
 void load() {
@@ -75,12 +76,12 @@ void load() {
 
 TEST(theFreeCameraGivesEverythingBack) {
     openViews();
-    CHECK(test::choose("Free cam (Square: land there)"));
+    CHECK(rows::choose("Free cam (Square: land there)"));
     test::frame();
     CHECK_EQUAL(Create::count, 1);
     CHECK_EQUAL(Render::args[0].u, 1);
     CHECK_EQUAL(Freeze::args[frozen].u, 1);
-    CHECK(test::choose("Free cam (Square: land there)"));
+    CHECK(rows::choose("Free cam (Square: land there)"));
     test::frame();
     CHECK_EQUAL(Destroy::count, 1);
     CHECK_EQUAL(Render::args[0].u, 0);
@@ -90,7 +91,7 @@ TEST(theFreeCameraGivesEverythingBack) {
 
 TEST(aLoadingScreenEndsTheFreeCamera) {
     openViews();
-    CHECK(test::choose("Free cam (Square: land there)"));
+    CHECK(rows::choose("Free cam (Square: land there)"));
     test::frame();
     test::game.loading = 1;
     test::frames(3);
@@ -105,7 +106,7 @@ TEST(aLoadingScreenEndsTheFreeCamera) {
 
 TEST(aLoadingScreenEndsTheViewFromAbove) {
     openViews();
-    CHECK(test::choose("Top-down cam"));
+    CHECK(rows::choose("Top-down cam"));
     test::frames(100);
     CHECK_EQUAL(Attach::count, 1);
     CHECK_EQUAL(Destroy::count, 0);
@@ -125,7 +126,7 @@ TEST(theViewFromAboveTurnsWithTheCameraOfTheGame) {
     Rotation::use();
     north = {.x = 1.0F}; /* the player looks to the east */
     gameCamera.turn(-90.0F);
-    CHECK(test::choose("Top-down cam"));
+    CHECK(rows::choose("Top-down cam"));
     CHECK(isAt(-90.0F)); /* at once */
     for (const float heading : {-90.0F, 0.0F, 170.0F, -170.0F}) {
         gameCamera.turn(heading);
@@ -144,13 +145,13 @@ TEST(theViewFromAboveTurnsWithTheCameraOfTheGame) {
     gameCameraPointer = nullptr;
     test::frames(10);
     CHECK(isAt(-160.0F));
-    CHECK(test::choose("Top-down cam"));
+    CHECK(rows::choose("Top-down cam"));
     test::frame();
 }
 
 TEST(theViewFromAboveDoesNotTurnByItself) {
     openViews();
-    CHECK(test::choose("Top-down cam"));
+    CHECK(rows::choose("Top-down cam"));
     bool isAwake = false;
     for (int32_t i = 0; i < 600; i++) {
         test::frame();
@@ -158,7 +159,7 @@ TEST(theViewFromAboveDoesNotTurnByItself) {
         isAwake = isAwake || test::game.seenStick.y != 0;
     }
     CHECK(isAwake); /* or the game shows its idle camera */
-    CHECK(test::choose("Top-down cam"));
+    CHECK(rows::choose("Top-down cam"));
     test::frame();
 }
 
@@ -166,7 +167,7 @@ TEST(saysWhenTheGameGivesNoCamera) {
     for (const char *view : {"Free cam (Square: land there)", "Top-down cam"}) {
         openViews();
         Create::result = static_cast<uint32_t>(-1);
-        CHECK(test::choose(view));
+        CHECK(rows::choose(view));
         test::frames(10);
         CHECK_EQUAL(Create::count, 1); /* not again in every frame */
         CHECK_EQUAL(Render::count, 0);

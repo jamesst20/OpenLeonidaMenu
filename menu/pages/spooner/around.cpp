@@ -262,6 +262,6 @@ void frame() {
 const Feature aroundFeature = {.frame = frame};
 
 Page aroundPage = {
-    .title = "Objects around me",
+    .title = "Copy an object from here",
     .opened = [](const Page & /*page*/) { ObjectKinds::found().collect(); },
 };

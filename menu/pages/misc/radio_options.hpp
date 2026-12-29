@@ -2,7 +2,7 @@
 
 #include "misc/radio.hpp"
 
-/* The switches of the Radio Menu. */
+/* The switches of the radio page. */
 
 extern bool radioOnFoot;
 void updateRadioOnFoot();

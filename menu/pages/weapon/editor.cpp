@@ -738,7 +738,7 @@ void openEditor() {
 } // namespace
 
 Page editorPage = {
-    .title = "Weapon Editor",
+    .title = "Customize a gun",
     .items = noGun,
     .opened = [](const Page & /*page*/) { editGuns(editorPage, Workbench::heldGun); },
 };

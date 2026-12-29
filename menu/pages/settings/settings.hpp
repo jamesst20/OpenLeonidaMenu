@@ -1,8 +1,14 @@
 #pragma once
 
+#include "common/arranged.hpp"
+
 #include "ol/ol.hpp"
 
-extern const ol::Page settingsPage;
+extern const Rows allOffRows;
+extern const Rows lookSettingRows;
+extern const Rows shortcutRows;
+extern const Rows buttonRows;
+extern const Rows connectionRows;
 extern const ol::Page layoutPage;
 extern const ol::Page colorsPage; /* Colours & Fonts */
 
@@ -19,5 +25,5 @@ extern const ol::Feature allOffFeature;
 /* Active mods: the rows that change the game now, from all pages */
 extern ol::Page activeModsPage;
 
-/* What is on quick access at first, and the hotkeys that older versions saved. */
+/* What is on quick access at first */
 extern const ol::Feature firstShortcutsFeature;

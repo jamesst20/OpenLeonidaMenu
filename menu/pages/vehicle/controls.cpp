@@ -85,10 +85,6 @@ void applyIndicators(const Entity &vehicle, bool on) {
 
 int32_t neon; /* in neonNames */
 
-void showNeon(const Page & /*page*/) {
-    neon = devices::neonOf(Player::current().lastVehicle());
-}
-
 /* --- What stays on --------------------------------------------------------------------------- */
 
 void applyEngine(const Entity &entity, bool on) {
@@ -153,8 +149,18 @@ constexpr IntRange doorRange = {.min = 0, .max = devices::doors, .step = 1, .ini
 constexpr const OffsetId *doorNeeds =
     needs<menu::natives::vehicleOpenDoor, menu::natives::vehicleShutDoor, menu::natives::vehicleBreakDoor>;
 
-constexpr Item items[] = {
-    Section("Doors"),
+constexpr Item neonItems[] = {
+    Choice("Neon underglow", neon, devices::neonNames)
+        .color(devices::neonColorOf)
+        .onChange([] { devices::setNeon(Player::current().lastVehicle(), neon); })
+        .needs(needs<Vehicle::partNeeds>)
+        .about("A part of the car: it stays until you choose Off"),
+    Choice("Rainbow neon", rainbowNeon::speed, rainbowNeon::speedNames)
+        .needs(needs<menu::natives::light>)
+        .about("Lights under the car that change colour; it needs no neon"),
+};
+
+constexpr Item doorAndLightItems[] = {
     Toggle("Open doors", doorsOpen)
         .onChange(changeDoors)
         .needs(doorNeeds)
@@ -165,25 +171,14 @@ constexpr Item items[] = {
         .needs(doorNeeds)
         .about("Cross does this with the door chosen above"),
     Toggle("Lock doors", locked).needs(needs<menu::natives::vehicleLock>),
-    Section("Windows"),
     Choice("All windows", windowAction, windowActions)
         .onConfirm(useWindows)
         .needs(needs<menu::natives::vehicleLowerWindows, menu::natives::vehicleRaiseWindow>)
         .about("Cross does this with all windows"),
-    Section("Lights"),
     Choice("Lights", lights, lightNames)
         .needs(needs<menu::natives::vehicleSetLights, menu::natives::vehicleSetFullBeam>)
         .about("You can still change them with the game's own controls"),
     Choice("Indicators", indicators, indicator::names).needs(needs<menu::natives::vehicleIndicator>),
-    Choice("Neon underglow", neon, devices::neonNames)
-        .color(devices::neonColorOf)
-        .onChange([] { devices::setNeon(Player::current().lastVehicle(), neon); })
-        .needs(needs<Vehicle::partNeeds>)
-        .about("A part of the car: it stays until you choose Off"),
-    Choice("Rainbow neon", rainbowNeon::speed, rainbowNeon::speedNames)
-        .needs(needs<menu::natives::light>)
-        .about("Lights under the car that change colour; it needs no neon"),
-    Section("Engine, alarm, siren"),
     Toggle("Keep engine on", engineOn)
         .needs(needs<natives::vehicleKeepEngine>)
         .about("The engine goes on when you get out"),
@@ -196,6 +191,11 @@ constexpr Item items[] = {
 
 } // namespace
 
+void showNeon(const Page & /*page*/) {
+    neon = devices::neonOf(Player::current().lastVehicle());
+}
+
 const Feature controlsFeature = {.frame = frame};
 
-const Page controlsPage = {.title = "Vehicle Controls", .items = items, .opened = showNeon, .hasFixedRows = true};
+const Rows neonRows = neonItems;
+const Rows doorAndLightRows = doorAndLightItems;

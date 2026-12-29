@@ -103,8 +103,11 @@ void frame() {
 
 constexpr const OffsetId *speedNeeds = needs<nearbyNeeds, Entity::velocityNeeds>;
 
-constexpr Item items[] = {
+constexpr Item trafficDensityItems[] = {
     Number("Traffic density (%)", trafficPercent, trafficRange).needs(needs<trafficDensityNeeds>),
+};
+
+constexpr Item trafficItems[] = {
     Toggle("Freeze traffic", frozen)
         .needs(needs<nearbyNeeds, menu::natives::entityHold, natives::entitySetVelocity>)
         .about("All vehicles within 150 m stop where they are"),
@@ -124,4 +127,5 @@ constexpr Item items[] = {
 
 const Feature trafficFeature = {.frame = frame};
 
-const Page trafficPage = {.title = "Traffic", .items = items};
+const Rows trafficDensityRows = trafficDensityItems;
+const Rows trafficRows = trafficItems;

@@ -95,7 +95,7 @@ bool isForcefieldOn() {
     return forcefield != 0;
 }
 
-constexpr Item items[] = {
+constexpr Item forcefieldItems[] = {
     Choice("Forcefield", forcefield, names)
         .needs(needs<nearbyNeeds, natives::entitySetVelocity, natives::vehicleExplode, natives::entitySetHealth,
                      natives::explosion>)
@@ -116,4 +116,4 @@ constexpr Item items[] = {
 
 const Feature forcefieldFeature = {.settings = settings, .frame = frame};
 
-const Page forcefieldPage = {.title = "Forcefield", .items = items};
+const Rows forcefieldRows = forcefieldItems;
