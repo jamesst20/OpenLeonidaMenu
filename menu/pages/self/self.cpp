@@ -1,7 +1,5 @@
 #include "self/self.hpp"
 
-#include "self/model.hpp"
-
 using namespace ol;
 
 namespace {
@@ -74,7 +72,6 @@ constexpr Item items[] = {
     Submenu("Stealth & invisibility", stealthPage),
     Submenu("Forcefield", forcefieldPage),
     Submenu("Possess and clone", possessPage).about("Become somebody nearby, or make copies of yourself"),
-    Submenu("Player Model Menu", modelPage).icon(icons::people),
 };
 
 } // namespace

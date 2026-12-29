@@ -314,7 +314,6 @@ void startBody(const char *settings = nullptr, uint64_t model = FakeShapes::luci
 void openBody() {
     startBody();
     test::openMenu();
-    CHECK(test::choose("Self Menu"));
     CHECK(test::choose("Player Model Menu"));
     CHECK(test::choose("Body shape"));
 }
@@ -631,7 +630,6 @@ TEST(ratingsLeaveAnotherModelAlone) {
         addresses::outfitFind,
         +[](uint64_t model, uint32_t variant) { return detail::GameOutfit{.id = model, .variant = variant}; });
     test::openMenu();
-    CHECK(test::choose("Self Menu"));
     CHECK(test::choose("Player Model Menu"));
     CHECK(test::choose("Model Changer"));
     CHECK(test::choose("Main Characters (2)"));
@@ -652,7 +650,6 @@ TEST(ratingsWaitForTheOwnBodyAfterAnotherModel) {
         addresses::outfitFind,
         +[](uint64_t model, uint32_t variant) { return detail::GameOutfit{.id = model, .variant = variant}; });
     test::openMenu();
-    CHECK(test::choose("Self Menu"));
     CHECK(test::choose("Player Model Menu"));
     CHECK(test::choose("Model Changer"));
     CHECK(test::choose("Main Characters (2)"));
@@ -679,7 +676,6 @@ TEST(ratingsWorkAgainAfterLoadingASaveAsAnotherModel) {
         addresses::outfitFind,
         +[](uint64_t model, uint32_t variant) { return detail::GameOutfit{.id = model, .variant = variant}; });
     test::openMenu();
-    CHECK(test::choose("Self Menu"));
     CHECK(test::choose("Player Model Menu"));
     CHECK(test::choose("Model Changer"));
     CHECK(test::choose("Main Characters (2)"));
@@ -710,7 +706,6 @@ void playAsJason() {
         addresses::outfitFind,
         +[](uint64_t model, uint32_t variant) { return detail::GameOutfit{.id = model, .variant = variant}; });
     test::openMenu();
-    CHECK(test::choose("Self Menu"));
     CHECK(test::choose("Player Model Menu"));
     CHECK(test::choose("Model Changer"));
     CHECK(test::choose("Main Characters (2)"));
