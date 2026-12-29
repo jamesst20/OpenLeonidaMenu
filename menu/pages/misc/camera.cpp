@@ -6,6 +6,7 @@ namespace {
 
 bool freeCam;
 bool topDown;
+bool isInverted; /* the free camera, up and down */
 bool orbit;
 int32_t height;    /* metres */
 int32_t distance;  /* metres */
@@ -166,8 +167,9 @@ class ViewChanger {
         hideButtons(buttons::l1 | buttons::r1 | buttons::l3 | buttons::square);
         const Input &input = padInput();
         const float turn = turnSpeed * frameSeconds();
+        const float upwards = tilt(input.rightStick.y) * (isInverted ? 1.0F : -1.0F);
         yaw_ = withinTurn(yaw_ - (tilt(input.rightStick.x) * turn));
-        pitch_ = clamp(pitch_ - (tilt(input.rightStick.y) * turn), -steepest, steepest);
+        pitch_ = clamp(pitch_ + (upwards * turn), -steepest, steepest);
 
         const Vec3 forward = {.x = -sin(yaw_) * cos(pitch_), .y = cos(yaw_) * cos(pitch_), .z = sin(pitch_)};
         const Vec3 right = {.x = cos(yaw_), .y = sin(yaw_)};
@@ -292,6 +294,7 @@ constexpr IntRange distanceRange = {.min = 2, .max = 30, .step = 1, .initial = 5
 constexpr IntRange speedRange = {.min = -90, .max = 90, .step = 5, .initial = 30};
 
 constexpr Setting settings[] = {
+    {"free_cam_inverted", isInverted, false},
     {"top_down_height", height, heightRange},
     {"orbit_distance", distance, distanceRange},
     {"orbit_speed", turnSpeed, speedRange},
@@ -302,6 +305,7 @@ constexpr Item items[] = {
         .onChange(chooseView)
         .needs(needs<cameraNeeds, menu::natives::cameraSetRotation, natives::sceneFocus, Player::teleportNeeds>)
         .about("Left stick moves, right stick turns, R1 up, L1 down, L3 fast; you stay"),
+    Toggle("Invert up and down", isInverted).about("In the free cam, the right stick down looks up"),
     Toggle("Top-down cam", topDown)
         .onChange(chooseView)
         .needs(needs<cameraNeeds, menu::natives::cameraSetRotation, menu::natives::cameraAttach>)
