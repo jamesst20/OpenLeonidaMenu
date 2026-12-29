@@ -312,11 +312,35 @@ TEST(shinesInEveryColour) {
     CHECK_EQUAL(Light::count, after);
 }
 
+TEST(leavesTheLightSwitchToThePlayer) {
+    using Lights = test::Recorded<menu::natives::vehicleSetLights>;
+    using FullBeam = test::Recorded<menu::natives::vehicleSetFullBeam>;
+    constexpr int32_t state = 2; /* after the two parts of the vehicle */
+    openPage("Vehicle Controls");
+    Lights::use();
+    FullBeam::use();
+    CHECK(test::select("Lights"));
+    press(buttons::padRight, 3);
+    test::frame();
+    CHECK_EQUAL(Lights::args[state].i, 2);
+    CHECK_EQUAL(FullBeam::args[state].i, 1);
+    const int32_t before = Lights::count;
+    test::frames(200);
+    CHECK_EQUAL(Lights::count, before);
+    driven = other; /* the car before it gets its own lights back */
+    test::frame();
+    CHECK_EQUAL(Lights::count, before + 2);
+    CHECK_EQUAL(Lights::args[0].u, Cars::handle(other).lo);
+    switchAllOff();
+    test::frame();
+}
+
 TEST(disablingAllModsGivesTheLightsBack) {
     using Lights = test::Recorded<menu::natives::vehicleSetLights>;
     constexpr int32_t state = 2; /* after the two parts of the vehicle */
     openPage("Vehicle Controls");
     Lights::use();
+    test::Recorded<menu::natives::vehicleSetFullBeam>::use();
     CHECK(test::select("Lights"));
     press(buttons::padRight, 1);
     test::frame();
