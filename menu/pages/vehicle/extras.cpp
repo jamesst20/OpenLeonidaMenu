@@ -250,7 +250,9 @@ constexpr Item items[] = {
         .onChange(changeTransparency)
         .needs(needs<menu::natives::entitySetAlpha, menu::natives::entityResetAlpha>)
         .about("Only the look: it still hits things"),
-    Choice("Tyre smoke colour", tyreSmoke::color, tyreSmoke::colorNames).needs(needs<tyreSmoke::needed>),
+    Choice("Tyre smoke colour", tyreSmoke::color, tyreSmoke::colorNames)
+        .color(tyreSmoke::sampleOf)
+        .needs(needs<tyreSmoke::needed>),
     Section("Seats"),
     Action("Next seat", changeSeat<takeNextSeat>).needs(needs<seatNeeds, Person::enterNeeds>),
     Action("Climb over to the seat beside me", changeSeat<climbOver>)
