@@ -542,6 +542,26 @@ TEST(givesASpecialWeapon) {
     CHECK(added == Weapon::Duke1922);
 }
 
+TEST(givesAVisibleMorgan) {
+    constexpr uint32_t fromShop = 0x700;
+    startGiving();
+    test::FakeVariants variants;
+    variants.addOrdinary(fromShop, Weapon::HawkAndLittleMorgan);
+    variants.addOrdinary(0x800, Weapon::Duke1922);
+    test::openMenu();
+    giveWeapons({&infoOf(Weapon::HawkAndLittleMorgan)->weapon, 1});
+    test::frames(2);
+    CHECK_EQUAL(addedVariant, fromShop);
+    owned = Weapon::HawkAndLittleMorgan;
+    test::frames(2);
+    CHECK_EQUAL(Equip::count, 1);
+
+    owned = Weapon::None;
+    giveWeapons({&infoOf(Weapon::Duke1922)->weapon, 1});
+    test::frames(2);
+    CHECK_EQUAL(addedVariant, 0);
+}
+
 TEST(aSpecialWeaponReplacesTheOrdinaryOne) {
     startGiving();
     test::FakeVariants variants;
