@@ -116,7 +116,7 @@ constexpr Slot accessories[] = {
     {"Grillz", ClothesSlot::Grillz},
 };
 
-/* The other ties are for the bodies of men, and only exist while somebody in the street wears one. */
+/* The ties for the bodies of men are in lent_ties.hpp. */
 constexpr StoryPiece fromStory[] = {
     {"Tie", 0xebdc77de, MadeFor::Women, "From an outfit of the story. Goes with a shirt"},
 };
@@ -150,6 +150,7 @@ constexpr Area areas[] = {
 struct Group {
     const char *label = "";
     uint32_t icon = icons::none;
+    bool hasTies = false;
     List<const NumberedSlot> numbered;
     List<const Slot> slots;
     List<const StoryPiece> storyPieces;
@@ -162,7 +163,14 @@ constexpr Group groups[] = {
     {.label = "Bottoms & dresses", .icon = icons::hanger, .numbered = {}, .slots = bottoms, .storyPieces = {}},
     {.label = "Shoes", .icon = icons::hanger, .numbered = {}, .slots = feet, .storyPieces = {}},
     {.label = "Hats, masks & glasses", .icon = icons::hanger, .numbered = {}, .slots = headwear, .storyPieces = {}},
-    {.label = "Accessories", .icon = icons::hanger, .numbered = {}, .slots = accessories, .storyPieces = fromStory},
+    {
+        .label = "Accessories",
+        .icon = icons::hanger,
+        .hasTies = true,
+        .numbered = {},
+        .slots = accessories,
+        .storyPieces = fromStory,
+    },
 };
 
 /* --- Slots with names ------------------------------------------------------------------------ */
@@ -285,6 +293,64 @@ class StoryPieceSwitch {
 
 StoryPieceSwitch storySwitches[count(fromStory)];
 
+/* --- Ties ------------------------------------------------------------------------------------ */
+
+/* A choice between the ties of men. "Disable all mods" and its undo only change the number. */
+class TieChoice {
+  public:
+    [[nodiscard]] int32_t &number() { return number_; }
+
+    /* Returns false when no tie fits this wearer. */
+    bool show(MadeFor wearer) {
+        if (number_ == known_ && !dresser.isBusy()) {
+            readWorn();
+        }
+        return wearer == MadeFor::Men || number_ > 0;
+    }
+
+    [[nodiscard]] Item item() {
+        return Choice("Tie", number_, LentTies::names())
+            .withoutPosition()
+            .needs(needs<Clothes::needs, outfitNeeds>)
+            .about("Goes with a shirt. It takes a moment to load");
+    }
+
+    void frame() {
+        constexpr uint32_t framesBetween = 15;
+        if (number_ != known_) {
+            known_ = number_;
+            putOnChosen();
+        } else if ((number_ > 0 || lentTies.isAnyLent()) && !dresser.isBusy() && frameNumber() % framesBetween == 0) {
+            lentTies.returnUnused();
+            readWorn();
+        }
+    }
+
+    void forget() {
+        number_ = 0;
+        known_ = 0;
+    }
+
+  private:
+    void readWorn() {
+        number_ = LentTies::numberOf(dresser.pieceIn(ClothesSlot::Neckwear));
+        known_ = number_;
+    }
+
+    void putOnChosen() const {
+        if (number_ > 0) {
+            dresser.putOn(LentTies::at(number_));
+        } else {
+            dresser.takeOff(ClothesSlot::Neckwear);
+        }
+    }
+
+    int32_t number_ = 0;
+    int32_t known_ = 0; /* the number that the player wears, or will soon */
+};
+
+TieChoice tieChoice;
+
 void openGroup(const Page &page) {
     const auto index = static_cast<int32_t>(&page - groupPages);
     const Group &group = groups[index];
@@ -310,6 +376,9 @@ void openGroup(const Page &page) {
         if (control.show(story, wearer)) {
             groupItems[used++] = control.item();
         }
+    }
+    if (group.hasTies && tieChoice.show(wearer)) {
+        groupItems[used++] = tieChoice.item();
     }
     groupPages[index].items = {groupItems, used};
 }
@@ -385,7 +454,7 @@ bool isFromStory(const ClothesPiece &piece) {
 }
 
 bool isInWardrobe(const ClothesPiece &piece) {
-    return findSlot(piece.slot) || hasNumbers(piece.slot) || isFromStory(piece) ||
+    return findSlot(piece.slot) || hasNumbers(piece.slot) || isFromStory(piece) || LentTies::numberOf(piece) > 0 ||
            tattooAreaOf(piece) != TattooArea::None;
 }
 
@@ -503,7 +572,9 @@ class SavedOutfit {
             dresser.takeOff(piece.slot);
         }
         for (int32_t i = 0; i < size(); i++) {
-            if (const ClothesPiece piece = pieceOf(numbers_[i + 1])) {
+            const ClothesPiece saved = {.id = numbers_[i + 1]};
+            const int32_t tie = LentTies::numberOf(saved);
+            if (const ClothesPiece piece = tie > 0 ? LentTies::at(tie) : pieceOf(saved.id)) {
                 dresser.putOn(piece);
             }
         }
@@ -588,7 +659,7 @@ class Surprises {
         }
         const Player player = Player::current();
         const uint64_t model = player.isAlive() ? player.model() : 0;
-        if (model == 0 || (model_ != 0 && model != model_) || Clothes::isChanging()) {
+        if (model == 0 || (model_ != 0 && model != model_) || Clothes::isChanging() || dresser.isWaiting()) {
             return;
         }
         if (chosen_ == 0) {
@@ -632,7 +703,7 @@ class OutfitLock {
             hasPieces_ = false;
             return;
         }
-        if (Clothes::isChanging() || frameNumber() % framesBetween != 0) {
+        if (Clothes::isChanging() || dresser.isWaiting() || frameNumber() % framesBetween != 0) {
             return;
         }
         const Player player = Player::current();
@@ -738,6 +809,9 @@ constexpr Item items[] = {
 
 void init() {
     surprises.forget();
+    dresser.forget();
+    lentTies.forget();
+    tieChoice.forget();
     for (int32_t i = 0; i < count(groups); i++) {
         groupPages[i] = {.title = groups[i].label, .items = noClothes, .opened = openGroup};
     }
@@ -745,7 +819,12 @@ void init() {
 
 } // namespace
 
+int32_t *lentTie() {
+    return lentTies.isAnyLent() ? &tieChoice.number() : nullptr;
+}
+
 void allowNewOutfit() {
+    dresser.forget();
     lock.renew();
 }
 
@@ -756,7 +835,7 @@ void rememberClothes() {
 void wearRememberedClothes() {
     if (!remembered.isEmpty() && remembered.madeFor() == Dresser::clothes().madeFor()) {
         remembered.load();
-        allowNewOutfit();
+        lock.renew();
     }
 }
 
@@ -766,8 +845,14 @@ const Feature wardrobeFeature = {
     .frame =
         [] {
             surprises.frame();
+            tieChoice.frame();
             dresser.frame();
             lock.frame();
+        },
+    .stop =
+        [] {
+            dresser.takeBackTies();
+            return !dresser.isWaiting() && !lentTies.isAnyLent();
         },
 };
 
