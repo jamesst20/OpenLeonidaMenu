@@ -3,6 +3,9 @@
 #include "fake_wardrobe.hpp"
 #include "recorded.hpp"
 
+#include "self/wardrobe.hpp"
+#include "settings/settings.hpp"
+
 #include <algorithm>
 #include <cstring>
 
@@ -104,6 +107,69 @@ struct TownWithTies {
     }
 
     FakeWardrobe wardrobe;
+};
+
+/* A man in a shirt. Two people whom he never meets have a tie each. */
+struct TownWithLenders {
+    static constexpr uint32_t shirt = 80;
+    static constexpr uint32_t slacks = 81;
+    static constexpr uint32_t jacket = 82;
+    static constexpr uint32_t dark = 0xc2919766;    /* Tie 1 */
+    static constexpr uint32_t striped = 0xa062151c; /* Tie 8 */
+
+    static constexpr uint64_t manager = hashOf("a_m_m_aa_corporate_formal_mixed_high_00");
+    static constexpr uint32_t usual = FakeWardrobe::usualStyle;
+    static constexpr uint32_t overShirt = 0xd9f54b42;
+    static constexpr uint32_t underJacket = 0xa5366f0e;
+    static constexpr uint32_t closedJacket = 0x668eb5c3;
+
+    explicit TownWithLenders(uint32_t wearer = FakeWardrobe::men) {
+        wardrobe.sell(shirt, ClothesSlot::Shirts, wearer);
+        wardrobe.sell(slacks, ClothesSlot::Trousers, wearer);
+        wardrobe.sell(jacket, ClothesSlot::Jackets, wearer);
+        wardrobe.name(jacket, "Suit jacket", "Black");
+        wardrobe.lend(dark, ClothesSlot::Neckwear, manager, textKeyOf("outfit_16"));
+        wardrobe.lend(striped, ClothesSlot::Neckwear, manager, textKeyOf("outfit_25"));
+        wardrobe.wear(plain);
+        become(1);
+        openWardrobe();
+    }
+
+    ~TownWithLenders() { become(0); }
+    TownWithLenders(const TownWithLenders &) = delete;
+    TownWithLenders &operator=(const TownWithLenders &) = delete;
+
+    static void openWardrobe() {
+        test::openMenu();
+        test::choose("Self Menu");
+        test::choose("Player Model Menu");
+        test::choose("Wardrobe Menu");
+    }
+
+    static void become(uint64_t model) {
+        constexpr size_t archetypeField = 0x20;
+        constexpr size_t modelField = 0x60;
+        alignas(8) static uint8_t archetype[0x80];
+        static const void *const type = archetype;
+        std::memcpy(&archetype[modelField], &model, sizeof model);
+        std::memcpy(fake::playerObject + archetypeField, &type, sizeof type);
+        test::put(values::entityArchetype, archetypeField);
+        test::put(values::archetypeModel, modelField);
+    }
+
+    /* From the page of the wardrobe. */
+    static void pickFirstTie() {
+        test::choose("Accessories");
+        CHECK(test::select("Tie"));
+        test::press(buttons::padRight);
+    }
+
+    /* Long enough for all that is not needed any more to go back. */
+    static void settle() { test::frames(100); }
+
+    FakeWardrobe wardrobe;
+    const Ids plain = {shirt, slacks};
+    const Ids withDark = {shirt, slacks, dark};
 };
 
 /* The game needs a moment for each change. */
@@ -283,7 +349,7 @@ TEST(offersATieOnlyWhereItFits) {
         const TownWithTies town(FakeWardrobe::men);
         test::choose("Accessories");
         CHECK(test::shows("Watches"));
-        CHECK(!test::shows("Tie"));
+        CHECK(!test::shows("From an outfit of the story"));
     }
     test::start();
     const TownWithTies town(FakeWardrobe::women, false);
@@ -303,6 +369,294 @@ TEST(takesOffTheTieOfAStoryOutfit) {
     test::choose("Tie");
     waitForChange();
     CHECK(town.wardrobe.worn() == Ids({storyShirt}));
+}
+
+TEST(borrowsATieForAsLongAsItIsWorn) {
+    test::start();
+    using Town = TownWithLenders;
+    const Town town;
+    Town::pickFirstTie();
+    waitForChange();
+    CHECK(test::shows(">Tie 1<"));
+    CHECK(town.wardrobe.worn() == town.withDark);
+    CHECK_EQUAL(town.wardrobe.styleOf(Town::dark), Town::overShirt);
+    test::frames(1000);
+    CHECK(town.wardrobe.worn() == town.withDark);
+    CHECK_EQUAL(town.wardrobe.lent(), 1);
+
+    test::press(buttons::padLeft);
+    waitForChange();
+    CHECK(town.wardrobe.worn() == town.plain);
+    Town::settle();
+    CHECK_EQUAL(town.wardrobe.lent(), 0);
+    CHECK_EQUAL(town.wardrobe.drafts, 0);
+}
+
+TEST(waitsForTheLenderOfATie) {
+    test::start();
+    using Town = TownWithLenders;
+    Town town;
+    town.wardrobe.canLend = false;
+    Town::pickFirstTie();
+    test::frames(100);
+    CHECK(town.wardrobe.worn() == town.plain);
+    town.wardrobe.canLend = true;
+    waitForChange();
+    CHECK(town.wardrobe.worn() == town.withDark);
+}
+
+TEST(leavesTheClothesAloneWithoutALender) {
+    test::start();
+    using Town = TownWithLenders;
+    Town town;
+    town.wardrobe.canLend = false;
+    Town::pickFirstTie();
+    test::frames(310);
+    CHECK_EQUAL(test::game.help, "It did not load. Try again.");
+    CHECK(town.wardrobe.worn() == town.plain);
+    CHECK_EQUAL(town.wardrobe.lent(), 0);
+    Town::settle();
+    CHECK(test::shows(">None<"));
+
+    /* The game may lack one. */
+    test::press(buttons::padRight);
+    waitForChange();
+    test::press(buttons::padRight);
+    waitForChange();
+    CHECK_EQUAL(test::game.help, "The game does not have this one.");
+    CHECK(town.wardrobe.worn() == town.plain);
+    Town::settle();
+    CHECK(test::shows(">None<"));
+    CHECK_EQUAL(town.wardrobe.lent(), 0);
+}
+
+TEST(changesFromOneTieToAnother) {
+    test::start();
+    using Town = TownWithLenders;
+    const Town town;
+    Town::pickFirstTie();
+    waitForChange();
+    for (int32_t i = 0; i < 7; i++) {
+        test::press(buttons::padRight);
+    }
+    waitForChange();
+    CHECK(test::shows(">Tie 8<"));
+    CHECK(town.wardrobe.worn() == Ids({Town::shirt, Town::slacks, Town::striped}));
+    CHECK_EQUAL(town.wardrobe.styleOf(Town::striped), Town::usual);
+    Town::settle();
+    CHECK_EQUAL(town.wardrobe.lent(), 1);
+}
+
+TEST(wearsATieUnderAJacket) {
+    test::start();
+    using Town = TownWithLenders;
+    Town town;
+    town.wardrobe.sell(Tee, ClothesSlot::TShirts, FakeWardrobe::men);
+    town.wardrobe.wear({Town::shirt, Town::slacks, Town::jacket});
+    town.wardrobe.restyle(Town::jacket, Town::closedJacket);
+    Town::pickFirstTie();
+    waitForChange();
+    CHECK(town.wardrobe.worn() == Ids({Town::shirt, Town::slacks, Town::jacket, Town::dark}));
+    CHECK_EQUAL(town.wardrobe.styleOf(Town::dark), Town::underJacket);
+
+    test::press(buttons::circle);
+    test::choose("Tops");
+    test::choose("Jackets");
+    test::choose("None");
+    waitForChange();
+    CHECK(town.wardrobe.worn() == town.withDark);
+    CHECK_EQUAL(town.wardrobe.styleOf(Town::dark), Town::overShirt);
+
+    /* A jacket from the shops is worn in the usual way, over a T-shirt. */
+    CHECK(test::choose("Suit jacket"));
+    waitForChange();
+    CHECK(town.wardrobe.worn() == Ids({Tee, Town::slacks, Town::jacket, Town::dark}));
+    CHECK_EQUAL(town.wardrobe.styleOf(Town::jacket), Town::usual);
+    CHECK_EQUAL(town.wardrobe.styleOf(Town::dark), Town::usual);
+}
+
+TEST(keepsATieInASavedOutfitAfterARestart) {
+    test::start();
+    using Town = TownWithLenders;
+    Town town;
+    Town::pickFirstTie();
+    waitForChange();
+    test::press(buttons::circle);
+    test::choose("Save current outfit here");
+    test::frame();
+    CHECK(test::shows("For men, 3 pieces"));
+    town.wardrobe.wear(town.plain);
+    Town::settle();
+    CHECK_EQUAL(town.wardrobe.lent(), 0);
+    test::press(test::openCombo);
+    const std::string saved = test::game.saved;
+    CHECK(saved.find("outfit0=") != std::string::npos);
+
+    test::start(saved.c_str());
+    const Town later;
+    test::choose("Wear saved outfit");
+    waitForChange();
+    CHECK(later.wardrobe.worn() == later.withDark);
+    CHECK_EQUAL(later.wardrobe.styleOf(Town::dark), Town::overShirt);
+    CHECK_EQUAL(later.wardrobe.lent(), 1);
+}
+
+TEST(aSavedOutfitWaitsAsAWhole) {
+    test::start();
+    using Town = TownWithLenders;
+    Town town;
+    Town::pickFirstTie();
+    waitForChange();
+    test::press(buttons::circle);
+    test::choose("Save current outfit here");
+    const Ids other = {Town::slacks, Town::jacket};
+    town.wardrobe.wear(other);
+    Town::settle();
+    town.wardrobe.canLend = false;
+    test::choose("Wear saved outfit");
+    test::frames(100);
+    CHECK(town.wardrobe.worn() == other);
+    test::frames(210);
+    CHECK_EQUAL(test::game.help, "It did not load. Try again.");
+    CHECK(town.wardrobe.worn() == other);
+    CHECK_EQUAL(town.wardrobe.lent(), 0);
+}
+
+TEST(bringsATieBackWithUndo) {
+    test::start();
+    using Town = TownWithLenders;
+    const Town town;
+    Town::pickFirstTie();
+    waitForChange();
+    test::press(buttons::padLeft);
+    Town::settle();
+    CHECK_EQUAL(town.wardrobe.lent(), 0);
+    test::press(buttons::circle);
+    test::choose("Undo last change");
+    waitForChange();
+    CHECK(town.wardrobe.worn() == town.withDark);
+    CHECK_EQUAL(town.wardrobe.lent(), 1);
+}
+
+TEST(locksAnOutfitWithATie) {
+    test::start();
+    using Town = TownWithLenders;
+    Town town;
+    Town::pickFirstTie();
+    waitForChange();
+    test::press(buttons::circle);
+    test::choose("Lock outfit");
+    test::frames(120);
+    town.wardrobe.wear(town.plain);
+    town.wardrobe.canLend = false; /* a slow one */
+    test::frames(200);
+    town.wardrobe.canLend = true;
+    test::frames(120);
+    CHECK(town.wardrobe.worn() == town.withDark);
+    CHECK_EQUAL(town.wardrobe.lent(), 1);
+
+    /* The lock does not bring back what the user takes off. */
+    test::choose("Accessories");
+    CHECK(test::select("Tie"));
+    test::press(buttons::padLeft);
+    test::frames(300);
+    CHECK(town.wardrobe.worn() == town.plain);
+    CHECK_EQUAL(town.wardrobe.lent(), 0);
+    test::press(buttons::circle);
+    test::choose("Lock outfit");
+}
+
+TEST(leavesNoTieBehindForSomebodyElse) {
+    test::start();
+    using Town = TownWithLenders;
+    Town town;
+    town.wardrobe.canLend = false;
+    Town::pickFirstTie();
+    waitForChange();
+    Town::become(2);
+    town.wardrobe.canLend = true;
+    waitForChange();
+    CHECK(town.wardrobe.worn() == town.plain);
+    Town::settle();
+    CHECK_EQUAL(town.wardrobe.lent(), 0);
+
+    /* An outfit of the story takes the place of one with a tie. */
+    test::press(buttons::padRight);
+    waitForChange();
+    CHECK(town.wardrobe.worn() == town.withDark);
+    town.wardrobe.wear({Town::slacks, Town::jacket});
+    Town::settle();
+    CHECK(test::shows(">None<"));
+    CHECK_EQUAL(town.wardrobe.lent(), 0);
+}
+
+TEST(dropsATieThatIsStillLoadingForNewClothes) {
+    test::start();
+    using Town = TownWithLenders;
+    Town town;
+    town.wardrobe.canLend = false;
+    Town::pickFirstTie();
+    waitForChange();
+    allowNewOutfit(); /* as the page for the models does */
+    town.wardrobe.canLend = true;
+    Town::settle();
+    CHECK(town.wardrobe.worn() == town.plain);
+    CHECK_EQUAL(town.wardrobe.lent(), 0);
+}
+
+TEST(disablingAllModsTakesALentTieOff) {
+    test::start();
+    using Town = TownWithLenders;
+    const Town town;
+    test::choose("Save current outfit here"); /* the page with the tie is not in the menu any more then */
+    Town::pickFirstTie();
+    waitForChange();
+    test::press(buttons::circle);
+    test::choose("Tops");
+    switchAllOff();
+    Town::settle();
+    CHECK(town.wardrobe.worn() == town.plain);
+    CHECK_EQUAL(town.wardrobe.lent(), 0);
+    undoAllOff();
+    waitForChange();
+    CHECK(town.wardrobe.worn() == town.withDark);
+}
+
+TEST(disablingAllModsLeavesTheTieOfAnOutfitOfTheGame) {
+    test::start();
+    using Town = TownWithTies;
+    constexpr uint32_t ownTie = 0xc2919766;
+    Town town(FakeWardrobe::men);
+    town.wardrobe.add(ownTie, ClothesSlot::Neckwear);
+    const Ids own = {Town::blouse, Town::slacks, ownTie};
+    town.wardrobe.wear(own);
+    test::putRest(needs<outfitNeeds>);
+    test::choose("Accessories");
+    CHECK(test::shows(">Tie 1<"));
+    switchAllOff();
+    test::frames(100);
+    CHECK(town.wardrobe.worn() == own);
+}
+
+TEST(givesATieBackBeforeAnotherBuildTakesOver) {
+    test::start();
+    using Town = TownWithLenders;
+    const Town town;
+    Town::pickFirstTie();
+    waitForChange();
+    test::game.host.shared->leave.isAsked = 1;
+    test::frames(300);
+    CHECK(test::game.host.shared->leave.stage == LeaveBox::Stage::Gone);
+    CHECK(town.wardrobe.worn() == town.plain);
+    CHECK_EQUAL(town.wardrobe.lent(), 0);
+}
+
+TEST(offersTheTiesOfMenOnlyToMen) {
+    test::start();
+    const TownWithLenders town(FakeWardrobe::women);
+    test::choose("Accessories");
+    CHECK(test::shows("Watches"));
+    CHECK(!test::shows("Tie"));
 }
 
 TEST(namesAnOutfit) {
