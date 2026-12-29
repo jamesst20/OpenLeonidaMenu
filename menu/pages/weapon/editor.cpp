@@ -577,6 +577,50 @@ Page woodPage = {
     .opened = [](const Page & /*page*/) { openListed(woodPage, wood); },
 };
 
+/* What is in a slot with a page, by the name that the page shows. */
+class WornName {
+  public:
+    /* Returns the item with it. */
+    Item showOn(const Item &item, const Slot &slot) {
+        slot_ = &slot;
+        part_ = {};
+        return item.with(this).shows(write);
+    }
+
+  private:
+    static void write(TextWriter &out, const Item &item);
+
+    /* The names take a while to find, so only for another part. */
+    void update() {
+        const WeaponPart worn = bench.partIn(slot_->slot);
+        if (worn == part_) {
+            return;
+        }
+        static Option room[mostListed];
+        static OptionList options(room);
+        part_ = worn;
+        name_[0] = '\0';
+        options.collect(slot_->slot);
+        for (int32_t i = 0; i < options.size(); i++) {
+            if (options[i].part == worn) {
+                TextWriter(name_).append(options[i].name);
+            }
+        }
+    }
+
+    const Slot *slot_ = nullptr;
+    WeaponPart part_;
+    char name_[sizeof(Option::name)] = {};
+};
+
+WornName wornNames[count(surfaces) + 2]; /* with camo and wood */
+
+void WornName::write(TextWriter &out, const Item &item) {
+    WornName &worn = wornNames[&item.context<WornName>() - wornNames];
+    worn.update();
+    out.append(worn.part_ ? worn.name_ : "None");
+}
+
 /* A page for each colour and finish. */
 Page surfacePages[count(surfaces)];
 Item surfaceItems[surfaceCount];
@@ -593,7 +637,7 @@ void openSurfaces(Page &page, int32_t first) {
     for (int32_t i = first; i < first + surfaceCount; i++) {
         if (bench.has(surfaces[i].slot)) {
             surfacePages[i] = {.title = surfaces[i].label, .items = {listedItems, 1}, .opened = openSurface};
-            surfaceItems[used++] = Submenu(surfaces[i].label, surfacePages[i]);
+            surfaceItems[used++] = wornNames[i].showOn(Submenu(surfaces[i].label, surfacePages[i]), surfaces[i]);
         }
     }
     page.items = bench.isReady() ? List<const Item>(surfaceItems, used) : List<const Item>(noGun);
@@ -660,7 +704,7 @@ List<const Item> writeEditor() {
     add(Info("Weapon", writeGunName));
     add(Submenu("Attachments", attachmentsPage).icon(icons::gun));
     if (bench.has(camo.slot)) {
-        add(Submenu("Camo", camoPage).icon(icons::brush));
+        add(wornNames[count(surfaces)].showOn(Submenu("Camo", camoPage).icon(icons::brush), camo));
     }
     if (layoutSlot.show(WeaponSlot::CamoLayout, "Camo layout")) {
         add(layoutSlot.item());
@@ -668,7 +712,7 @@ List<const Item> writeEditor() {
     add(Submenu("Colours", coloursPage).icon(icons::brush));
     add(Submenu("Finishes", finishesPage).icon(icons::brush));
     if (bench.has(wood.slot)) {
-        add(Submenu("Wood", woodPage).icon(icons::brush));
+        add(wornNames[count(surfaces) + 1].showOn(Submenu("Wood", woodPage).icon(icons::brush), wood));
     }
     if (reticleSlot.show(WeaponSlot::Reticle, "Reticle")) {
         add(reticleSlot.item());
