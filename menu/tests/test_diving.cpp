@@ -1,6 +1,7 @@
 #include "check.hpp"
 #include "fake_car.hpp"
 #include "recorded.hpp"
+#include "rows.hpp"
 #include "vehicle/control_abi.hpp"
 
 #include "ol/ol.hpp"
@@ -64,8 +65,8 @@ void openDriving() {
     test::put(menu::values::engineBroken, offsetof(Engine, isBroken));
     test::putRest(needs<Vehicle::engineNeeds>);
     test::openMenu();
-    CHECK(test::choose("Vehicle Menu"));
-    CHECK(test::choose("Driving"));
+    CHECK(rows::choose("Vehicles"));
+    CHECK(rows::choose("Boost, jump & fly"));
 }
 
 } // namespace
@@ -80,7 +81,7 @@ TEST(infiniteNitroNeedsNoOtherSwitch) {
     SetVelocity::use();
     test::putRest(needs<Entity::velocityNeeds>);
     HasNitrous::result = 0;
-    CHECK(test::choose("Infinite nitro"));
+    CHECK(rows::choose("Infinite nitro"));
     test::frames(3);
     CHECK_EQUAL(SetNitrous::count, 0); /* it has no tank */
     CHECK_EQUAL(SetVelocity::count, 0);
@@ -97,7 +98,7 @@ TEST(infiniteNitroNeedsNoOtherSwitch) {
 
 TEST(drivesOnTheSeaFloorOnlyWhileItIsDeep) {
     openDriving();
-    CHECK(test::choose("Drive under water"));
+    CHECK(rows::choose("Drive under water"));
     test::frame();
     CHECK(cleared.empty());
     CHECK_EQUAL(Breath::count, 0);
@@ -112,7 +113,7 @@ TEST(drivesOnTheSeaFloorOnlyWhileItIsDeep) {
     CHECK(StartEngine::count > 0);
     CHECK_EQUAL(Breath::args[2].f, 100000.0F);
 
-    CHECK(test::choose("Drive under water"));
+    CHECK(rows::choose("Drive under water"));
     test::frame();
     CHECK_EQUAL(Breath::args[2].f, -1.0F);
 }

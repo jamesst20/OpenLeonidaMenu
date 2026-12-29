@@ -1,6 +1,7 @@
 #include "check.hpp"
 #include "fake_car.hpp"
 #include "fake_pictures.hpp"
+#include "rows.hpp"
 
 #include "core/api_box.hpp"
 #include "core/preview.hpp"
@@ -33,8 +34,8 @@ class Shop {
                      {FirstRim, SecondRim, LastRim, Wing});
         test::putRest(needs<Vehicle::partNeeds>);
         test::openMenu();
-        test::choose("Vehicle Menu");
-        test::choose("Customize");
+        rows::choose("Vehicles");
+        rows::choose("Parts");
     }
 
     test::FakePictures pictures;
@@ -52,14 +53,14 @@ TEST(rimsShowTheirPicture) {
     test::start();
     const Shop shop;
     fake::loadedTextures = {fiveSpokePicture, meshPicture};
-    test::choose("Wheels");
-    test::choose("Rims (3)");
-    test::select("Rims 1");
+    rows::choose("Wheels");
+    rows::choose("Rims (3)");
+    rows::select("Rims 1");
     CHECK_EQUAL(shownPicture(), fiveSpokePicture);
-    test::select("Rims 2");
+    rows::select("Rims 2");
     CHECK_EQUAL(shownPicture(), meshPicture);
     CHECK_EQUAL(FakeCar::wornParts(), 4U); /* looking changes nothing */
-    test::select("Rims 3");
+    rows::select("Rims 3");
     CHECK(!isPreviewVisible());
     CHECK_EQUAL(shownPicture(), 0U);
 }
@@ -67,10 +68,10 @@ TEST(rimsShowTheirPicture) {
 TEST(partsWithoutAPictureShowNone) {
     test::start();
     const Shop shop;
-    test::choose("Bodywork");
-    test::choose("Spoiler (1)");
+    rows::choose("Bodywork");
+    rows::choose("Spoiler (1)");
     CHECK(!isPreviewVisible()); /* None */
-    test::select("Spoiler 1");
+    rows::select("Spoiler 1");
     CHECK(!isPreviewVisible());
 }
 
@@ -79,7 +80,7 @@ TEST(otherAppsGetThePictureOfARim) {
     const Shop shop;
     ApiBox &box = test::game.host.shared->api;
     box.request = {.number = 1, .call = ApiBox::Call::Page};
-    copyText(box.request.path, "vehicle_menu/customize/wheels/rims");
+    copyText(box.request.path, "vehicles/customize/parts/wheels/rims");
     box.asked = 1;
     test::frame();
     const std::string answer(box.answer, box.length);

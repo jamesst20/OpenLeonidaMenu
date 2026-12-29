@@ -1,6 +1,7 @@
 #include "check.hpp"
 #include "common/parts_abi.hpp"
 #include "fake_street.hpp"
+#include "rows.hpp"
 
 #include "common/fight.hpp"
 #include "common/parts.hpp"
@@ -49,12 +50,12 @@ void openCompanions() {
                         Vehicle::seatNeeds, Entity::moveNeeds, natives::pedStopTasks, natives::pedAccuracy>);
     Street::addCar();
     test::openMenu();
-    CHECK(test::choose("Bodyguard Menu"));
-    CHECK(test::choose("Companions"));
+    CHECK(rows::choose("People"));
+    CHECK(rows::choose("Company & pets"));
 }
 
 Person makeClone(int32_t role) {
-    CHECK(test::select("Clone of me"));
+    CHECK(rows::select("Clone of me"));
     for (int32_t i = 0; i < role; i++) {
         test::press(buttons::padRight);
     }
@@ -75,7 +76,7 @@ TEST(aCloneLooksLikeThePlayerAndFollows) {
     CHECK_EQUAL(CloseList::count, 1);
     CHECK_EQUAL(Follow::args[0].u, clone.handle().lo);
 
-    CHECK(test::choose("Delete clones"));
+    CHECK(rows::choose("Delete clones"));
     CHECK(Street::isGone(clone));
 }
 
@@ -86,17 +87,17 @@ TEST(anEnemyCloneAttacks) {
     CHECK_EQUAL(static_cast<uint32_t>(SetGroup::args[2].u), static_cast<uint32_t>(PersonGroup::HatesPlayer));
     CHECK_EQUAL(Street::Attack::args[0].u, clone.handle().lo);
     CHECK_EQUAL(Street::Attack::args[2].u, Player::current().handle().lo);
-    CHECK(test::choose("Delete clones"));
+    CHECK(rows::choose("Delete clones"));
 }
 
 TEST(passengersRideAlongUntilTheyAreLetOut) {
     openCompanions();
     const Vehicle car(Street::Entities::handle(0));
-    CHECK(test::choose("Passengers in my car"));
+    CHECK(rows::choose("Passengers in my car"));
     CHECK(test::game.message == "Get in a vehicle first.");
 
     Street::sit(Player::current(), car, seats::driver);
-    CHECK(test::choose("Passengers in my car"));
+    CHECK(rows::choose("Passengers in my car"));
     test::frames(60);
     CHECK_EQUAL(Street::next, 4);
     for (int32_t seat = seats::passenger; seat < 3; seat++) {
@@ -104,7 +105,7 @@ TEST(passengersRideAlongUntilTheyAreLetOut) {
     }
     CHECK_EQUAL(Wander::count, 0);
 
-    CHECK(test::choose("Let them out"));
+    CHECK(rows::choose("Let them out"));
     test::frames(60);
     CHECK(!Street::person(1).vehicle());
     CHECK_EQUAL(Wander::count, 3);
@@ -116,8 +117,8 @@ TEST(onlyTheOnesInsideLeaveByTheDoor) {
     const Vehicle car(Street::Entities::handle(0));
     test::put(natives::vehicleInsideSeats, +[](NativeContext *context) { context->result[0].i = 2; });
     Street::sit(Player::current(), car, seats::driver);
-    CHECK(test::choose("Also on the roof and hood"));
-    CHECK(test::choose("Passengers in my car"));
+    CHECK(rows::choose("Also on the roof and hood"));
+    CHECK(rows::choose("Passengers in my car"));
     test::frames(60);
 
     static std::map<uint64_t, int32_t> asked;
@@ -126,20 +127,20 @@ TEST(onlyTheOnesInsideLeaveByTheDoor) {
     stopped.clear();
     test::put(menu::natives::pedLeaveVehicle, +[](NativeContext *context) { asked[context->args[0].u]++; });
     test::put(natives::pedStopTasks, +[](NativeContext *context) { stopped[context->args[0].u]++; });
-    CHECK(test::choose("Let them out"));
+    CHECK(rows::choose("Let them out"));
     CHECK_EQUAL(asked.size(), 1);
     CHECK_EQUAL(asked[Street::person(1).handle().lo], 1);
     CHECK_EQUAL(stopped.size(), 2);
     CHECK_EQUAL(stopped[Street::person(2).handle().lo], 1);
     CHECK_EQUAL(stopped[Street::person(3).handle().lo], 1);
-    CHECK(test::choose("Also on the roof and hood"));
+    CHECK(rows::choose("Also on the roof and hood"));
 }
 
 TEST(passengersLeaveACarThatThePlayerLeftBehind) {
     openCompanions();
     const Vehicle car(Street::Entities::handle(0));
     Street::sit(Player::current(), car, seats::driver);
-    CHECK(test::choose("Passengers in my car"));
+    CHECK(rows::choose("Passengers in my car"));
     test::frames(60);
     Street::getOut(Player::current());
     test::frames(60);
@@ -154,7 +155,7 @@ TEST(asksOnePassengerForEachSeatEvenWhenNobodyGetsIn) {
     const Vehicle car(Street::Entities::handle(0));
     test::put(natives::pedIntoVehicle, +[](NativeContext * /*context*/) {});
     Street::sit(Player::current(), car, seats::driver);
-    CHECK(test::choose("Passengers in my car"));
+    CHECK(rows::choose("Passengers in my car"));
     test::frames(60);
     CHECK_EQUAL(Street::next, 4);
 }

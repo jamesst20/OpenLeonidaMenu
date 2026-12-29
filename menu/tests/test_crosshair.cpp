@@ -1,5 +1,6 @@
 #include "check.hpp"
 #include "game.hpp"
+#include "rows.hpp"
 
 #include "ol/ol.hpp"
 
@@ -50,8 +51,8 @@ void openWeapons() {
         +[](NativeContext *context) { std::memcpy(context->args[2].p, &held, sizeof held); });
     held = Weapon::KloseK17;
     test::openMenu();
-    CHECK(test::choose("Weapon Menu"));
-    CHECK(test::select("Crosshair style"));
+    CHECK(rows::choose("Weapons"));
+    CHECK(rows::select("Crosshair style"));
 }
 
 } // namespace

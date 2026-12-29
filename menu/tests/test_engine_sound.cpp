@@ -1,4 +1,5 @@
 #include "groups.hpp"
+#include "rows.hpp"
 #include "vehicle/engine_sound_abi.hpp"
 
 #include "check.hpp"
@@ -94,21 +95,21 @@ void openSounds() {
     test::put(menu::values::audioSounds, 0x10);
     test::put(menu::values::modelSounds, offsetof(Model, sounds));
     test::openMenu();
-    CHECK(test::choose("Vehicle Menu"));
-    CHECK(test::choose("Engine sound"));
+    CHECK(rows::choose("Vehicles"));
+    CHECK(rows::choose("Engine sound"));
 }
 
 void chooseFrom(VehicleKind kind, int32_t entry) {
     const CatalogGroup &group = groupOf(kind);
-    CHECK(test::choose(labelOf(group).c_str()));
-    CHECK(test::choose(group.entries[entry].name));
+    CHECK(rows::choose(labelOf(group).c_str()));
+    CHECK(rows::choose(group.entries[entry].name));
 }
 
 } // namespace
 
 TEST(givesTheEngineOfAnotherVehicleAndTheOwnOneBack) {
     openSounds();
-    CHECK(test::choose("Its own sound"));
+    CHECK(rows::choose("Its own sound"));
     CHECK(playing.sound == &engines[0]);
     CHECK_EQUAL(changes, 1);
     CHECK(test::game.message.find("its own sound again") != std::string::npos);
@@ -121,11 +122,11 @@ TEST(givesTheEngineOfAnotherVehicleAndTheOwnOneBack) {
 TEST(showsWhoseEngineItIsOnTheRow) {
     openSounds();
     const std::string borrowed = std::string(">") + groupOf(VehicleKind::Super).entries[0].name + "<";
-    CHECK(test::choose("Its own sound"));
+    CHECK(rows::choose("Its own sound"));
     test::press(buttons::circle);
     test::frame();
     CHECK(test::shows(">Its own<"));
-    CHECK(test::choose("Engine sound"));
+    CHECK(rows::choose("Engine sound"));
     chooseFrom(VehicleKind::Super, 0);
     test::press(buttons::circle);
     test::press(buttons::circle);
@@ -137,10 +138,10 @@ TEST(showsWhoseEngineItIsOnTheRow) {
 TEST(leavesTheEngineSoundWhenItCannotChange) {
     openSounds();
     voice[0x1e] = 2; /* about to stop */
-    CHECK(test::choose("Its own sound"));
+    CHECK(rows::choose("Its own sound"));
     voice[0x1e] = 1;
     playing.sound = nullptr;
-    CHECK(test::choose("Its own sound"));
+    CHECK(rows::choose("Its own sound"));
     playing.sound = &engines[0];
     chooseFrom(VehicleKind::Super, 1); /* it has none */
     CHECK_EQUAL(changes, 0);

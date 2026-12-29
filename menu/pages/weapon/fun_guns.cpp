@@ -96,13 +96,28 @@ constexpr Setting settings[] = {
 constexpr const OffsetId *punchNeeds =
     needs<menu::natives::pedCanRagdoll, nearbyNeeds, menu::natives::pedMeleeTarget, natives::entitySetVelocity>;
 
-constexpr Item items[] = {
+constexpr Item noLimitItems[] = {
+    Toggle("Shoot anywhere (no-gun places too)", shootAnywhere)
+        .needs(needs<shootAnywhereNeeds>)
+        .about("Lets you use weapons where the game forbids it"),
+    Toggle("Hurt protected people, vehicles", hurtProtected)
+        .needs(needs<hurtProtectedNeeds>)
+        .about("Lets you hurt those the game protects; aim at them first"),
+};
+
+constexpr Item shootThingsItems[] = {
     Toggle("Teleport gun", teleportGun)
         .needs(needs<shotNeeds, Player::teleportNeeds>)
         .about("Takes you to the place you shoot"),
     Toggle("Shoot vehicles", shootVehicles)
         .needs(needs<shotNeeds, vehicleNeeds>)
         .about("Every shot also throws a random car"),
+    Choice("Shoot peds", shootPeople, shootPeopleNames)
+        .needs(needs<shotNeeds, personNeeds>)
+        .about("Every shot also throws a person or an animal"),
+};
+
+constexpr Item gravityGunItems[] = {
     Toggle("Gravity gun (hold R2)", gravityGun)
         .needs(needs<cameraRayNeeds, natives::entitySetVelocity, addresses::entityObject>)
         .about("Lifts what you look at; let go of R2 to throw it; on foot only"),
@@ -113,22 +128,14 @@ constexpr Item items[] = {
     Toggle("Pull in / out (L1 / R1)", canPull)
         .partOf(gravityGun)
         .about("Moves what you hold with the gravity gun closer or further away"),
-    Choice("Shoot peds", shootPeople, shootPeopleNames)
-        .needs(needs<shotNeeds, personNeeds>)
-        .about("Every shot also throws a person or an animal"),
-    Section("Without limits"),
-    Toggle("Shoot anywhere (no-gun places too)", shootAnywhere)
-        .needs(needs<shootAnywhereNeeds>)
-        .about("Lets you use weapons where the game forbids it"),
-    Toggle("Hurt protected people, vehicles", hurtProtected)
-        .needs(needs<hurtProtectedNeeds>)
-        .about("Lets you hurt those the game protects; aim at them first"),
-    Section("Melee"),
+};
+
+constexpr Item punchItems[] = {
     Toggle("Super punch", superPunch).needs(punchNeeds).about("Your punches send people and vehicles flying"),
-    Toggle("Explosive punch", explosivePunch).needs(punchNeeds).about("What you punch flies away and then explodes"),
     Number("Punch power", punchPower, punchRange)
         .partOf([] { return superPunch || explosivePunch; })
         .about("How far Super punch and Explosive punch throw"),
+    Toggle("Explosive punch", explosivePunch).needs(punchNeeds).about("What you punch flies away and then explodes"),
     Toggle("One hit kill (melee)", deadlyPunch).needs(punchNeeds).about("Whoever you hit in a fight dies"),
 };
 
@@ -136,4 +143,7 @@ constexpr Item items[] = {
 
 const Feature funGunsFeature = {.settings = settings, .frame = frame};
 
-const Page funGunsPage = {.title = "Fun guns", .items = items};
+const Rows noLimitRows = noLimitItems;
+const Rows shootThingsRows = shootThingsItems;
+const Rows gravityGunRows = gravityGunItems;
+const Rows punchRows = punchItems;

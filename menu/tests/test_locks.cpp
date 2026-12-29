@@ -2,6 +2,7 @@
 #include "common/door_abi.hpp"
 #include "fake_entities.hpp"
 #include "recorded.hpp"
+#include "rows.hpp"
 
 #include "ol/ol.hpp"
 
@@ -59,8 +60,7 @@ void setLocked(NativeContext *context) {
 
 void openLocks() {
     test::openMenu();
-    CHECK(test::choose("World Menu"));
-    CHECK(test::choose("Doors & safes"));
+    CHECK(rows::choose("World"));
 }
 
 void startWithDoors() {
@@ -133,11 +133,11 @@ void putCode(int32_t group, int32_t place, uint32_t name) {
 
 TEST(opensLockedDoorsAndLocksThemAgain) {
     startWithDoors();
-    CHECK(test::choose("Master key (opens locked doors)"));
+    CHECK(rows::choose("Master key (opens locked doors)"));
     test::frames(30);
     CHECK(!doors[0].locked());
     CHECK(!doors[1].locked());
-    CHECK(test::choose("Master key (opens locked doors)"));
+    CHECK(rows::choose("Master key (opens locked doors)"));
     test::frame();
     CHECK(doors[0].locked());
     CHECK_EQUAL(doors[0].decides, 0);
@@ -147,11 +147,11 @@ TEST(givesAMissionItsLockBack) {
     startWithDoors();
     doors[0] = {.isLocked = false, .decides = 1, .answers = 1};
     doors[1] = {.isLocked = false};
-    CHECK(test::choose("Master key (opens locked doors)"));
+    CHECK(rows::choose("Master key (opens locked doors)"));
     test::frames(30);
     CHECK(!doors[0].locked());
     CHECK_EQUAL(doors[1].decides, 0);
-    CHECK(test::choose("Master key (opens locked doors)"));
+    CHECK(rows::choose("Master key (opens locked doors)"));
     test::frame();
     CHECK_EQUAL(doors[0].decides, 1);
     CHECK_EQUAL(doors[0].answers, 1);
@@ -162,10 +162,10 @@ TEST(learnsAllSafeCodesAfterAskingOnce) {
     putCode(0, 3, 0x111);
     putCode(1, 15, 0x222);
     learned.push_back(0x111);
-    CHECK(test::choose("Learn all safe codes (for good)"));
+    CHECK(rows::choose("Learn all safe codes (for good)"));
     test::frames(20);
     CHECK_EQUAL(learned.size(), 1U);
-    CHECK(test::choose("Learn all safe codes (for good)"));
+    CHECK(rows::choose("Learn all safe codes (for good)"));
     test::frames(20);
     CHECK_EQUAL(learned.size(), 2U);
     CHECK_EQUAL(learned.back(), 0x222U);

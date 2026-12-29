@@ -1,9 +1,12 @@
 #pragma once
 
+#include "common/arranged.hpp"
+
 #include "ol/ol.hpp"
 
-extern const ol::Page particlesPage;
+extern const Rows particleRows;
 extern const ol::Feature particlesFeature;
+extern const Rows moreParticleRows;
 
 inline constexpr auto cashBurst = ol::Particle::named("exp_grd_breach_cash", "exp_core");
 inline constexpr auto bloodMist = ol::Particle::named("blood_mist_prop", "core_blood");

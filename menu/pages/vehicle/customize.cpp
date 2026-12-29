@@ -804,7 +804,7 @@ VehiclePart partRoom[mostInSlot];
 const Feature customizeFeature = {.init = [] { garage.forget(); }};
 
 Page customizePage = {
-    .title = "Customize",
+    .title = "Parts",
     .items = noVehicle,
     .opened =
         [](const Page & /*page*/) {

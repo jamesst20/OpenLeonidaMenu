@@ -1698,59 +1698,74 @@ constexpr CatalogEntry utilities[] = {
     place("LPL Substation - Wild Hog Point", -6483.6F, 3477.2F, 6.1F),
 };
 
-constexpr CatalogGroup all[] = {
-    {.name = "Strip Clubs", .entries = stripClubs},
-    {.name = "Nightclubs", .entries = nightclubs},
-    {.name = "Abandoned", .entries = abandoned},
-    {.name = "Activities", .entries = activities},
-    {.name = "Airports", .entries = airports},
-    {.name = "Banks", .entries = banks},
-    {.name = "Barbers", .entries = barbers},
-    {.name = "Bars & Clubs", .entries = barsClubs},
-    {.name = "Car Dealers", .entries = carDealers},
-    {.name = "Car Washes", .entries = carWashes},
+constexpr CatalogGroup shops[] = {
     {.name = "Clothing Stores", .entries = clothingStores},
     {.name = "Convenience Stores", .entries = convenienceStores},
-    {.name = "EV Chargers", .entries = evChargers},
     {.name = "Electronics", .entries = electronics},
-    {.name = "Fire Stations", .entries = fireStations},
-    {.name = "Food & Drink", .entries = foodDrink},
-    {.name = "Gang Territory", .entries = gangTerritory},
-    {.name = "Garages", .entries = garages},
-    {.name = "Gas Stations", .entries = gasStations},
     {.name = "Gun Stores", .entries = gunStores},
+    {.name = "Jewelry Stores", .entries = jewelryStores},
+    {.name = "Liquor Stores", .entries = liquorStores},
+    {.name = "Pawn Shops", .entries = pawnShops},
+    {.name = "Pharmacies", .entries = pharmacies},
+    {.name = "Barbers", .entries = barbers},
+    {.name = "Tattoo Parlors", .entries = tattooParlors},
+};
+
+constexpr CatalogGroup nightlife[] = {
+    {.name = "Food & Drink", .entries = foodDrink},
+    {.name = "Bars & Clubs", .entries = barsClubs},
+    {.name = "Strip Clubs", .entries = stripClubs},
+    {.name = "Nightclubs", .entries = nightclubs},
+};
+
+constexpr CatalogGroup fun[] = {
+    {.name = "Activities", .entries = activities},
     {.name = "Gyms", .entries = gyms},
-    {.name = "Hospitals", .entries = hospitals},
+    {.name = "Shooting Ranges", .entries = shootingRanges},
+    {.name = "Hunting Spots", .entries = huntingSpots},
+};
+
+constexpr CatalogGroup forCars[] = {
+    {.name = "Car Dealers", .entries = carDealers},   {.name = "Car Washes", .entries = carWashes},
+    {.name = "EV Chargers", .entries = evChargers},   {.name = "Garages", .entries = garages},
+    {.name = "Gas Stations", .entries = gasStations}, {.name = "Impound Lots", .entries = impoundLots},
+    {.name = "Mod Shops", .entries = modShops},       {.name = "Pay 'n' Sprays", .entries = payNSprays},
+};
+
+constexpr CatalogGroup homes[] = {
     {.name = "Hotels & Motels", .entries = hotelsMotels},
     {.name = "Houses", .entries = houses},
-    {.name = "Hunting Spots", .entries = huntingSpots},
-    {.name = "Impound Lots", .entries = impoundLots},
-    {.name = "Industrial", .entries = industrial},
-    {.name = "Jewelry Stores", .entries = jewelryStores},
-    {.name = "Landmarks", .entries = landmarks},
-    {.name = "Liquor Stores", .entries = liquorStores},
-    {.name = "Loan Offices", .entries = loanOffices},
-    {.name = "Marinas", .entries = marinas},
-    {.name = "Mod Shops", .entries = modShops},
-    {.name = "Offices", .entries = offices},
-    {.name = "Other", .entries = other},
-    {.name = "Pawn Shops", .entries = pawnShops},
-    {.name = "Pay 'n' Sprays", .entries = payNSprays},
-    {.name = "Pharmacies", .entries = pharmacies},
+    {.name = "Residential", .entries = residential},
+    {.name = "Safehouses", .entries = safehouses},
+};
+
+constexpr CatalogGroup travel[] = {
+    {.name = "Airports", .entries = airports},   {.name = "Marinas", .entries = marinas},
+    {.name = "Ships", .entries = ships},         {.name = "Transit Stations", .entries = transitStations},
+    {.name = "Transport", .entries = transport},
+};
+
+constexpr CatalogGroup city[] = {
+    {.name = "Banks", .entries = banks},         {.name = "Loan Offices", .entries = loanOffices},
+    {.name = "Offices", .entries = offices},     {.name = "Services", .entries = services},
+    {.name = "Hospitals", .entries = hospitals}, {.name = "Fire Stations", .entries = fireStations},
+};
+
+constexpr CatalogGroup forbidden[] = {
     {.name = "Police Stations", .entries = policeStations},
     {.name = "Prisons", .entries = prisons},
-    {.name = "Residential", .entries = residential},
     {.name = "Restricted Areas", .entries = restrictedAreas},
-    {.name = "Safehouses", .entries = safehouses},
-    {.name = "Services", .entries = services},
-    {.name = "Ships", .entries = ships},
-    {.name = "Shooting Ranges", .entries = shootingRanges},
-    {.name = "Tattoo Parlors", .entries = tattooParlors},
-    {.name = "Transit Stations", .entries = transitStations},
-    {.name = "Transport", .entries = transport},
-    {.name = "Utilities", .entries = utilities},
+    {.name = "Gang Territory", .entries = gangTerritory},
 };
+
+constexpr CatalogGroup industry[] = {
+    {.name = "Industrial", .entries = industrial}, {.name = "Utilities", .entries = utilities},
+    {.name = "Landmarks", .entries = landmarks},   {.name = "Abandoned", .entries = abandoned},
+    {.name = "Other", .entries = other},
+};
+
+constexpr List<const CatalogGroup> kinds[] = {shops, nightlife, fun, forCars, homes, travel, city, forbidden, industry};
 
 } // namespace
 
-const List<const CatalogGroup> placeGroups = all;
+const List<const List<const CatalogGroup>> placeGroups = kinds;

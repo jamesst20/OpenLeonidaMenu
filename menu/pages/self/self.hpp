@@ -1,15 +1,19 @@
 #pragma once
 
+#include "common/arranged.hpp"
+
 #include "ol/ol.hpp"
 
-extern const ol::Page selfPage;
+extern const Rows healRows;
 extern const ol::Feature selfFeature;
 
 /* Whether nothing can hurt the player, by god mode or as Hulk. */
 bool isPlayerProtected();
 
 /* Health & body */
-extern const ol::Page bodyPage;
+extern const Rows healthRows;
+extern const Rows cleanBodyRows;
+extern const Rows suicideRows;
 extern const ol::Feature bodyFeature;
 
 /* Takes away blood, marks, dirt and water. */
@@ -22,7 +26,9 @@ extern const ol::List<const ol::CatalogEntry> foodItems;
 extern const ol::List<const ol::CatalogEntry> drinkItems;
 
 /* Movement */
-extern const ol::Page movementPage;
+extern const Rows runJumpRows;
+extern const Rows glideRows;
+extern const Rows noClipRows;
 extern const ol::Feature movementFeature;
 extern bool noRagdoll;
 void bracePlayer();   /* they stay on their feet for a moment, such as when they knock somebody over */
@@ -37,29 +43,42 @@ extern const ol::Feature jetpackFeature;
 ol::Vec3 stickDirection();
 
 /* Abilities */
-extern const ol::Page abilitiesPage;
+extern const Rows seatbeltRows;
+extern const Rows swimFallRows;
+extern const Rows flyRows;
+extern const Rows powerRows;
+extern const Rows explodeMyselfRows;
 extern const ol::Feature abilitiesFeature;
 extern bool hulk; /* god mode, super jump and super punch at once */
 
 /* Walk on water / air, flight */
-extern const ol::Page flightPage;
+extern const Rows walkOnWaterRows;
+extern const Rows floatingCarRows;
 extern const ol::Feature flightFeature;
 
 /* Body, look, sound */
-extern const ol::Page lookPage;
+extern const Rows painSoundRows;
+extern const Rows walkStyleRows;
+extern const Rows thinBodyRows;
+extern const Rows flashInvisibleRows;
 extern const ol::Feature lookFeature;
 
 /* Forcefield */
-extern const ol::Page forcefieldPage;
+extern const Rows forcefieldRows;
 extern const ol::Feature forcefieldFeature;
 
 /* Stealth & invisibility */
-extern const ol::Page stealthPage;
+extern const Rows invisibleRows;
+extern const Rows stepNoiseRows;
 extern const ol::Feature stealthFeature;
 
 /* Possess and clone */
-extern const ol::Page possessPage;
+extern const Rows cloneMyselfRows;
+extern const Rows possessRows;
 extern const ol::Feature possessFeature;
+
+/* Clones made with "Clone yourself". Returns false when there are none. */
+bool deleteCloneOfMyself();
 bool isInAnotherBody(); /* while their own stands around, or is gone */
 ol::Person ownBody();   /* also while they are in another one; empty when it is gone */
 

@@ -20,7 +20,8 @@ bool noCrimes;
 bool policeOnMap;
 int32_t difficulty;
 int32_t limit;            /* 0 for the game's own, or one more than the stars */
-int32_t stars;            /* the choice on the page */
+int32_t stars;            /* on the page: what the player has, or has just chosen */
+int32_t framesToShow;     /* until the game has taken over a choice */
 int32_t frozenStars = -1; /* before the switch has seen the level */
 
 /* Also on in incognito mode. */
@@ -165,8 +166,17 @@ class Unaware {
     static inline FixedList<Person, 64> people_;
 };
 
+void showStars(const Player &player) {
+    if (framesToShow > 0) {
+        framesToShow--;
+    } else {
+        stars = player.wantedLevel();
+    }
+}
+
 void frame() {
     const Player player = Player::current();
+    showStars(player);
     isIgnoredByPolice = ignored || incognito;
     for (EntitySwitch &each : switches) {
         each.update(player);
@@ -194,6 +204,7 @@ void frame() {
 }
 
 void setStars() {
+    framesToShow = 60;
     frozenStars = stars;
     Player::current().setWantedLevel(stars);
 }
@@ -214,19 +225,20 @@ constexpr IntRange starRange = {.min = 0, .max = Player::mostStars, .step = 1, .
 
 constexpr const OffsetId *levelNeeds = needs<Player::wantedNeeds>;
 
-constexpr Item items[] = {
-    Section("Status"),
-    Info("Wanted level",
-         [](TextWriter &out) { out.append(Player::current().wantedLevel(), " of ", Player::mostStars, " stars"); })
-        .icon(icons::star)
-        .needs(levelNeeds),
-    Section("Wanted level"),
-    Number("Set wanted stars", stars, starRange, "/6").icon(icons::star).onChange(setStars).needs(levelNeeds),
-    Action("Clear wanted level", clear).icon(icons::starOutline).needs(levelNeeds),
+constexpr Item wantedItems[] = {
+    Number("Wanted level", stars, starRange, "/6").icon(icons::star).onChange(setStars).needs(levelNeeds),
     Toggle("Never wanted", neverWanted)
         .icon(icons::cctvOff)
         .needs(needs<Player::wantedNeeds, menu::natives::policeActive>)
         .about("You lose your stars at once whenever you get any"),
+    Action("Clear wanted level", clear).icon(icons::starOutline).needs(levelNeeds),
+    Toggle("Police ignore me", ignored)
+        .icon(icons::policeStation)
+        .needs(needs<menu::natives::policeIgnore, menu::natives::crimesIgnore>)
+        .about("The police leave you alone and new crimes add no stars; the ones you have stay"),
+};
+
+constexpr Item policeItems[] = {
     Toggle("Freeze wanted level", frozen)
         .icon(icons::cctv)
         .needs(levelNeeds)
@@ -238,11 +250,6 @@ constexpr Item items[] = {
         .withoutPosition()
         .needs(needs<natives::wantedMax, natives::wantedPoints, natives::wantedSetMaxPoints>)
         .about("You never get more stars than this"),
-    Section("Police"),
-    Toggle("Police ignore me", ignored)
-        .icon(icons::policeStation)
-        .needs(needs<menu::natives::policeIgnore, menu::natives::crimesIgnore>)
-        .about("The police leave you alone and new crimes add no stars; the ones you have stay"),
     Toggle("Police on map", policeOnMap)
         .needs(needs<mapMarkNeeds, nearbyNeeds, menu::natives::pedGroup, natives::entityHealth>)
         .about("Marks up to 16 police officers within 250 m"),
@@ -256,4 +263,5 @@ constexpr Item items[] = {
 
 const Feature wantedFeature = {.settings = settings, .frame = frame};
 
-const Page wantedPage = {.title = "Wanted Level Menu", .items = items};
+const Rows wantedRows = wantedItems;
+const Rows policeRows = policeItems;

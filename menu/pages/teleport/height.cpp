@@ -50,4 +50,4 @@ constexpr Item items[] = {
 
 const Feature heightFeature = {.settings = settings};
 
-const Page heightPage = {.title = "Movement & height", .items = items};
+const Page heightPage = {.title = "A few steps", .items = items};

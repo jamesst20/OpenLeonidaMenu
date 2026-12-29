@@ -3,6 +3,7 @@
 #include "fake_entities.hpp"
 #include "fake_natives.hpp"
 #include "recorded.hpp"
+#include "rows.hpp"
 
 #include "ol/ol.hpp"
 
@@ -118,20 +119,20 @@ void openConsumables() {
     test::put(natives::entityPosition, answerPosition);
     test::putRest(needs<propNeeds, Entity::removeNeeds, natives::entityKeep, Entity::moveNeeds, Inventory::itemNeeds>);
     test::openMenu();
-    CHECK(test::choose("Self Menu"));
-    CHECK(test::choose("Consumables Menu"));
-    CHECK(test::select("Put it"));
+    CHECK(rows::choose("Player"));
+    CHECK(rows::choose("Food, drinks and medicine"));
+    CHECK(rows::select("Put it"));
     test::press(buttons::padRight);
-    CHECK(test::select("Amount"));
+    CHECK(rows::select("Amount"));
     test::press(buttons::padRight);
-    CHECK(test::choose("Food (22)"));
+    CHECK(rows::choose("Food (22)"));
 }
 
 } // namespace
 
 TEST(anItemOnTheGroundIsPickedUp) {
     openConsumables();
-    CHECK(test::choose("Apple"));
+    CHECK(rows::choose("Apple"));
     test::frames(20);
     CHECK_EQUAL(made, 1);
     CHECK_EQUAL(given, 0);
@@ -154,7 +155,7 @@ TEST(anItemOnTheGroundIsPickedUp) {
 
 TEST(anItemWithoutAModelCannotLieOnTheGround) {
     openConsumables();
-    CHECK(test::choose("Muesli"));
+    CHECK(rows::choose("Muesli"));
     test::frames(20);
     CHECK_EQUAL(made, 0);
     CHECK(test::game.message.find("no object") != std::string::npos);

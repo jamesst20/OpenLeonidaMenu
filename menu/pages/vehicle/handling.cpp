@@ -288,7 +288,7 @@ const Setting settings[] = {
 constexpr const OffsetId *numberNeeds = needs<handlingNeeds, menu::addresses::handlingEngine,
                                               menu::addresses::handlingWheels, menu::addresses::handlingBody>;
 
-constexpr Item items[] = {
+constexpr Item handlingItems[] = {
     Number("Engine power", engine, strongRange, "%").needs(numberNeeds),
     Number("Top speed", topSpeed, speedRange, "%").needs(needs<menu::natives::vehicleTopSpeed>),
     Number("Brake force", brakes, strongRange, "%").needs(numberNeeds),
@@ -299,7 +299,6 @@ constexpr Item items[] = {
         .about("How well the tyres hold while the car slides; low is good for drifting"),
     Number("Steering lock", steering, steeringRange, "%").needs(numberNeeds).about("How far the front wheels can turn"),
     Number("Mass", mass, massRange, "%").needs(numberNeeds).about("A heavy car pushes others away more easily"),
-    Section("Grip, brakes and steering of another vehicle"),
     Action("Copy this vehicle's handling", copyHandling)
         .needs(numberNeeds)
         .about("Remembers how it drives, to use it in another vehicle"),
@@ -307,7 +306,6 @@ constexpr Item items[] = {
         .onChange(changeUseCopied)
         .needs(numberNeeds)
         .about("Every vehicle you drive gets the grip, brakes and steering you copied"),
-    Section("Back to normal"),
     Action("Reset handling", reset).about("Everything on this page back to 100 %, and Drift mode off"),
 };
 
@@ -318,4 +316,4 @@ bool noSpeedCap;
 
 const Feature handlingFeature = {.settings = settings, .frame = frame};
 
-const Page handlingPage = {.title = "Handling", .items = items};
+const Rows handlingRows = handlingItems;

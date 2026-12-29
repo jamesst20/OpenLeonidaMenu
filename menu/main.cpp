@@ -28,6 +28,7 @@
 #include "stats/character.hpp"
 #include "stats/stats.hpp"
 #include "teleport/teleport.hpp"
+#include "tree/tree.hpp"
 #include "vehicle/customize.hpp"
 #include "vehicle/disguise.hpp"
 #include "vehicle/garage.hpp"
@@ -58,32 +59,11 @@
 
 #include "ol/ol.hpp"
 
-/* The first page and the features in use. To add or remove a menu, edit the two lists below. */
+/* The features in use. The pages are in tree/. */
 
 using namespace ol;
 
 namespace {
-
-constexpr Item items[] = {
-    Submenu("Quick access", quickAccessPage).icon(icons::star),
-    Submenu("Self Menu", selfPage).icon(icons::heart),
-    Submenu("Player Model Menu", modelPage).icon(icons::hanger),
-    Submenu("Stats Menu", statsPage).icon(icons::weights),
-    Submenu("Wanted Level Menu", wantedPage).icon(icons::star),
-    Submenu("Vehicle Menu", vehiclePage).icon(icons::car),
-    Submenu("Teleport Menu", teleportPage).icon(icons::pin),
-    Submenu("Weapon Menu", weaponPage).icon(icons::gun),
-    Submenu("World Menu", worldPage).icon(icons::umbrella),
-    Submenu("Object Spooner Menu", spoonerPage).icon(icons::backpack),
-    Submenu("Bodyguard Menu", bodyguardPage).icon(icons::people),
-    Submenu("Animations Menu", animationsPage).icon(icons::people),
-    Submenu("Particles Menu", particlesPage).icon(icons::umbrella),
-    Submenu("Misc Menu", miscPage).icon(icons::chest),
-    Submenu("Settings Menu", settingsPage).icon(icons::toolbox),
-    Submenu("About", aboutPage).icon(icons::starWrench),
-};
-
-constexpr Page mainPage = {.title = "Main Menu", .items = items};
 
 /* clang-format off */
 const Feature *const features[] = {
@@ -213,4 +193,4 @@ const Feature *const features[] = {
 
 } // namespace
 
-const MenuDefinition ol::menuDefinition = {.firstPage = mainPage, .features = features};
+const MenuDefinition ol::menuDefinition = {.firstPage = mainPage, .features = features, .prepare = arrangePages};

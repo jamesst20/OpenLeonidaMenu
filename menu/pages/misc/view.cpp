@@ -156,9 +156,7 @@ constexpr Setting settings[] = {
 constexpr const OffsetId *shakeNeeds =
     needs<menu::natives::cameraShake, menu::natives::cameraShaking, menu::natives::cameraStopShake>;
 
-constexpr Item viewItems[] = {
-    Submenu("Player Camera", playerCameraPage),
-    Submenu("Camera", cameraPage),
+constexpr Item shakeItems[] = {
     Choice("Camera shake", shake, shakeNames).onChange(stopShake).needs(shakeNeeds),
     Number("Shake amount", shakeAmount, amountRange)
         .partOf([] { return shake != 0; })
@@ -167,7 +165,7 @@ constexpr Item viewItems[] = {
         .about("For Camera shake"),
 };
 
-constexpr Item effectItems[] = {
+constexpr Item screenEffectItems[] = {
     Toggle("Night vision", nightVision).needs(needs<effectNeeds>),
     Toggle("Night vision goggles", nightGoggles)
         .needs(needs<effectNeeds, Clothes::needs>)
@@ -176,7 +174,6 @@ constexpr Item effectItems[] = {
     Toggle("Drunk mode", drunk)
         .needs(needs<effectNeeds, menu::natives::pedDrunk>)
         .about("You walk as if you were drunk, and the picture shows it"),
-    Section("All screen effects"),
     Submenu("All screen effects", allEffectsPage)
         .shows(writeChosenEffect)
         .about("Every effect of the game; only one at a time"),
@@ -191,5 +188,5 @@ bool aimNightVision;
 
 const Feature viewFeature = {.settings = settings, .frame = frame};
 
-const Page viewPage = {.title = "View & Camera", .items = viewItems};
-const Page effectsPage = {.title = "Screen Effects", .items = effectItems};
+const Rows shakeRows = shakeItems;
+const Rows screenEffectRows = screenEffectItems;

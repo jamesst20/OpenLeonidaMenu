@@ -2,6 +2,7 @@
 #include "fake_keyboard.hpp"
 #include "fake_radio.hpp"
 #include "recorded.hpp"
+#include "rows.hpp"
 
 #include "misc/my_music.hpp"
 #include "ol/ol.hpp"
@@ -56,9 +57,9 @@ struct MusicPage {
 
     static void open() {
         test::openMenu();
-        CHECK(test::choose("Misc Menu"));
-        CHECK(test::choose("Radio Menu"));
-        CHECK(test::choose("My music"));
+        CHECK(rows::choose("Screen & sound"));
+        CHECK(rows::choose("Radio & my music"));
+        CHECK(rows::choose("My music"));
     }
 
     /* What the loader does with the song that was asked for. */
@@ -78,7 +79,7 @@ TEST(playsMyMusicOnAStationOfItsOwn) {
     page.addSongs({"First", "Second"});
     MusicPage::open();
     CHECK(page.radio.isHidden(ownPlace));
-    CHECK(test::choose("My music on the radio"));
+    CHECK(rows::choose("My music on the radio"));
     CHECK_EQUAL(tuned.back(), ownStation);
     CHECK(!page.radio.isHidden(ownPlace));
     CHECK_EQUAL(page.song(), 1U);
@@ -90,10 +91,10 @@ TEST(playsMyMusicOnAStationOfItsOwn) {
     CHECK_EQUAL(page.song(), 2U);
     page.answer(MusicBox::SongState::Ended);
     CHECK_EQUAL(page.song(), 1U);
-    CHECK(test::choose("Previous song"));
+    CHECK(rows::choose("Previous song"));
     CHECK_EQUAL(page.song(), 2U);
 
-    CHECK(test::choose("My music on the radio"));
+    CHECK(rows::choose("My music on the radio"));
     test::frames(2);
     CHECK_EQUAL(page.song(), 0U);
     CHECK_EQUAL(tuned.back(), textKeyOf(rock));
@@ -105,14 +106,14 @@ TEST(startsMyMusicWithTheChosenSong) {
     const MusicPage page;
     page.addSongs({"First", "Second", "Third"});
     MusicPage::open();
-    CHECK(test::choose("Choose a song"));
-    CHECK(test::choose("Second"));
+    CHECK(rows::choose("Choose a song"));
+    CHECK(rows::choose("Second"));
     CHECK_EQUAL(tuned.back(), ownStation);
     CHECK_EQUAL(page.song(), 2U);
     page.answer(MusicBox::SongState::Ended);
     CHECK_EQUAL(page.song(), 3U);
     test::press(buttons::circle);
-    CHECK(test::choose("My music on the radio"));
+    CHECK(rows::choose("My music on the radio"));
     test::frames(2);
 }
 
@@ -122,14 +123,14 @@ TEST(startsWithASongThatWasFound) {
     fake::Keyboard::use();
     page.addSongs({"First", "Second", "Third"});
     MusicPage::open();
-    CHECK(test::choose("Choose a song"));
+    CHECK(rows::choose("Choose a song"));
     test::press(buttons::r3);
     fake::Keyboard::confirm("second");
     test::press(buttons::cross);
     CHECK_EQUAL(page.song(), 2U);
     test::press(buttons::circle);
     test::press(buttons::circle);
-    CHECK(test::choose("My music on the radio"));
+    CHECK(rows::choose("My music on the radio"));
     test::frames(2);
 }
 
@@ -138,7 +139,7 @@ TEST(leavesOutSongsThatDoNotWork) {
     const MusicPage page;
     page.addSongs({"First", "Second"});
     MusicPage::open();
-    CHECK(test::choose("My music on the radio"));
+    CHECK(rows::choose("My music on the radio"));
     test::frame();
     page.answer(MusicBox::SongState::Failed);
     CHECK_EQUAL(page.song(), 2U);
@@ -154,8 +155,8 @@ TEST(shufflesEachSongOnce) {
     const MusicPage page;
     page.addSongs({"A", "B", "C", "D", "E"});
     MusicPage::open();
-    CHECK(test::choose("Shuffle"));
-    CHECK(test::choose("My music on the radio"));
+    CHECK(rows::choose("Shuffle"));
+    CHECK(rows::choose("My music on the radio"));
     test::frame();
     std::set<uint32_t> played;
     for (int32_t i = 0; i < 5; i++) {
@@ -163,8 +164,8 @@ TEST(shufflesEachSongOnce) {
         page.answer(MusicBox::SongState::Ended);
     }
     CHECK_EQUAL(played.size(), 5U);
-    CHECK(test::choose("Shuffle"));
-    CHECK(test::choose("My music on the radio"));
+    CHECK(rows::choose("Shuffle"));
+    CHECK(rows::choose("My music on the radio"));
     test::frames(2);
 }
 
@@ -173,10 +174,10 @@ TEST(findsTheSongAgainAfterTheFolderChanged) {
     const MusicPage page;
     page.addSongs({"B", "C"});
     MusicPage::open();
-    CHECK(test::choose("My music on the radio"));
+    CHECK(rows::choose("My music on the radio"));
     test::frame();
     page.answer(MusicBox::SongState::Playing);
-    CHECK(test::choose("Look for new songs"));
+    CHECK(rows::choose("Look for new songs"));
     page.box.songCount = 0;
     page.answer(MusicBox::SongState::Playing); /* a frame while the loader still writes */
     page.addSongs({"A", "B", "C"});
@@ -184,7 +185,7 @@ TEST(findsTheSongAgainAfterTheFolderChanged) {
     test::frame();
     page.answer(MusicBox::SongState::Ended);
     CHECK_EQUAL(page.song(), 3U);
-    CHECK(test::choose("My music on the radio"));
+    CHECK(rows::choose("My music on the radio"));
     test::frames(2);
 }
 
@@ -192,10 +193,10 @@ TEST(asksForSongsInTheFolder) {
     test::start();
     const MusicPage page;
     MusicPage::open();
-    CHECK(test::choose("My music on the radio"));
+    CHECK(rows::choose("My music on the radio"));
     CHECK_EQUAL(test::game.message, std::string("Put songs into ") + files::music + " first.");
     CHECK(tuned.empty());
-    CHECK(test::choose("Choose a song"));
+    CHECK(rows::choose("Choose a song"));
     CHECK(test::shows("No songs"));
 }
 
@@ -205,10 +206,10 @@ TEST(turnsTheRadioOffAgainWhenItWasOff) {
     page.addSongs({"First"});
     Station::result = 255;
     MusicPage::open();
-    CHECK(test::choose("My music on the radio"));
+    CHECK(rows::choose("My music on the radio"));
     CHECK_EQUAL(tuned.back(), ownStation);
     test::frame();
-    CHECK(test::choose("My music on the radio"));
+    CHECK(rows::choose("My music on the radio"));
     CHECK_EQUAL(tuned.back(), 0U);
     test::frames(2);
     CHECK(page.radio.isHidden(ownPlace));
@@ -219,15 +220,15 @@ TEST(goesBackToMyMusicForAChosenSong) {
     const MusicPage page;
     page.addSongs({"First", "Second"});
     MusicPage::open();
-    CHECK(test::choose("My music on the radio"));
+    CHECK(rows::choose("My music on the radio"));
     test::frame();
     Station::result = rockPlace;
-    CHECK(test::choose("Choose a song"));
-    CHECK(test::choose("Second"));
+    CHECK(rows::choose("Choose a song"));
+    CHECK(rows::choose("Second"));
     CHECK_EQUAL(tuned.size(), 2U);
     CHECK_EQUAL(tuned.back(), ownStation);
     test::press(buttons::circle);
-    CHECK(test::choose("My music on the radio"));
+    CHECK(rows::choose("My music on the radio"));
     test::frames(2);
 }
 
@@ -241,13 +242,13 @@ TEST(showsTheNameOfMySongInTheGame) {
     Title::result = textKeyOf("2002S");
     Artist::result = textKeyOf("2002A");
     MusicPage::open();
-    CHECK(test::choose("Choose a song"));
-    CHECK(test::choose("The Band - My Song"));
+    CHECK(rows::choose("Choose a song"));
+    CHECK(rows::choose("The Band - My Song"));
     test::press(buttons::circle);
     test::frames(2);
     CHECK_EQUAL(gameText(textKeyOf("2002S")), "My Song");
     CHECK_EQUAL(gameText(textKeyOf("2002A")), "The Band");
-    CHECK(test::choose("Next song"));
+    CHECK(rows::choose("Next song"));
     test::frame();
     CHECK_EQUAL(gameText(textKeyOf("2002S")), "Other");
     CHECK_EQUAL(gameText(textKeyOf("2002A")), "");
@@ -256,6 +257,6 @@ TEST(showsTheNameOfMySongInTheGame) {
     test::frame();
     CHECK_EQUAL(gameText(textKeyOf("2002S")), "Hidden Song");
     CHECK_EQUAL(gameText(textKeyOf("2002A")), "Hidden Band");
-    CHECK(test::choose("My music on the radio"));
+    CHECK(rows::choose("My music on the radio"));
     test::frames(2);
 }

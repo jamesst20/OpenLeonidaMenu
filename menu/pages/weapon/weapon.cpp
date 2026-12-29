@@ -49,20 +49,7 @@ const Setting settings[] = {
     {"carry_every_gun", carryAllGuns, false},
 };
 
-constexpr Item items[] = {
-    Submenu("Give weapon", givePage).icon(icons::gun),
-    Submenu("Special weapons", variantsPage)
-        .icon(icons::gun)
-        .about("Weapons with a look of their own, such as those of the characters"),
-    Submenu("Weapon Editor (held gun)", editorPage)
-        .icon(icons::gunSwap)
-        .about("Attachments, colours and finishes for the gun in your hand"),
-    Submenu("Inventory", inventoryPage),
-    Submenu("Aimbot", aimbotPage),
-    Submenu("Bullets", bulletsPage),
-    Submenu("Fun guns", funGunsPage),
-    Submenu("Gun modes and aim", gunModesPage),
-    Section("Ammo"),
+constexpr Item ammoItems[] = {
     Toggle("Infinite ammo", infiniteAmmo)
         .needs(needs<menu::natives::pedInfiniteAmmo>)
         .about("Your ammo never gets less, but you still have to reload"),
@@ -73,7 +60,9 @@ constexpr Item items[] = {
     Action("Refill clip", refillClip)
         .needs(needs<ammoNeeds>)
         .about("Loads the gun in your hand without using your ammo"),
-    Section("Crosshair"),
+};
+
+constexpr Item crosshairItems[] = {
     Choice("Crosshair style", crosshair, crosshairNames)
         .needs(needs<crosshairNeeds>)
         .about("For the weapon in your hand; Game gives back its own"),
@@ -92,4 +81,5 @@ Vec3 muzzle() {
 
 const Feature weaponFeature = {.settings = settings, .frame = frame};
 
-const Page weaponPage = {.title = "Weapon Menu", .items = items};
+const Rows ammoRows = ammoItems;
+const Rows crosshairRows = crosshairItems;

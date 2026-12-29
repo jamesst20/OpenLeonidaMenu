@@ -101,14 +101,17 @@ constexpr Setting settings[] = {
     {"minimap_zoom", minimapZoom, minimapZoomNames, 0},
 };
 
-constexpr Item items[] = {
+constexpr Item revealMapItems[] = {
+    Action("Reveal the whole map (for good)", [] { revealer.press(); })
+        .needs(needs<menu::natives::mapReveal>)
+        .about("It stays in your save, so you have to press it twice"),
+};
+
+constexpr Item mapItems[] = {
     minimapShapeItem,
     Choice("Minimap zoom", minimapZoom, minimapZoomNames)
         .needs(needs<menu::natives::minimapZoom>)
         .about("Far shows more of the map; does nothing with the shape Circle"),
-    Action("Reveal the whole map (for good)", [] { revealer.press(); })
-        .needs(needs<menu::natives::mapReveal>)
-        .about("It stays in your save, so you have to press it twice"),
     Toggle("Show the name of each area", showsAreaNames)
         .needs(needs<areaNamesNeeds>)
         .about("When you get to another part of the map"),
@@ -140,4 +143,5 @@ const Feature mapFeature = {
         },
 };
 
-const Page mapPage = {.title = "Map Menu", .items = items};
+const Rows revealMapRows = revealMapItems;
+const Rows mapRows = mapItems;

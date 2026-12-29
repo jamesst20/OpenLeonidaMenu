@@ -1,8 +1,11 @@
 #pragma once
 
+#include "common/arranged.hpp"
+
 #include "ol/ol.hpp"
 
-extern const ol::Page weaponPage;
+extern const Rows ammoRows;
+extern const Rows crosshairRows;
 extern const ol::Feature weaponFeature;
 
 bool isPlayerShooting();
@@ -58,13 +61,16 @@ using GunSource = int32_t (*)(ol::List<OwnedGun> room);
 void editGuns(ol::Page &page, GunSource source);
 
 extern const ol::Page inventoryPage;
+extern const Rows parachuteRows;
 extern const ol::Feature inventoryFeature;
 extern bool carryAllGuns;
 
-extern const ol::Page bulletsPage;
+extern const Rows bulletRows;
+extern const Rows quietExplosionRows;
 extern const ol::Feature bulletsFeature;
 
 extern const ol::Page aimbotPage;
+extern const Rows steadyAimRows;
 extern const ol::Feature aimbotFeature;
 
 /* Points at the nearest target once, when the player starts to aim. */
@@ -75,14 +81,21 @@ inline constexpr auto targetNeeds = ol::listOf<ol::nearbyNeeds, ol::cameraRayNee
                                                menu::natives::pedGroup, ol::natives::pedVehicle>;
 inline constexpr auto aimbotNeeds = ol::listOf<targetNeeds, menu::natives::cameraAim>;
 
-extern const ol::Page gunModesPage;
+extern const Rows aimModeRows;
+extern const Rows invisibleWeaponRows;
+extern const Rows moreBulletRows;
+extern const Rows impactRows;
+extern const Rows gunModeRows;
 extern const ol::Feature gunModesFeature;
 
 /* What needs to know where a shot ends. */
 inline constexpr auto shotNeeds = ol::listOf<ol::cameraRayNeeds, menu::natives::pedShooting>;
 
 /* Fun guns, with Shoot vehicles, Shoot peds and the punches */
-extern const ol::Page funGunsPage;
+extern const Rows noLimitRows;
+extern const Rows shootThingsRows;
+extern const Rows gravityGunRows;
+extern const Rows punchRows;
 extern const ol::Feature funGunsFeature;
 
 extern const ol::Feature shootFeature;

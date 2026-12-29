@@ -2,6 +2,7 @@
 #include "fake_entities.hpp"
 #include "fake_natives.hpp"
 #include "recorded.hpp"
+#include "rows.hpp"
 
 #include "ol/ol.hpp"
 
@@ -89,8 +90,8 @@ void openPaired() {
     played.clear();
     isBlocked = false;
     test::openMenu();
-    CHECK(test::choose("Animations Menu"));
-    CHECK(test::choose("Paired animations"));
+    CHECK(rows::choose("Animations"));
+    CHECK(rows::choose("With somebody"));
 }
 
 } // namespace
@@ -99,7 +100,7 @@ TEST(playsBothHalvesTogether) {
     openPaired();
     addPerson(0, {.x = 8.0F});
     addPerson(1, {.x = 3.0F});
-    CHECK(test::choose("Trip up"));
+    CHECK(rows::choose("Trip up"));
     test::frames(3);
     CHECK(played.empty());
     CHECK(Load::count > 0);
@@ -117,7 +118,7 @@ TEST(playsBothHalvesTogether) {
     test::frames(5);
     CHECK_EQUAL(played.size(), 2);
     const int32_t stops = Stop::count;
-    CHECK(test::choose("Stop animation"));
+    CHECK(rows::choose("Stop animation"));
     CHECK_EQUAL(Stop::count, stops + 2);
 }
 
@@ -125,27 +126,27 @@ TEST(theOtherOneCanBegin) {
     openPaired();
     addPerson(0, {.x = 3.0F});
     Loaded::result = 1;
-    CHECK(test::select("Who begins"));
+    CHECK(rows::select("Who begins"));
     test::press(buttons::padRight);
-    CHECK(test::choose("Shove"));
+    CHECK(rows::choose("Shove"));
     test::frame();
     CHECK_EQUAL(played.size(), 2);
     CHECK_EQUAL(played[0].person, Entities::handle(0).lo);
     CHECK_EQUAL(played[0].clip, textKeyOf("gym_bro_shove_front_lvl_2_v1_att"));
-    CHECK(test::select("Who begins"));
+    CHECK(rows::select("Who begins"));
     test::press(buttons::padLeft);
 }
 
 TEST(needsSomebodyAndSomeRoom) {
     openPaired();
     Loaded::result = 1;
-    CHECK(test::choose("Shove"));
+    CHECK(rows::choose("Shove"));
     test::frame();
     CHECK(test::game.message.find("Stand near somebody") != std::string::npos);
 
     addPerson(0, {.x = 3.0F});
     isBlocked = true;
-    CHECK(test::choose("Shove"));
+    CHECK(rows::choose("Shove"));
     test::frame();
     CHECK(test::game.message.find("no room") != std::string::npos);
     CHECK(played.empty());

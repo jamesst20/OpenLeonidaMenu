@@ -90,24 +90,23 @@ const Setting settings[] = {
     {"push_bullets", pushing, false},
 };
 
-constexpr Item items[] = {
-    Choice("Explosive bullets", explosive, explosionNames)
-        .needs(needs<shotNeeds, natives::pedExplosion>)
-        .about("Your shots explode where they hit, but not close to you"),
-    Choice("Explosion size", size, sizeNames).partOf([] { return explosive != 0; }).withoutPosition(),
+constexpr Item bulletItems[] = {
     Toggle("One shot kill", oneShot)
         .needs(needs<shotNeeds, natives::entitySetHealth, natives::vehicleExplode>)
         .about("People you shoot die, and vehicles explode"),
     Toggle("Rapid fire (hold R2)", rapid)
         .needs(needs<cameraRayNeeds, bulletNeeds>)
         .about("Aim with L2 and hold R2 to shoot many more bullets"),
+    Choice("Explosive bullets", explosive, explosionNames)
+        .needs(needs<shotNeeds, natives::pedExplosion>)
+        .about("Your shots explode where they hit, but not close to you"),
+    Choice("Explosion size", size, sizeNames).partOf([] { return explosive != 0; }).withoutPosition(),
     Toggle("Fire ammo (hit point burns)", fire)
         .needs(needs<shotNeeds, natives::pedExplosion>)
         .about("Starts a fire where you hit, but not close to you"),
     Toggle("Forcefield bullets", pushing)
         .needs(needs<shotNeeds, natives::entitySetVelocity>)
         .about("What you shoot is thrown away from you"),
-    Section("Special"),
     Choice("Bullet type", bulletType, bulletTypeNames)
         .needs(needs<shotNeeds, specialBulletNeeds>)
         .about("Your gun also fires a rocket or a stun bullet; rockets not within 10 m"),
@@ -117,7 +116,9 @@ constexpr Item items[] = {
     Toggle("Flamethrower (hold R2)", flamethrower)
         .needs(needs<flamethrowerNeeds>)
         .about("Fire comes from your hands, up to 12 m; also without a gun, on foot only"),
-    Section("Explosions"),
+};
+
+constexpr Item quietExplosionItems[] = {
     Toggle("No explosion effects", noExplosionEffects)
         .needs(needs<explosionNeeds>)
         .about("Explosions show no fire or smoke, but still do damage"),
@@ -128,4 +129,5 @@ constexpr Item items[] = {
 
 const Feature bulletsFeature = {.settings = settings, .frame = frame};
 
-const Page bulletsPage = {.title = "Bullets", .items = items};
+const Rows bulletRows = bulletItems;
+const Rows quietExplosionRows = quietExplosionItems;

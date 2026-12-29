@@ -176,4 +176,4 @@ constexpr Item items[] = {
 
 const Feature waterFeature = {.settings = settings, .init = init, .frame = frame};
 
-const Page waterPage = {.title = "Water Menu", .items = items};
+const Page waterPage = {.title = "Water", .items = items};

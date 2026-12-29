@@ -1,6 +1,7 @@
 #include "check.hpp"
 #include "fake_street.hpp"
 #include "recorded.hpp"
+#include "rows.hpp"
 
 #include <cstring>
 
@@ -34,16 +35,16 @@ void openAnimations(const char *page) {
     std::memset(fake::playerObject + originField, 0xff, sizeof(uint32_t)); /* out in the world */
     test::putRest(needs<nearbyNeeds>);
     test::openMenu();
-    CHECK(test::choose("Animations Menu"));
-    CHECK(test::choose(page));
+    CHECK(rows::choose("Animations"));
+    CHECK(rows::choose(page));
 }
 
 } // namespace
 
 TEST(doesAThingUntilItIsStopped) {
     openAnimations("Things to do");
-    CHECK(test::choose("Sitting and lying (11)"));
-    CHECK(test::choose("Sit on the ground"));
+    CHECK(rows::choose("Sitting and lying (11)"));
+    CHECK(rows::choose("Sit on the ground"));
     CHECK_EQUAL(Do::count, 1);
     CHECK_EQUAL(Do::args[2].u, textKeyOf("sit_ground"));
     CHECK_EQUAL(Do::args[3].i, -1);
@@ -52,13 +53,13 @@ TEST(doesAThingUntilItIsStopped) {
     CHECK_EQUAL(Do::count, 1);
     const int32_t stops = Stop::count;
     test::press(buttons::circle);
-    CHECK(test::choose("Stop"));
+    CHECK(rows::choose("Stop"));
     CHECK_EQUAL(Stop::count, stops + 1);
 }
 
 TEST(keepsAFaceUntilItIsNormalAgain) {
-    openAnimations("Face and walk");
-    CHECK(test::select("Face"));
+    openAnimations("Face & walk");
+    CHECK(rows::select("Face"));
     test::frames(300);
     CHECK_EQUAL(Mood::count + ClearMood::count, 0);
     test::press(buttons::padRight);
@@ -75,26 +76,26 @@ TEST(keepsAFaceUntilItIsNormalAgain) {
 }
 
 TEST(walksNormallyAgain) {
-    openAnimations("Face and walk");
-    CHECK(test::select("Walk"));
+    openAnimations("Face & walk");
+    CHECK(rows::select("Walk"));
     test::press(buttons::padRight);
     CHECK_EQUAL(WalkStyle::args[2].u, 0xb4de951e);
     test::press(buttons::padLeft);
     CHECK_EQUAL(WalkStyle::args[2].u, 0);
     const int32_t walks = WalkStyle::count;
-    CHECK(test::choose("My bodyguards too"));
+    CHECK(rows::choose("My bodyguards too"));
     test::frames(240);
     CHECK_EQUAL(WalkStyle::count, walks);
-    CHECK(test::choose("My bodyguards too"));
+    CHECK(rows::choose("My bodyguards too"));
 }
 
 TEST(leavesTheFightingStance) {
-    openAnimations("Face and walk");
-    CHECK(test::choose("Ready to fight"));
+    openAnimations("Face & walk");
+    CHECK(rows::choose("Ready to fight"));
     test::frame();
     CHECK_EQUAL(Stance::args[2].i, 1);
     CHECK_EQUAL(Stance::args[3].i, -1);
-    CHECK(test::choose("Ready to fight"));
+    CHECK(rows::choose("Ready to fight"));
     test::frame();
     CHECK_EQUAL(Stance::args[2].i, 0);
 }
