@@ -114,7 +114,7 @@ struct TownWithLenders {
     static constexpr uint32_t shirt = 80;
     static constexpr uint32_t slacks = 81;
     static constexpr uint32_t jacket = 82;
-    static constexpr uint32_t dark = 0xc2919766;    /* Tie 1 */
+    static constexpr uint32_t dark = 0xc2919766;    /* Navy, checked */
     static constexpr uint32_t striped = 0xa062151c; /* Tie 8 */
 
     static constexpr uint64_t manager = hashOf("a_m_m_aa_corporate_formal_mixed_high_00");
@@ -377,7 +377,7 @@ TEST(borrowsATieForAsLongAsItIsWorn) {
     const Town town;
     Town::pickFirstTie();
     waitForChange();
-    CHECK(test::shows(">Tie 1<"));
+    CHECK(test::shows(">Navy, checked<"));
     CHECK(town.wardrobe.worn() == town.withDark);
     CHECK_EQUAL(town.wardrobe.styleOf(Town::dark), Town::overShirt);
     test::frames(1000);
@@ -440,7 +440,7 @@ TEST(changesFromOneTieToAnother) {
         test::press(buttons::padRight);
     }
     waitForChange();
-    CHECK(test::shows(">Tie 8<"));
+    CHECK(test::shows(">Navy 1<"));
     CHECK(town.wardrobe.worn() == Ids({Town::shirt, Town::slacks, Town::striped}));
     CHECK_EQUAL(town.wardrobe.styleOf(Town::striped), Town::usual);
     Town::settle();
@@ -632,7 +632,7 @@ TEST(disablingAllModsLeavesTheTieOfAnOutfitOfTheGame) {
     town.wardrobe.wear(own);
     test::putRest(needs<outfitNeeds>);
     test::choose("Accessories");
-    CHECK(test::shows(">Tie 1<"));
+    CHECK(test::shows(">Navy, checked<"));
     switchAllOff();
     test::frames(100);
     CHECK(town.wardrobe.worn() == own);
