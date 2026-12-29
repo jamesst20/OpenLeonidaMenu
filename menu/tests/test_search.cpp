@@ -107,6 +107,24 @@ TEST(findsVehiclesByTheirMake) {
     CHECK_EQUAL(timesFound("karin futo x", VehicleModel::Futo85), 0);
     CHECK(timesFound("futo", VehicleModel::Futo85) > 100); /* by its name, it is in each list */
 
+    /* Nothing else is shown for a make, and everything for a part of one. */
+    const auto headingsElsewhere = [](const char *text) {
+        const Page &all = search(menuDefinition.firstPage, text);
+        int32_t elsewhere = 0;
+        for (const Item &item : all.items) {
+            if (item.kind() == ItemKind::Section && !std::string_view(item.label()).starts_with("Spawn Vehicle: ")) {
+                elsewhere++;
+            }
+        }
+        return elsewhere;
+    };
+    CHECK_EQUAL(headingsElsewhere("karin"), 0);
+    CHECK_EQUAL(headingsElsewhere("pegassi"), 0);
+    CHECK(headingsElsewhere("kari") > 0);
+    CHECK(headingsElsewhere("car") > 0);                            /* not only what Cartright makes */
+    CHECK_EQUAL(timesFound("emperor", VehicleModel::Emperor85), 1); /* by its name, beside those that Emperor makes */
+    CHECK_EQUAL(timesFound("emperor", VehicleModel::Sultan), 1);
+
     /* The biggest make fits. */
     const Page &found = search(menuDefinition.firstPage, "vapid");
     CHECK(std::string(found.items[found.items.size() - 1].label()) != "There is more: add a word");
