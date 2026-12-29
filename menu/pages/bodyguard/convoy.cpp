@@ -559,8 +559,7 @@ constexpr Item items[] = {
         .needs(needs<convoyNeeds>)
         .about("Your bodyguards drive behind you, and get out when you do"),
     Choice("Car", model, modelNames).about("What they drive when the menu brings a car for them"),
-    Info("In my garage", writeGarageSlot),
-    Submenu("Choose from my garage", garagePage),
+    Submenu("Choose from my garage", garagePage).shows(writeGarageSlot),
     Action("Take the nearest empty car", addNearestCar)
         .needs(needs<convoyNeeds, nearbyNeeds, Entity::moveNeeds>)
         .about("They use a car from the street instead of a new one"),
