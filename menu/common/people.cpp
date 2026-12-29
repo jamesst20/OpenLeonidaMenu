@@ -1,5 +1,7 @@
 #include "common/people.hpp"
 
+#include "common/catalog_name.hpp"
+
 using namespace ol;
 
 namespace {
@@ -2756,6 +2758,11 @@ const char *guideNameOf(const CatalogEntry &entry) {
         }
     }
     return nullptr;
+}
+
+const char *personName(uint64_t model) {
+    const char *const guideName = guideNameOf({.id = model});
+    return guideName ? guideName : nameIn(peopleGroups, model);
 }
 
 Sex sexOf(uint64_t model) {

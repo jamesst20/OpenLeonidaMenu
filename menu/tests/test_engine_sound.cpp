@@ -118,6 +118,22 @@ TEST(givesTheEngineOfAnotherVehicleAndTheOwnOneBack) {
     CHECK(test::game.help.find(groupOf(VehicleKind::Super).entries[0].name) != std::string::npos);
 }
 
+TEST(showsWhoseEngineItIsOnTheRow) {
+    openSounds();
+    const std::string borrowed = std::string(">") + groupOf(VehicleKind::Super).entries[0].name + "<";
+    CHECK(test::choose("Its own sound"));
+    test::press(buttons::circle);
+    test::frame();
+    CHECK(test::shows(">Its own<"));
+    CHECK(test::choose("Engine sound"));
+    chooseFrom(VehicleKind::Super, 0);
+    test::press(buttons::circle);
+    test::press(buttons::circle);
+    test::frame();
+    CHECK(test::shows(borrowed.c_str()));
+    CHECK(!test::shows(">Its own<"));
+}
+
 TEST(leavesTheEngineSoundWhenItCannotChange) {
     openSounds();
     voice[0x1e] = 2; /* about to stop */

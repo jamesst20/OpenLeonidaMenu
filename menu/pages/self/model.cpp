@@ -652,6 +652,12 @@ void remove(int32_t place) {
 
 } // namespace favourites
 
+void writeMyModel(TextWriter &out) {
+    if (const char *const name = personName(visibleModel())) {
+        out.append(name);
+    }
+}
+
 const char *nameOfModel(uint64_t model) {
     for (const CatalogGroup &group : peopleGroups) {
         for (const CatalogEntry &entry : group.entries) {
@@ -751,6 +757,7 @@ constexpr Item items[] = {
     Submenu("Adult", playerAdultPage).icon(icons::person),
     Section("Character"),
     Submenu("Model Changer", modelsPage)
+        .shows(writeMyModel)
         .needs(modelNeeds)
         .about("Play as other people or animals; your own body may stay where it is"),
     Toggle("Swap the whole body", swapsBody)

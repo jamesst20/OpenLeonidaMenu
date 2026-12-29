@@ -1,3 +1,4 @@
+#include "common/catalog_name.hpp"
 #include "common/fixed_list.hpp"
 #include "common/picture_change.hpp"
 #include "misc/misc.hpp"
@@ -139,6 +140,11 @@ void openEffects(const Page & /*page*/) {
 
 Page allEffectsPage = {.title = "All screen effects", .opened = openEffects, .keepsRows = true};
 
+void writeChosenEffect(TextWriter &out) {
+    const char *const name = nameIn(screenEffectGroups, chosenEffect);
+    out.append(name ? name : "None");
+}
+
 constexpr IntRange amountRange = {.min = 1, .max = 30, .step = 1, .initial = 10};
 constexpr IntRange strengthRange = {.min = 10, .max = 100, .step = 10, .initial = 100};
 
@@ -167,7 +173,9 @@ constexpr Item effectItems[] = {
         .needs(needs<effectNeeds, menu::natives::pedDrunk>)
         .about("You walk as if you were drunk, and the picture shows it"),
     Section("All screen effects"),
-    Submenu("All screen effects", allEffectsPage).about("Every effect of the game; only one at a time"),
+    Submenu("All screen effects", allEffectsPage)
+        .shows(writeChosenEffect)
+        .about("Every effect of the game; only one at a time"),
     Number("Strength", effectStrength, strengthRange, "%")
         .about("How strong the screen effect is, also for night vision"),
     Action("Stop screen effect", [] { chosenEffect = noEffect; }),
