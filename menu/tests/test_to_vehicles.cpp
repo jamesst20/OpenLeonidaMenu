@@ -4,6 +4,7 @@
 #include "fake_natives.hpp"
 #include "recorded.hpp"
 #include "rows.hpp"
+#include "vehicle/owned.hpp"
 
 #include "ol/ol.hpp"
 
@@ -13,6 +14,7 @@ namespace {
 
 using Enter = test::Recorded<natives::pedIntoVehicle>;
 using Place = test::Recorded<natives::entitySetPosition>;
+using Move = test::Recorded<natives::entityMove>;
 using Cars = test::FakeEntities<3>;
 
 constexpr size_t placeField = 0x70;
@@ -65,6 +67,73 @@ void openPage() {
     CHECK(rows::choose("Teleport"));
 }
 
+/* The list of the vehicles that Jason and Lucia own. The game has more in it than what matters here. */
+class FakeOwned {
+  public:
+    static void use() {
+        list_.count = 0;
+        test::put(menu::addresses::ownedVehicles, &pointer_);
+    }
+
+    static void add(uint32_t id, uint32_t user, uint32_t garage, uint32_t nameKey) {
+        uint8_t *const definition = definitions_[list_.count];
+        uint8_t *const vehicle = vehicles_[list_.count++];
+        std::memcpy(definition + 0x8, &nameKey, sizeof nameKey);
+        std::memcpy(vehicle + 0x38, &definition, sizeof definition);
+        std::memcpy(vehicle + 0x58, &user, sizeof user);
+        std::memcpy(vehicle + 0x5c, &id, sizeof id);
+        std::memcpy(vehicle + 0x70, &garage, sizeof garage);
+    }
+
+  private:
+    struct Header {
+        const void *vehicles;
+        uint32_t stride;
+        uint32_t room;
+        uint32_t count;
+    };
+
+    alignas(8) static inline uint8_t vehicles_[8][0x88];
+    alignas(8) static inline uint8_t definitions_[8][0x10];
+    static inline Header list_ = {.vehicles = vehicles_, .stride = 0x88, .room = 8, .count = 0};
+    static inline const void *pointer_ = &list_;
+};
+
+/* What a script knows about the vehicles in use, somewhere in its memory. */
+class FakeScripts {
+  public:
+    static void use() {
+        std::memset(words_, 0, sizeof words_);
+        test::put(menu::addresses::scriptMemory, &place_);
+    }
+
+    static void add(uint32_t user, uint32_t id, const Vec3 &position) {
+        uint8_t *const start = reinterpret_cast<uint8_t *>(words_) + 0x4ff8;
+        std::memcpy(start, &user, sizeof user);
+        std::memcpy(start + 0xc, &id, sizeof id);
+        std::memcpy(start + 0xa0, &position, sizeof position);
+    }
+
+  private:
+    struct Place {
+        const void *start;
+        uint8_t unknown[0x30];
+        uint64_t size;
+    };
+
+    static inline uint64_t words_[0x2000];
+    static inline Place place_ = {.start = words_, .unknown = {}, .size = sizeof words_};
+};
+
+void openOwned(const char *way) {
+    CHECK(rows::choose("Vehicles"));
+    CHECK(rows::choose("My vehicles"));
+    CHECK(rows::choose("Owned in the game"));
+    while (!test::shows(way)) {
+        test::press(buttons::padRight);
+    }
+}
+
 } // namespace
 
 TEST(entersTheNearestVehicleOfAType) {
@@ -102,4 +171,77 @@ TEST(saysWhenThereIsNoPersonalVehicle) {
     CHECK(rows::choose("Vehicles"));
     CHECK(rows::choose("Personal vehicle"));
     CHECK(test::game.message.find("no personal vehicle") != std::string::npos);
+}
+
+TEST(listsTheVehiclesOfTheGame) {
+    constexpr uint32_t jason = 0x072b3ff4;
+    constexpr uint32_t lost = 0xffffffff;
+    openPage();
+    test::press(buttons::circle);
+    FakeOwned::use();
+    const VehicleInfo &sedan = vehiclesOf(VehicleKind::Sedan)[0];
+    FakeOwned::add(1, jason, 0, 10);
+    FakeOwned::add(2, 0, 20, sedan.textKey);
+    FakeOwned::add(3, lost, 30, 30);
+    const auto owned = ownedVehicles();
+    CHECK_EQUAL(owned.size(), 2);
+    CHECK_EQUAL(owned[0].user, jason);
+    CHECK(!owned[0].isInGarage);
+    CHECK(owned[1].isInGarage);
+    CHECK_EQUAL(std::string(nameOf(owned[1])), sedan.englishName);
+}
+
+TEST(goesToAVehicleOfTheGameOrBringsIt) {
+    openPage();
+    test::press(buttons::circle);
+    FakeOwned::use();
+    FakeScripts::use();
+    test::putRest(needs<ownedVehiclesNeeds, natives::vehicleOnGround>);
+    FakeMarks::put(1, markStyles::personalVehicle, 0, north(2000.0F));
+    Move::use();
+    openOwned("Go to it");
+    CHECK(test::shows("Vehicle, 2000 m"));
+    FakeMarks::put(1, markStyles::personalVehicle, 0, north(1500.0F));
+    test::frames(16);
+    CHECK(test::shows("Vehicle, 1500 m"));
+    FakeMarks::put(1, markStyles::personalVehicle, 0, north(2000.0F));
+    test::press(buttons::padDown);
+    test::press(buttons::cross);
+    test::frames(20);
+    CHECK_EQUAL(Place::count, 1);
+
+    test::press(buttons::padUp);
+    test::press(buttons::padRight);
+    test::press(buttons::padDown);
+    test::press(buttons::cross);
+    CHECK(test::game.message.find("too far away") != std::string::npos);
+    putCar(2, north(2000.0F), VehicleKind::Sedan);
+    test::press(buttons::cross);
+    CHECK_EQUAL(Move::count, 1);
+    CHECK_EQUAL(Move::args[0].u, Cars::handle(2).lo);
+}
+
+TEST(knowsWhichVehicleIsWhichFromFarAway) {
+    constexpr uint32_t lucia = 0xd058819f;
+    const VehicleInfo &sedan = vehiclesOf(VehicleKind::Sedan)[0];
+    openPage();
+    test::press(buttons::circle);
+    FakeOwned::use();
+    FakeOwned::add(1, lucia, 0, sedan.textKey);
+    FakeScripts::use();
+    FakeScripts::add(lucia, 1, north(2000.0F));
+    test::putRest(needs<ownedVehiclesNeeds, natives::vehicleOnGround>);
+    FakeMarks::put(1, markStyles::personalVehicle, 0, north(2001.0F));
+    FakeMarks::put(2, markStyles::personalVehicle, 0, north(3000.0F));
+    Move::use();
+    openOwned("Bring it to me");
+    CHECK(test::shows((std::string(sedan.englishName) + " (Lucia), 2001 m").c_str()));
+    CHECK(test::shows("Vehicle, 3000 m"));
+
+    putCar(0, north(2001.0F), VehicleKind::Boat);
+    putCar(1, north(2003.0F), VehicleKind::Sedan);
+    test::press(buttons::padDown);
+    test::press(buttons::cross);
+    CHECK_EQUAL(Move::count, 1);
+    CHECK_EQUAL(Move::args[0].u, Cars::handle(1).lo);
 }
