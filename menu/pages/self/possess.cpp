@@ -3,6 +3,7 @@
 #include "common/open_place.hpp"
 #include "common/spawned.hpp"
 #include "common/topple.hpp"
+#include "self/wardrobe.hpp"
 
 using namespace ol;
 
@@ -51,8 +52,11 @@ bool become(const Person &person) {
 
 /* Somebody, or an animal, who was made for the player. */
 Person madeBody;
+uint64_t madeModel;
 bool isInMadeBody;
 void (*beforeBecoming)();
+Person loadingFor; /* who gets the body that still loads, or empty */
+uint64_t loadingModel;
 Person leftBody; /* the one that goes away in a moment */
 
 void removeLeftBody() {
@@ -70,6 +74,30 @@ void leaveMadeBody() {
     madeBody = {};
     Scheduler::later({.frames = settleFrames}, removeLeftBody);
 }
+
+/* The game may give the player yet another body, such as for a save or the other character. Then nobody needs the made
+ * one any more. It gets some time, because a scene may do so just for a moment. */
+class Abandoned {
+  public:
+    void update(const Player &player) {
+        constexpr uint32_t settleFrames = 300;
+        if (!isInMadeBody || !player || player == madeBody) {
+            since_ = frameNumber();
+        } else if (frameNumber() - since_ > settleFrames) {
+            if (madeBody.model() != madeModel) {
+                madeBody = {}; /* gone since the save was loaded, and somebody else has its handle */
+            }
+            leaveMadeBody();
+            own = {};
+            became = {};
+        }
+    }
+
+  private:
+    uint32_t since_ = 0;
+};
+
+Abandoned abandoned;
 
 bool moveInto(const Person &person) {
     const Player before = Player::current();
@@ -90,6 +118,7 @@ bool moveInto(const Person &person) {
         own = {};
         became = {};
     }
+    allowNewOutfit();
     return true;
 }
 
@@ -172,37 +201,40 @@ Freeing freeing;
 /* The game sends the character home once they are not the player. So they come to where the player is as somebody else,
  * but not to an animal: that may be in the sea or in the air. */
 void bringOwnBody() {
-    constexpr float beside = 1.0F; /* metres */
     const Player player = Player::current();
+    const float beside = player.vehicle() ? 3.0F : 1.0F; /* metres */
     if (isInMadeBody && player == madeBody && !player.isAnimal()) {
         own.setPosition(openPlaceAlong(player, player.right().horizontal() * beside));
     }
 }
 
 void goBack() {
-    if (!own.handle() || Player::current() != became) {
-        showHelp("You are in your own body.");
-    } else if (!own) {
-        showHelp("Your body is gone. Load your save to get it back.");
+    const bool isCancelled = cancelBody();
+    const char *const reason = isPlayingAsWhole() ? reasonToStay() : nullptr;
+    if (reason) {
+        showHelp(reason);
+    } else if (isInAnotherBody()) {
+        returnToOwnBody();
     } else {
-        bringOwnBody();
-        if (!become(own)) {
-            return;
-        }
-        if (areKnown(needs<Freeing::needs>)) {
-            freeing.start(own);
-        }
-        own = {};
-        became = {};
-        if (isInMadeBody) {
-            leaveMadeBody();
-        }
+        showHelp(isCancelled ? "The change is cancelled." : "You are in your own body.");
     }
 }
 
 void bodyAppeared(const Person &person) {
+    const Person wanting = loadingFor;
+    loadingFor = {};
+    if (!wanting.handle()) { /* cancelled */
+        person.remove();
+        return;
+    }
     if (!person) {
         showHelp("It did not load. Try again.");
+        return;
+    }
+    const char *const reason = reasonToStay();
+    if (reason || Player::current() != wanting) {
+        person.remove();
+        showHelp(reason ? reason : "You are somebody else now. Choose again.");
         return;
     }
     if (beforeBecoming) {
@@ -210,6 +242,7 @@ void bodyAppeared(const Person &person) {
     }
     if (moveInto(person)) {
         madeBody = person;
+        madeModel = loadingModel;
         isInMadeBody = true;
     } else {
         person.remove();
@@ -359,6 +392,7 @@ void frame() {
     constexpr float holdSeconds = 1.0F;
     animalAttack.update(Player::current());
     freeing.update();
+    abandoned.update(Player::current());
     if (!holdSquare || !padInput().isHeld(buttons::square)) {
         heldSeconds = 0.0F;
         return;
@@ -374,8 +408,10 @@ void reset() {
     own = {};
     became = {};
     madeBody = {};
+    loadingFor = {};
     leftBody = {};
     isInMadeBody = false;
+    abandoned = {};
     animalAttack.forget();
     freeing.forget();
     clones.forgetAll();
@@ -420,19 +456,55 @@ constexpr Item items[] = {
 } // namespace
 
 bool isInAnotherBody() {
-    return own && Player::current() == became;
+    return own.handle() && Player::current() == became;
 }
 
 Person ownBody() {
     return isInAnotherBody() ? own : Player::current();
 }
 
-void playAsWhole(uint64_t model, void (*before)()) {
+const char *reasonToStay() {
+    const Player player = Player::current();
+    if (!player.isAlive()) {
+        return "Wait until you are alive again.";
+    }
+    if (player.vehicle()) {
+        return "Get out of the vehicle first.";
+    }
+    return Player::isTeleporting() ? "Wait until you are there." : nullptr;
+}
+
+bool returnToOwnBody() {
+    if (!own) {
+        showHelp("Your body is gone. Load your save to get it back.");
+        return false;
+    }
+    if (areKnown(needs<Person::reviveNeeds>)) {
+        own.revive(); /* somebody may have killed it meanwhile */
+    }
+    bringOwnBody();
+    if (!become(own)) {
+        showHelp("You cannot go back now. Try again.");
+        return false;
+    }
+    if (areKnown(needs<Freeing::needs>)) {
+        freeing.start(own);
+    }
+    own = {};
+    became = {};
+    if (isInMadeBody) {
+        leaveMadeBody();
+    }
+    allowNewOutfit();
+    return true;
+}
+
+bool playAsWhole(uint64_t model, void (*before)()) {
     constexpr float distance = 2.0F; /* metres */
     const Player player = Player::current();
-    if (player.vehicle()) {
-        showHelp("Get out of the vehicle first.");
-        return;
+    if (const char *const reason = reasonToStay()) {
+        showHelp(reason);
+        return false;
     }
     const Vec3 forward = player.forward().horizontal();
     const PersonRequest request = {
@@ -440,28 +512,37 @@ void playAsWhole(uint64_t model, void (*before)()) {
         .position = openPlaceAlong(player, forward * distance),
         .forward = forward,
     };
-    if (requestPerson(request, bodyAppeared)) {
-        beforeBecoming = before;
-    } else {
+    if (!requestPerson(request, bodyAppeared)) {
         showHelp("Wait for the last one to appear.");
+        return false;
     }
+    beforeBecoming = before;
+    loadingFor = player;
+    loadingModel = model;
+    return true;
 }
 
 bool isPlayingAsWhole() {
     return isInMadeBody && Player::current() == madeBody; /* it is over when they load a save */
 }
 
-void returnToOwnBody() {
-    goBack();
+bool isBodyLoading() {
+    return static_cast<bool>(loadingFor.handle());
 }
 
-const OffsetId *const playAsWholeNeeds =
-    needs<menu::natives::playerBecome, natives::entityKeep, personNeeds, Entity::removeNeeds, Entity::moveNeeds>;
+bool cancelBody() {
+    const bool wasLoading = isBodyLoading();
+    loadingFor = {};
+    return wasLoading;
+}
+
+constexpr Events events = {.playEnded = [] { cancelBody(); }};
 
 const Feature possessFeature = {
     .settings = settings,
     .init = reset,
     .frame = frame,
+    .events = &events,
     .stop = [] { return !leftBody.handle(); }, /* the page for the models brings the player back */
 };
 
