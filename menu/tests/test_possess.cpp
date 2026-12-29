@@ -400,3 +400,16 @@ TEST(attacksWhoIsInFrontOfAnAnimal) {
     CHECK_EQUAL(Walk::count, 2);
     letGo();
 }
+
+TEST(theNextBuildFindsThePlayerInTheirOwnBody) {
+    openModelsAs(lucia);
+    chooseMainCharacter("Jason Duval");
+    makeHuman(0, jason);
+    CHECK_EQUAL(Become::count, 1);
+    test::game.host.shared->leave.isAsked = 1;
+    test::frames(400);
+    CHECK(test::game.host.shared->leave.stage == LeaveBox::Stage::Gone);
+    CHECK_EQUAL(Become::count, 2);
+    CHECK_EQUAL(Become::args[1].u, fake::player.lo);
+    CHECK(Street::isGone(Street::person(0)));
+}

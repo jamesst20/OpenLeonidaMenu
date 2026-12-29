@@ -169,9 +169,14 @@ void init() {
     NearbySwitch::forgetAll(switches);
 }
 
+bool stop() {
+    NearbySwitch::switchOffAll(switches);
+    return true;
+}
+
 } // namespace
 
-const Feature nearbyObjectsFeature = {.init = init, .frame = frame};
+const Feature nearbyObjectsFeature = {.init = init, .frame = frame, .stop = stop};
 
 const Page nearbyObjectsPage = {
     .title = "Objects nearby",
