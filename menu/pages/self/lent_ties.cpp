@@ -1,5 +1,7 @@
 #include "self/lent_ties.hpp"
 
+#include "self/self.hpp"
+
 using namespace ol;
 
 LentTies lentTies;
@@ -121,6 +123,7 @@ LentTies::Answer LentTies::borrow(const ClothesPiece &tie) {
 
 void LentTies::returnUnused() {
     const Player player = Player::current();
+    const Person own = ownBody();
     int32_t index = 0;
     for (Loan &loan : loans_) {
         const uint32_t tie = ties[index++].id;
@@ -129,7 +132,11 @@ void LentTies::returnUnused() {
         }
         if (wears(player, tie)) {
             loan.wearer = Person(player.handle());
-        } else if (!loan.wearer || !wears(loan.wearer, tie)) { /* the other character may still be around with it */
+        } else if (loan.wearer && wears(loan.wearer, tie)) {
+            continue; /* the other character may still be around with it */
+        } else if (wears(own, tie)) {
+            loan.wearer = own;
+        } else {
             giveBack(loan);
         }
     }
