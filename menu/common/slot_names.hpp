@@ -9,7 +9,14 @@ using SlotName = char[48];
 /* Asks for a name with the keyboard. Without any letters, the slot has no name again. `named` runs after that. */
 void typeSlotName(SlotName &name, void (*named)() = nullptr);
 
-/* The keys in the settings for slots: name0 to name99, or from another number on. */
+/* Changes the label of a slot's row. The menu may be drawing it, so one that is the same is left alone. */
+template <size_t size> void setSlotLabel(char (&label)[size], const char *text) {
+    if (!ol::sameText(label, text)) {
+        ol::copyText(label, text);
+    }
+}
+
+/* A text for each slot, such as its key in the settings: name0 to name99, or from another number on. */
 template <int32_t size> struct SlotKeys {
     char text[size][16] = {};
 
@@ -20,8 +27,11 @@ template <int32_t size> struct SlotKeys {
             for (const char *letter = name; *letter; letter++) {
                 *out++ = *letter;
             }
+            if (number >= 100) {
+                *out++ = static_cast<char>('0' + (number / 100));
+            }
             if (number >= 10) {
-                *out++ = static_cast<char>('0' + (number / 10));
+                *out++ = static_cast<char>('0' + (number / 10 % 10));
             }
             *out = static_cast<char>('0' + (number % 10));
         }

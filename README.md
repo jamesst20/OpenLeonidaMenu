@@ -51,12 +51,12 @@ Long lists such as vehicles and weapons show a picture of what you are about to 
 | Button | What it does |
 |---|---|
 | R3 + D-pad Right | Open or close the menu |
-| R3 + D-pad Left | The quick wheel, while D-pad Left is held: point with the right stick, then let go of D-pad Left (Circle: use nothing) |
+| R3 + D-pad Left | The quick wheel, while D-pad Left is held: point with the right stick, then let go of D-pad Left (L1 / R1: another of its five pages, Circle: use nothing) |
 | D-pad Up / Down | Move |
 | D-pad Left / Right | Change a value |
 | Cross | Choose |
 | Circle | Go back |
-| Triangle | Add the row to Quick access, a hotkey, the quick wheel or the top of its page, or take it off |
+| Triangle | Add the row to Quick access, a hotkey, the quick wheel or the top of its page, or take it off. On *Spawn saved car* and *Wear saved outfit* it adds the slot that is chosen now |
 | L1 / R1 | The next or previous entry of the main menu, with *Settings > Layout > Menu style > Categories* |
 | R3 | Search: type a word, and see the rows with it from the shown page and those below it. The make of a vehicle works too, such as `Karin` |
 
