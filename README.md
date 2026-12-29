@@ -42,7 +42,7 @@ it to the console yourself.
 | Bodyguard | Guards with formations and weapons, attackers and pets |
 | Animations, Particles | Play animations and effects |
 | Misc | HUD, camera and screen effects |
-| Settings | Themes, own colours and fonts, size and position of the menu, what it shows, hotkeys, the quick wheel, and the buttons that open it |
+| Settings | Themes, [also your own](base/docs/THEMES.md), own colours and fonts, size and position of the menu, what it shows, hotkeys, the quick wheel, and the buttons that open it |
 
 Long lists such as vehicles and weapons show a picture of what you are about to choose.
 
@@ -95,6 +95,7 @@ unless changed in the settings. The log and settings are in `/data/openleonida/`
 
 ## More
 
+- [THEMES.md](base/docs/THEMES.md): your own colours and pictures, without programming
 - [FORKING.md](base/docs/FORKING.md): make your own menu, with an example, and keep it up to date
 - [API.md](base/docs/API.md): what a page or feature can use
 - [OFFSETS.md](base/docs/OFFSETS.md): game addresses, and supporting another game version
