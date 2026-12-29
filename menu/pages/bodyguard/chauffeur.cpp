@@ -63,6 +63,14 @@ class Chauffeur {
 
     void forget() { *this = {}; }
 
+    /* Returns whether the player has the wheel again. */
+    bool stop() {
+        if (step_ == Step::Swapping || step_ == Step::Driving) {
+            sendAway();
+        }
+        return step_ == Step::None;
+    }
+
   private:
     enum class Step : uint8_t {
         None,
@@ -296,6 +304,7 @@ const Feature chauffeurFeature = {
     .settings = settings,
     .init = [] { chauffeur.forget(); },
     .frame = [] { chauffeur.update(); },
+    .stop = [] { return chauffeur.stop(); },
 };
 
 const Page chauffeurPage = {.title = "Chauffeur", .items = items};

@@ -144,6 +144,22 @@ class MadeRows {
     Item items_[first + most];
 };
 
+/* The next build of the menu would not know that they are ours. Vehicles stay, as somebody may need them. */
+bool removeMade() {
+    if (!areKnown(needs<Entity::removeNeeds>)) {
+        return true;
+    }
+    const Player player = Player::current();
+    bool areGone = true;
+    for (const Entity &entity : madeEntities()) {
+        if (entity.kind() != EntityKind::Vehicle && entity != player) {
+            entity.remove();
+            areGone = false;
+        }
+    }
+    return areGone;
+}
+
 } // namespace
 
 const Feature madeFeature = {
@@ -153,6 +169,7 @@ const Feature madeFeature = {
                 MadeRows::rows().markSelected();
             }
         },
+    .stop = removeMade,
 };
 
 Page madePage = {

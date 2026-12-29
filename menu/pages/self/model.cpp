@@ -404,6 +404,8 @@ class DressKeeper {
 
 DressKeeper dressKeeper;
 
+bool isStopping; /* for the next build of the menu */
+
 void frame() {
     wearLoaded();
     weaponKeeper.update();
@@ -413,6 +415,7 @@ void frame() {
 }
 
 void reset() {
+    isStopping = false;
     loading = {};
     ownModel = 0;
     worn = {};
@@ -452,6 +455,20 @@ void goBack() {
     if (isWearingAnother() && !modelKeeper.isNew()) {
         afterReturn = Scheduler::later({.frames = returnFrames}, restore);
     }
+}
+
+/* The next build of the menu does not know the player's own model and clothes. */
+bool stop() {
+    if (loading || afterReturn || dressing) {
+        return false;
+    }
+    const bool isOther = isInAnotherBody() || (isWearingAnother() && !modelKeeper.isNew());
+    if (isStopping || !isOther) {
+        return true;
+    }
+    isStopping = true;
+    goBack();
+    return false;
 }
 
 extern Page modelsPage;
@@ -646,6 +663,6 @@ bool isPlayerNew() {
     return modelKeeper.isNew() && !isInAnotherBody();
 }
 
-const Feature modelFeature = {.settings = settings, .init = reset, .frame = frame};
+const Feature modelFeature = {.settings = settings, .init = reset, .frame = frame, .stop = stop};
 
 const Page modelPage = {.title = "Player Model Menu", .items = items};

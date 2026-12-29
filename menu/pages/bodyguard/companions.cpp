@@ -86,6 +86,9 @@ class Passengers {
 
     void appeared(const Person &person);
 
+    /* Nobody else gets in. */
+    void stop() { isFilling_ = false; }
+
     [[nodiscard]] bool isEmpty() const { return people_.isEmpty(); }
 
   private:
@@ -279,6 +282,11 @@ const Feature companionsFeature = {
         [] {
             lookalike.update();
             passengers.update();
+        },
+    .stop =
+        [] {
+            passengers.stop();
+            return true;
         },
 };
 
