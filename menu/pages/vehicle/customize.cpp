@@ -304,6 +304,10 @@ void fit(const Item &item) {
     writePartItems(part);
 }
 
+uint32_t colorOfShown(const Item &item) {
+    return colorOf(item.context<ShownPart>().part);
+}
+
 /* Returns how many items there are. */
 int32_t itemCount() {
     return shownCount + (shownSlot->isRemovable ? 1 : 0);
@@ -320,7 +324,8 @@ void writePartItems(const VehiclePart &worn) {
     for (int32_t i = 0; i < shownCount; i++) {
         const ShownPart &shown = shownParts[i];
         partItems[used++] =
-            marked(Action(shown.name, fit).with(&shown).needs(needs<Vehicle::partNeeds>), shown.part == worn);
+            marked(Action(shown.name, fit).with(&shown).color(colorOfShown).needs(needs<Vehicle::partNeeds>),
+                   shown.part == worn);
     }
 }
 
@@ -407,7 +412,7 @@ class QuickSlot {
         chooseWorn();
         const Item item = slot.control == Control::Slider ? Item(Number(slot.label, chosen_, range_))
                                                           : Item(Choice(slot.label, chosen_, names_));
-        return item.with(this).onChange(change).needs(needs<Vehicle::partNeeds>);
+        return item.with(this).color(colorOfChosen).onChange(change).needs(needs<Vehicle::partNeeds>);
     }
 
     /* Follows what the vehicle wears now. */
@@ -433,6 +438,11 @@ class QuickSlot {
     static constexpr int32_t mostParts = 64;
 
     static void change(const Item &item);
+
+    static uint32_t colorOfChosen(const Item &item) {
+        const auto &slot = item.context<QuickSlot>();
+        return slot.chosen_ == 0 ? noColor : colorOf(slot.parts_[slot.chosen_ - 1].part);
+    }
 
     const Slot *slot_ = nullptr;
     int32_t size_ = 0;
