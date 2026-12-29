@@ -18,5 +18,3 @@ void updateRadioVolume();
 
 inline constexpr auto onFootNeeds = ol::listOf<radioNeeds, menu::natives::radioHeadphonesOn>;
 inline constexpr auto everyCarNeeds = ol::listOf<radioNeeds, menu::natives::radioRequestFor, ol::nearbyNeeds>;
-inline constexpr auto volumeNeeds =
-    ol::listOf<menu::addresses::soundCategories, menu::addresses::soundControlAdd, menu::addresses::soundControlRemove>;

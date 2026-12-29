@@ -3,6 +3,7 @@
 #include "fake_radio.hpp"
 #include "recorded.hpp"
 
+#include "common/sound_volume.hpp"
 #include "misc/radio_abi.hpp"
 #include "misc/radio_songs.hpp"
 #include "ol/ol.hpp"
