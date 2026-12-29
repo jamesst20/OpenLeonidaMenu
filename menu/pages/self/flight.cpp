@@ -305,14 +305,22 @@ void throwAll() {
 /* --- Sinking --------------------------------------------------------------------------------- */
 
 bool sinking;
+bool isOnSeaFloor;
 
-/* Holds the player down on the sea floor, with air for as long as they want. */
+/* Takes the player down with air for as long as they want. At the bottom they walk, as nobody can swim still there. */
 void sink(const Player &player) {
+    constexpr float floorBelow = 1.5F; /* metres */
+    constexpr float stepBelow = 4.0F;  /* a ledge they may walk off */
+    if (isOnSeaFloor) {
+        isOnSeaFloor = player.height() < stepBelow;
+        return;
+    }
     constexpr float speed = 12.0F; /* metres per second */
     constexpr float breathSeconds = 1000.0F;
     if (menu::natives::pedSwimming.call<bool>(player)) {
         menu::natives::pedMaxBreath.call(player, breathSeconds);
         player.moveBy({.z = -speed * frameSeconds()});
+        isOnSeaFloor = player.height() < floorBelow;
     }
 }
 
@@ -323,9 +331,10 @@ bool wasUnderWater;
 
 /* The game then sees the player as on land. It is set every frame, as the game works on the same byte. */
 void walkUnderWater(const Player &player) {
-    if (player && (walksUnderWater || wasUnderWater)) {
-        setWaterFlag(waterOf(player), Water::isIgnored, walksUnderWater);
-        wasUnderWater = walksUnderWater;
+    const bool walks = walksUnderWater || isOnSeaFloor;
+    if (player && (walks || wasUnderWater)) {
+        setWaterFlag(waterOf(player), Water::isIgnored, walks);
+        wasUnderWater = walks;
     }
 }
 
@@ -337,8 +346,10 @@ void frame() {
         walk(player);
     }
     smash.update(player);
-    if (sinking) {
+    if (sinking && player) {
         sink(player);
+    } else {
+        isOnSeaFloor = false;
     }
     walkUnderWater(player);
     if (psychokinesis) {
@@ -369,8 +380,9 @@ constexpr Item items[] = {
         .needs(floatNeeds)
         .about("Throws them to where you look and switches the row above off"),
     Toggle("Sink in water (infinite breath)", sinking)
-        .needs(needs<Entity::moveNeeds, menu::natives::pedSwimming, menu::natives::pedMaxBreath>)
-        .about("While you swim, you go down to the bottom and do not run out of air"),
+        .needs(needs<Entity::moveNeeds, menu::natives::pedSwimming, menu::natives::pedMaxBreath, natives::entityHeight,
+                     menu::addresses::entityWater, values::entityId>)
+        .about("While you swim, you go down to the bottom and walk there; you do not run out of air"),
     Toggle("Walk under water", walksUnderWater)
         .needs(needs<menu::addresses::entityWater, values::entityId>)
         .about("You walk on the bottom as if there were no water"),
