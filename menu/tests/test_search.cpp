@@ -107,22 +107,32 @@ TEST(findsVehiclesByTheirMake) {
     CHECK_EQUAL(timesFound("karin futo x", VehicleModel::Futo85), 0);
     CHECK(timesFound("futo", VehicleModel::Futo85) > 100); /* by its name, it is in each list */
 
-    /* Nothing else is shown for a make, and everything for a part of one. */
-    const auto headingsElsewhere = [](const char *text) {
-        const Page &all = search(menuDefinition.firstPage, text);
+    /* The vehicles of a make come first, and the other rows with that word below them. */
+    struct Headings {
         int32_t elsewhere = 0;
-        for (const Item &item : all.items) {
-            if (item.kind() == ItemKind::Section && !std::string_view(item.label()).starts_with("Spawn Vehicle: ")) {
-                elsewhere++;
+        bool areVehiclesFirst = true;
+    };
+    const auto headingsOf = [](const char *text) {
+        Headings headings;
+        for (const Item &item : search(menuDefinition.firstPage, text).items) {
+            if (item.kind() != ItemKind::Section) {
+                continue;
+            }
+            if (!std::string_view(item.label()).starts_with("Spawn Vehicle: ")) {
+                headings.elsewhere++;
+            } else if (headings.elsewhere > 0) {
+                headings.areVehiclesFirst = false;
             }
         }
-        return elsewhere;
+        return headings;
     };
-    CHECK_EQUAL(headingsElsewhere("karin"), 0);
-    CHECK_EQUAL(headingsElsewhere("pegassi"), 0);
-    CHECK(headingsElsewhere("kari") > 0);
-    CHECK(headingsElsewhere("car") > 0);                            /* not only what Cartright makes */
-    CHECK_EQUAL(timesFound("emperor", VehicleModel::Emperor85), 1); /* by its name, beside those that Emperor makes */
+    for (const char *const make : {"karin", "emperor"}) {
+        CHECK(headingsOf(make).areVehiclesFirst);
+        CHECK(headingsOf(make).elsewhere > 0);
+    }
+    CHECK(headingsOf("kari").elsewhere > 0);
+    CHECK(headingsOf("car").elsewhere > 0);                      /* not only what Cartright makes */
+    CHECK(timesFound("emperor", VehicleModel::Emperor85) > 100); /* by its name, also in other lists */
     CHECK_EQUAL(timesFound("emperor", VehicleModel::Sultan), 1);
 
     /* The biggest make fits. */
