@@ -1,4 +1,5 @@
 #include "misc/radio.hpp"
+#include "common/sound_volume.hpp"
 
 #include "misc/misc.hpp"
 #include "misc/my_music.hpp"
@@ -170,7 +171,7 @@ constexpr Item items[] = {
         .onChange(changeEveryCar)
         .needs(needs<everyCarNeeds>)
         .about("All vehicles within 150 m play it; you can still change it"),
-    Number("Radio volume", radioVolume, radioVolumeRange, "%").needs(needs<volumeNeeds>),
+    Number("Radio volume", radioVolume, radioVolumeRange, "%").needs(needs<SoundVolume::needs>),
 };
 
 constexpr Setting settings[] = {
