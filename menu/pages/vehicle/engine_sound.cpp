@@ -145,6 +145,7 @@ Page engineSoundPage = {.title = "Engine sound", .opened = openGroups, .keepsRow
 void writeEngineSound(TextWriter &out) {
     const Vehicle vehicle = Player::current().vehicle();
     if (!vehicle) {
+        out.append("Not in a vehicle");
         return;
     }
     const bool isBorrowed = vehicle == borrowed.vehicle && borrowed.model != static_cast<VehicleModel>(vehicle.model());
