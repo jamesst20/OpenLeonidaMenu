@@ -161,7 +161,7 @@ void wearTone() {
         ownTones[character] = dresser.pieceIn(skinSlot).id;
     }
     if (character == noCharacter || ownTones[character] == 0 || !piece) {
-        showHelp("The skin tone cannot be changed now.");
+        showProblem("The skin tone cannot be changed now.");
         return;
     }
     dresser.putOn(piece);

@@ -77,7 +77,7 @@ Task settling;
 void setPoints() {
     const GameRelationship game;
     if (!game) {
-        showHelp("The game has no relationship to change yet.");
+        showProblem("The game has no relationship to change yet.");
         return;
     }
     game.setPoints(relationship::points);

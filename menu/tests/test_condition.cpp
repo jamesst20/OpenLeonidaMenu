@@ -162,11 +162,11 @@ TEST(thirstHasItsOwnTimeAndWarns) {
     test::putRest(needs<Inventory::itemNeeds>);
     CHECK(test::choose("Hunger and thirst"));
     test::frames(3060);
-    CHECK_EQUAL(test::game.help, "You are thirsty.");
+    CHECK_EQUAL(test::game.message, "You are thirsty.");
     CHECK(test::shows("49%"));
     CHECK(test::shows("75%") || test::shows("74%"));
     test::frames(3600);
-    CHECK_EQUAL(test::game.help, "You are hungry.");
+    CHECK_EQUAL(test::game.message, "You are hungry.");
     CHECK_EQUAL(SetHealth::args[2].i, 80);
     CHECK(test::choose("Hunger and thirst"));
 }

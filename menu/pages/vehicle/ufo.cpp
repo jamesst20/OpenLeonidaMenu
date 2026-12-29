@@ -37,7 +37,7 @@ void end() {
 
 void saucerCame(const Entity &prop) {
     if (!prop) {
-        showHelp("The UFO did not load. Try again.");
+        showProblem("The UFO did not load. Try again.");
         end();
     } else if (!ufoOn || !helicopter) {
         prop.remove();
@@ -55,7 +55,7 @@ void saucerCame(const Entity &prop) {
 void helicopterCame(const Vehicle &vehicle, VehicleResult /*result*/) {
     helicopter = vehicle;
     if (!vehicle) {
-        showHelp("The UFO did not load. Try again.");
+        showProblem("The UFO did not load. Try again.");
         end();
     } else if (!ufoOn) {
         end();

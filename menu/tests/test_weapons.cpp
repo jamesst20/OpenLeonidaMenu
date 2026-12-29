@@ -133,7 +133,7 @@ void openGroup(WeaponKind kind) {
 }
 
 bool isRefused() {
-    return test::game.help.find("did not accept") != std::string::npos;
+    return test::game.message.find("did not accept") != std::string::npos;
 }
 
 void checkGroups(List<const CatalogGroup> groups) {
@@ -325,7 +325,7 @@ TEST(dropsAWeaponToBePickedUp) {
     owned = Weapon::None;
     test::frames(40);
     CHECK_EQUAL(Drop::count, 1);
-    CHECK(test::game.help.find("on the ground") != std::string::npos);
+    CHECK(test::game.message.find("on the ground") != std::string::npos);
 
     /* One that the player carries stays with them. */
     owned = Weapon::Duke1922;
@@ -404,7 +404,7 @@ TEST(storesTheOtherGuns) {
     test::frames(60);
     CHECK_EQUAL(stored, 1);
     CHECK_EQUAL(storedId[0], 31);
-    CHECK(test::game.help.find("storage") != std::string::npos);
+    CHECK(test::game.message.find("storage") != std::string::npos);
 
     carry(1, Weapon::Duke556, 0, 30); /* not their own */
     CHECK(test::choose("Put my other guns in storage"));
@@ -448,7 +448,7 @@ TEST(restoresTheLoadoutAfterARestart) {
     CHECK(test::choose("Save loadout"));
     bag.count = 0;
     CHECK(test::choose("Save loadout")); /* empty hands change nothing */
-    CHECK_EQUAL(test::game.help, "You carry no weapon.");
+    CHECK_EQUAL(test::game.message, "You carry no weapon.");
     test::press(test::openCombo);
     const std::string saved = test::game.saved;
 
@@ -465,7 +465,7 @@ TEST(restoresTheLoadoutAfterARestart) {
     CHECK(test::choose("Weapon Menu"));
     CHECK(test::choose("Inventory"));
     CHECK(test::choose("Restore loadout"));
-    CHECK_EQUAL(test::game.help, "Save a loadout first.");
+    CHECK_EQUAL(test::game.message, "Save a loadout first.");
 }
 
 TEST(replacesTheMeleeWeapon) {

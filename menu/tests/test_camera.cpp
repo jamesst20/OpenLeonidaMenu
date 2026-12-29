@@ -172,6 +172,6 @@ TEST(saysWhenTheGameGivesNoCamera) {
         CHECK_EQUAL(Render::count, 0);
         CHECK_EQUAL(Attach::count, 0);
         CHECK_EQUAL(Freeze::count, 0);
-        CHECK_EQUAL(test::game.help, "The game has no camera for this right now.");
+        CHECK_EQUAL(test::game.message, "The game has no camera for this right now.");
     }
 }

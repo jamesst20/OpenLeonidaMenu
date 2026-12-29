@@ -29,23 +29,26 @@ Vehicle nearestTrailer() {
 }
 
 void showResult() {
-    showHelp(hasTrailer(Player::current().lastVehicle()) ? "The trailer is on."
-                                                         : "The trailer does not fit on this vehicle.");
+    if (hasTrailer(Player::current().lastVehicle())) {
+        showHelp("The trailer is on.");
+    } else {
+        showProblem("The trailer does not fit on this vehicle.");
+    }
 }
 
 void attach() {
     const Vehicle vehicle = Player::current().lastVehicle();
     if (!vehicle) {
-        showHelp("Get into a vehicle first.");
+        showProblem("Get into a vehicle first.");
         return;
     }
     if (hasTrailer(vehicle)) {
-        showHelp("There is a trailer on this vehicle already.");
+        showProblem("There is a trailer on this vehicle already.");
         return;
     }
     const Vehicle trailer = nearestTrailer();
     if (!trailer) {
-        showHelp("There is no trailer close to you.");
+        showProblem("There is no trailer close to you.");
         return;
     }
     menu::natives::vehicleAttachTrailer.call(vehicle, trailer, 0);
@@ -57,7 +60,7 @@ void detach() {
     if (hasTrailer(vehicle)) {
         menu::natives::vehicleDetachTrailer.call(vehicle);
     } else {
-        showHelp("There is no trailer on this vehicle.");
+        showProblem("There is no trailer on this vehicle.");
     }
 }
 

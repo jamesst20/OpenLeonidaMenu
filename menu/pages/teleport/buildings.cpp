@@ -162,7 +162,7 @@ Vec3 outside; /* where the player was before going in */
 void enter(const CatalogEntry &entry) {
     const Player player = Player::current();
     if (player.vehicle()) {
-        showHelp("Leave your vehicle first.");
+        showProblem("Leave your vehicle first.");
         return;
     }
     const Vec3 start = player.position();
@@ -174,7 +174,7 @@ void enter(const CatalogEntry &entry) {
 
 void leave() {
     if (outside.lengthSquared() == 0.0F) {
-        showHelp("You have not been taken into a building yet.");
+        showProblem("You have not been taken into a building yet.");
     } else if (!visit.isRunning()) {
         Player::teleport(outside);
     }

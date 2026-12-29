@@ -54,7 +54,7 @@ void prepareFighter(const Person &person, PersonGroup group, int32_t accuracy) {
 void attackerAppeared(const Person &person) {
     if (!person) {
         wanted = 0;
-        showHelp("The attacker did not load. Try again.");
+        showProblem("The attacker did not load. Try again.");
         return;
     }
     addAttacker(person);
@@ -63,7 +63,7 @@ void attackerAppeared(const Person &person) {
 
 void sentryAppeared(const Person &person) {
     if (!person) {
-        showHelp("The sentry did not load. Try again.");
+        showProblem("The sentry did not load. Try again.");
         return;
     }
     sentries.add(person);
@@ -76,7 +76,7 @@ void petAppeared(const Person &animal) {
         setGroup(animal, PersonGroup::Player);
         makeBrave(animal);
     } else {
-        showHelp("Your pet did not load. Try again.");
+        showProblem("Your pet did not load. Try again.");
     }
 }
 
@@ -118,7 +118,7 @@ bool removeAttackers() {
 
 void deleteAttackers() {
     if (!removeAttackers()) {
-        showHelp("There are no attackers.");
+        showProblem("There are no attackers.");
     }
 }
 

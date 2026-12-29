@@ -268,7 +268,7 @@ TEST(savesTheCarWithItsParts) {
     test::choose("Garage Menu");
     CHECK(test::shows("Empty"));
     test::choose("Save current car here");
-    CHECK_EQUAL(test::game.help, "Vehicle saved.");
+    CHECK_EQUAL(test::game.message, "Vehicle saved.");
     test::press(test::openCombo);
     CHECK(test::game.saved.find("garage0=000007000000" /* the model */
                                 "00000a00000k00000u00000E00000O00000T\n") != std::string::npos);
@@ -313,22 +313,22 @@ TEST(asksBeforeASlotOfTheGarageChanges) {
     test::choose("Garage Menu");
     test::choose("Save current car here");
     test::choose("Save current car here");
-    CHECK(test::game.help.find("Press again to replace") != std::string::npos);
+    CHECK(test::game.message.find("Press again to replace") != std::string::npos);
     test::choose("Save current car here");
-    CHECK_EQUAL(test::game.help, "Vehicle saved.");
+    CHECK_EQUAL(test::game.message, "Vehicle saved.");
 
     test::choose("Clear this slot");
-    CHECK(test::game.help.find("Press again to clear") != std::string::npos);
+    CHECK(test::game.message.find("Press again to clear") != std::string::npos);
     CHECK(!test::shows("Empty"));
 
     /* The question was about the other slot. */
     test::select("Garage slot");
     test::press(buttons::padRight);
     test::choose("Clear this slot");
-    CHECK_EQUAL(test::game.help, "This slot is empty.");
+    CHECK_EQUAL(test::game.message, "This slot is empty.");
     test::choose("Save current car here");
     test::choose("Clear this slot");
-    CHECK(test::game.help.find("Press again to clear") != std::string::npos);
+    CHECK(test::game.message.find("Press again to clear") != std::string::npos);
     CHECK(!test::shows("Empty"));
 
     test::frames(200); /* too late */

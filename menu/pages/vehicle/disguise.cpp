@@ -160,7 +160,7 @@ void objectCame(const Entity &object) {
     isLoading = false;
     const Vehicle vehicle = wanted();
     if (!object) {
-        showHelp("The disguise did not load. Try again.");
+        showProblem("The disguise did not load. Try again.");
         disguise::choice = 0;
     } else if (!vehicle || worn != disguise::choice) {
         object.remove();
