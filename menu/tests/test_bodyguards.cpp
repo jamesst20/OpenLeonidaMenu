@@ -75,10 +75,10 @@ TEST(theRowShowsWhichModelNewGuardsGet) {
     test::frame();
     CHECK(test::shows(">Pick model<"));
     CHECK(test::shows((">" + std::string(name) + "<").c_str()));
-    CHECK(test::choose("Random look per guard"));
+    CHECK(test::choose("Random model per guard"));
     test::frame();
     CHECK(test::shows(">Random<"));
-    CHECK(test::choose("Random look per guard"));
+    CHECK(test::choose("Random model per guard"));
 }
 
 TEST(thePickedModelIsStillThereNextTime) {
@@ -231,6 +231,24 @@ TEST(oneGuardGetsOtherClothes) {
     for (int32_t i = 0; i < 3; i++) {
         test::press(buttons::padLeft);
     }
+    closeLooks();
+}
+
+TEST(aNewGuardCanWearARandomOutfit) {
+    openLooks();
+    test::press(buttons::circle);
+    Wear::use();
+    CHECK(test::choose("Spawn bodyguard(s)"));
+    test::frames(30);
+    CHECK_EQUAL(Wear::count, 0);
+    CHECK(test::choose("Random outfit per guard"));
+    CHECK(test::choose("Spawn bodyguard(s)"));
+    test::frames(30);
+    CHECK_EQUAL(Wear::count, 1);
+    const auto variant = static_cast<uint32_t>(Wear::args[3].u);
+    CHECK(variant == outfitNames[1].variant || variant == outfitNames[2].variant);
+    CHECK(test::choose("Random outfit per guard"));
+    CHECK(test::choose("Clothes and guns"));
     closeLooks();
 }
 
