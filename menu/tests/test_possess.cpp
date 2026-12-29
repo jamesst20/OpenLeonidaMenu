@@ -4,8 +4,10 @@
 #include "common/people.hpp"
 #include "common/topple.hpp"
 #include "recorded.hpp"
+#include "settings/settings.hpp"
 
 #include <cstring>
+#include <set>
 #include <string>
 
 /* Possess and clone in the Self Menu. */
@@ -412,4 +414,360 @@ TEST(theNextBuildFindsThePlayerInTheirOwnBody) {
     CHECK_EQUAL(Become::count, 2);
     CHECK_EQUAL(Become::args[1].u, fake::player.lo);
     CHECK(Street::isGone(Street::person(0)));
+}
+
+/* --- Whole people instead of clothes --------------------------------------------------------- */
+
+namespace {
+
+using Loaded = test::Recorded<natives::modelLoaded>;
+using Revive = test::Recorded<natives::pedResurrect>;
+
+constexpr uint64_t abel = 0xf9b2513afa3db54c;
+
+std::set<uint64_t> dead; /* by handle */
+
+uint64_t firstMan() {
+    return peopleGroups[peopleGroup::men].entries[0].id;
+}
+
+std::string titleOf(int32_t group) {
+    return std::string(peopleGroups[group].name) + " (" + std::to_string(peopleGroups[group].entries.size()) + ")";
+}
+
+/* From the page for the models, and back to it. */
+void chooseFrom(int32_t group) {
+    CHECK(test::choose("Model Changer"));
+    CHECK(test::choose(titleOf(group).c_str()));
+    test::press(buttons::cross);
+    test::press(buttons::circle);
+    test::press(buttons::circle);
+}
+
+void openSwapping() {
+    openModelsAs(jason);
+    dead.clear();
+    test::put(
+        natives::entityHealth,
+        +[](NativeContext *context) { context->result[0].u = dead.contains(context->args[0].u) ? 0 : 100; });
+    CHECK(test::choose("Swap the whole body"));
+}
+
+bool isInOwnBody() {
+    return body == fake::player;
+}
+
+bool isPerson(int32_t slot) {
+    return body == Street::person(slot).handle();
+}
+
+/* Jason as a man from the street, in a body of its own. */
+void playAsFirstMan() {
+    openSwapping();
+    chooseFrom(peopleGroup::men);
+    test::frames(10);
+    makeHuman(0, firstMan());
+    CHECK(isPerson(0));
+}
+
+bool isHelp(const char *text) {
+    return test::game.help == text;
+}
+
+/* As at the start of a save, or when the game changes to the other character. */
+void makePlayerAnew() {
+    const uintptr_t find = test::game.host.offsets[addresses::entityObject.index];
+    body = fake::player;
+    test::put(addresses::entityObject, +[](const Handle * /*entity*/) { return uintptr_t{0}; });
+    test::frames(5);
+    test::game.host.offsets[addresses::entityObject.index] = find;
+}
+
+} // namespace
+
+TEST(swapsTheWholeBodyOnlyWhenAsked) {
+    openModelsAs(jason);
+    chooseFrom(peopleGroup::men);
+    CHECK_EQUAL(Become::count, 0);
+    CHECK_EQUAL(Wear::count, 1);
+
+    playAsFirstMan();
+    CHECK_EQUAL(Wear::count, 0);
+    CHECK(test::choose("Back to my character"));
+    test::frames(200);
+    CHECK(isInOwnBody());
+    CHECK(Street::isGone(Street::person(0)));
+    CHECK_EQUAL(Wear::count, 0);
+}
+
+TEST(swapsTheBodyForFavouritesAndAtRandom) {
+    playAsFirstMan();
+    CHECK(test::choose("Add or remove my model as favourite"));
+    CHECK(test::choose("Back to my character"));
+    test::frames(60);
+    CHECK(test::choose("Favourite models"));
+    test::press(buttons::cross);
+    test::frames(10);
+    CHECK(isPerson(1));
+    test::press(buttons::circle);
+    makeHuman(1, firstMan());
+    CHECK(test::choose("Random model"));
+    test::frames(60);
+    CHECK(isPerson(2));
+    CHECK(Street::isGone(Street::person(1)));
+    CHECK_EQUAL(Wear::count, 0);
+}
+
+TEST(theOwnModelNeedsNoOtherBody) {
+    openSwapping();
+    chooseMainCharacter("Jason Duval");
+    CHECK_EQUAL(Become::count, 0);
+    CHECK_EQUAL(Wear::count, 1);
+}
+
+TEST(backToMyCharacterStopsABodyThatStillLoads) {
+    openSwapping();
+    Loaded::result = 0;
+    chooseFrom(peopleGroup::men);
+    test::frames(10);
+    chooseFrom(peopleGroup::men);
+    CHECK(isHelp("Wait for the last one to load."));
+    CHECK(test::choose("Back to my character"));
+    CHECK(isHelp("The change is cancelled."));
+    Loaded::result = 1;
+    test::frames(10);
+    CHECK_EQUAL(Become::count, 0);
+    CHECK(Street::isGone(Street::person(0)));
+
+    /* It works again right away. */
+    chooseFrom(peopleGroup::men);
+    test::frames(10);
+    CHECK(isPerson(1));
+}
+
+TEST(aBodyThatLoadsTooLateIsTakenAway) {
+    openSwapping();
+    const Vehicle car = Street::addCar();
+    Street::sit(Player::current(), car, seats::driver);
+    chooseFrom(peopleGroup::men);
+    CHECK(isHelp("Get out of the vehicle first."));
+    CHECK_EQUAL(Street::next, 1);
+    Street::getOut(Player::current());
+
+    Loaded::result = 0;
+    chooseFrom(peopleGroup::men);
+    Street::sit(Player::current(), car, seats::driver);
+    Loaded::result = 1;
+    test::frames(10);
+    CHECK(isHelp("Get out of the vehicle first."));
+    CHECK(Street::isGone(Street::person(1)));
+    Street::getOut(Player::current());
+
+    Loaded::result = 0;
+    chooseFrom(peopleGroup::men);
+    dead.insert(fake::player.lo);
+    Loaded::result = 1;
+    test::frames(10);
+    CHECK(Street::isGone(Street::person(2)));
+    CHECK_EQUAL(Become::count, 0);
+}
+
+TEST(aBodyIsOnlyForWhoAskedForIt) {
+    openSwapping();
+    Street::addPerson(fake::playerPosition + Vec3{.x = 3.0F});
+    makeHuman(0, abel);
+    Loaded::result = 0;
+    chooseFrom(peopleGroup::men);
+    body = Street::person(0).handle();
+    Loaded::result = 1;
+    test::frames(10);
+    CHECK_EQUAL(Become::count, 0);
+    CHECK(Street::isGone(Street::person(1)));
+}
+
+TEST(goesBackOnlyOnFootAndAlive) {
+    playAsFirstMan();
+    const Vehicle car = Street::addCar();
+    Street::sit(Player::current(), car, seats::driver);
+    CHECK(test::choose("Back to my character"));
+    CHECK(isHelp("Get out of the vehicle first."));
+    CHECK(isPerson(0));
+    Street::getOut(Player::current());
+    dead.insert(body.lo);
+    CHECK(test::choose("Back to my character"));
+    CHECK(isHelp("Wait until you are alive again."));
+    CHECK(isPerson(0));
+}
+
+TEST(theSwitchBringsTheOwnBodyBack) {
+    playAsFirstMan();
+    CHECK(test::choose("Swap the whole body"));
+    test::frames(60);
+    CHECK(isInOwnBody());
+    CHECK(Street::isGone(Street::person(0)));
+
+    /* "Disable all mods" only changes the switch. In a vehicle it has to wait. */
+    playAsFirstMan();
+    const Vehicle car = Street::addCar();
+    Street::sit(Player::current(), car, seats::driver);
+    switchAllOff();
+    test::frames(60);
+    CHECK(isPerson(0));
+    Street::getOut(Player::current());
+    test::frames(60);
+    CHECK(isInOwnBody());
+    CHECK(Street::isGone(Street::person(0)));
+}
+
+TEST(theSwitchStopsABodyThatStillLoads) {
+    openSwapping();
+    Loaded::result = 0;
+    chooseFrom(peopleGroup::men);
+    switchAllOff();
+    test::frames(2);
+    Loaded::result = 1;
+    test::frames(60);
+    CHECK_EQUAL(Become::count, 0);
+    CHECK(Street::isGone(Street::person(0)));
+}
+
+TEST(staysWhenTheOwnBodyIsGone) {
+    playAsFirstMan();
+    test::put(
+        addresses::entityObject,
+        +[](const Handle *entity) { return *entity == fake::player ? uintptr_t{0} : Street::Entities::object(0); });
+    CHECK(test::choose("Back to my character"));
+    CHECK(isHelp("Your body is gone. Load your save to get it back."));
+    CHECK(isPerson(0));
+
+    /* Nor does the made body wear another model like clothes. */
+    test::remove(menu::natives::playerBecome);
+    chooseMainCharacter("Lucia Caminos");
+    CHECK(isHelp("Your body is gone. Load your save to get it back."));
+    test::frames(60);
+    CHECK_EQUAL(Wear::count, 0);
+}
+
+TEST(revivesTheOwnBody) {
+    playAsFirstMan();
+    Revive::use();
+    test::putRest(needs<Person::reviveNeeds>);
+    dead.insert(fake::player.lo);
+    CHECK(test::choose("Back to my character"));
+    CHECK(isInOwnBody());
+    CHECK_EQUAL(Revive::count, 1);
+    CHECK_EQUAL(Revive::args[0].u, fake::player.lo);
+}
+
+TEST(isInTheOwnBodyAgainAfterADeath) {
+    playAsFirstMan();
+    dead.insert(body.lo);
+    test::frames(200);
+    CHECK(isPerson(0));
+    dead.clear();
+    test::frames(100);
+    CHECK(isPerson(0));
+    test::frames(100);
+    CHECK(isInOwnBody());
+    CHECK(Street::isGone(Street::person(0)));
+}
+
+TEST(keepsTheWholeBodyAfterADeath) {
+    playAsFirstMan();
+    CHECK(test::choose("Keep my model after death"));
+    dead.insert(body.lo);
+    test::frames(10);
+    dead.clear();
+    test::frames(400);
+    CHECK(isPerson(0));
+    CHECK_EQUAL(Become::count, 1);
+
+    /* The game may also give the player their own body then. */
+    dead.insert(body.lo);
+    test::frames(10);
+    dead.clear();
+    body = fake::player;
+    test::frames(400);
+    CHECK_EQUAL(Become::count, 2);
+    CHECK(isPerson(1));
+    CHECK(Street::isGone(Street::person(0)));
+    CHECK(test::choose("Keep my model after death"));
+}
+
+TEST(takesAMadeBodyAwayThatTheGameLeft) {
+    playAsFirstMan();
+    body = fake::player; /* as the other character */
+    test::frames(200);
+    CHECK(!Street::isGone(Street::person(0)));
+    test::frames(200);
+    CHECK(Street::isGone(Street::person(0)));
+    CHECK_EQUAL(Become::count, 1);
+}
+
+TEST(leavesSomebodyWithTheHandleOfAMadeBodyAlone) {
+    playAsFirstMan();
+    body = fake::player;
+    makeHuman(0, abel);
+    test::frames(400);
+    CHECK(!Street::isGone(Street::person(0)));
+}
+
+TEST(swapsTheBodyAgainAfterLoading) {
+    playAsFirstMan();
+    CHECK(test::choose("Always play as the model I choose"));
+    test::frames(10);
+    const int32_t before = Become::count;
+    makePlayerAnew();
+    test::frames(250);
+    CHECK_EQUAL(Become::count, before);
+    test::frames(150);
+    CHECK_EQUAL(Become::count, before + 1);
+    CHECK_EQUAL(Wear::count, 0);
+    CHECK(test::choose("Always play as the model I choose"));
+}
+
+TEST(anOutfitForAMadeBodyLeavesTheOwnOneAlone) {
+    /* The own body wears another model like clothes, and then stays behind. */
+    openModelsAs(jason);
+    chooseFrom(peopleGroup::men);
+    test::frames(130);
+    CHECK_EQUAL(Wear::count, 1);
+    CHECK(test::choose("Swap the whole body"));
+    chooseMainCharacter("Lucia Caminos");
+    makeHuman(0, lucia);
+    CHECK(isPerson(0));
+
+    CHECK(test::choose("Reset my outfit"));
+    test::frames(10);
+    CHECK_EQUAL(Wear::count, 2);
+    CHECK_EQUAL(Wear::args[0].u, body.lo);
+
+    CHECK(test::choose("Back to my character"));
+    CHECK(isInOwnBody());
+    test::frames(100);
+    CHECK_EQUAL(Wear::count, 3); /* their own clothes */
+    CHECK_EQUAL(Wear::args[0].u, fake::player.lo);
+}
+
+TEST(theNextBuildStopsABodyThatStillLoads) {
+    openSwapping();
+    Loaded::result = 0;
+    chooseFrom(peopleGroup::men);
+    test::game.host.shared->leave.isAsked = 1;
+    test::frames(10);
+    Loaded::result = 1;
+    test::frames(400);
+    CHECK(test::game.host.shared->leave.stage == LeaveBox::Stage::Gone);
+    CHECK_EQUAL(Become::count, 0);
+    CHECK(Street::isGone(Street::person(0)));
+}
+
+TEST(theNextBuildAlsoFindsADriverInTheirOwnBody) {
+    playAsFirstMan();
+    Street::sit(Player::current(), Street::addCar(), seats::driver);
+    test::game.host.shared->leave.isAsked = 1;
+    test::frames(400);
+    CHECK(test::game.host.shared->leave.stage == LeaveBox::Stage::Gone);
+    CHECK(isInOwnBody());
+    CHECK_EQUAL(Become::count, 2);
 }
