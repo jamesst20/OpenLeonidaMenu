@@ -82,6 +82,8 @@ class ViewChanger {
         }
         if (shown_ == View::Free) {
             fly();
+        } else if (shown_ == View::TopDown) {
+            hover();
         } else if (shown_ == View::Orbit) {
             circle();
         } else if (shown_ == View::Wardrobe) {
@@ -98,7 +100,6 @@ class ViewChanger {
   private:
     /* It starts where the normal camera is. */
     void open(View wanted) {
-        constexpr float down = -89.0F * degree;
         constexpr float lookHeight = 0.5F; /* metres above the middle of the player */
         if (wanted == View::None) {
             return;
@@ -117,7 +118,7 @@ class ViewChanger {
         camera_.setPosition(place_);
         if (wanted == View::TopDown) {
             camera_.attachAbove(player, static_cast<float>(height));
-            camera_.setRotation(down, 0.0F);
+            camera_.setRotation(down, yaw_);
         } else if (wanted == View::Orbit) {
             camera_.lookAt(player, lookHeight);
         } else if (wanted == View::Wardrobe) {
@@ -131,10 +132,12 @@ class ViewChanger {
     }
 
     /* The game shows its own idle camera when nobody touches the controller for half a minute. */
-    static void stayAwake() {
+    void stayAwake() const {
         constexpr uint32_t every = 300; /* frames */
-        constexpr Stick aBit = {.x = 60};
-        constexpr Stick back = {.x = -60};
+        constexpr int8_t some = 60;
+        const bool isAbove = shown_ == View::TopDown; /* which would turn with it */
+        const Stick aBit = isAbove ? Stick{.y = some} : Stick{.x = some};
+        const Stick back = isAbove ? Stick{.y = -some} : Stick{.x = -some};
         const uint32_t frame = frameNumber() % every;
         if (frame < 2) {
             pretendRightStick(frame == 0 ? aBit : back);
@@ -189,6 +192,37 @@ class ViewChanger {
         }
     }
 
+    /* The game walks the player by where its own camera looks, also while this one is shown. So that way is up here
+     * too, or the stick would send them elsewhere. It turns with the right stick, and behind a vehicle. */
+    void hover() {
+        constexpr float quickness = 15.0F; /* per second: a shaking camera does not shake the view */
+        float heading = 0.0F;
+        if (!headingOfGameCamera(heading)) {
+            return;
+        }
+        const float left = withinTurn(heading - yaw_ + (fullTurn / 2)) - (fullTurn / 2);
+        yaw_ = withinTurn(yaw_ + (left * clamp(quickness * frameSeconds(), 0.0F, 1.0F)));
+        camera_.setRotation(down, yaw_);
+    }
+
+    /* Returns false when there is none, or when it looks straight up or down. */
+    static bool headingOfGameCamera(float &out) {
+        constexpr size_t forwardField = sizeof(Vec3); /* in its view, after what is to the right */
+        constexpr float least = 0.1F;
+        constexpr float most = 1.1F;
+        const uintptr_t camera = memory::readPointer(menu::addresses::gameCamera.get());
+        if (camera == 0) {
+            return false;
+        }
+        const auto forward = memory::read<Vec3>(camera + menu::values::gameCameraView.get() + forwardField);
+        const float length = forward.horizontal().length();
+        if (length > least && length < most) {
+            out = headingOf(forward.x, forward.y);
+            return true;
+        }
+        return false;
+    }
+
     void circle() {
         constexpr float above = 1.0F; /* metres above the middle of the player */
         const auto radius = static_cast<float>(distance);
@@ -241,6 +275,7 @@ class ViewChanger {
         camera_.lookAt(player, height);
     }
 
+    static constexpr float down = -89.0F * degree;
     static constexpr float farthest = 2.6F; /* metres from the player in the wardrobe */
     static constexpr float nearest = 0.7F;
 
@@ -308,8 +343,9 @@ constexpr Item items[] = {
     Toggle("Invert up and down", isInverted).about("In the free cam, the right stick down looks up"),
     Toggle("Top-down cam", topDown)
         .onChange(chooseView)
-        .needs(needs<cameraNeeds, menu::natives::cameraSetRotation, menu::natives::cameraAttach>)
-        .about("Looks at you from straight above"),
+        .needs(needs<cameraNeeds, menu::natives::cameraSetRotation, menu::natives::cameraAttach,
+                     menu::addresses::gameCamera, menu::values::gameCameraView>)
+        .about("Looks at you from straight above; the right stick turns the view"),
     Number("Top-down height (m)", height, heightRange).onChange([] { views.changeHeight(); }),
     Toggle("Orbit cam (360)", orbit)
         .onChange(chooseView)
