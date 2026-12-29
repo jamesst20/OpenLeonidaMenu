@@ -340,17 +340,19 @@ constexpr Item items[] = {
         .about("You cannot pick up the notes"),
     Section("Black hole"),
     Toggle("Black hole", holeOn).needs(holeNeeds).about("Pulls things within 80 m to a place in front of you"),
-    Number("Black hole strength", holeStrength, strengthRange).needs(holeNeeds),
-    Choice("Black hole pulls", holePulls, pulls::names).needs(holeNeeds),
+    Number("Black hole strength", holeStrength, strengthRange).partOf(holeOn).needs(holeNeeds),
+    Choice("Black hole pulls", holePulls, pulls::names).partOf(holeOn).needs(holeNeeds),
     Number("Black hole distance", holeDistance, distanceRange)
+        .partOf(holeOn)
         .needs(holeNeeds)
         .about("How far in front of you it is, in metres"),
     Toggle("Black hole follows aim", holeFollows)
+        .partOf(holeOn)
         .needs(holeNeeds)
         .about("It moves to where you look; otherwise it stays where it started"),
     Section("Bouncy"),
     Toggle("Bouncy mode", bouncy).needs(moveNeeds).about("Vehicles within 60 m, and yours, bounce like a ball"),
-    Number("Bouncy strength (%)", bounce, bounceRange).needs(moveNeeds),
+    Number("Bouncy strength (%)", bounce, bounceRange).partOf(bouncy).needs(moveNeeds),
 };
 
 } // namespace

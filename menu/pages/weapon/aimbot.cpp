@@ -317,18 +317,30 @@ constexpr Setting settings[] = {
     {"aimbot_smoothness", smoothness, smoothRange},
 };
 
+bool locksOn() {
+    return isOn && help == static_cast<int32_t>(Help::LockOn);
+}
+
+bool needsTarget() {
+    return isOn || isSilent;
+}
+
 constexpr Item items[] = {
     Toggle("Aimbot (hold L2)", isOn).needs(needs<aimbotNeeds>).about("Helps you aim at people while you hold L2"),
     Choice("Aim help", help, helpNames)
+        .partOf(isOn)
         .needs(needs<aimbotNeeds>)
         .about("Assist pulls gently; Lock on stays on one target until the right stick picks another"),
     Number("Assist strength", strength, strengthRange)
+        .partOf([] { return isOn && help == static_cast<int32_t>(Help::Assist); })
         .needs(needs<aimbotNeeds>)
         .about("How hard Assist pulls, and how much it slows the right stick near a target"),
     Number("Lock on softness (0 = at once)", smoothness, smoothRange)
+        .partOf(locksOn)
         .needs(needs<aimbotNeeds>)
         .about("Higher turns more slowly to a new target"),
     Toggle("Lock on to the next after a kill", goesToNext)
+        .partOf(locksOn)
         .needs(needs<aimbotNeeds>)
         .about("When off, push the right stick to choose the next one"),
     Section("Silent aim"),
@@ -336,18 +348,20 @@ constexpr Item items[] = {
         .needs(needs<targetNeeds, shotNeeds, bulletNeeds>)
         .about("Every shot also hits the target closest to the crosshair"),
     Choice("Silent shots", silentShot, silentNames)
+        .partOf(isSilent)
         .needs(needs<targetNeeds, shotNeeds, Topple::needs>)
         .about("Hit does damage, Knock down only makes the target fall"),
     Section("Targets"),
-    Choice("Aim at", targetRules.part, aimPartNames),
+    Choice("Aim at", targetRules.part, aimPartNames).partOf(needsTarget),
     Choice("Area around the crosshair", field, fieldNames)
+        .partOf(needsTarget)
         .withoutPosition()
         .about("How far from the crosshair a target may be; Assist never looks further than 6 degrees"),
-    Number("Max distance (m)", targetRules.reach, reachRange),
-    Toggle("Enemies only", targetRules.enemiesOnly).about("Only people who attack you"),
-    Toggle("Target police", targetRules.police),
-    Toggle("Target people in vehicles", targetRules.inVehicles),
-    Toggle("Target animals", targetRules.animals),
+    Number("Max distance (m)", targetRules.reach, reachRange).partOf(needsTarget),
+    Toggle("Enemies only", targetRules.enemiesOnly).partOf(needsTarget).about("Only people who attack you"),
+    Toggle("Target police", targetRules.police).partOf(needsTarget),
+    Toggle("Target people in vehicles", targetRules.inVehicles).partOf(needsTarget),
+    Toggle("Target animals", targetRules.animals).partOf(needsTarget),
     Section("Recoil"),
     Toggle("No recoil", noRecoil).needs(needs<recoilNeeds>).about("Shots do not move your aim"),
     Toggle("No sway", noSway).needs(needs<shakeNeeds>).about("Your aim does not move by itself"),

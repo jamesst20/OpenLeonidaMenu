@@ -114,7 +114,7 @@ TEST(themesShowTheirColour) {
 
 /* What has no single colour shows none. */
 TEST(choicesShowTheColourTheyStandFor) {
-    test::start();
+    test::start("laser=1\nesp_people=1\n");
     test::openMenu();
     test::choose("Weapon Menu");
     test::choose("Gun modes and aim");
