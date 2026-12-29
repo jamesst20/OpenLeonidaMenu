@@ -1,3 +1,4 @@
+#include "teleport/jumps.hpp"
 #include "teleport/locations.hpp"
 
 using namespace ol;
@@ -765,12 +766,15 @@ constexpr CatalogGroup all[] = {
     {.name = "Cards: Vice City Flamingos", .entries = cardsViceCityFlamingos},
     {.name = "Cards: Vice City Manatees", .entries = cardsViceCityManatees},
     {.name = "Cards: Vice City Narcos", .entries = cardsViceCityNarcos},
+    {.name = "Base jumps", .entries = jumps::base},
     {.name = "Cemeteries", .entries = cemeteries},
     {.name = "Discoverables", .entries = discoverables},
+    {.name = "Knife flights", .entries = jumps::knife},
     {.name = "Landmarks", .entries = landmarks},
     {.name = "Oddities", .entries = oddities},
     {.name = "Shipwrecks", .entries = shipwrecks},
     {.name = "Statues", .entries = statues},
+    {.name = "Stunt jumps", .entries = jumps::stunt},
     {.name = "Vehicle Finds", .entries = vehicleFinds},
     {.name = "Viewpoints", .entries = viewpoints},
 };
@@ -778,3 +782,21 @@ constexpr CatalogGroup all[] = {
 } // namespace
 
 const List<const CatalogGroup> secretGroups = all;
+
+const char *secretNameOf(const CatalogEntry &entry) {
+    struct Names {
+        List<const CatalogEntry> places;
+        List<const uint32_t> keys;
+    };
+    constexpr Names fromTheGame[] = {
+        {.places = jumps::stunt, .keys = jumps::stuntNames},
+        {.places = jumps::knife, .keys = jumps::knifeNames},
+        {.places = jumps::base, .keys = jumps::baseNames},
+    };
+    for (const Names &names : fromTheGame) {
+        if (&entry >= names.places.begin() && &entry < names.places.end()) {
+            return gameText(names.keys[static_cast<int32_t>(&entry - names.places.begin())]);
+        }
+    }
+    return nullptr;
+}
