@@ -118,7 +118,7 @@ constexpr Slot accessories[] = {
 
 /* The ties for the bodies of men are in lent_ties.hpp. */
 constexpr StoryPiece fromStory[] = {
-    {"Tie", 0xebdc77de, MadeFor::Women, "From an outfit of the story. Goes with a shirt"},
+    {"Red scarf", 0xebdc77de, MadeFor::Women, "From an outfit of the story"},
 };
 
 constexpr NumberedSlot beards[] = {
