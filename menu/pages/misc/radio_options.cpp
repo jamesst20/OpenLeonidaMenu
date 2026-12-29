@@ -1,5 +1,6 @@
 #include "misc/radio_options.hpp"
 
+#include "common/sound_volume.hpp"
 #include "misc/radio_abi.hpp"
 
 using namespace ol;
@@ -113,57 +114,6 @@ class StreetRadios {
     Entity mine_; /* the vehicle of the player, once it is tuned */
 };
 
-/* --- Volume ---------------------------------------------------------------------------------- */
-
-using menu::detail::SoundControl;
-
-class RadioVolume {
-  public:
-    void update() {
-        if (radioVolume == radioVolumeRange.initial) {
-            remove();
-        } else if ((control_ || add()) && radioVolume != applied_) {
-            apply();
-        }
-    }
-
-  private:
-    [[nodiscard]] static uintptr_t manager() { return memory::readPointer(menu::addresses::soundCategories.get()); }
-
-    /* Tries it only once, because it cannot work later either. */
-    bool add() {
-        constexpr uint32_t radioKind = textKeyOf("frontend_radio");
-        auto *const add = menu::addresses::soundControlAdd.function<SoundControl *(uintptr_t, uint32_t)>();
-        if (add && !hasFailed_ && manager() != 0) {
-            control_ = add(manager(), radioKind);
-            hasFailed_ = !control_;
-            applied_ = radioVolumeRange.initial;
-        }
-        return control_;
-    }
-
-    void apply() {
-        const float volume = static_cast<float>(radioVolume) / static_cast<float>(radioVolumeRange.max);
-        control_->volumeBefore = control_->volume;
-        control_->volume = volume;
-        control_->target = volume;
-        control_->time = 0.0F;
-        applied_ = radioVolume;
-    }
-
-    void remove() {
-        auto *const remove = menu::addresses::soundControlRemove.function<void(uintptr_t, SoundControl *)>();
-        if (control_ && remove && manager() != 0) {
-            remove(manager(), control_);
-            control_ = nullptr;
-        }
-    }
-
-    SoundControl *control_ = nullptr;
-    int32_t applied_ = 0;
-    bool hasFailed_ = false;
-};
-
 } // namespace
 
 void updateRadioOnFoot() {
@@ -182,8 +132,10 @@ void updateEveryCar() {
 }
 
 void updateRadioVolume() {
-    static RadioVolume volume;
-    if (areKnown(needs<volumeNeeds>)) {
-        volume.update();
+    static SoundVolume volume("frontend_radio");
+    if (radioVolume == radioVolumeRange.initial) {
+        volume.reset();
+    } else {
+        volume.set(static_cast<float>(radioVolume) / static_cast<float>(radioVolumeRange.max));
     }
 }
