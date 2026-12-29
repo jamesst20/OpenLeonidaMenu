@@ -1,6 +1,7 @@
 #include "self/self.hpp"
 
 #include "common/fixed_list.hpp"
+#include "common/sound_loop.hpp"
 #include "common/water.hpp"
 #include "spooner/objects.hpp"
 
@@ -331,13 +332,25 @@ void sink(const Player &player) {
 bool walksUnderWater;
 bool wasUnderWater;
 
+bool isWalkingUnderWater() {
+    return walksUnderWater || isOnSeaFloor;
+}
+
 /* The game then sees the player as on land. It is set every frame, as the game works on the same byte. */
 void walkUnderWater(const Player &player) {
-    const bool walks = walksUnderWater || isOnSeaFloor;
+    const bool walks = isWalkingUnderWater();
     if (player && (walks || wasUnderWater)) {
         setWaterFlag(waterOf(player), Water::isIgnored, walks);
         wasUnderWater = walks;
     }
+}
+
+/* The game plays it only for a player who is in the water, but turns everything else down for a camera that is. */
+SoundLoop underWaterSound({.set = textKeyOf("underwater_sounds"), .sound = 0x88ab7c5c});
+
+void updateUnderWaterSound() {
+    auto *const isCameraUnderWater = menu::addresses::cameraUnderWater.function<bool()>();
+    underWaterSound.setOn(isWalkingUnderWater() && isCameraUnderWater && isCameraUnderWater());
 }
 
 /* --- The page -------------------------------------------------------------------------------- */
@@ -394,8 +407,9 @@ constexpr Item items[] = {
 
 const Feature flightFeature = {
     .init = [] { wasUnderWater = true; }, /* it may still be on from the last time */
+    .background = updateUnderWaterSound,
     .frame = frame,
-    .stop = [] { return !smash.isRunning(); },
+    .stop = [] { return !smash.isRunning() && !underWaterSound.isOn(); },
 };
 
 const Page flightPage = {.title = "Walk on water / air, flight", .items = items};
