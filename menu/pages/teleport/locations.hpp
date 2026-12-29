@@ -5,6 +5,9 @@
 extern const ol::List<const ol::CatalogGroup> placeGroups;
 extern const ol::List<const ol::CatalogGroup> secretGroups;
 
+/* What the game calls it, or nullptr when it has no name for it. */
+const char *secretNameOf(const ol::CatalogEntry &entry);
+
 /* The id of a place is its position: x, y and z in decimetres, 21 bits each. */
 namespace placeId {
 
