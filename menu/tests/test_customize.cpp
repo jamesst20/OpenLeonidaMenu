@@ -266,7 +266,7 @@ TEST(canOfferThePartsOfAllVehicles) {
 TEST(savesTheCarWithItsParts) {
     openCustomize();
     test::press(buttons::circle);
-    rows::choose("My garage");
+    rows::choose("My vehicles");
     CHECK(test::shows("Empty"));
     rows::choose("Save current car here");
     CHECK_EQUAL(test::game.message, "Vehicle saved.");
@@ -280,7 +280,7 @@ TEST(namesASlotOfTheGarage) {
     openCustomize();
     fake::Keyboard::use();
     test::press(buttons::circle);
-    rows::choose("My garage");
+    rows::choose("My vehicles");
     rows::choose("Save current car here");
     rows::choose("Name this slot");
     fake::Keyboard::confirm("Sunday car");
@@ -311,7 +311,7 @@ TEST(namesASlotOfTheGarage) {
 TEST(asksBeforeASlotOfTheGarageChanges) {
     openCustomize();
     test::press(buttons::circle);
-    rows::choose("My garage");
+    rows::choose("My vehicles");
     rows::choose("Save current car here");
     rows::choose("Save current car here");
     CHECK(test::game.message.find("Press again to replace") != std::string::npos);

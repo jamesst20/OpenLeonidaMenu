@@ -3,6 +3,7 @@
 #include "misc/nearby_pages.hpp"
 #include "vehicle/garage.hpp"
 #include "vehicle/handling.hpp"
+#include "vehicle/owned.hpp"
 #include "vehicle/vehicle.hpp"
 
 using namespace ol;
@@ -16,10 +17,19 @@ constexpr Part getVehicleParts[] = {
 };
 Page getVehiclePage = {.title = "Get a vehicle"};
 
-constexpr Part myGarageParts[] = {
-    garageRows, Section("Personal vehicle"), personalVehicleRows, Section("Last car"), lastCarRows,
+constexpr Part myVehiclesParts[] = {
+    Submenu("Owned in the game", ownedVehiclesPage)
+        .needs(needs<ownedVehiclesNeeds, Player::teleportNeeds, nearbyNeeds, natives::entityMove,
+                     natives::vehicleOnGround>)
+        .about("The vehicles that your phone lists"),
+    Section("Saved with this menu"),
+    garageRows,
+    Section("Personal vehicle"),
+    personalVehicleRows,
+    Section("Last car"),
+    lastCarRows,
 };
-Page myGaragePage = {.title = "My garage"};
+Page myVehiclesPage = {.title = "My vehicles"};
 
 constexpr Part glowParts[] = {
     neonRows,
@@ -81,7 +91,7 @@ constexpr Part vehiclesParts[] = {
     quickFixRows,
     vehicleGodRows,
     Submenu("Get a vehicle", getVehiclePage),
-    Submenu("My garage", myGaragePage),
+    Submenu("My vehicles", myVehiclesPage),
     Submenu("Customize", customizePage),
     Submenu("Handling & speed", handlingPage),
     Submenu("Boost, jump & fly", boostPage),
@@ -101,10 +111,18 @@ Page vehiclesTree = {.title = "Vehicles"};
 namespace {
 
 constexpr ArrangedPage pages[] = {
-    {getVehiclePage, getVehicleParts}, {myGaragePage, myGarageParts}, {glowPage, glowParts},
-    {customizePage, customizeParts},   {handlingPage, handlingParts}, {boostPage, boostParts},
-    {doorsPage, doorsParts},           {fixPage, fixParts},           {helpPage, helpParts},
-    {troublePage, troubleParts},       {towingPage, towingParts},     {vehiclesTree, vehiclesParts},
+    {getVehiclePage, getVehicleParts},
+    {myVehiclesPage, myVehiclesParts},
+    {glowPage, glowParts},
+    {customizePage, customizeParts},
+    {handlingPage, handlingParts},
+    {boostPage, boostParts},
+    {doorsPage, doorsParts},
+    {fixPage, fixParts},
+    {helpPage, helpParts},
+    {troublePage, troubleParts},
+    {towingPage, towingParts},
+    {vehiclesTree, vehiclesParts},
 };
 
 } // namespace
