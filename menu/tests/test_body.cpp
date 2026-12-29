@@ -700,6 +700,104 @@ TEST(ratingsWorkAgainAfterLoadingASaveAsAnotherModel) {
     CHECK_EQUAL(openLists, 0);
 }
 
+/* Lucia as Jason, after the game has changed the body. */
+void playAsJason() {
+    startBody(nullptr, FakeShapes::lucia, true);
+    test::put(natives::entityHealth, +[](NativeContext *context) { context->result[0].u = 100; });
+    worn = {shirt, luciaBuilds[0], firstMuscle};
+    test::frames(5);
+    test::put(
+        addresses::outfitFind,
+        +[](uint64_t model, uint32_t variant) { return detail::GameOutfit{.id = model, .variant = variant}; });
+    test::openMenu();
+    CHECK(test::choose("Self Menu"));
+    CHECK(test::choose("Player Model Menu"));
+    CHECK(test::choose("Model Changer"));
+    CHECK(test::choose("Main Characters (2)"));
+    CHECK(test::choose("Jason Duval"));
+    test::frames(3);
+    worn = {shirt, jasonBuilds[7]};
+    test::frames(100);
+    Wear::count = 0;
+}
+
+void dressAsLucia() {
+    worn = {shirt, luciaBuilds[0], firstMuscle, firstFat};
+}
+
+TEST(theChosenModelComesBackWhenTheGameDressesThePlayer) {
+    playAsJason();
+    test::frames(400);
+    CHECK_EQUAL(Wear::count, 0);
+    dressAsLucia();
+    test::frames(40);
+    CHECK_EQUAL(Wear::count, 0); /* the game may still be busy */
+    test::frames(50);
+    CHECK_EQUAL(Wear::count, 1);
+
+    /* Not again and again when it does not work. */
+    test::frames(600);
+    CHECK_EQUAL(Wear::count, 1);
+    worn = {shirt, jasonBuilds[7]};
+    test::frames(60);
+    dressAsLucia();
+    test::frames(250);
+    CHECK_EQUAL(Wear::count, 2);
+    CHECK_EQUAL(openLists, 0);
+}
+
+TEST(theChosenModelWaitsWhileTheGameMovesThePlayer) {
+    static bool hasControl;
+    playAsJason();
+    hasControl = false;
+    test::put(
+        menu::natives::playerHasControl, +[](NativeContext *context) { context->result[0].u = hasControl ? 1 : 0; });
+    dressAsLucia();
+    test::frames(600);
+    CHECK_EQUAL(Wear::count, 0);
+    hasControl = true;
+    test::frames(250);
+    CHECK_EQUAL(Wear::count, 1);
+}
+
+TEST(theStoryMayDressAPlayerWithoutAnotherModel) {
+    startBody(nullptr, FakeShapes::lucia, true);
+    test::put(natives::entityHealth, +[](NativeContext *context) { context->result[0].u = 100; });
+    test::frames(100);
+    for (const uint32_t clothes : {firstFat, firstFat + 1, firstFat + 2}) {
+        worn = {shirt, luciaBuilds[0], clothes};
+        test::frames(400);
+        CHECK(wears(clothes));
+    }
+    CHECK_EQUAL(Wear::count, 0);
+}
+
+TEST(aDeathEndsTheChangeOnlyOnce) {
+    static uint32_t health;
+    playAsJason();
+    health = 0;
+    test::put(natives::entityHealth, +[](NativeContext *context) { context->result[0].u = health; });
+    test::frames(10);
+    dressAsLucia();
+    health = 100;
+    test::frames(100);
+    CHECK_EQUAL(Wear::count, 0); /* what comes after a death decides */
+    test::frames(600);
+    CHECK_EQUAL(Wear::count, 1);
+}
+
+TEST(theOwnBodyStaysAfterGoingBack) {
+    playAsJason();
+    test::press(buttons::circle);
+    test::press(buttons::circle);
+    CHECK(test::choose("Back to my character"));
+    test::frames(60);
+    dressAsLucia();
+    Wear::count = 0;
+    test::frames(600);
+    CHECK_EQUAL(Wear::count, 0);
+}
+
 TEST(aRatingGoesBeforeAnyBuildOfTheOwnBody) {
     startBody(shreddedLucia, FakeShapes::lucia, true);
     test::frames(5);
