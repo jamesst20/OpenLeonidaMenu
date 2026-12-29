@@ -1,4 +1,5 @@
 #include "core/spawn_abi.hpp"
+#include "core/wheel_rows.hpp"
 #include "groups.hpp"
 #include "vehicle/looks.hpp"
 #include "vehicle/personal.hpp"
@@ -7,8 +8,10 @@
 #include "fake_entities.hpp"
 #include "fake_natives.hpp"
 #include "recorded.hpp"
+#include "row_path_text.hpp"
 
 #include <cstring>
+#include <string>
 
 /* What the menu does with new vehicles. The base tests how they are made. */
 
@@ -101,6 +104,16 @@ void spawnFirst(VehicleKind kind) {
     const CatalogGroup &group = groupOf(kind);
     CHECK(test::choose(labelOf(group).c_str()));
     CHECK(test::choose(group.entries[0].name));
+}
+
+/* The menu is closed. Checks the name of the first row on the way. */
+void useFirstOnWheel(const char *name) {
+    test::frame(buttons::r3);
+    test::frame(buttons::r3 | buttons::padLeft);
+    test::frame(buttons::padLeft, {.x = 0, .y = -128});
+    CHECK(isQuickWheelOpen());
+    CHECK(test::shows(name));
+    test::frame();
 }
 
 } // namespace
@@ -197,6 +210,55 @@ TEST(spawnsASavedCar) {
     CHECK(test::choose("Spawn saved car"));
     CHECK_EQUAL(test::game.help, "This slot is empty.");
     CHECK_EQUAL(requests, 1);
+}
+
+TEST(aSavedCarOnTheWheelStaysWithItsSlot) {
+    openVehicles("garage_bank=2\ngarage_slot=3\ngarage12=000005000001\ngarage_name12=Sunday car\n");
+    test::putRest(needs<Vehicle::partNeeds>);
+    CHECK(test::choose("Garage Menu"));
+    CHECK(test::select("Spawn saved car"));
+    test::press(buttons::triangle);
+    test::frame();
+    CHECK(test::shows(">Add to: Sunday car<"));
+    CHECK(test::choose("Quick wheel"));
+    test::press(buttons::cross);
+    CHECK_EQUAL(wheelRows.on(0).at(0), RowPath("vehicle_menu/garage_menu/all_saved_cars/slot_13"));
+    test::press(buttons::circle);
+    CHECK(test::select("Garage slot"));
+    test::press(buttons::padRight); /* an empty one */
+    test::press(test::openCombo);
+
+    useFirstOnWheel("Sunday car");
+    waitForVehicle(101);
+    CHECK_EQUAL(requested, 0x100000005);
+    CHECK_EQUAL(requests, 1);
+    test::frames(200);
+
+    test::openMenu();
+    CHECK(test::select("Garage slot"));
+    test::press(buttons::padLeft);
+    CHECK(test::choose("Clear this slot"));
+    CHECK(test::choose("Clear this slot")); /* the first time only asks */
+    test::press(test::openCombo);
+    useFirstOnWheel("Empty");
+    CHECK_EQUAL(test::game.help, "This slot is empty.");
+    test::frames(5);
+    CHECK_EQUAL(requests, 1);
+}
+
+TEST(everySlotOfTheGarageHasARow) {
+    openVehicles("garage0=000005000001\ngarage99=000005000001\ngarage_name99=Last one\n");
+    test::putRest(needs<Vehicle::partNeeds>);
+    const OpenedRow last = openRow(RowPath("vehicle_menu/garage_menu/all_saved_cars/slot_100"));
+    CHECK(last && last.on.isSteady);
+    CHECK_EQUAL(std::string(last.item->label()), "Last one");
+    CHECK(test::choose("Garage Menu"));
+    CHECK(test::choose("All saved cars"));
+    CHECK(test::shows(">Bank 1<"));
+    CHECK(test::shows(">Empty<"));
+    CHECK(test::choose("Last one"));
+    waitForVehicle(101);
+    CHECK_EQUAL(requested, 0x100000005);
 }
 
 TEST(bringsThePersonalVehicleAfterARestart) {

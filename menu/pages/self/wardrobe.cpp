@@ -596,15 +596,19 @@ SavedOutfit &chosenOutfit() {
     return outfits[outfitNumber - 1];
 }
 
-void writeOutfit(TextWriter &out) {
-    const SavedOutfit &outfit = chosenOutfit();
+void writeSlot(TextWriter &out, int32_t index) {
+    const SavedOutfit &outfit = outfits[index];
     if (outfit.isEmpty()) {
         out.append("Empty");
-    } else if (const char *name = outfitNames[outfitNumber - 1]; *name != '\0') {
+    } else if (const char *name = outfitNames[index]; *name != '\0') {
         out.append(name);
     } else {
         out.append(outfit.madeFor() == MadeFor::Women ? "For women, " : "For men, ", outfit.size(), " pieces");
     }
+}
+
+void writeOutfit(TextWriter &out) {
+    writeSlot(out, outfitNumber - 1);
 }
 
 SavedOutfit remembered;
@@ -626,8 +630,7 @@ void clearOutfit() {
     }
 }
 
-void loadOutfit() {
-    const SavedOutfit &outfit = chosenOutfit();
+void wearOutfit(const SavedOutfit &outfit) {
     if (outfit.isEmpty()) {
         showHelp("This slot is empty.");
     } else if (outfit.madeFor() != Dresser::clothes().madeFor()) {
@@ -635,6 +638,43 @@ void loadOutfit() {
     } else {
         outfit.load();
     }
+}
+
+/* A row for each slot, with an ID that stays whatever is in it. */
+constexpr SlotKeys<count(outfits)> slotIds("slot_", 1);
+char slotLabels[count(outfits)][sizeof(SlotName)];
+
+struct OutfitRows {
+    Item items[count(outfits)];
+
+    constexpr OutfitRows() {
+        for (int32_t i = 0; i < count(outfits); i++) {
+            items[i] = Action(slotLabels[i], [](const Item &item) { wearOutfit(item.context<SavedOutfit>()); })
+                           .with(&outfits[i])
+                           .id(slotIds.text[i])
+                           .needs(needs<Clothes::needs>);
+        }
+    }
+};
+constexpr OutfitRows outfitRows;
+
+constexpr Page allOutfitsPage = {
+    .title = "All saved outfits",
+    .items = outfitRows.items,
+    .opened =
+        [](const Page & /*page*/) {
+            for (int32_t i = 0; i < count(outfits); i++) {
+                char label[sizeof slotLabels[i]];
+                TextWriter out(label);
+                writeSlot(out, i);
+                setSlotLabel(slotLabels[i], label);
+            }
+        },
+    .hasFixedRows = true,
+};
+
+void writeChosenRow(TextWriter &out) {
+    out.append("all_saved_outfits/", slotIds.text[outfitNumber - 1]);
 }
 
 /* --- A new outfit every few seconds ---------------------------------------------------------- */
@@ -798,13 +838,17 @@ constexpr Item items[] = {
     Number("Slot", outfitNumber, outfitRange).about("20 places for outfits, kept in the settings of the menu"),
     Info("In this slot", writeOutfit),
     Action("Save current outfit here", saveOutfit).needs(clothesNeeds).about("Asks before it replaces another outfit"),
-    Action("Wear saved outfit", loadOutfit)
+    Action("Wear saved outfit", [] { wearOutfit(chosenOutfit()); })
         .needs(clothesNeeds)
+        .addedAs(writeChosenRow)
         .about("An outfit for women only fits a woman, and one for men only a man"),
     Action("Name this slot", [] { typeSlotName(outfitNames[outfitNumber - 1]); })
         .needs(needs<typingNeeds>)
         .about("The slot shows this name as long as there is an outfit in it"),
     Action("Clear this slot", clearOutfit),
+    Submenu("All saved outfits", allOutfitsPage)
+        .needs(clothesNeeds)
+        .about("Triangle adds one of them to the wheel and the like, as on Wear saved outfit"),
 };
 
 void init() {
