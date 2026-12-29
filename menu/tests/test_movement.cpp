@@ -193,7 +193,7 @@ TEST(goesThroughAWallAndIsSolidAgainBehindIt) {
             context->result[0].u = isGroundThere ? 1 : 0;
         });
     const auto pushStick = [](int8_t way = -128) {
-        ol_core_pad(0, 0, way, 0, 0);
+        ol_core_pad(0, 0, way, 0, 0, 0);
         test::game.frameIndex++;
         ol_core_tick();
     };
