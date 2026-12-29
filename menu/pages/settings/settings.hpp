@@ -13,6 +13,9 @@ void switchAllOff();
 /* Switches on again what the last one switched off, unless the user changed it since. */
 void undoAllOff();
 
+/* Switches them off when another build of the menu takes the place of this one. The settings keep them on. */
+extern const ol::Feature allOffFeature;
+
 /* Active mods: the rows that change the game now, from all pages */
 extern ol::Page activeModsPage;
 
