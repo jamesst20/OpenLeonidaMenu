@@ -94,6 +94,7 @@ void openGroups(const Page & /*page*/) {
         .groups = vehicleGroups(),
         .choose = [](const CatalogEntry &entry) { spawnVehicle(vehicleOf(entry)); },
         .needs = needs<vehicleNeeds>,
+        .usesFoundBy = true, /* a search for a make lists its vehicles here, and not once more for each other list */
     };
     vehicles.open(spawnPage);
 }
