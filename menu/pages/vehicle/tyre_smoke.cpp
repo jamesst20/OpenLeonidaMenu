@@ -121,4 +121,12 @@ constexpr Setting settings[] = {
 
 } // namespace
 
+uint32_t tyreSmoke::sampleOf(const Item & /*choice*/) {
+    const int32_t shade = color - 1;
+    if (shade < 0 || shade >= count(shades)) {
+        return noColor;
+    }
+    return rgbOf(shades[shade].red, shades[shade].green, shades[shade].blue);
+}
+
 const Feature tyreSmokeFeature = {.settings = settings, .init = [] { isNatural = false; }, .frame = frame};

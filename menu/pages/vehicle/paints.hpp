@@ -9,6 +9,7 @@ struct PaintColour {
     static constexpr int32_t rainbow = 12; /* the first ones are in the order of a rainbow */
 
     const char *name;
+    uint32_t color;
     uint32_t parts[layers];
 };
 

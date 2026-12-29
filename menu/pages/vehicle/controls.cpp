@@ -176,6 +176,7 @@ constexpr Item items[] = {
         .about("You can still change them with the game's own controls"),
     Choice("Indicators", indicators, indicator::names).needs(needs<menu::natives::vehicleIndicator>),
     Choice("Neon underglow", neon, devices::neonNames)
+        .color(devices::neonColorOf)
         .onChange([] { devices::setNeon(Player::current().lastVehicle(), neon); })
         .needs(needs<Vehicle::partNeeds>)
         .about("A part of the car: it stays until you choose Off"),

@@ -132,6 +132,21 @@ TEST(borrowsAChangeForTheVignette) {
     CHECK_EQUAL(FakePicture::change.priority, 12000);
 }
 
+TEST(theWaterShowsItsColour) {
+    test::start();
+    FakePicture::use();
+    test::put(menu::values::pictureWater, 800);
+    test::openMenu();
+    test::choose("World Menu");
+    test::choose("Water Menu");
+    CHECK(test::select("Water colour"));
+    CHECK_EQUAL(test::selectedSample(), noColor); /* Natural */
+    test::press(buttons::padRight);
+    CHECK_EQUAL(test::selectedSample(), noColor); /* Crystal clear */
+    test::press(buttons::padRight);
+    CHECK_EQUAL(test::selectedSample(), 0x66f6f3U);
+}
+
 TEST(cleansUpAfterAnEarlierMenu) {
     test::start();
     FakePicture::use();
