@@ -301,6 +301,16 @@ constexpr Item items[] = {
 
 bool ghostRider;
 
-const Feature particlesFeature = {.settings = settings, .frame = frame};
+const Feature particlesFeature = {
+    .settings = settings,
+    .frame = frame,
+    .stop =
+        [] {
+            isPlaceWanted = false;
+            isBurstWanted = false;
+            placedEffects.removeAll();
+            return true;
+        },
+};
 
 const Page particlesPage = {.title = "Particles Menu", .items = items};

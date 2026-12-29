@@ -458,6 +458,11 @@ void returnToOwnBody() {
 const OffsetId *const playAsWholeNeeds =
     needs<menu::natives::playerBecome, natives::entityKeep, personNeeds, Entity::removeNeeds, Entity::moveNeeds>;
 
-const Feature possessFeature = {.settings = settings, .init = reset, .frame = frame};
+const Feature possessFeature = {
+    .settings = settings,
+    .init = reset,
+    .frame = frame,
+    .stop = [] { return !leftBody.handle(); }, /* the page for the models brings the player back */
+};
 
 const Page possessPage = {.title = "Possess and clone", .items = items};

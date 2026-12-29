@@ -274,6 +274,15 @@ void NearbySwitch::forget() {
     isOn_ = false;
 }
 
+void NearbySwitch::switchOff() {
+    for (const Entity &entity : entities_) {
+        if (entity) {
+            apply_(entity, false);
+        }
+    }
+    forget();
+}
+
 void NearbySwitch::updateAll(List<NearbySwitch *const> switches) {
     for (NearbySwitch *const each : switches) {
         each->update();
@@ -283,5 +292,11 @@ void NearbySwitch::updateAll(List<NearbySwitch *const> switches) {
 void NearbySwitch::forgetAll(List<NearbySwitch *const> switches) {
     for (NearbySwitch *const each : switches) {
         each->forget();
+    }
+}
+
+void NearbySwitch::switchOffAll(List<NearbySwitch *const> switches) {
+    for (NearbySwitch *const each : switches) {
+        each->switchOff();
     }
 }
