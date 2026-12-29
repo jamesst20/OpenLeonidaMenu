@@ -172,6 +172,10 @@ List<const Item> Shelf::rowsToTakeOff() {
     return {items_, used};
 }
 
+Texture Shelf::pictureOf(const Item &item) {
+    return item.hasContext() ? ol::pictureOf(shelf.chosenOf(item.context<Garment>())) : Texture{};
+}
+
 void Shelf::takeOff(const Item &item) {
     const auto &garment = item.context<Garment>();
     for (int32_t i = 0; i < garment.count; i++) {
