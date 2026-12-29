@@ -1,6 +1,7 @@
 #include "self/model.hpp"
 
 #include "adult/adult.hpp"
+#include "common/parts.hpp"
 #include "common/people.hpp"
 #include "self/body_shape.hpp"
 #include "self/body_sliders.hpp"
@@ -126,6 +127,43 @@ void noticeCharacter() {
     }
 }
 
+/* Knows the own body by its parts, because the model of the player stays the same in most other bodies. */
+class OwnBody {
+  public:
+    void remember() { parts_ = partsOfPlayer(); }
+
+    /* Another body may share a few parts. */
+    [[nodiscard]] bool isWorn() const {
+        const PartList::Parts worn = partsOfPlayer();
+        int32_t same = 0;
+        for (const uint32_t part : worn) {
+            same += parts_.has(part) ? 1 : 0;
+        }
+        return same * 2 > parts_.size();
+    }
+
+    void forget() { parts_.clear(); }
+
+  private:
+    static PartList::Parts partsOfPlayer() {
+        if (!areKnown(needs<partListNeeds>)) {
+            return {};
+        }
+        const PartList list = PartList::open();
+        if (!list) {
+            return {};
+        }
+        list.copyBody(Player::current());
+        const PartList::Parts parts = list.parts();
+        list.close();
+        return parts;
+    }
+
+    PartList::Parts parts_;
+};
+
+OwnBody ownParts;
+
 /* Returns false when it cannot start now. */
 bool wear(uint64_t model, uint32_t variant) {
     if (isPlayingAsWhole() && Player::current().isAnimal()) {
@@ -160,6 +198,7 @@ void wearLoaded() {
         }
         if (isNewBody && visibleModel() == ownModel) {
             rememberClothes();
+            ownParts.remember();
         }
         Player::current().wear(loading);
         allowNewOutfit();
@@ -218,10 +257,11 @@ void restore() {
     }
 }
 
+bool hasDied; /* until returnAfterDeath() has put the right body on */
+
 /* The game leaves the player in the other body, but may change how it looks. */
 void returnAfterDeath() {
     constexpr uint32_t settleFrames = 120;
-    static bool hasDied;
     static uint32_t backAt;
     const Player player = Player::current();
     if (worn.model == 0 || !player) {
@@ -323,11 +363,53 @@ class ModelKeeper {
 
 ModelKeeper modelKeeper;
 
+/* The game always dresses the player as their own character, such as in a shop, at a closet or on the way out of a
+ * home. Puts the other model on again after that, and keeps the new clothes for the way back. */
+class DressKeeper {
+  public:
+    void update() {
+        constexpr uint32_t framesBetween = 15;
+        constexpr uint32_t settleFrames = 60;
+        if (frameNumber() % framesBetween != 0) {
+            return;
+        }
+        if (!isWearingAnother() || modelKeeper.isNew()) {
+            wasAnother_ = false;
+            return;
+        }
+        if (isBusy()) {
+            dressedAt_ = frameNumber();
+        } else if (!ownParts.isWorn()) {
+            wasAnother_ = true;
+            dressedAt_ = frameNumber();
+        } else if (wasAnother_ && frameNumber() - dressedAt_ >= settleFrames) {
+            wasAnother_ = false;
+            rememberClothes();
+            wear(worn.model, worn.variant);
+        }
+    }
+
+    void reset() { *this = {}; }
+
+  private:
+    static bool isBusy() {
+        const Player player = Player::current();
+        return loading || hasDied || isInAnotherBody() || !player || !player.isAlive() || player.vehicle() ||
+               (menu::natives::playerHasControl.isKnown() && !menu::natives::playerHasControl.call<bool>(0));
+    }
+
+    bool wasAnother_ = false; /* since the last change */
+    uint32_t dressedAt_ = 0;
+};
+
+DressKeeper dressKeeper;
+
 void frame() {
     wearLoaded();
     weaponKeeper.update();
     returnAfterDeath();
     modelKeeper.update();
+    dressKeeper.update();
 }
 
 void reset() {
@@ -337,6 +419,9 @@ void reset() {
     changedAt = 0;
     weaponKeeper.forget();
     modelKeeper.reset();
+    dressKeeper.reset();
+    ownParts.forget();
+    hasDied = false;
     afterReturn = {};
 }
 
