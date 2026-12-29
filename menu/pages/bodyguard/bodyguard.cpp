@@ -472,7 +472,10 @@ constexpr Item items[] = {
         .about("As many as Count says; up to 50 at the same time"),
     Number("Count", amount, amountRange),
     Section("Model"),
-    Submenu("Pick model", modelPage).shows(writeModel).about("Switches Random model per guard off"),
+    Submenu("Pick model", modelPage)
+        .shows(writeModel)
+        .disabledWhile(randomModels)
+        .about("Who new guards are; disabled while the row below is on"),
     Toggle("Random model per guard", randomModels).about("Police, emergency services and gangs"),
     Toggle("Random outfit per guard", randomOutfits)
         .needs(needs<outfitNeeds>)
