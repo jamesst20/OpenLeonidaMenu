@@ -201,7 +201,7 @@ const Feature toVehiclesFeature = {
 };
 
 const Page toVehiclesPage = {
-    .title = "Teleport to vehicles",
+    .title = "Vehicles",
     .items = items,
     .opened = [](const Page & /*page*/) { personalVehicles.collect(); },
     .hasFixedRows = true,

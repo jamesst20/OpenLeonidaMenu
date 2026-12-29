@@ -2,6 +2,7 @@
 #include "fake_entities.hpp"
 #include "fake_keyboard.hpp"
 #include "recorded.hpp"
+#include "rows.hpp"
 
 #include "vehicle/crowd.hpp"
 #include "vehicle/personal.hpp"
@@ -74,7 +75,7 @@ void openMenuInCar() {
     PedVehicle::result = Cars::handle(0).lo;
     test::putRest(needs<personalNeeds, noContactNeeds>);
     test::openMenu();
-    CHECK(test::choose("Vehicle Menu"));
+    CHECK(rows::choose("Vehicles"));
 }
 
 } // namespace
@@ -106,11 +107,11 @@ TEST(writesWhatThePlayerTypes) {
     };
     openMenuInCar();
     fake::Keyboard::use();
-    CHECK(test::choose("Write my own plate"));
+    CHECK(rows::choose("Write my own plate"));
     CHECK(fake::Keyboard::title == u"License plate");
     fake::Keyboard::confirm("zi\u00e9-06 and more");
     CHECK_EQUAL(shown(), "ZI__06_A");
-    CHECK(test::choose("Write my own plate"));
+    CHECK(rows::choose("Write my own plate"));
     CHECK(fake::Keyboard::start == u"ZI  06 A");
     fake::Keyboard::confirm("vice");
     CHECK_EQUAL(shown(), "__VICE__");
@@ -121,10 +122,10 @@ TEST(writesWhatThePlayerTypes) {
 TEST(marksThePersonalVehicle) {
     openMenuInCar();
     AddMark::result = 7;
-    CHECK(test::choose("Make this my personal vehicle"));
+    CHECK(rows::choose("Make this my personal vehicle"));
     CHECK_EQUAL(AddMark::args[1].u, Cars::handle(0).lo);
     CHECK_EQUAL(RemoveMark::count, 0);
-    CHECK(test::choose("Forget my personal vehicle"));
+    CHECK(rows::choose("Forget my personal vehicle"));
     CHECK_EQUAL(RemoveMark::count, 1);
 }
 
@@ -138,8 +139,8 @@ TEST(endsDrivingThroughOthersFromAnEarlierStart) {
 
 TEST(drivesThroughOthersUntilItIsOff) {
     openMenuInCar();
-    CHECK(test::choose("Driving"));
-    CHECK(test::choose("No contact (drive through cars)"));
+    CHECK(rows::choose("Boost, jump & fly"));
+    CHECK(rows::choose("No contact (drive through cars)"));
     test::frames(5);
     CHECK(PassThrough::count > 0);
     CHECK_EQUAL(PassThrough::args[0].u, Cars::handle(0).lo);
@@ -152,7 +153,7 @@ TEST(drivesThroughOthersUntilItIsOff) {
     test::put(menu::natives::entityPassThroughNone, +[](NativeContext * /*context*/) { pairs = 0; });
     test::frames(5);
     CHECK(pairs > 0);
-    CHECK(test::choose("No contact (drive through cars)"));
+    CHECK(rows::choose("No contact (drive through cars)"));
     test::frames(10);
     CHECK_EQUAL(pairs, 0);
 }

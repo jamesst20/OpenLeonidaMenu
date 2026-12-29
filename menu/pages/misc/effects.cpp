@@ -130,8 +130,7 @@ constexpr Item slider(const char *label, PictureEffect &effect, const IntRange &
     return Number(label, effect.wanted(), range).needs(pictureNeeds);
 }
 
-constexpr Item items[] = {
-    Submenu("Colours", coloursPage),
+constexpr Item pictureItems[] = {
     Action("Reset defaults", reset).needs(pictureNeeds),
     slider("Exposure", exposure, fromMiddle),
     slider("Contrast", contrast, fromMiddle),
@@ -152,4 +151,4 @@ constexpr Item items[] = {
 
 const Feature effectsFeature = {.settings = settings, .init = init, .frame = frame};
 
-const Page picturePage = {.title = "Effects Menu", .items = items};
+const Rows pictureRows = pictureItems;

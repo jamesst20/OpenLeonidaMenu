@@ -2,6 +2,7 @@
 #include "fake_entities.hpp"
 #include "fake_natives.hpp"
 #include "recorded.hpp"
+#include "rows.hpp"
 #include "weapon/no_limits.hpp"
 
 #include "ol/ol.hpp"
@@ -83,8 +84,8 @@ void openFunGuns() {
     test::put(menu::addresses::placeRules, &places[0]);
     test::put(menu::addresses::aimRules, &places[1]);
     test::openMenu();
-    CHECK(test::choose("Weapon Menu"));
-    CHECK(test::choose("Fun guns"));
+    CHECK(rows::choose("Weapons"));
+    CHECK(rows::choose("Fun guns"));
 }
 
 constexpr const char *anywhere = "Shoot anywhere (no-gun places too)";
@@ -94,7 +95,7 @@ constexpr const char *everybody = "Hurt protected people, vehicles";
 
 TEST(shootsWhereGunsAreForbidden) {
     openFunGuns();
-    CHECK(test::choose(anywhere));
+    CHECK(rows::choose(anywhere));
     test::frames(16);
     CHECK(!isForbidden);
     CHECK(flags[0xd6] && flags[0x21] && !flags[0xc5]);
@@ -102,7 +103,7 @@ TEST(shootsWhereGunsAreForbidden) {
     test::frames(16);
     CHECK(!isForbidden);
 
-    CHECK(test::choose(anywhere));
+    CHECK(rows::choose(anywhere));
     test::frame();
     CHECK(isForbidden);
     CHECK(!flags[0xd6] && flags[0x21] && flags[0xc5]);
@@ -123,7 +124,7 @@ TEST(liftsTheRulesOfAPlaceForThePlayerOnly) {
     const auto &hooks = test::game.host.shared->codeHooks.requests;
     CHECK(hooks[0].state == CodeHookBox::State::Free);
 
-    CHECK(test::choose(anywhere));
+    CHECK(rows::choose(anywhere));
     test::frame();
     CHECK(hooks[1].state == CodeHookBox::State::Asked);
     auto *const onRules = reinterpret_cast<CodeHook::Routine *>(hooks[0].routine);
@@ -149,7 +150,7 @@ TEST(liftsTheRulesOfAPlaceForThePlayerOnly) {
     CHECK_EQUAL(player.forbidden[2], 0U);
     CHECK(mayAim(test::game.player));
 
-    CHECK(test::choose(anywhere));
+    CHECK(rows::choose(anywhere));
     Rules again = {.person = test::game.player};
     lift(again);
     CHECK_EQUAL(again.forbidden[2], 0x40e78U);
@@ -158,10 +159,10 @@ TEST(liftsTheRulesOfAPlaceForThePlayerOnly) {
 
 TEST(leavesTheRulesOfAPlaceBehind) {
     openFunGuns();
-    CHECK(test::choose(anywhere));
+    CHECK(rows::choose(anywhere));
     test::frames(16);
     interior = 0;
-    CHECK(test::choose(anywhere));
+    CHECK(rows::choose(anywhere));
     test::frame();
     CHECK(!isForbidden);
     CHECK(!flags[0xd6] && !flags[0xc5]);
@@ -170,16 +171,16 @@ TEST(leavesTheRulesOfAPlaceBehind) {
 TEST(leavesScenesAlone) {
     openFunGuns();
     hasControl = false;
-    CHECK(test::choose(anywhere));
+    CHECK(rows::choose(anywhere));
     test::frames(30);
     CHECK(isForbidden);
     CHECK(flags[0xc5]);
-    CHECK(test::choose(anywhere));
+    CHECK(rows::choose(anywhere));
 }
 
 TEST(takesProtectionAwayAndGivesItBack) {
     openFunGuns();
-    CHECK(test::choose(everybody));
+    CHECK(rows::choose(everybody));
     Shooting::result = 1;
     test::frame();
     CHECK_EQUAL(proofs, 5);
@@ -191,7 +192,7 @@ TEST(takesProtectionAwayAndGivesItBack) {
     test::frame();
     CHECK_EQUAL(proofs, 0);
 
-    CHECK(test::choose(everybody));
+    CHECK(rows::choose(everybody));
     test::frame();
     CHECK_EQUAL(proofs, 5);
     CHECK(!isVulnerable);

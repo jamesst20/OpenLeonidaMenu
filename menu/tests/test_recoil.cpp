@@ -1,6 +1,7 @@
 #include "check.hpp"
 #include "game.hpp"
 #include "recorded.hpp"
+#include "rows.hpp"
 
 #include "ol/ol.hpp"
 
@@ -65,15 +66,15 @@ void openAimbot() {
     test::put(menu::addresses::recoilOn, &kick);
     test::put(menu::addresses::cameraShakes, &table);
     test::openMenu();
-    CHECK(test::choose("Weapon Menu"));
-    CHECK(test::choose("Aimbot"));
+    CHECK(rows::choose("Weapons"));
+    CHECK(rows::choose("Aimbot"));
 }
 
 } // namespace
 
 TEST(mutesTheShakesOfShotsAndGivesThemBack) {
     openAimbot();
-    CHECK(test::choose("No recoil"));
+    CHECK(rows::choose("No recoil"));
     CHECK_EQUAL(pistol.frames, 0);
     CHECK_EQUAL(sway.frames, 4);
     CHECK_EQUAL(other.frames, 4);
@@ -82,13 +83,13 @@ TEST(mutesTheShakesOfShotsAndGivesThemBack) {
     test::frames(30);
     CHECK_EQUAL(pistol.frames, 0);
 
-    CHECK(test::choose("No recoil"));
+    CHECK(rows::choose("No recoil"));
     CHECK_EQUAL(pistol.frames, 4);
 }
 
 TEST(stopsTheKickOnlyAfterTheLastShot) {
     openAimbot();
-    CHECK(test::choose("No recoil"));
+    CHECK(rows::choose("No recoil"));
     Shooting::result = 1;
     test::frames(100);
     CHECK_EQUAL(kick, 1);
@@ -97,17 +98,17 @@ TEST(stopsTheKickOnlyAfterTheLastShot) {
     test::frames(100);
     CHECK_EQUAL(kick, 0);
 
-    CHECK(test::choose("No recoil"));
+    CHECK(rows::choose("No recoil"));
     CHECK_EQUAL(kick, 1);
 }
 
 TEST(mutesTheSwayAlone) {
     openAimbot();
-    CHECK(test::choose("No sway"));
+    CHECK(rows::choose("No sway"));
     CHECK_EQUAL(sway.frames, 0);
     CHECK_EQUAL(pistol.frames, 4);
     CHECK_EQUAL(kick, 1);
 
-    CHECK(test::choose("No sway"));
+    CHECK(rows::choose("No sway"));
     CHECK_EQUAL(sway.frames, 4);
 }

@@ -158,4 +158,4 @@ const Feature pairedFeature = {
         },
 };
 
-const Page pairedPage = {.title = "Paired animations", .items = items};
+const Page pairedPage = {.title = "With somebody", .items = items};

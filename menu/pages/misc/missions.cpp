@@ -134,14 +134,6 @@ constexpr Item missionItems[] = {
         .about("Counts as not done until you finish it; make a save of your own first"),
 };
 
-constexpr Item replayItems[] = {
-    Section("Replay (test)"),
-    Info("Replayed mission", [](TextWriter &out) { replay.writeStatus(out); }).needs(needs<replayNeeds>),
-    Action("Put it back as it was", putBack)
-        .needs(needs<replayNeeds>)
-        .about("Ends the replay, and the mission counts as done again"),
-};
-
 Page missionPages[MissionList::most];
 Item rows[MissionList::most + count(states)];
 char headings[count(states)][32];
@@ -190,7 +182,6 @@ constexpr Group groups[] = {
 };
 
 Page groupPages[count(groups)];
-Item groupItems[count(groups) + count(replayItems)];
 
 void openGroup(const Page &page) {
     const auto index = static_cast<int32_t>(&page - groupPages);
@@ -199,14 +190,31 @@ void openGroup(const Page &page) {
     groupPages[index].items = items.size() > 0 ? items : List<const Item>(nothing);
 }
 
-void openGroups(const Page & /*page*/) {
+template <int32_t index> constexpr Item groupItem() {
+    return Submenu(groups[index].name, groupPages[index]).icon(groups[index].icon).needs(needs<missionNeeds>);
+}
+
+constexpr Item items[] = {
+    groupItem<0>(),
+    groupItem<1>(),
+    groupItem<2>(),
+    groupItem<3>(),
+    Section("Replay (test)"),
+    Info("Replayed mission", [](TextWriter &out) { replay.writeStatus(out); }).needs(needs<replayNeeds>),
+    Action("Put it back as it was", putBack)
+        .needs(needs<replayNeeds>)
+        .about("Ends the replay, and the mission counts as done again"),
+    Section("Help"),
+    Toggle("QTE assist (buttons & sticks)", quickEventAssist)
+        .needs(needs<quickEventNeeds>)
+        .about("Presses the buttons for you when a scene asks for them"),
+};
+static_assert(count(groups) == 4, "each group has its row");
+
+void init() {
+    wayToStart.reset();
     for (int32_t i = 0; i < count(groups); i++) {
-        const Group &group = groups[i];
-        groupPages[i] = {.title = group.name, .items = nothing, .opened = openGroup};
-        groupItems[i] = Submenu(group.name, groupPages[i]).icon(group.icon).needs(needs<missionNeeds>);
-    }
-    for (int32_t i = 0; i < count(replayItems); i++) {
-        groupItems[count(groups) + i] = replayItems[i];
+        groupPages[i] = {.title = groups[i].name, .items = nothing, .opened = openGroup};
     }
 }
 
@@ -223,6 +231,6 @@ void frame() {
 
 } // namespace
 
-const Feature missionsFeature = {.settings = settings, .init = [] { wayToStart.reset(); }, .frame = frame};
+const Feature missionsFeature = {.settings = settings, .init = init, .frame = frame};
 
-const Page missionsPage = {.title = "Missions", .items = groupItems, .opened = openGroups};
+const Page missionsPage = {.title = "Missions", .items = items};

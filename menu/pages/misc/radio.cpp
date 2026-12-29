@@ -264,7 +264,7 @@ const Feature radioFeature = {
 };
 
 const Page radioPage = {
-    .title = "Radio Menu",
+    .title = "Radio & my music",
     .items = items,
     .opened = [](const Page & /*page*/) { readStations(); },
     .hasFixedRows = true,

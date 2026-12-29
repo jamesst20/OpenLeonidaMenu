@@ -2,6 +2,7 @@
 #include "fake_car.hpp"
 #include "fake_missions.hpp"
 #include "recorded.hpp"
+#include "rows.hpp"
 
 #include "common/map_mark.hpp"
 #include "ol/ol.hpp"
@@ -28,9 +29,9 @@ void start() {
 
 void openGroup(const char *name) {
     test::openMenu();
-    CHECK(test::choose("Misc Menu"));
-    CHECK(test::choose("Missions"));
-    CHECK(test::choose(name));
+    CHECK(rows::choose("Screen & sound"));
+    CHECK(rows::choose("Missions"));
+    CHECK(rows::choose(name));
 }
 
 } // namespace
@@ -57,7 +58,7 @@ TEST(listsTheStoryByWhatTheGameSays) {
     CHECK(!test::shows("Running (1)"));
     CHECK_EQUAL(missions.locks(), 0);
 
-    CHECK(test::choose("Fourth"));
+    CHECK(rows::choose("Fourth"));
     CHECK(test::shows("Locked"));
     CHECK(test::shows("4"));
 }
@@ -70,7 +71,7 @@ TEST(showsAMissionThatStartsWhileItsPageIsOpen) {
     missions.setState(mission, 0);
     missions.addToStory(1, mission, 1001);
     openGroup("Story");
-    CHECK(test::choose("First"));
+    CHECK(rows::choose("First"));
     CHECK(test::shows("Available"));
     missions.setState(mission, 1);
     test::frames(2);
@@ -90,8 +91,8 @@ TEST(partsOfAMissionAreOneRow) {
     openGroup("Story");
     CHECK(test::shows("Done (1)"));
     CHECK(test::shows("Locked (1)"));
-    CHECK(test::choose("Heist"));
-    CHECK(test::choose("Go to its start"));
+    CHECK(rows::choose("Heist"));
+    CHECK(rows::choose("Go to its start"));
     test::frames(teleportFrames);
     CHECK_EQUAL(Place::argument<Vec3>(2).x, somewhere.x);
 }
@@ -111,7 +112,7 @@ TEST(contactsAreWhatTheStoryDoesNotHave) {
     CHECK(!test::shows("Prologue"));
     CHECK(!test::shows("Sprint"));
     test::press(buttons::circle);
-    CHECK(test::choose("Races & challenges"));
+    CHECK(rows::choose("Races & challenges"));
     CHECK(test::shows("Sprint"));
 }
 
@@ -121,13 +122,13 @@ TEST(marksTheStartOfAMission) {
     missions.add("Stranger", FakeMissions::story, 0, somewhere);
     missions.add("Nowhere", FakeMissions::story, 0, {});
     openGroup("Contacts & strangers");
-    CHECK(test::choose("Stranger"));
-    CHECK(test::choose("Mark its start on the map"));
+    CHECK(rows::choose("Stranger"));
+    CHECK(rows::choose("Mark its start on the map"));
     CHECK_EQUAL(AddMark::argument<Vec3>(1).y, somewhere.y);
-    CHECK(test::choose("Remove the mark"));
+    CHECK(rows::choose("Remove the mark"));
     test::press(buttons::circle);
-    CHECK(test::choose("Nowhere"));
-    CHECK(test::choose("Go to its start"));
+    CHECK(rows::choose("Nowhere"));
+    CHECK(rows::choose("Go to its start"));
     CHECK(test::game.message.find("no place") != std::string::npos);
     test::frames(teleportFrames);
     CHECK_EQUAL(Place::count, 0);
@@ -139,8 +140,8 @@ TEST(goesToTheStartWithoutTheCar) {
     FakeMissions missions;
     missions.add("Stranger", FakeMissions::story, 0, somewhere);
     openGroup("Contacts & strangers");
-    CHECK(test::choose("Stranger"));
-    CHECK(test::choose("Go to its start"));
+    CHECK(rows::choose("Stranger"));
+    CHECK(rows::choose("Go to its start"));
     CHECK_EQUAL(LeaveVehicle::count, 1);
     test::frames(5);
     CHECK_EQUAL(Place::count, 0);
@@ -180,7 +181,7 @@ void useReplayNatives(FakeMissions &missions) {
 
 void openMission(const char *title) {
     openGroup("Contacts & strangers");
-    CHECK(test::choose(title));
+    CHECK(rows::choose(title));
 }
 
 void backToMissions() {
@@ -202,16 +203,16 @@ TEST(offersADoneMissionAgainAndPutsItBack) {
     useReplayNatives(missions);
     const uint32_t mission = missions.add("Stranger", FakeMissions::story, doneFlags);
     openMission("Stranger");
-    CHECK(test::choose("Offer it again"));
+    CHECK(rows::choose("Offer it again"));
     CHECK(helpHas("press again"));
     CHECK(!missions.isOffered(mission));
-    CHECK(test::choose("Offer it again"));
+    CHECK(rows::choose("Offer it again"));
     CHECK(missions.isOffered(mission));
     CHECK_EQUAL(missions.flags(mission), FakeMissions::open);
 
     test::frames(60);
     backToMissions();
-    CHECK(test::choose("Put it back as it was"));
+    CHECK(rows::choose("Put it back as it was"));
     test::press(buttons::cross);
     CHECK(!missions.isOffered(mission));
     CHECK_EQUAL(missions.flags(mission), doneFlags);
@@ -224,7 +225,7 @@ TEST(replayIsOverWhenTheMissionIsDoneAgain) {
     useReplayNatives(missions);
     const uint32_t mission = missions.add("Stranger", FakeMissions::story, doneFlags);
     openMission("Stranger");
-    CHECK(test::choose("Offer it again"));
+    CHECK(rows::choose("Offer it again"));
     test::press(buttons::cross);
     CHECK_EQUAL(missions.flags(mission), FakeMissions::open);
     test::frames(60);
@@ -234,7 +235,7 @@ TEST(replayIsOverWhenTheMissionIsDoneAgain) {
     test::frames(60);
     backToMissions();
     CHECK(test::shows("running"));
-    CHECK(test::choose("Put it back as it was"));
+    CHECK(rows::choose("Put it back as it was"));
     test::press(buttons::cross);
     CHECK(helpHas("Leave the mission first"));
     missions.flags(mission) = doneFlags;
@@ -251,7 +252,7 @@ TEST(gameStopsOfferingAReplayThatIsOver) {
     useReplayNatives(missions);
     const uint32_t mission = missions.add("Stranger", FakeMissions::story, doneFlags);
     openMission("Stranger");
-    CHECK(test::choose("Offer it again"));
+    CHECK(rows::choose("Offer it again"));
     test::press(buttons::cross);
     missions.setState(mission, 1);
     test::frames(60);
@@ -274,9 +275,9 @@ TEST(undoneMissionCanBePutBackAfterARestart) {
     test::putRest(needs<Player::teleportNeeds>);
     useReplayNatives(missions);
     test::openMenu();
-    CHECK(test::choose("Misc Menu"));
-    CHECK(test::choose("Missions"));
-    CHECK(test::choose("Put it back as it was"));
+    CHECK(rows::choose("Screen & sound"));
+    CHECK(rows::choose("Missions"));
+    CHECK(rows::choose("Put it back as it was"));
     CHECK_EQUAL(missions.flags(mission), FakeMissions::open);
     test::press(buttons::cross);
     CHECK_EQUAL(missions.flags(mission), doneFlags);
@@ -294,16 +295,16 @@ TEST(doesNotReplayWhatIsNotReady) {
     missions.setState(running, 1);
     openMission("Open");
     const auto tryIt = [] {
-        CHECK(test::choose("Offer it again"));
+        CHECK(rows::choose("Offer it again"));
         test::press(buttons::cross);
         test::press(buttons::circle);
     };
     tryIt();
     CHECK(helpHas("Only a mission that is done"));
-    CHECK(test::choose("Held"));
+    CHECK(rows::choose("Held"));
     tryIt();
     CHECK(helpHas("holds this mission back"));
-    CHECK(test::choose("Finished"));
+    CHECK(rows::choose("Finished"));
     tryIt();
     CHECK(helpHas("Finish the current mission"));
     CHECK(!missions.isOffered(open) && !missions.isOffered(held) && !missions.isOffered(done));

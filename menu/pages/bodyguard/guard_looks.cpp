@@ -308,11 +308,10 @@ Page gunsPage = {
 
 constexpr IntRange guardRange = {.min = 0, .max = FormationOrders::most, .step = 1, .initial = 0};
 
-constexpr Item items[] = {
+constexpr Item guardLookItems[] = {
     Number("Guard (0 = all)", chosenGuard, guardRange)
         .onChange(listOutfits)
         .about("Who the rows below are about; a yellow box shows you"),
-    Section("Clothes"),
     Choice("Outfit", outfits.chosen, outfits.names).onConfirm(wearChosen).needs(needs<outfitNeeds>),
     Action("Other clothes", [] { dresser.start(Dresser::anyVariant); })
         .needs(needs<outfitNeeds>)
@@ -320,11 +319,10 @@ constexpr Item items[] = {
     Action("Look like me", dressLikeMe)
         .needs(needs<Lookalike::needs>)
         .about("Gives them your clothes and body; not for animals"),
-    Section("Guns"),
-    Submenu("Weapon Editor", gunsPage).icon(icons::gun).needs(needs<Inventory::weaponNeeds, Gun::partNeeds>),
     Action("Same weapon as mine", [] { weaponCopy.start(); })
         .needs(needs<Inventory::weaponNeeds, Gun::partNeeds>)
         .about("The one in your hand, with the same attachments"),
+    Submenu("Weapon Editor", gunsPage).icon(icons::gun).needs(needs<Inventory::weaponNeeds, Gun::partNeeds>),
 };
 
 } // namespace
@@ -333,6 +331,12 @@ void dressRandomly(const Person &guard) {
     if (areKnown(needs<outfitNeeds>)) {
         dresser.dress(guard);
     }
+}
+
+const Rows guardLookRows = guardLookItems;
+
+void listOutfits(const Page & /*page*/) {
+    listOutfits();
 }
 
 const Feature guardLooksFeature = {
@@ -344,16 +348,10 @@ const Feature guardLooksFeature = {
     .frame =
         [] {
             const Item *const selected = selectedItem();
-            if (selected >= items && selected < items + count(items)) {
+            if (selected && isOneOf(*selected, guardLookRows)) {
                 markChosen();
             }
             dresser.update();
             weaponCopy.update();
         },
-};
-
-const Page guardLooksPage = {
-    .title = "Clothes and guns",
-    .items = items,
-    .opened = [](const Page & /*page*/) { listOutfits(); },
 };

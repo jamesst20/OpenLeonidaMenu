@@ -1,8 +1,16 @@
 #pragma once
 
+#include "common/arranged.hpp"
+
 #include "ol/ol.hpp"
 
-extern const ol::Page bodyguardPage;
+extern const Rows followerRows;
+extern const Rows spawnGuardRows;
+extern const Rows guardBehaviourRows;
+extern const Rows reviveRows;
+extern const Rows guardWeaponRows;
+extern const Rows removeGuardRows;
+extern const Rows guardsInMyCarRows;
 extern const ol::Feature bodyguardFeature;
 
 /* The weapon chosen for them, or none. */
@@ -24,7 +32,9 @@ bool areGuardsFighting();
 /* Who should be attacked, or nobody: the one the player aims at, or else the nearest enemy. */
 ol::Person findTarget();
 
-extern const ol::Page otherPedsPage;
+extern const Rows spawnedPedRows;
+extern const Rows petRows;
+extern const Rows enemyRows;
 extern const ol::Feature otherPedsFeature;
 
 /* One of the people chosen as attackers, but never a dog. */
@@ -34,25 +44,28 @@ uint64_t attackerModel();
 void addAttacker(const ol::Person &person);
 
 /* Companions: clones of the player, and passengers */
-extern const ol::Page companionsPage;
+extern const Rows cloneOfMeRows;
+extern const Rows deleteCloneRows;
+extern const Rows passengerRows;
 extern const ol::Feature companionsFeature;
 
 /* Gives somebody the body and the clothes of the player, once they have loaded. */
 void dressLikePlayer(const ol::Person &person);
 
-extern const ol::Page playerActionsPage;
+extern const Rows walkToWaypointRows;
 extern const ol::Feature playerActionsFeature;
 
 /* Convoy: guards who follow in their own cars */
-extern const ol::Page convoyPage;
+extern const Rows convoyRows;
 extern const ol::Feature convoyFeature;
 bool isInConvoy(const ol::Person &guard);
 bool isDrivingInConvoy(const ol::Person &guard);
 
 /* Chauffeur: somebody who drives the player */
-extern const ol::Page chauffeurPage;
+extern const Rows chauffeurRows;
 extern const ol::Feature chauffeurFeature;
 
 /* Clothes and guns: how the guards look */
-extern const ol::Page guardLooksPage;
+extern const Rows guardLookRows;
+void listOutfits(const ol::Page &page); /* for the `opened` of their page */
 extern const ol::Feature guardLooksFeature;

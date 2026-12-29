@@ -157,9 +157,8 @@ void keepFog() {
 /* --- The page -------------------------------------------------------------------------------- */
 
 constexpr Setting settings[] = {
-    {"wet_ground", ground, groundNames, 0},
-    {"wind", wind, windNames, 0},
-    {"clouds", clouds, cloudNames, 0},
+    {"weather_hold", hold, true}, {"wet_ground", ground, groundNames, 0},
+    {"wind", wind, windNames, 0}, {"clouds", clouds, cloudNames, 0},
     {"fog", fog, fogNames, 0},
 };
 
@@ -215,4 +214,4 @@ const Feature weatherFeature = {
         },
 };
 
-const Page weatherPage = {.title = "Weather Menu", .items = items};
+const Page weatherPage = {.title = "Weather", .items = items};
