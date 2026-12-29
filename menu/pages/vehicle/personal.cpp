@@ -1,5 +1,6 @@
 #include "vehicle/personal.hpp"
 
+#include "common/new_vehicle.hpp"
 #include "vehicle/part_room.hpp"
 #include "vehicle/saved_car.hpp"
 
@@ -39,9 +40,11 @@ void made(const Vehicle &again, VehicleResult /*result*/) {
         showHelp("Your personal vehicle did not load. Try again.");
         return;
     }
-    if (const List<VehiclePart> parts = saved.parts(partRoom); parts.size() > 0) {
-        again.wear(parts);
-    }
+    onceFinished([again] {
+        if (const List<VehiclePart> parts = saved.parts(partRoom); again && parts.size() > 0) {
+            again.wear(parts);
+        }
+    });
     vehicle = again;
     addMark();
 }
