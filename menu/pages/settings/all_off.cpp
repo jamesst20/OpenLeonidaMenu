@@ -1,5 +1,6 @@
 #include "common/fixed_list.hpp"
 #include "self/face_editor.hpp"
+#include "self/wardrobe.hpp"
 #include "settings/settings.hpp"
 
 using namespace ol;
@@ -223,6 +224,11 @@ template <typename Remember> void switchOff(Remember remember) {
             change(item, 0);
         }
     });
+    /* A tie from a saved outfit is on no page yet. */
+    if (int32_t *const tie = lentTie(); tie && *tie != 0) {
+        remember({.variable = tie, .before = *tie, .isToggle = false});
+        *tie = 0;
+    }
     /* Those on pages that were never opened. */
     eachSavedToggle([&](const Setting &setting) {
         if (*setting.toggle() && !setting.isOnAtFirst()) {
