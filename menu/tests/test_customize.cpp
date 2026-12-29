@@ -181,6 +181,16 @@ TEST(hasASliderForSizes) {
     CHECK_EQUAL(Add::args[2].u, Size);
 }
 
+TEST(showsThePartOfASlotOnItsRow) {
+    openCustomize();
+    test::choose("Bodywork");
+    CHECK(test::shows(">Spoiler 1<"));
+    wearFirst(0);
+    test::frame();
+    CHECK(!test::shows(">Spoiler 1<"));
+    CHECK(test::shows(">None<"));
+}
+
 TEST(takesAPartOffTheVehicle) {
     openCustomize();
     test::choose("Bodywork");
