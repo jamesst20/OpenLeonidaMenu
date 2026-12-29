@@ -6,6 +6,7 @@
 #include "self/wardrobe.hpp"
 #include "settings/settings.hpp"
 
+#include "core/preview.hpp"
 #include "core/shortcuts.hpp"
 
 #include <algorithm>
@@ -220,6 +221,22 @@ TEST(picksTheColourOfAHatInPlace) {
     test::press(buttons::cross);
     waitForChange();
     CHECK(town.wardrobe.worn() == Ids({Cap, Tee, Chinos, Sneakers}));
+}
+
+TEST(showsAPictureOfTheChosenColour) {
+    test::start();
+    Town town;
+    town.wardrobe.addPicture(Beret, 0x77);
+    test::choose("Hats, masks & glasses");
+    test::choose("Hats");
+    CHECK(!isPreviewVisible()); /* None */
+    test::select("Baseball cap");
+    CHECK(!isPreviewVisible()); /* the black one */
+    test::press(buttons::padRight);
+    CHECK(isPreviewVisible());
+    fake::loadedTextures.insert(0x77);
+    test::frame();
+    CHECK_EQUAL(fake::drawTextureCalls.back().args[1].u, 0x77U);
 }
 
 TEST(offersNoDressesToMen) {

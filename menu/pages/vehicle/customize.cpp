@@ -308,6 +308,10 @@ uint32_t colorOfShown(const Item &item) {
     return colorOf(item.context<ShownPart>().part);
 }
 
+Texture pictureOfShown(const Item &item) {
+    return item.hasContext() ? pictureOf(item.context<ShownPart>().part) : Texture{};
+}
+
 /* Returns how many items there are. */
 int32_t itemCount() {
     return shownCount + (shownSlot->isRemovable ? 1 : 0);
@@ -504,7 +508,7 @@ List<const Item> writeSlots(const Group &group) {
         if (offerOf(slot) == Offer::Fitting) {
             label.append(" (", garage.countOf(slot.slot), ")");
         }
-        slotPages[used] = {.title = slot.label, .items = {partItems, 1}, .opened = openSlot};
+        slotPages[used] = {.title = slot.label, .items = {partItems, 1}, .opened = openSlot, .picture = pictureOfShown};
         slotItems[used] = Submenu(slotLabels[used], slotPages[used]).icon(group.icon);
         used++;
     }
