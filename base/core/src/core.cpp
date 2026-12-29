@@ -59,6 +59,7 @@ struct PadState {
     Atomic<uint32_t> hidden; /* from the game */
     Atomic<HideRule> hideRule;
     Atomic<uint32_t> featureButtons;          /* that the features keep from the game */
+    Atomic<bool> leftStickHidden;             /* by the features */
     Atomic<float> rightStickPart{wholeStick}; /* that the game sees */
     Atomic<Stick> pretendedStick;             /* that it sees instead of the right one, if any */
     Atomic<int32_t> readsSinceTick;
@@ -120,6 +121,7 @@ bool listensTo(int32_t id, uint32_t held, const Sticks &sticks) {
 const Host *activeHost;
 int32_t lastFrameCount;
 uint32_t nextHiddenButtons; /* what the features want in this frame */
+bool nextLeftStickHidden;
 float nextStickPart = wholeStick;
 Stick nextPretendedStick;
 uint32_t frames;
@@ -199,14 +201,17 @@ void runFeatures() {
 }
 
 /* `part` is how much of a movement of the right stick the game sees. */
-PadAnswer answerPad(uint32_t hidden, Stick right, float part) {
+PadAnswer answerPad(uint32_t hidden, Stick left, Stick right, float part) {
     constexpr float untouched = 40.0F;
-    constexpr float middle = 128.0F;
+    constexpr int32_t center = 128;
+    constexpr auto middle = static_cast<float>(center);
     const Vec3 way = {.x = static_cast<float>(right.x), .y = static_cast<float>(right.y)};
     const float length = way.length();
     const float shown = length > untouched ? (untouched + ((length - untouched) * part)) / length : 1.0F;
     return {
         .hidden = hidden,
+        .leftX = static_cast<uint8_t>(center + left.x),
+        .leftY = static_cast<uint8_t>(center + left.y),
         .rightX = static_cast<uint8_t>(middle + (way.x * shown)),
         .rightY = static_cast<uint8_t>(middle + (way.y * shown)),
     };
@@ -392,6 +397,7 @@ void runFrame() {
     const bool usedWheel = updateQuickWheel(canShow);
     const bool usedHotkey = updateHotkeys(canShow);
     nextHiddenButtons = 0;
+    nextLeftStickHidden = false;
     nextStickPart = wholeStick;
     nextPretendedStick = {};
     const Input all = input;
@@ -401,6 +407,7 @@ void runFrame() {
     runFeatures();
     input = all;
     pad.featureButtons.store(nextHiddenButtons);
+    pad.leftStickHidden.store(nextLeftStickHidden);
     pad.rightStickPart.store(nextStickPart);
     pad.pretendedStick.store(nextPretendedStick);
     pad.readsSinceTick.store(0);
@@ -491,6 +498,10 @@ void hideButtons(uint32_t buttons) {
     nextHiddenButtons |= buttons;
 }
 
+void hideLeftStick() {
+    nextLeftStickHidden = true;
+}
+
 void slowRightStick(float part) {
     nextStickPart = clamp(part, 0.0F, wholeStick);
 }
@@ -515,6 +526,7 @@ void startCore(const Host *host) {
     pad.hidden.store(0);
     pad.hideRule.store({});
     pad.featureButtons.store(0);
+    pad.leftStickHidden.store(false);
     pad.rightStickPart.store(wholeStick);
     pad.pretendedStick.store({});
     pad.readsSinceTick.store(0);
@@ -608,10 +620,11 @@ void ol_core_sound(void *sound, bool hasSamples) {
 }
 
 PadAnswer ol_core_pad(uint32_t held, int8_t leftX, int8_t leftY, int8_t rightX, int8_t rightY, int32_t controllerId) {
+    const Stick left = {.x = leftX, .y = leftY};
     const Stick right = {.x = rightX, .y = rightY};
-    const Sticks sticks = {.left = {.x = leftX, .y = leftY}, .right = right};
+    const Sticks sticks = {.left = left, .right = right};
     if (startup.load() == Startup::Gone || !listensTo(controllerId, held, sticks)) {
-        return answerPad(0, right, wholeStick);
+        return answerPad(0, left, right, wholeStick);
     }
     noteButtons(held);
     const uint32_t previous = pad.held.exchange(held);
@@ -621,7 +634,7 @@ PadAnswer ol_core_pad(uint32_t held, int8_t leftX, int8_t leftY, int8_t rightX, 
     if (isGamePaused()) {
         pad.pressed.store(0); /* they were for the pause menu */
         pad.hidden.store(0);
-        return answerPad(0, right, wholeStick);
+        return answerPad(0, left, right, wholeStick);
     }
 
     uint32_t hidden = pad.hidden.load();
@@ -645,7 +658,7 @@ PadAnswer ol_core_pad(uint32_t held, int8_t leftX, int8_t leftY, int8_t rightX, 
     if (const HideRule rule = pad.hideRule.load(); (held & rule.holder) != 0) {
         hidden |= rule.hidden;
     }
-    /* Without frames, such as while the game loads, nobody would give the buttons and the stick back. */
+    /* Without frames, such as while the game loads, nobody would give the buttons and the sticks back. */
     constexpr int32_t mostReads = 60;
     const int32_t reads = pad.readsSinceTick.load();
     const bool hasFrames = reads < mostReads;
@@ -657,14 +670,15 @@ PadAnswer ol_core_pad(uint32_t held, int8_t leftX, int8_t leftY, int8_t rightX, 
     pad.hidden.store(hidden & held);
 
     if (!hasFrames) {
-        return answerPad(hidden, right, wholeStick);
+        return answerPad(hidden, left, right, wholeStick);
     }
     pad.readsSinceTick.store(reads + 1);
+    const Stick seenLeft = pad.leftStickHidden.load() ? Stick{} : left;
     if (const Stick pretended = pad.pretendedStick.load(); pretended.x != 0 || pretended.y != 0) {
-        return answerPad(hidden, pretended, wholeStick);
+        return answerPad(hidden, seenLeft, pretended, wholeStick);
     }
-    return pad.wheelStick.load() ? answerPad(hidden, {}, wholeStick)
-                                 : answerPad(hidden, right, pad.rightStickPart.load());
+    return pad.wheelStick.load() ? answerPad(hidden, seenLeft, {}, wholeStick)
+                                 : answerPad(hidden, seenLeft, right, pad.rightStickPart.load());
 }
 }
 

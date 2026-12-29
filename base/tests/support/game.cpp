@@ -134,6 +134,10 @@ uint32_t frame(uint32_t buttons) {
         .x = static_cast<int8_t>(answer.rightX - 128),
         .y = static_cast<int8_t>(answer.rightY - 128),
     };
+    game.seenLeftStick = {
+        .x = static_cast<int8_t>(answer.leftX - 128),
+        .y = static_cast<int8_t>(answer.leftY - 128),
+    };
     game.frameIndex++;
     shared.cpuTemperature = game.cpuTemperature;
     shared.chipTemperature = game.chipTemperature;

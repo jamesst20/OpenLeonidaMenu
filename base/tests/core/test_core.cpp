@@ -258,10 +258,40 @@ TEST(theSticksReachTheMenu) {
 TEST(theGameSeesTheWholeStick) {
     test::start();
     for (const int8_t way : {-128, -127, -1, 0, 1, 127}) {
-        const PadAnswer answer = ol_core_pad(0, 0, 0, way, static_cast<int8_t>(-1 - way), 0);
+        const auto other = static_cast<int8_t>(-1 - way);
+        const PadAnswer answer = ol_core_pad(0, other, way, way, other, 0);
+        CHECK_EQUAL(answer.leftX, 127 - way);
+        CHECK_EQUAL(answer.leftY, way + 128);
         CHECK_EQUAL(answer.rightX, way + 128);
         CHECK_EQUAL(answer.rightY, 127 - way);
     }
+}
+
+TEST(aFeatureKeepsTheLeftStickFromTheGame) {
+    constexpr int32_t otherController = 7;
+    test::start();
+    test::game.leftStick = {.x = 100, .y = -90};
+    test::onFrame = [] { hideLeftStick(); };
+    test::frame();
+    test::frame(0, {.x = 50});
+    CHECK_EQUAL(test::game.seenLeftStick.x, 0);
+    CHECK_EQUAL(test::game.seenLeftStick.y, 0);
+    CHECK_EQUAL(test::game.seenStick.x, 50); /* the right one stays */
+    CHECK_EQUAL(padInput().leftStick.x, 100);
+    CHECK_EQUAL(ol_core_pad(0, 30, 0, 0, 0, otherController).leftX, 128 + 30);
+
+    PadAnswer answer = {};
+    for (int32_t i = 0; i < 61; i++) { /* the game loads, without frames */
+        answer = ol_core_pad(0, 100, -90, 0, 0, 0);
+    }
+    CHECK_EQUAL(answer.leftX, 128 + 100);
+    CHECK_EQUAL(answer.leftY, 128 - 90);
+
+    test::onFrame = nullptr;
+    test::frame();
+    test::frame();
+    CHECK_EQUAL(test::game.seenLeftStick.x, 100);
+    CHECK_EQUAL(test::game.seenLeftStick.y, -90);
 }
 
 TEST(aSlowedStickGoesTheSameWay) {

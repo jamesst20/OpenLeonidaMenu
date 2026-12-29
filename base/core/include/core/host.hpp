@@ -61,13 +61,16 @@ extern "C" {
 /* From the per-frame hook. Does its work once per game frame. */
 void ol_core_tick();
 
-/* What the game gets to see of the controller. The trampoline writes the stick over the one it read. */
+/* What the game gets to see of the controller. The trampoline writes the sticks over the ones it read. */
 struct PadAnswer {
     uint32_t hidden; /* buttons */
-    uint8_t rightX;  /* centered at 128 */
+    uint8_t leftX;   /* centered at 128 */
+    uint8_t leftY;
+    uint8_t rightX;
     uint8_t rightY;
 };
 static_assert(sizeof(PadAnswer) == sizeof(uint64_t), "it must fit into one register");
+static_assert(offsetof(PadAnswer, leftX) == 4 && offsetof(PadAnswer, rightY) == 7, "it must match the trampoline");
 
 /* From the controller hook, possibly on another thread, for each controller. Sticks are signed and centered at 0. */
 PadAnswer ol_core_pad(uint32_t held, int8_t leftX, int8_t leftY, int8_t rightX, int8_t rightY, int32_t controllerId);

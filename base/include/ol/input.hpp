@@ -57,6 +57,10 @@ void hideWhileHeld(uint32_t holder, uint32_t hidden);
  * frame in which it should be so; more calls add up. padInput() still has them. */
 void hideButtons(uint32_t buttons);
 
+/* The game sees the left stick in the middle in this frame, so the player does not walk or steer. Call it in every
+ * frame in which it should be so. padInput() still has the real one. */
+void hideLeftStick();
+
 /* The game sees the right stick moved less far in this frame: `part` of the way, up to 1. Small movements stay as they
  * are, so the player can always turn. Call it in every frame in which it should be so. padInput() has the real one. */
 void slowRightStick(float part);

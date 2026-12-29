@@ -125,7 +125,7 @@ class ViewChanger {
             zoom_ = 0.0F;
             freeze(player);
         } else {
-            freeze(player);
+            freezeWithVehicle(player);
         }
         camera_.show();
     }
@@ -141,9 +141,22 @@ class ViewChanger {
         }
     }
 
-    void freeze(const Player &player) {
-        player.setFrozen(true);
-        frozen_ = player;
+    void freeze(const Entity &entity) {
+        entity.setFrozen(true);
+        frozen_ = entity;
+    }
+
+    void freezeWithVehicle(const Player &player) {
+        constexpr float flying = 5.0F; /* metres above the ground */
+        const Vehicle vehicle = player.vehicle();
+        if (!vehicle.handle()) {
+            freeze(player);
+            return;
+        }
+        if (vehicle.height() > flying) {
+            speed_ = vehicle.velocity();
+        }
+        freeze(vehicle);
     }
 
     void close() {
@@ -154,7 +167,11 @@ class ViewChanger {
         natives::focusClear.call();
         if (frozen_.handle()) {
             frozen_.setFrozen(false);
+            if (speed_.length() > 0.0F) { /* or a plane would drop */
+                frozen_.setVelocity(speed_);
+            }
             frozen_ = {};
+            speed_ = {};
         }
         shown_ = View::None;
     }
@@ -164,7 +181,13 @@ class ViewChanger {
         constexpr float fast = 6.0F;
         constexpr float turnSpeed = 120.0F * degree; /* per second */
         constexpr float steepest = 85.0F * degree;
-        hideButtons(buttons::l1 | buttons::r1 | buttons::l3 | buttons::square);
+        /* All but Options, which opens the pause menu. */
+        constexpr uint32_t playing = buttons::l3 | buttons::r3 | buttons::padUp | buttons::padRight | buttons::padDown |
+                                     buttons::padLeft | buttons::l2 | buttons::r2 | buttons::l1 | buttons::r1 |
+                                     buttons::triangle | buttons::circle | buttons::cross | buttons::square |
+                                     buttons::touchpad;
+        hideButtons(playing); /* or the player shoots, gets out of the car and so on */
+        hideLeftStick();
         const Input &input = padInput();
         const float turn = turnSpeed * frameSeconds();
         const float upwards = tilt(input.rightStick.y) * (isInverted ? 1.0F : -1.0F);
@@ -184,6 +207,7 @@ class ViewChanger {
         natives::sceneFocus.call(place_, Vec3{});
         if (input.isPressed(buttons::square)) {
             freeCam = false;
+            speed_ = {};
             close();
             Player::teleport(place_);
         }
@@ -249,7 +273,8 @@ class ViewChanger {
     float pitch_ = 0.0F;
     float yaw_ = 0.0F;
     float zoom_ = 0.0F; /* 0 to 1 */
-    Player frozen_;
+    Entity frozen_;     /* the player, or the vehicle they are in */
+    Vec3 speed_;        /* of a vehicle in the air, before that */
     View shown_ = View::None;
 };
 
@@ -303,7 +328,8 @@ constexpr Setting settings[] = {
 constexpr Item items[] = {
     Toggle("Free cam (Square: land there)", freeCam)
         .onChange(chooseView)
-        .needs(needs<cameraNeeds, menu::natives::cameraSetRotation, natives::sceneFocus, Player::teleportNeeds>)
+        .needs(needs<cameraNeeds, menu::natives::cameraSetRotation, natives::sceneFocus, natives::pedVehicle,
+                     natives::entityHeight, Entity::velocityNeeds, Player::teleportNeeds>)
         .about("Left stick moves, right stick turns, R1 up, L1 down, L3 fast; you stay"),
     Toggle("Invert up and down", isInverted).about("In the free cam, the right stick down looks up"),
     Toggle("Top-down cam", topDown)

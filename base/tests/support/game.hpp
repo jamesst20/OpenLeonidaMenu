@@ -80,6 +80,7 @@ struct State {
     Stick leftStick;
     Stick rightStick; /* as the player holds it */
     Stick seenStick;  /* what the game got to see of it in the last frame */
+    Stick seenLeftStick;
 
     FakeMovie *hud = nullptr;
     bool isHudVisible = false; /* while false, frames pass without a render of the HUD */
