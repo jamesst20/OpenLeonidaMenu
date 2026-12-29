@@ -85,19 +85,19 @@ struct ArmouredTown {
     static inline int32_t filled = 0;
 };
 
-/* A woman, in a town where a man in the street wears a tie as well. */
-struct TownWithTies {
+/* A woman, in a town that has a scarf for her, and a tie on a man in the street. */
+struct TownWithScarf {
     static constexpr uint32_t blouse = 80;
     static constexpr uint32_t slacks = 81;
-    static constexpr uint32_t tie = 0xebdc77de;
+    static constexpr uint32_t scarf = 0xebdc77de;
     static constexpr uint32_t tieOfAMan = 0xda2d668c;
 
-    explicit TownWithTies(uint32_t wearer = FakeWardrobe::women, bool hasTie = true) {
+    explicit TownWithScarf(uint32_t wearer = FakeWardrobe::women, bool hasScarf = true) {
         wardrobe.sell(blouse, ClothesSlot::Shirts, wearer);
         wardrobe.sell(slacks, ClothesSlot::Trousers, wearer);
         wardrobe.add(tieOfAMan, ClothesSlot::Neckwear);
-        if (hasTie) {
-            wardrobe.add(tie, ClothesSlot::Neckwear);
+        if (hasScarf) {
+            wardrobe.add(scarf, ClothesSlot::Neckwear);
         }
         wardrobe.wear({blouse, slacks});
         test::openMenu();
@@ -316,57 +316,57 @@ TEST(savesAnOutfit) {
     CHECK(town.wardrobe.worn() == Ids({Cap, Tee, Chinos, Sneakers}));
 }
 
-TEST(putsATieOnAndTakesItOff) {
+TEST(putsAScarfOnAndTakesItOff) {
     test::start();
-    using Town = TownWithTies;
+    using Town = TownWithScarf;
     const Town town;
     test::choose("Accessories");
-    test::choose("Tie");
+    test::choose("Red scarf");
     waitForChange();
-    CHECK(town.wardrobe.worn() == Ids({Town::blouse, Town::slacks, Town::tie}));
-    test::choose("Tie");
+    CHECK(town.wardrobe.worn() == Ids({Town::blouse, Town::slacks, Town::scarf}));
+    test::choose("Red scarf");
     waitForChange();
     CHECK(town.wardrobe.worn() == Ids({Town::blouse, Town::slacks}));
 }
 
-TEST(savesATieWithAnOutfit) {
+TEST(savesAScarfWithAnOutfit) {
     test::start();
-    using Town = TownWithTies;
+    using Town = TownWithScarf;
     Town town;
-    town.wardrobe.wear({Town::blouse, Town::slacks, Town::tie});
+    town.wardrobe.wear({Town::blouse, Town::slacks, Town::scarf});
     test::choose("Save current outfit here");
     test::frame();
     CHECK(test::shows("For women, 3 pieces"));
     town.wardrobe.wear({Town::blouse, Town::slacks});
     test::choose("Wear saved outfit");
     waitForChange();
-    CHECK(town.wardrobe.worn() == Ids({Town::blouse, Town::slacks, Town::tie}));
+    CHECK(town.wardrobe.worn() == Ids({Town::blouse, Town::slacks, Town::scarf}));
 }
 
-TEST(offersATieOnlyWhereItFits) {
+TEST(offersAScarfOnlyWhereItFits) {
     test::start();
     {
-        const TownWithTies town(FakeWardrobe::men);
+        const TownWithScarf town(FakeWardrobe::men);
         test::choose("Accessories");
         CHECK(test::shows("Watches"));
         CHECK(!test::shows("From an outfit of the story"));
     }
     test::start();
-    const TownWithTies town(FakeWardrobe::women, false);
+    const TownWithScarf town(FakeWardrobe::women, false);
     test::choose("Accessories");
     CHECK(test::shows("Watches"));
-    CHECK(!test::shows("Tie"));
+    CHECK(!test::shows("Red scarf"));
 }
 
-TEST(takesOffTheTieOfAStoryOutfit) {
+TEST(takesOffTheScarfOfAStoryOutfit) {
     test::start();
-    using Town = TownWithTies;
+    using Town = TownWithScarf;
     constexpr uint32_t storyShirt = 82; /* no shop has it, so nothing tells who it is for */
     Town town;
     town.wardrobe.add(storyShirt, ClothesSlot::Shirts);
-    town.wardrobe.wear({storyShirt, Town::tie});
+    town.wardrobe.wear({storyShirt, Town::scarf});
     test::choose("Accessories");
-    test::choose("Tie");
+    test::choose("Red scarf");
     waitForChange();
     CHECK(town.wardrobe.worn() == Ids({storyShirt}));
 }
@@ -624,7 +624,7 @@ TEST(disablingAllModsTakesALentTieOff) {
 
 TEST(disablingAllModsLeavesTheTieOfAnOutfitOfTheGame) {
     test::start();
-    using Town = TownWithTies;
+    using Town = TownWithScarf;
     constexpr uint32_t ownTie = 0xc2919766;
     Town town(FakeWardrobe::men);
     town.wardrobe.add(ownTie, ClothesSlot::Neckwear);
