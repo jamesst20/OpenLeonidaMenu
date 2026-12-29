@@ -116,6 +116,20 @@ TEST(disablesAllModsButKeepsPreferences) {
     CHECK(saved.find("spawn_random_style=0\n") != std::string::npos);
 }
 
+TEST(disablingAllModsLeavesTheRestToTheGame) {
+    test::start(
+        "wet_ground=1\nsnowfall=2\nwind=3\nclouds=1\nwaves=5\nwater_color=6\ntyre_smoke=1\ncondition_lucia=1\n");
+    test::openMenu();
+    CHECK(test::choose("Settings Menu"));
+    CHECK(test::choose("Disable all mods"));
+    test::press(test::openCombo);
+    const std::string &saved = test::game.saved;
+    for (const char *line : {"wet_ground=0\n", "snowfall=0\n", "wind=0\n", "clouds=0\n", "waves=0\n", "water_color=0\n",
+                             "tyre_smoke=0\n", "condition_lucia=0\n"}) {
+        CHECK(saved.find(line) != std::string::npos);
+    }
+}
+
 TEST(disablingAllModsCanBeUndone) {
     using Invincible = test::Recorded<natives::entityInvincible>;
     test::start("god_mode=1\nvehicle_gravity=2\nspawn_random_style=1\nspawn_inside=1\n");
