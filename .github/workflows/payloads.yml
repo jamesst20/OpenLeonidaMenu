@@ -1,0 +1,54 @@
+# Keeps payloads.json up to date, from which PS5 Payload Manager installs and updates the full menu:
+#   https://raw.githubusercontent.com/<owner>/<repository>/payloads/payloads.json
+#
+# It builds nothing and changes no release. It only writes that one file, on a branch of its own named "payloads".
+# GitHub takes this workflow from the commit of the release's tag, so it has to be on the branch of the full menu too.
+name: PS5 Payload Manager
+
+on:
+  release:
+    types: [published, edited, deleted]
+  workflow_dispatch:
+
+permissions:
+  contents: write # for the branch "payloads"
+
+concurrency: payloads
+
+jobs:
+  payloads:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Write payloads.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep 15 # a new release can take a moment to be in the list
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
+          python3 base/tools/payload_source.py "$RUNNER_TEMP/releases.json" \
+            --repository "$GITHUB_REPOSITORY" --out "$RUNNER_TEMP/payloads.json"
+
+      - name: Put it on the branch
+        run: |
+          if [ ! -f "$RUNNER_TEMP/payloads.json" ]; then exit 0; fi
+          if git ls-remote --exit-code --heads origin payloads; then
+            git fetch --depth 1 origin payloads
+            git switch -C payloads FETCH_HEAD
+          else
+            git switch --orphan payloads
+          fi
+          cp "$RUNNER_TEMP/payloads.json" payloads.json
+          git add payloads.json
+          if git diff --cached --quiet; then
+            echo "Nothing changed."
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "chore: offer $(jq -r '.payloads[0].version' payloads.json)"
+          git push origin payloads
