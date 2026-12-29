@@ -282,3 +282,22 @@ TEST(hotkeysUseARowWhileR3AndR1AreHeld) {
     CHECK(isMenuOpen());
     CHECK(test::game.help.empty());
 }
+
+TEST(theModsAreOffButStayOnForTheNextBuild) {
+    using Invincible = test::Recorded<natives::entityInvincible>;
+    test::start("god_mode=1\nvehicle_gravity=2\n");
+    Invincible::use();
+    test::putRest(needs<Entity::invincibleNeeds>);
+    test::frames(3);
+    CHECK_EQUAL(Invincible::args[2].u, 1);
+    test::openMenu();
+    CHECK(test::choose("Settings Menu"));
+    CHECK(test::select("Theme"));
+    test::press(buttons::padRight);
+    test::game.host.shared->leave.isAsked = 1;
+    test::frames(120);
+    CHECK(test::game.host.shared->leave.stage == LeaveBox::Stage::Gone);
+    CHECK_EQUAL(Invincible::args[2].u, 0);
+    CHECK(test::game.saved.find("god_mode=1\n") != std::string::npos);
+    CHECK(test::game.saved.find("vehicle_gravity=2\n") != std::string::npos);
+}

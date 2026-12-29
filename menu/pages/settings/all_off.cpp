@@ -207,17 +207,8 @@ void openActive(const Page & /*page*/) {
     activeModsPage.items = rows;
 }
 
-} // namespace
-
-void switchAllOff() {
-    bool isFirst = true;
-    const auto remember = [&isFirst](const SwitchedOff &one) {
-        if (isFirst) { /* when all is off already, the last time can still be undone */
-            switchedOff.clear();
-        }
-        isFirst = false;
-        switchedOff.add(one);
-    };
+/* Tells the function what each one was before. */
+template <typename Remember> void switchOff(Remember remember) {
     eachActive([&](const Page & /*page*/, const Item &item) {
         remember({
             .variable = variableOf(item),
@@ -238,6 +229,29 @@ void switchAllOff() {
             remember({.variable = setting.toggle(), .before = 1, .isToggle = true});
             *setting.toggle() = false;
         }
+    });
+}
+
+bool isStopped; /* for the next build of the menu */
+
+bool stop() {
+    if (!isStopped) {
+        switchOff([](const SwitchedOff & /*one*/) {});
+    }
+    isStopped = true;
+    return true;
+}
+
+} // namespace
+
+void switchAllOff() {
+    bool isFirst = true;
+    switchOff([&isFirst](const SwitchedOff &one) {
+        if (isFirst) { /* when all is off already, the last time can still be undone */
+            switchedOff.clear();
+        }
+        isFirst = false;
+        switchedOff.add(one);
     });
     showHelp("All mods are off.");
 }
@@ -270,5 +284,7 @@ void undoAllOff() {
     switchedOff.clear();
     showHelp("Your mods are on again.");
 }
+
+const Feature allOffFeature = {.init = [] { isStopped = false; }, .stop = stop};
 
 Page activeModsPage = {.title = "Active mods", .opened = openActive};
