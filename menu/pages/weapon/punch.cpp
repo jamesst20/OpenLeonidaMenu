@@ -25,7 +25,7 @@ class Hit {
     void start(const Entity &entity) {
         constexpr float leastSpeed = 6.0F;
         constexpr float speedStep = 4.0F;
-        constexpr float upwards = 0.35F;
+        constexpr float upwards = 0.2F;
         const float speed = leastSpeed + (static_cast<float>(punchPower) * speedStep);
         entity_ = entity;
         frame_ = frameNumber();
@@ -87,8 +87,9 @@ class Fight {
         }
         if (isStrong()) {
             hit.start(target_);
-            bracePlayer(); /* the push would knock them over as well */
-            knockOverAt(target_.position());
+            bracePlayer();                 /* the push would knock them over as well */
+            constexpr float before = 0.6F; /* metres; straight below them it would throw them up */
+            knockOverAt(target_.position() - (directionTo(target_) * before));
         }
     }
 
