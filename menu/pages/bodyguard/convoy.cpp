@@ -2,6 +2,7 @@
 
 #include "bodyguard/parked_car.hpp"
 #include "bodyguard/trail.hpp"
+#include "common/new_vehicle.hpp"
 #include "ol/angle.hpp"
 #include "vehicle/garage.hpp"
 
@@ -306,7 +307,13 @@ void appeared(const Vehicle &vehicle, VehicleResult /*result*/) {
     } else if (!isOn || !cars.add(ConvoyCar(vehicle, false))) {
         vehicle.remove();
     } else if (newPartCount > 0) {
-        vehicle.wear({newParts, newPartCount});
+        const Task dressing = onceFinished([vehicle] {
+            isWaiting = false;
+            if (vehicle) {
+                vehicle.wear({newParts, newPartCount});
+            }
+        });
+        isWaiting = static_cast<bool>(dressing); /* the next car needs the same room */
     }
 }
 
