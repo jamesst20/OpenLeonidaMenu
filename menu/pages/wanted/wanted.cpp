@@ -171,7 +171,7 @@ void frame() {
     for (EntitySwitch &each : switches) {
         each.update(player);
     }
-    if (noCrimes || incognito) {
+    if (noCrimes || isIgnoredByPolice) {
         menu::natives::crimesIgnore.call(player, true); /* the game forgets it after each frame */
     }
     if (incognito) {
@@ -241,8 +241,8 @@ constexpr Item items[] = {
     Section("Police"),
     Toggle("Police ignore me", ignored)
         .icon(icons::policeStation)
-        .needs(needs<menu::natives::policeIgnore>)
-        .about("The police leave you alone, whatever you do"),
+        .needs(needs<menu::natives::policeIgnore, menu::natives::crimesIgnore>)
+        .about("The police leave you alone and new crimes add no stars; the ones you have stay"),
     Toggle("Police on map", policeOnMap)
         .needs(needs<mapMarkNeeds, nearbyNeeds, menu::natives::pedGroup, natives::entityHealth>)
         .about("Marks up to 16 police officers within 250 m"),
