@@ -1,6 +1,7 @@
 #include "check.hpp"
 #include "fake_natives.hpp"
 #include "recorded.hpp"
+#include "rows.hpp"
 
 #include "ol/ol.hpp"
 
@@ -61,16 +62,16 @@ void openPage(const char *page, const char *settings = nullptr) {
     Health::result = 100;
     MaxHealth::result = 200;
     test::openMenu();
-    CHECK(test::choose("Self Menu"));
-    CHECK(test::choose("Health & body"));
-    CHECK(test::choose(page));
+    CHECK(rows::choose("Player"));
+    CHECK(rows::choose("Health & needs"));
+    CHECK(rows::choose(page));
 }
 
 } // namespace
 
 TEST(burnsWithoutHarmButNotInACar) {
     openPage("Wet, wounded, on fire");
-    CHECK(test::choose("On fire, without harm"));
+    CHECK(rows::choose("On fire, without harm"));
     CHECK_EQUAL(Burn::count, 1);
     CHECK_EQUAL(DamageScale::args[2].u, 8);
     CHECK_EQUAL(DamageScale::args[3].f, 1.0F); /* or they would not catch fire */
@@ -89,18 +90,18 @@ TEST(burnsWithoutHarmButNotInACar) {
     CHECK(StopBurning::count > 0);
 
     PedVehicle::use();
-    CHECK(test::choose("On fire, without harm"));
+    CHECK(rows::choose("On fire, without harm"));
     CHECK_EQUAL(DamageScale::args[3].f, 1.0F);
     Burning::result = 0;
 }
 
 TEST(keepsClothesWetUntilTheyShouldDry) {
     openPage("Wet, wounded, on fire");
-    CHECK(test::select("Wet clothes"));
+    CHECK(rows::select("Wet clothes"));
     test::press(buttons::padRight);
     CHECK_EQUAL(WetHeight::args[2].f, 0.5F);
     const int32_t before = Wet::count;
-    test::frames(130);
+    test::frames(120);
     CHECK_EQUAL(Wet::count, before + 2);
     CHECK_EQUAL(Dry::count, 0);
     test::press(buttons::padLeft);
@@ -109,7 +110,7 @@ TEST(keepsClothesWetUntilTheyShouldDry) {
 
 TEST(putsWoundsFromTheGameOnThePlayer) {
     openPage("Wet, wounded, on fire");
-    CHECK(test::select("Kind (X puts it on)"));
+    CHECK(rows::select("Kind (X puts it on)"));
     test::press(buttons::cross);
     CHECK_EQUAL(Mark::args[2].u, cut.name);
     test::press(buttons::padRight);
@@ -138,7 +139,7 @@ TEST(hungerGrowsUntilSomethingIsEaten) {
         });
     test::putRest(needs<Inventory::itemNeeds>);
     carried = 3;
-    CHECK(test::choose("Hunger and thirst"));
+    CHECK(rows::choose("Hunger and thirst"));
     test::frames(600); /* a minute of ten */
     CHECK(test::shows("90%"));
     carried = 2;
@@ -150,9 +151,9 @@ TEST(hungerGrowsUntilSomethingIsEaten) {
     CHECK(test::shows("0%"));
     CHECK(SetHealth::count > 0);
     CHECK_EQUAL(SetHealth::args[2].i, 96);
-    CHECK(test::choose("Eat and drink"));
+    CHECK(rows::choose("Eat and drink"));
     CHECK(test::shows("100%"));
-    CHECK(test::choose("Hunger and thirst"));
+    CHECK(rows::choose("Hunger and thirst"));
 }
 
 TEST(thirstHasItsOwnTimeAndWarns) {
@@ -160,7 +161,7 @@ TEST(thirstHasItsOwnTimeAndWarns) {
     test::put(addresses::inventoryOf, +[](uint32_t /*number*/) { return reinterpret_cast<uintptr_t>(&component); });
     test::put(addresses::inventoryAmount, +[](const void * /*inventory*/, ItemId /*item*/) { return 0; });
     test::putRest(needs<Inventory::itemNeeds>);
-    CHECK(test::choose("Hunger and thirst"));
+    CHECK(rows::choose("Hunger and thirst"));
     test::frames(3060);
     CHECK_EQUAL(test::game.message, "You are thirsty.");
     CHECK(test::shows("49%"));
@@ -168,7 +169,7 @@ TEST(thirstHasItsOwnTimeAndWarns) {
     test::frames(3600);
     CHECK_EQUAL(test::game.message, "You are hungry.");
     CHECK_EQUAL(SetHealth::args[2].i, 80);
-    CHECK(test::choose("Hunger and thirst"));
+    CHECK(rows::choose("Hunger and thirst"));
 }
 
 TEST(hungerAloneDoesNotKill) {
@@ -177,9 +178,9 @@ TEST(hungerAloneDoesNotKill) {
     test::put(addresses::inventoryAmount, +[](const void * /*inventory*/, ItemId /*item*/) { return 0; });
     test::putRest(needs<Inventory::itemNeeds>);
     Health::result = 30;
-    CHECK(test::choose("Hunger and thirst"));
+    CHECK(rows::choose("Hunger and thirst"));
     test::frames(6100);
     CHECK(SetHealth::count > 0);
     CHECK_EQUAL(SetHealth::args[2].i, 20);
-    CHECK(test::choose("Hunger and thirst"));
+    CHECK(rows::choose("Hunger and thirst"));
 }

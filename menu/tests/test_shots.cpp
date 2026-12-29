@@ -1,6 +1,7 @@
 #include "check.hpp"
 #include "fake_natives.hpp"
 #include "recorded.hpp"
+#include "rows.hpp"
 
 #include "ol/ol.hpp"
 
@@ -39,9 +40,9 @@ void openBullets(float distance) {
     isShooting = false;
     wall = fake::playerPosition + Vec3{.y = distance};
     test::openMenu();
-    CHECK(test::choose("Weapon Menu"));
-    CHECK(test::choose("Bullets"));
-    CHECK(test::select("Explosive bullets"));
+    CHECK(rows::choose("Weapons"));
+    CHECK(rows::choose("Bullets & damage"));
+    CHECK(rows::select("Explosive bullets"));
     test::press(buttons::padRight);
 }
 

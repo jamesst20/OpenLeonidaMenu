@@ -1,5 +1,6 @@
 #include "check.hpp"
 #include "fake_street.hpp"
+#include "rows.hpp"
 
 #include <cstring>
 
@@ -24,15 +25,15 @@ void openOtherPeds() {
               menu::natives::pedCombatMovement, menu::natives::pedGroup, menu::natives::pedIgnoreEvents>);
     Street::addCar(); /* so that new ones have a number other than 0 */
     test::openMenu();
-    CHECK(test::choose("Bodyguard Menu"));
-    CHECK(test::choose("Other peds"));
+    CHECK(rows::choose("People"));
+    CHECK(rows::choose("Enemies"));
 }
 
 } // namespace
 
 TEST(attackersComeInAHelicopter) {
     openOtherPeds();
-    CHECK(test::choose("Attackers in a helicopter"));
+    CHECK(rows::choose("Attackers in a helicopter"));
     test::frames(60);
     CHECK_EQUAL(Street::next, 6);
     const Vehicle helicopter(Street::Entities::handle(1));
@@ -53,7 +54,7 @@ TEST(attackersComeInAHelicopter) {
     CHECK_EQUAL(Freeze::count, 2);
     CHECK_EQUAL(Freeze::args[2].u, 0);
 
-    CHECK(test::choose("Delete attackers"));
+    CHECK(rows::choose("Delete attackers"));
     CHECK(Street::isGone(helicopter));
     CHECK(Street::isGone(pilot));
 }
@@ -69,19 +70,19 @@ TEST(attackersDoNotAppearBehindAWall) {
             std::memcpy(context->args[1].p, &hit, sizeof hit);
             context->result[0].u = 2;
         });
-    CHECK(test::choose("Spawn attackers"));
+    CHECK(rows::choose("Spawn attackers"));
     test::frame();
     CHECK_EQUAL(rays, 5); /* until one was free, and one to the ground */
 }
 
 TEST(nobodyGetsInAfterTheAttackersAreDeleted) {
     openOtherPeds();
-    CHECK(test::choose("Attackers in a helicopter"));
+    CHECK(rows::choose("Attackers in a helicopter"));
     for (int32_t i = 0; i < 60 && Street::next < 3; i++) {
         test::frame();
     }
     CHECK_EQUAL(Street::next, 3);
-    CHECK(test::choose("Delete attackers"));
+    CHECK(rows::choose("Delete attackers"));
     const int32_t made = Street::next;
     test::frames(60);
     CHECK_EQUAL(Street::next, made);
@@ -89,15 +90,15 @@ TEST(nobodyGetsInAfterTheAttackersAreDeleted) {
 
 TEST(theLastHelicopterStaysWhenAnotherDoesNotLoad) {
     openOtherPeds();
-    CHECK(test::choose("Attackers in a helicopter"));
+    CHECK(rows::choose("Attackers in a helicopter"));
     test::frames(600);
     const Vehicle helicopter(Street::Entities::handle(1));
     test::Recorded<natives::modelLoaded>::result = 0;
-    CHECK(test::choose("Attackers in a helicopter"));
+    CHECK(rows::choose("Attackers in a helicopter"));
     test::frames(600);
     CHECK_EQUAL(test::game.message, "The helicopter did not load. Try again.");
     CHECK(!Street::isGone(helicopter));
-    CHECK(test::choose("Delete attackers"));
+    CHECK(rows::choose("Delete attackers"));
 }
 
 TEST(whoeverAppearsAheadStandsOnTheGround) {
@@ -121,7 +122,7 @@ TEST(whoeverAppearsAheadStandsOnTheGround) {
             std::memcpy(context->args[2].p, &ground, sizeof ground);
             context->result[0].u = 2;
         });
-    CHECK(test::choose("Sentry here"));
+    CHECK(rows::choose("Sentry here"));
     test::frames(5);
     CHECK_EQUAL(rays, 2);
     CHECK_EQUAL(place.z, ground.z + 1.0F);

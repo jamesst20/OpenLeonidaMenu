@@ -116,26 +116,38 @@ constexpr Setting settings[] = {
     {"walk_like_other", walksLikeOther, false},
 };
 
-constexpr Item items[] = {
-    Toggle("Flash invisibility", flashing)
-        .needs(needs<natives::entityVisible>)
-        .about("You appear and disappear several times a second"),
-    Toggle("Thin body (squeeze through gaps)", thin)
-        .needs(needs<menu::natives::pedThickness>)
-        .about("You look the same but fit through narrow gaps"),
+constexpr Item painSoundItems[] = {
+    Toggle("Mute pain sounds", silent)
+        .needs(needs<menu::natives::pedMutePain>)
+        .about("You make no sound when you get hurt"),
+};
+
+constexpr Item walkStyleItems[] = {
     Toggle("Stay crouched", crouching)
         .needs(needs<addresses::entityObject, menu::addresses::pedMovement, menu::addresses::pedSignalCrouch>)
         .about("You keep crouching until you switch this off"),
     Toggle("Walk like the other character", walksLikeOther)
         .needs(needs<menu::natives::pedWalkStyle>)
         .about("Your character walks the way the other main character does"),
-    Toggle("Mute pain sounds", silent)
-        .needs(needs<menu::natives::pedMutePain>)
-        .about("You make no sound when you get hurt"),
+};
+
+constexpr Item thinBodyItems[] = {
+    Toggle("Thin body (squeeze through gaps)", thin)
+        .needs(needs<menu::natives::pedThickness>)
+        .about("You look the same but fit through narrow gaps"),
+};
+
+constexpr Item flashInvisibleItems[] = {
+    Toggle("Flash invisibility", flashing)
+        .needs(needs<natives::entityVisible>)
+        .about("You appear and disappear several times a second"),
 };
 
 } // namespace
 
 const Feature lookFeature = {.settings = settings, .frame = frame};
 
-const Page lookPage = {.title = "Body, look, sound", .items = items};
+const Rows painSoundRows = painSoundItems;
+const Rows walkStyleRows = walkStyleItems;
+const Rows thinBodyRows = thinBodyItems;
+const Rows flashInvisibleRows = flashInvisibleItems;

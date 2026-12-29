@@ -1,5 +1,6 @@
 #include "check.hpp"
 #include "recorded.hpp"
+#include "rows.hpp"
 
 #include "ol/ol.hpp"
 
@@ -87,13 +88,13 @@ class FakeEvents {
                 held[static_cast<uint32_t>(context->args[1].u)] = context->args[2].f;
             });
         test::openMenu();
-        CHECK(test::choose("Misc Menu"));
-        CHECK(test::choose("QTE assist (buttons & sticks)"));
+        CHECK(rows::choose("Screen & sound"));
+        CHECK(rows::choose("QTE assist (buttons & sticks)"));
     }
 
     ~FakeEvents() {
         CHECK_EQUAL(locks, 0);
-        CHECK(test::choose("QTE assist (buttons & sticks)"));
+        CHECK(rows::choose("QTE assist (buttons & sticks)"));
         nextFrame();
         CHECK(held.empty());
     }

@@ -1,6 +1,7 @@
 #include "check.hpp"
 #include "fake_shapes.hpp"
 #include "fake_wardrobe.hpp"
+#include "rows.hpp"
 
 #include "settings/settings.hpp"
 
@@ -37,9 +38,9 @@ class Mirror {
         wardrobe.add(darkerTone, skin);
         wardrobe.wear({ownTone});
         test::openMenu();
-        test::choose("Player Model Menu");
-        test::choose("Wardrobe Menu");
-        CHECK(test::choose("Face Editor"));
+        rows::choose("Clothes & looks");
+        rows::choose("Clothes & looks");
+        CHECK(rows::choose("Shape of the face"));
     }
 
     FakeShapes shapes;
@@ -47,7 +48,7 @@ class Mirror {
 };
 
 void slide(const char *row, uint32_t button, int32_t times) {
-    CHECK(test::select(row));
+    CHECK(rows::select(row));
     for (int32_t i = 0; i < times; i++) {
         test::press(button);
     }
@@ -64,7 +65,7 @@ TEST(changesTheSizeOfTheHead) {
     slide("Head size", buttons::padLeft, 14);
     CHECK_EQUAL(mirror.shapes[bigHead], 0.0F);
     CHECK_EQUAL(mirror.shapes[smallHead], 0.5F);
-    CHECK(test::choose("Reset face"));
+    CHECK(rows::choose("Reset face"));
     test::frame();
     CHECK_EQUAL(mirror.shapes[smallHead], 0.03F);
     const int32_t writes = mirror.shapes.writes;
@@ -74,13 +75,13 @@ TEST(changesTheSizeOfTheHead) {
 
 TEST(keepsTheFaceWhenThePlayerIsMadeAgain) {
     Mirror mirror;
-    CHECK(test::choose("Pinned ears"));
+    CHECK(rows::choose("Pinned ears"));
     test::frame();
     CHECK_EQUAL(mirror.shapes[leftEarFlat], 1.0F);
     mirror.shapes.make(FakeShapes::jason, {{leftEarFlat, 0.5F}, {bigHead, 0.0F}}); /* under a hat */
     test::frame();
     CHECK_EQUAL(mirror.shapes[leftEarFlat], 1.0F);
-    CHECK(test::choose("Reset face"));
+    CHECK(rows::choose("Reset face"));
     test::frame();
     CHECK_EQUAL(mirror.shapes[leftEarFlat], 0.5F);
 }
@@ -91,7 +92,7 @@ TEST(givesEachCharacterTheirOwnFaceBack) {
     mirror.shapes.make(FakeShapes::lucia, {{smallHead, 0.1F}});
     test::frame();
     CHECK_EQUAL(mirror.shapes[smallHead], 0.5F);
-    CHECK(test::choose("Reset face"));
+    CHECK(rows::choose("Reset face"));
     test::frame();
     CHECK_EQUAL(mirror.shapes[smallHead], 0.1F);
     mirror.shapes.make(FakeShapes::jason, {{smallHead, 0.5F}}); /* still as the menu left it */
@@ -102,19 +103,19 @@ TEST(givesEachCharacterTheirOwnFaceBack) {
 TEST(leavesOtherFacesAlone) {
     Mirror mirror;
     mirror.shapes.make(0x1234, usual);
-    CHECK(test::choose("Elephant"));
+    CHECK(rows::choose("Elephant"));
     test::frame();
     mirror.shapes.make(FakeShapes::jason, usual);
     mirror.shapes.remove();
     test::frame();
     CHECK_EQUAL(mirror.shapes.writes, 0);
-    CHECK(test::choose("Reset face"));
+    CHECK(rows::choose("Reset face"));
 }
 
 TEST(aSavedFaceDoesNotGrowWhenTheMenuStartsAgain) {
     {
         const Mirror mirror;
-        CHECK(test::choose("Big head"));
+        CHECK(rows::choose("Big head"));
         test::press(test::openCombo);
     }
     CHECK(test::game.saved.find("face_head_size=100\n") != std::string::npos);
@@ -122,7 +123,7 @@ TEST(aSavedFaceDoesNotGrowWhenTheMenuStartsAgain) {
     Mirror mirror(saved.c_str(), {{bigHead, 1.0F}, {smallHead, 0.03F}});
     test::frame();
     CHECK_EQUAL(mirror.shapes[bigHead], 1.0F);
-    CHECK(test::choose("Reset face"));
+    CHECK(rows::choose("Reset face"));
     test::frame();
     CHECK_EQUAL(mirror.shapes[bigHead], 0.0F);
 }
@@ -130,14 +131,14 @@ TEST(aSavedFaceDoesNotGrowWhenTheMenuStartsAgain) {
 TEST(randomFacesStayInRange) {
     Mirror mirror;
     for (int32_t i = 0; i < 20; i++) {
-        CHECK(test::choose("Random face"));
+        CHECK(rows::choose("Random face"));
         test::frame();
         for (const FakeShapes::Shape &shape : usual) {
             CHECK(mirror.shapes[shape.name] >= 0.0F && mirror.shapes[shape.name] <= 1.0F);
         }
         CHECK(mirror.shapes[bigHead] == 0.0F || mirror.shapes[smallHead] == 0.03F);
     }
-    CHECK(test::choose("Reset face"));
+    CHECK(rows::choose("Reset face"));
 }
 
 TEST(changesTheSkinToneAndBack) {
@@ -145,7 +146,7 @@ TEST(changesTheSkinToneAndBack) {
     slide("Skin tone", buttons::padRight, 1);
     test::frames(3);
     CHECK(mirror.wardrobe.worn() == std::vector<uint32_t>({darkerTone}));
-    CHECK(test::choose("Own skin tone"));
+    CHECK(rows::choose("Own skin tone"));
     test::frames(3);
     CHECK(mirror.wardrobe.worn() == std::vector<uint32_t>({ownTone}));
 }
@@ -205,8 +206,8 @@ TEST(aFaceIsNotListedAmongTheActiveMods) {
     FakeShapes shapes;
     shapes.make(FakeShapes::jason, usual);
     test::openMenu();
-    CHECK(test::choose("Settings Menu"));
-    CHECK(test::choose("Active mods"));
+    CHECK(rows::choose("Settings"));
+    CHECK(rows::choose("Active mods"));
     CHECK(!test::shows(">Right ear size<"));
     test::press(test::openCombo);
 }

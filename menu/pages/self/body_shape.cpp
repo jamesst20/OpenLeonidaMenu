@@ -529,7 +529,7 @@ constexpr Item partItems[] = {
     savedItem,
     lostItem,
     Section("Whole body"),
-    part("Build", BodyPart::Build).about("A muscle or body fat rating in the Stats Menu goes before this one"),
+    part("Build", BodyPart::Build).about("A muscle or body fat rating under Story & progress goes before this one"),
     slider("Body size (%)", bodyNow.size, sizeRange),
     part("Body fat", BodyPart::BodyFat),
     part("Muscle", BodyPart::Muscle),

@@ -371,7 +371,7 @@ bool stop() {
 const Feature nearbyVehiclesFeature = {.init = init, .frame = frame, .stop = stop};
 
 const Page nearbyVehiclesPage = {
-    .title = "Vehicles nearby",
+    .title = "Vehicles near me",
     .items = items,
     .opened = [](const Page & /*page*/) { pick.open(); },
 };

@@ -1,6 +1,7 @@
 #include "check.hpp"
 #include "fake_natives.hpp"
 #include "recorded.hpp"
+#include "rows.hpp"
 #include "teleport/scenes.hpp"
 
 #include "ol/ol.hpp"
@@ -60,8 +61,8 @@ void start() {
     test::put(menu::addresses::mapStateGroups, &groupCount);
     test::putRest(needs<menu::natives::mapRemove, Player::teleportNeeds>);
     test::openMenu();
-    CHECK(test::choose("Teleport Menu"));
-    CHECK(test::choose("Hidden maps"));
+    CHECK(rows::choose("Teleport"));
+    CHECK(rows::choose("Hidden maps"));
 }
 
 } // namespace
@@ -70,8 +71,8 @@ TEST(showsASceneAndHidesItAgain) {
     start();
     const HiddenMap &party = worldScenes[0];
     putPart(0, party.id, notShown);
-    CHECK(test::choose("Parties & scenes"));
-    CHECK(test::choose(party.name));
+    CHECK(rows::choose("Parties & scenes"));
+    CHECK(rows::choose(party.name));
     CHECK_EQUAL(On::count, 1);
     CHECK_EQUAL(On::args[0].u, party.id);
     table.slots[0].state = shown;
@@ -80,7 +81,7 @@ TEST(showsASceneAndHidesItAgain) {
     CHECK_EQUAL(Place::argument<Vec3>(2).z, 6.0F);
 
     test::press(buttons::circle);
-    CHECK(test::choose("Unload / back"));
+    CHECK(rows::choose("Unload / back"));
     CHECK_EQUAL(Off::count, 1);
     CHECK_EQUAL(Off::args[0].u, party.id);
     test::frames(100);
@@ -90,12 +91,12 @@ TEST(leavesASceneThatIsAlreadyThere) {
     start();
     const HiddenMap &party = worldScenes[0];
     putPart(0, party.id, shown);
-    CHECK(test::choose("Parties & scenes"));
-    CHECK(test::choose(party.name));
+    CHECK(rows::choose("Parties & scenes"));
+    CHECK(rows::choose(party.name));
     test::frames(100);
     CHECK_EQUAL(On::count, 0);
     test::press(buttons::circle);
-    CHECK(test::choose("Unload / back"));
+    CHECK(rows::choose("Unload / back"));
     CHECK_EQUAL(Off::count, 0);
 }
 

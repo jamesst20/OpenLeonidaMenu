@@ -1,8 +1,11 @@
 #pragma once
 
+#include "common/arranged.hpp"
+
 #include "ol/ol.hpp"
 
-extern const ol::Page miscPage;
+extern const Rows hudRows;
+extern const Rows slowMenuRows;
 extern const ol::Feature miscFeature;
 
 /* Missions: what the game says about each of them, and doing one again */
@@ -18,16 +21,17 @@ inline constexpr auto quickEventNeeds =
                menu::addresses::stickPrompts, menu::addresses::buttonNames, menu::addresses::buttonNamesLock,
                ol::addresses::inventoryLock, ol::addresses::lockEnter, ol::addresses::lockLeave>;
 
-/* Overlay Menu: the frame rate beside the minimap. */
+/* Numbers on the screen: the frame rate beside the minimap. */
 extern const ol::Page overlayPage;
 extern const ol::Feature overlayFeature;
 
-/* Radio Menu: in vehicles, and through headphones on foot */
+/* Radio & my music: in vehicles, and through headphones on foot */
 extern const ol::Page radioPage;
 extern const ol::Feature radioFeature;
 
 /* Map Menu: the minimap and the undiscovered part of the map */
-extern const ol::Page mapPage;
+extern const Rows revealMapRows;
+extern const Rows mapRows;
 extern const ol::Feature mapFeature;
 
 /* ESP Menu: marks people and vehicles around the player */
@@ -40,11 +44,11 @@ extern const ol::Feature inspectorFeature;
 ol::Entity inspectedEntity(); /* or an empty one */
 
 /* Camera: other views on the player */
-extern const ol::Page cameraPage;
+extern const Rows cameraRows;
 extern const ol::Feature cameraFeature;
 
 /* Player Camera: field of view, first person and the camera behind vehicles */
-extern const ol::Page playerCameraPage;
+extern const Rows myViewRows;
 extern const ol::Feature playerCameraFeature;
 
 /* Only one of the views is on at a time. */
@@ -65,16 +69,16 @@ inline constexpr ol::Item wardrobeCamItem =
         .about("Shows you from the front; the stick turns the camera and zooms in");
 
 /* Effects Menu: colours and light of the picture */
-extern const ol::Page picturePage;
+extern const Rows pictureRows;
 extern const ol::Feature effectsFeature;
 
 /* Clean Picture: takes away what the game puts over the picture */
-extern const ol::Page cleanPicturePage;
+extern const Rows cleanPictureRows;
 extern const ol::Feature cleanPictureFeature;
 
 /* View & Camera and Screen Effects */
-extern const ol::Page viewPage;
-extern const ol::Page effectsPage;
+extern const Rows shakeRows;
+extern const Rows screenEffectRows;
 extern const ol::Feature viewFeature;
 
 /* Night vision while the player aims on foot. */

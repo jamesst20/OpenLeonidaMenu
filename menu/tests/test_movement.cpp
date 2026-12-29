@@ -1,6 +1,7 @@
 #include "check.hpp"
 #include "fake_natives.hpp"
 #include "recorded.hpp"
+#include "rows.hpp"
 
 #include "ol/ol.hpp"
 
@@ -43,15 +44,15 @@ void openMovement() {
     isJumping = false;
     isBlocked = false;
     test::openMenu();
-    CHECK(test::choose("Self Menu"));
-    CHECK(test::choose("Movement"));
+    CHECK(rows::choose("Player"));
+    CHECK(rows::choose("Run & jump"));
 }
 
 } // namespace
 
 TEST(superJumpCarriesThePlayerUp) {
     openMovement();
-    CHECK(test::choose("Super jump"));
+    CHECK(rows::choose("Super jump"));
     test::frame();
     CHECK_EQUAL(Move::count, 0);
 
@@ -63,24 +64,24 @@ TEST(superJumpCarriesThePlayerUp) {
     test::frames(60);
     /* 3 m at 7.7 m/s take 0.78 s, which is 16 frames. */
     CHECK_EQUAL(Move::count, 16);
-    CHECK(test::choose("Super jump"));
+    CHECK(rows::choose("Super jump"));
 }
 
 TEST(superJumpStopsAtACeiling) {
     openMovement();
-    CHECK(test::choose("Super jump"));
+    CHECK(rows::choose("Super jump"));
     isBlocked = true;
     isJumping = true;
     test::frame();
     isBlocked = false;
     test::frame();
     CHECK_EQUAL(Move::count, 0);
-    CHECK(test::choose("Super jump"));
+    CHECK(rows::choose("Super jump"));
 }
 
 TEST(noClipHoldsAndLetsGo) {
     openMovement();
-    CHECK(test::choose(noClip));
+    CHECK(rows::choose(noClip));
     CHECK_EQUAL(Freeze::args[2].u, 1);
     const float height = movedTo().z;
     test::frame(buttons::r1);
@@ -88,7 +89,7 @@ TEST(noClipHoldsAndLetsGo) {
     test::frame(buttons::r1 | buttons::l3);
     CHECK_EQUAL(movedTo().z, height + 1.6F);
 
-    CHECK(test::choose(noClip));
+    CHECK(rows::choose(noClip));
     CHECK_EQUAL(Freeze::args[2].u, 0);
     const int32_t count = Move::count;
     test::frame(buttons::r1);
@@ -98,7 +99,7 @@ TEST(noClipHoldsAndLetsGo) {
 TEST(theGameDoesNotSeeTheFlyingButtons) {
     constexpr uint32_t flying = buttons::l1 | buttons::r1 | buttons::l3;
     openMovement();
-    CHECK(test::choose(noClip));
+    CHECK(rows::choose(noClip));
     test::press(test::openCombo);
     test::frames(2);
     const float height = movedTo().z;
@@ -108,7 +109,7 @@ TEST(theGameDoesNotSeeTheFlyingButtons) {
     CHECK_EQUAL(test::frame(flying | buttons::r2), flying);
 
     test::openMenu();
-    CHECK(test::choose(noClip));
+    CHECK(rows::choose(noClip));
     test::press(test::openCombo);
     test::frames(2);
     CHECK_EQUAL(test::frame(buttons::l1), 0);
@@ -117,7 +118,7 @@ TEST(theGameDoesNotSeeTheFlyingButtons) {
 TEST(jumpsInTheAirWithTheButtonOfTheControlScheme) {
     openMovement();
     test::put(natives::entityHeight, +[](NativeContext *context) { context->result[0].f = isJumping ? 5.0F : 1.0F; });
-    CHECK(test::select("Multi jump (jump in air)"));
+    CHECK(rows::select("Multi jump (jump in air)"));
     test::press(buttons::padRight);
     test::press(test::openCombo);
     test::frames(30);
@@ -137,7 +138,7 @@ TEST(jumpsInTheAirWithTheButtonOfTheControlScheme) {
     CHECK(jumpWith(buttons::cross));
 
     test::openMenu();
-    CHECK(test::select("Multi jump (jump in air)"));
+    CHECK(rows::select("Multi jump (jump in air)"));
     test::press(buttons::padLeft);
 }
 
@@ -147,11 +148,11 @@ TEST(noClipGoesAlongWithATeleport) {
     place = fake::playerPosition;
     test::put(
         natives::entityPosition, +[](NativeContext *context) { std::memcpy(context->result, &place, sizeof place); });
-    CHECK(test::choose(noClip));
+    CHECK(rows::choose(noClip));
     place.x += 500.0F;
     test::frame();
     CHECK_EQUAL(movedTo().x, place.x);
-    CHECK(test::choose(noClip));
+    CHECK(rows::choose(noClip));
 }
 
 TEST(theJetpackFliesFromR1UntilTheGround) {
@@ -160,8 +161,8 @@ TEST(theJetpackFliesFromR1UntilTheGround) {
     test::put(natives::entityHeight, +[](NativeContext *context) { context->result[0].f = height; });
     test::putRest(needs<particleNeeds>);
     test::press(buttons::circle);
-    CHECK(test::choose("Abilities"));
-    CHECK(test::choose("Jetpack (R1 up, L1 down, L3 fast)"));
+    CHECK(rows::choose("Powers"));
+    CHECK(rows::choose("Jetpack (R1 up, L1 down, L3 fast)"));
     height = 1.0F;
     test::frames(5);
     CHECK_EQUAL(Move::count, 0);
@@ -176,7 +177,7 @@ TEST(theJetpackFliesFromR1UntilTheGround) {
     test::frame();
     CHECK_EQUAL(Freeze::args[2].u, 0);
     CHECK_EQUAL(Move::count, moves + 5);
-    CHECK(test::choose("Jetpack (R1 up, L1 down, L3 fast)"));
+    CHECK(rows::choose("Jetpack (R1 up, L1 down, L3 fast)"));
 }
 
 TEST(goesThroughAWallAndIsSolidAgainBehindIt) {
@@ -197,7 +198,7 @@ TEST(goesThroughAWallAndIsSolidAgainBehindIt) {
         test::game.frameIndex++;
         ol_core_tick();
     };
-    CHECK(test::choose("Walk through walls"));
+    CHECK(rows::choose("Walk through walls"));
     pushStick();
     CHECK_EQUAL(Move::count, 0);
 
@@ -229,5 +230,5 @@ TEST(goesThroughAWallAndIsSolidAgainBehindIt) {
     pushStick(0);
     CHECK_EQUAL(Collision::count, 4);
     CHECK_EQUAL(Collision::args[2].u, 1);
-    CHECK(test::choose("Walk through walls"));
+    CHECK(rows::choose("Walk through walls"));
 }

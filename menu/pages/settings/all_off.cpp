@@ -3,6 +3,8 @@
 #include "self/wardrobe.hpp"
 #include "settings/settings.hpp"
 
+#include "tree/tree.hpp"
+
 using namespace ol;
 
 namespace {
@@ -92,7 +94,7 @@ template <typename Function> void eachRow(const Page &page, int32_t level, Funct
     }
     for (const Item &item : page.items) {
         const bool isPage = item.kind() == ItemKind::Submenu;
-        if (isPage && &item.page() != &settingsPage && level < mostLevels) { /* those are no mods */
+        if (isPage && &item.page() != &settingsTree && level < mostLevels) { /* those are no mods */
             eachRow(item.page(), level + 1, function);
         }
     }

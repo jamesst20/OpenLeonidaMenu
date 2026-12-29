@@ -2,6 +2,7 @@
 #include "fake_keyboard.hpp"
 #include "fake_natives.hpp"
 #include "recorded.hpp"
+#include "rows.hpp"
 
 #include "common/game_lists.hpp"
 #include "common/people.hpp"
@@ -53,12 +54,14 @@ TEST(findsPlacesFromTheFirstPage) {
     test::openMenu();
     test::press(buttons::r3);
     fake::Keyboard::confirm("delights cabaret");
-    CHECK(test::choose("Delights Cabaret"));
+    CHECK(rows::choose("Delights Cabaret"));
     test::frames(20);
     const CatalogEntry *cabaret = nullptr;
-    for (const CatalogGroup &group : placeGroups) {
-        for (const CatalogEntry &entry : group.entries) {
-            cabaret = std::string_view(entry.name) == "Delights Cabaret" ? &entry : cabaret;
+    for (const List<const CatalogGroup> &kind : placeGroups) {
+        for (const CatalogGroup &group : kind) {
+            for (const CatalogEntry &entry : group.entries) {
+                cabaret = std::string_view(entry.name) == "Delights Cabaret" ? &entry : cabaret;
+            }
         }
     }
     CHECK(cabaret);
@@ -68,12 +71,16 @@ TEST(findsPlacesFromTheFirstPage) {
 
 TEST(findsTheEntriesOfTheLongLists) {
     test::start();
-    checkGroups("Places", placeGroups);
-    checkGroups("Secrets", secretGroups);
-    checkGroups("Spawn Vehicle", vehicleGroups());
+    for (int32_t i = 0; i < placeGroups.size(); i++) {
+        checkGroups(locationsPage.items[i].label(), placeGroups[i]);
+    }
+    checkGroups("Collectibles", cardGroups);
+    checkGroups("Collectibles", collectibleGroups);
+    checkGroups("Jumps & sights", sightGroups);
+    checkGroups("All vehicles", vehicleGroups());
     checkGroups("Engine sound", vehicleGroups());
     checkGroups("Pick model", peopleGroups);
-    checkGroups("Peds & animals", peopleGroups);
+    checkGroups("Spawn peds & animals", peopleGroups);
 }
 
 /* Several lists have all vehicles. A make finds each vehicle once, among those to spawn and under its kind. */
@@ -87,7 +94,7 @@ TEST(findsVehiclesByTheirMake) {
                 wanted = vehicleOf(entry) == model ? &entry : wanted;
             }
         }
-        const std::string heading = std::string("Spawn Vehicle: ") + nameOf(infoOf(model)->kind);
+        const std::string heading = std::string("All vehicles: ") + nameOf(infoOf(model)->kind);
         bool isUnderHeading = false;
         int32_t times = 0;
         for (const Item &item : found.items) {

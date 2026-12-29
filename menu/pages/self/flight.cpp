@@ -378,13 +378,23 @@ constexpr auto floorNeeds = listOf<propNeeds, Entity::removeNeeds, natives::enti
                                    natives::entityVisible, menu::natives::entityCollision>;
 constexpr const OffsetId *floatNeeds = needs<nearbyNeeds, natives::entitySetVelocity>;
 
-constexpr Item items[] = {
+constexpr Item walkOnWaterItems[] = {
     Choice("Walk on", walkOn, walkNames)
         .needs(needs<floorNeeds, natives::surfaceHeight>)
         .about("You walk on the water, or in the air at the height where you are now"),
     Toggle("Magic carpet (air + board)", carpet)
         .needs(needs<floorNeeds>)
         .about("You stand on a surfboard and walk through the air"),
+    Toggle("Sink in water (infinite breath)", sinking)
+        .needs(needs<Entity::moveNeeds, menu::natives::pedSwimming, menu::natives::pedMaxBreath, natives::entityHeight,
+                     menu::addresses::entityWater, values::entityId>)
+        .about("While you swim, you go down to the bottom and walk there; you do not run out of air"),
+    Toggle("Walk under water", walksUnderWater)
+        .needs(needs<menu::addresses::entityWater, values::entityId>)
+        .about("You walk on the bottom as if there were no water"),
+};
+
+constexpr Item floatingCarItems[] = {
     Action("Smash (lift, then slam)", [] { smash.start(); })
         .needs(needs<Entity::moveNeeds, nearbyNeeds, natives::entityFreeze, natives::explosion>)
         .about("You rise, crash down and throw away everything within 25 m; on foot only"),
@@ -395,13 +405,6 @@ constexpr Item items[] = {
         .partOf(psychokinesis)
         .needs(floatNeeds)
         .about("Throws them to where you look and switches the row above off"),
-    Toggle("Sink in water (infinite breath)", sinking)
-        .needs(needs<Entity::moveNeeds, menu::natives::pedSwimming, menu::natives::pedMaxBreath, natives::entityHeight,
-                     menu::addresses::entityWater, values::entityId>)
-        .about("While you swim, you go down to the bottom and walk there; you do not run out of air"),
-    Toggle("Walk under water", walksUnderWater)
-        .needs(needs<menu::addresses::entityWater, values::entityId>)
-        .about("You walk on the bottom as if there were no water"),
 };
 
 } // namespace
@@ -413,4 +416,5 @@ const Feature flightFeature = {
     .stop = [] { return !smash.isRunning() && !underWaterSound.isOn(); },
 };
 
-const Page flightPage = {.title = "Walk on water / air, flight", .items = items};
+const Rows walkOnWaterRows = walkOnWaterItems;
+const Rows floatingCarRows = floatingCarItems;

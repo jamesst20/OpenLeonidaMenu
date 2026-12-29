@@ -288,4 +288,4 @@ constexpr Item items[] = {
 
 const Feature espFeature = {.settings = settings, .frame = frame};
 
-const Page espPage = {.title = "ESP Menu", .items = items};
+const Page espPage = {.title = "ESP (see everybody)", .items = items};

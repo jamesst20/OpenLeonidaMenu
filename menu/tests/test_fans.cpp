@@ -1,5 +1,6 @@
 #include "check.hpp"
 #include "fake_street.hpp"
+#include "rows.hpp"
 
 #include "world/fans.hpp"
 
@@ -36,8 +37,8 @@ void openChaos() {
     IgnoreEvents::use();
     test::putRest(needs<fansNeeds>);
     test::openMenu();
-    CHECK(test::choose("World Menu"));
-    CHECK(test::choose("Chaos & Zombies"));
+    CHECK(rows::choose("World"));
+    CHECK(rows::choose("Chaos"));
 }
 
 } // namespace
@@ -45,7 +46,7 @@ void openChaos() {
 TEST(peopleRunToThePlayerAndCheer) {
     openChaos();
     const Person fan = addStranger(20.0F);
-    CHECK(test::choose("Fans around me"));
+    CHECK(rows::choose("Fans around me"));
     test::frames(aSecond);
     CHECK_EQUAL(WalkTo::args[0].u, fan.handle().lo);
     CHECK_EQUAL(WalkTo::argument<Vec3>(2).x, fake::playerPosition.x + 2.5F);
@@ -58,7 +59,7 @@ TEST(peopleRunToThePlayerAndCheer) {
     CHECK_EQUAL(Do::count, 1);
 
     IgnoreEvents::count = 0;
-    CHECK(test::choose("Fans around me"));
+    CHECK(rows::choose("Fans around me"));
     test::frame();
     CHECK_EQUAL(IgnoreEvents::count, 1);
     CHECK_EQUAL(IgnoreEvents::args[2].u, 0);
@@ -68,8 +69,8 @@ TEST(peopleRunToThePlayerAndCheer) {
 TEST(leavesPeopleWhoAreFarAwayAlone) {
     openChaos();
     addStranger(45.0F);
-    CHECK(test::choose("Fans around me"));
+    CHECK(rows::choose("Fans around me"));
     test::frames(aSecond * 2);
     CHECK_EQUAL(WalkTo::count, 0);
-    CHECK(test::choose("Fans around me"));
+    CHECK(rows::choose("Fans around me"));
 }

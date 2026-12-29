@@ -2,6 +2,7 @@
 #include "fake_car.hpp"
 #include "fake_radio.hpp"
 #include "recorded.hpp"
+#include "rows.hpp"
 
 #include "common/sound_volume.hpp"
 #include "misc/radio_abi.hpp"
@@ -113,8 +114,8 @@ struct RadioPage {
 
     static void open() {
         test::openMenu();
-        CHECK(test::choose("Misc Menu"));
-        CHECK(test::choose("Radio Menu"));
+        CHECK(rows::choose("Screen & sound"));
+        CHECK(rows::choose("Radio & my music"));
     }
 };
 
@@ -130,7 +131,7 @@ TEST(tunesTheHeadphonesOnFoot) {
     Station::result = 1;
     RadioPage::open();
     CHECK(test::shows(jazz));
-    CHECK(test::choose("Station"));
+    CHECK(rows::choose("Station"));
     CHECK_EQUAL(asked.size(), 1U);
     CHECK_EQUAL(asked[0].station, textKeyOf(jazz));
     CHECK_EQUAL(asked[0].priority, 4U);
@@ -143,13 +144,13 @@ TEST(goesThroughTheStationsInAVehicle) {
     const RadioPage page;
     RadioPage::open();
     FakeCar::use({}, {});
-    CHECK(test::choose("Previous station"));
+    CHECK(rows::choose("Previous station"));
     CHECK_EQUAL(asked.back().station, textKeyOf(jazz));
     CHECK(asked.back().inVehicle);
     Station::result = 1;
-    CHECK(test::choose("Next station"));
+    CHECK(rows::choose("Next station"));
     CHECK_EQUAL(asked.back().station, textKeyOf(rock));
-    CHECK(test::choose("Radio off"));
+    CHECK(rows::choose("Radio off"));
     CHECK_EQUAL(asked.back().station, 0U);
     CHECK_EQUAL(asked.back().power, 2U);
 }
@@ -159,7 +160,7 @@ TEST(saysWhenThereIsNoRadio) {
     const RadioPage page;
     RadioPage::open();
     answer = 0;
-    CHECK(test::choose("Radio off"));
+    CHECK(rows::choose("Radio off"));
     CHECK_EQUAL(test::game.message, "There is no radio to use now.");
 }
 
@@ -193,11 +194,11 @@ TEST(skipsTheSong) {
     Left::result = bitsOf(12.5F);
     Skip::result = 1;
     RadioPage::open();
-    CHECK(test::choose("Next song"));
+    CHECK(rows::choose("Next song"));
     CHECK_EQUAL(Skip::args[0].u, textKeyOf(rock));
     CHECK_EQUAL(Skip::args[1].f, 12.5F);
     Station::result = 255;
-    CHECK(test::choose("Next song"));
+    CHECK(rows::choose("Next song"));
     CHECK_EQUAL(Skip::count, 1);
     CHECK_EQUAL(test::game.message, "No radio is on.");
 }
@@ -212,7 +213,7 @@ TEST(listsTheSongsOfAStation) {
     page.radio.addSong(0, "DREAM_WEAVER", "GARY");
     page.radio.addSong(1, "OTHER", "NOBODY");
     RadioPage::open();
-    CHECK(test::choose("Songs of this station"));
+    CHECK(rows::choose("Songs of this station"));
     CHECK(test::shows("Déjà Vu (Live) - The Band"));
     CHECK(test::shows("Dream Weaver - Gary"));
     CHECK(!test::shows("Other - Nobody"));
@@ -223,9 +224,9 @@ TEST(playsASongAndLetsTheStationGoOn) {
     RadioPage page;
     const uint32_t song = page.radio.addSong(1, "OTHER", "NOBODY");
     RadioPage::open();
-    CHECK(test::choose("Songs of all stations"));
-    CHECK(test::choose("N"));
-    CHECK(test::choose("Nobody - Other"));
+    CHECK(rows::choose("Songs of all stations"));
+    CHECK(rows::choose("N"));
+    CHECK(rows::choose("Nobody - Other"));
     CHECK_EQUAL(asked.back().station, textKeyOf(jazz));
     test::frames(5);
     CHECK_EQUAL(Hold::count, 0); /* the other station is still on */
@@ -252,8 +253,8 @@ TEST(neverLeavesAStationHeld) {
     RadioPage page;
     page.radio.addSong(0, "OTHER", "NOBODY");
     RadioPage::open();
-    CHECK(test::choose("Songs of this station"));
-    CHECK(test::choose("Other - Nobody"));
+    CHECK(rows::choose("Songs of this station"));
+    CHECK(rows::choose("Other - Nobody"));
     test::frames(130);
     CHECK_EQUAL(Hold::count, 1);
     CHECK_EQUAL(Release::count, 1);
@@ -271,7 +272,7 @@ TEST(goesOnWithTheStationOnFoot) {
     Station::result = 1;
     test::frame();
     Station::result = 255;
-    CHECK(test::choose("Radio on foot"));
+    CHECK(rows::choose("Radio on foot"));
     test::frames(31);
     CHECK(!asked.empty());
     CHECK_EQUAL(asked.back().station, textKeyOf(jazz));
@@ -280,7 +281,7 @@ TEST(goesOnWithTheStationOnFoot) {
     asked.clear();
     test::frames(61);
     CHECK(asked.empty());
-    CHECK(test::choose("Radio on foot"));
+    CHECK(rows::choose("Radio on foot"));
     test::frame();
     CHECK_EQUAL(asked.size(), 1U);
     CHECK_EQUAL(asked[0].power, 2U);
@@ -295,7 +296,7 @@ TEST(tunesEachVehicleOnce) {
     Cars::set(0, 0x20, 1);
     Cars::set(1, 0x20, 1);
     RadioPage::open();
-    CHECK(test::select("Station in every vehicle"));
+    CHECK(rows::select("Station in every vehicle"));
     while (frameNumber() % 30 != 1) { /* just after a look for vehicles, so that none comes during the presses */
         test::frame();
     }
@@ -320,7 +321,7 @@ TEST(tunesTheVehicleOfThePlayerOnce) {
     test::put(menu::natives::radioRequestFor, +[](NativeContext * /*context*/) {});
     RadioPage::open();
     FakeCar::use({}, {});
-    CHECK(test::select("Station in every vehicle"));
+    CHECK(rows::select("Station in every vehicle"));
     constexpr int32_t noStation = 255;
     Station::result = noStation;
     asked.clear();
@@ -358,7 +359,7 @@ TEST(turnsTheRadioDown) {
         });
     test::put(menu::addresses::soundControlRemove, +[](uintptr_t, menu::detail::SoundControl *) { removed++; });
     RadioPage::open();
-    CHECK(test::select("Radio volume"));
+    CHECK(rows::select("Radio volume"));
     test::press(buttons::padLeft);
     test::frame();
     CHECK(control.volume > 0.94F && control.volume < 0.96F);

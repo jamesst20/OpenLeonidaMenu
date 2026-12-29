@@ -205,7 +205,7 @@ const Item nothing[] = {Info("Nothing", [](TextWriter &out) { out.append("on the
 } // namespace
 
 Page mapLocationsPage = {
-    .title = "Map locations",
+    .title = "Nearest on the map",
     .opened =
         [](const Page & /*page*/) {
             locations.collect();

@@ -5,6 +5,7 @@
 #include "fake_natives.hpp"
 #include "fake_shapes.hpp"
 #include "recorded.hpp"
+#include "rows.hpp"
 
 #include "settings/settings.hpp"
 
@@ -314,13 +315,13 @@ void startBody(const char *settings = nullptr, uint64_t model = FakeShapes::luci
 void openBody() {
     startBody();
     test::openMenu();
-    CHECK(test::choose("Player Model Menu"));
-    CHECK(test::choose("Body shape"));
+    CHECK(rows::choose("Clothes & looks"));
+    CHECK(rows::choose("Body shape"));
 }
 
 /* Presses so many times, and waits until the body has changed. */
 void change(const char *row, uint32_t button, int32_t times = 1) {
-    CHECK(test::select(row));
+    CHECK(rows::select(row));
     for (int32_t i = 0; i < times; i++) {
         test::press(button);
     }
@@ -356,16 +357,16 @@ TEST(doesNotSaveTheBodyOfSomebodyElse) {
         addresses::outfitFind,
         +[](uint64_t model, uint32_t variant) { return detail::GameOutfit{.id = model, .variant = variant}; });
     test::press(buttons::circle);
-    CHECK(test::choose("Model Changer"));
-    CHECK(test::choose("Main Characters (2)"));
-    CHECK(test::choose("Jason Duval"));
+    CHECK(rows::choose("Choose a character"));
+    CHECK(rows::choose("Main Characters (2)"));
+    CHECK(rows::choose("Jason Duval"));
     test::frames(3);
     CHECK_EQUAL(Wear::count, 1);
     test::press(buttons::circle);
     test::press(buttons::circle);
     test::frame();
     CHECK(test::shows(">Jason Duval<"));
-    CHECK(test::choose("Body shape"));
+    CHECK(rows::choose("Body shape"));
     change("Muscle", buttons::padRight);
     CHECK_EQUAL(Wear::count, 2);
     test::frames(60);
@@ -405,7 +406,7 @@ TEST(slidersAddToTheNormalBody) {
     shapes[biceps] = 0.5F; /* the game made the body again */
     test::frames(3);
     CHECK_EQUAL(shapes[biceps], 0.7F);
-    CHECK(test::choose("Reset body"));
+    CHECK(rows::choose("Reset body"));
     test::frames(3);
     CHECK_EQUAL(shapes[biceps], 0.5F);
 }
@@ -419,7 +420,7 @@ TEST(fineSlidersGoBothWays) {
     change("Body fat (%)", buttons::padRight, 6);
     CHECK_EQUAL(shapes[thinBelly], 0.0F);
     CHECK_EQUAL(shapes[fatBelly], 0.3F);
-    CHECK(test::choose("Reset body"));
+    CHECK(rows::choose("Reset body"));
     change("Controls", buttons::padLeft);
 }
 
@@ -427,7 +428,7 @@ TEST(makesTheWholeBodyLarger) {
     openBody();
     change("Body size (%)", buttons::padRight, 2);
     CHECK_EQUAL(bodySize(), 0.1F);
-    CHECK(test::choose("Reset body"));
+    CHECK(rows::choose("Reset body"));
     test::frames(3);
     CHECK_EQUAL(bodySize(), 0.0F);
 }
@@ -436,7 +437,7 @@ TEST(leavesAnotherModelAlone) {
     openBody();
     test::press(buttons::circle);
     makePerson(0x1234);
-    CHECK(test::choose("Body shape"));
+    CHECK(rows::choose("Body shape"));
     change("Muscle", buttons::padRight);
     change("Biceps", buttons::padRight);
     CHECK_EQUAL(Wear::count, 0);
@@ -449,64 +450,64 @@ TEST(findsAPartBehindManyOthers) {
     worn.assign(80, shirt);
     worn.push_back(slimBuild);
     worn.push_back(firstMuscle + 1);
-    CHECK(test::choose("Body shape"));
+    CHECK(rows::choose("Body shape"));
     change("Muscle", buttons::padRight);
     CHECK(wears(firstMuscle + 2) && !wears(firstMuscle + 1)); /* it was at 2 */
 }
 
 /* The first press only asks. */
 static void clearSlot() {
-    CHECK(test::choose("Clear this slot"));
+    CHECK(rows::choose("Clear this slot"));
     CHECK(test::game.message.find("Press again to clear") != std::string::npos);
-    CHECK(test::choose("Clear this slot"));
+    CHECK(rows::choose("Clear this slot"));
     CHECK_EQUAL(test::game.message, "The slot is empty now.");
 }
 
 TEST(savesABodyAndUsesItAgain) {
     openBody();
-    CHECK(test::select("In this slot"));
+    CHECK(rows::select("In this slot"));
     test::frame();
     CHECK(test::shows("Empty"));
-    CHECK(test::choose("Use saved body"));
+    CHECK(rows::choose("Use saved body"));
     CHECK_EQUAL(test::game.message, "This slot is empty.");
 
     change("Muscle", buttons::padRight);
     change("Biceps", buttons::padRight, 4);
     change("Body size (%)", buttons::padRight, 2);
-    CHECK(test::choose("Save current body here"));
+    CHECK(rows::choose("Save current body here"));
     test::frame();
     CHECK(test::shows("For women"));
-    CHECK(test::choose("Reset body"));
+    CHECK(rows::choose("Reset body"));
     test::frames(3);
     CHECK(!wears(firstMuscle));
     CHECK_EQUAL(shapes[biceps], 0.25F);
 
-    CHECK(test::choose("Use saved body"));
+    CHECK(rows::choose("Use saved body"));
     test::frames(3);
     CHECK(wears(firstMuscle) && wears(wideBuild) && wears(shirt));
     CHECK_EQUAL(shapes[biceps], 0.45F);
     CHECK_EQUAL(bodySize(), 0.1F);
 
-    CHECK(test::choose("Save current body here"));
+    CHECK(rows::choose("Save current body here"));
     CHECK(test::game.message.find("Press again to replace") != std::string::npos);
     clearSlot();
     test::frame();
     CHECK(test::shows("Empty"));
-    CHECK(test::choose("Clear this slot"));
+    CHECK(rows::choose("Clear this slot"));
     CHECK_EQUAL(test::game.message, "This slot is empty.");
-    CHECK(test::choose("Reset body"));
+    CHECK(rows::choose("Reset body"));
     test::frames(3);
 }
 
 TEST(namesASavedBody) {
     openBody();
     fake::Keyboard::use();
-    CHECK(test::choose("Save current body here"));
-    CHECK(test::choose("Name this slot"));
+    CHECK(rows::choose("Save current body here"));
+    CHECK(rows::choose("Name this slot"));
     fake::Keyboard::confirm("Summer");
     CHECK(test::shows(">Summer<"));
     clearSlot();
-    CHECK(test::choose("Save current body here"));
+    CHECK(rows::choose("Save current body here"));
     test::frame();
     CHECK(test::shows("For women"));
     clearSlot();
@@ -516,25 +517,25 @@ TEST(keepsNegativeSlidersInASavedBody) {
     openBody();
     change("Controls", buttons::padRight);
     change("Belly fat (%)", buttons::padLeft, 2);
-    CHECK(test::choose("Save current body here"));
-    CHECK(test::choose("Reset body"));
+    CHECK(rows::choose("Save current body here"));
+    CHECK(rows::choose("Reset body"));
     test::frames(3);
     CHECK_EQUAL(shapes[thinBelly], 0.0F);
-    CHECK(test::choose("Use saved body"));
+    CHECK(rows::choose("Use saved body"));
     test::frames(3);
     CHECK_EQUAL(shapes[thinBelly], 0.1F);
     clearSlot();
-    CHECK(test::choose("Reset body"));
+    CHECK(rows::choose("Reset body"));
     change("Controls", buttons::padLeft);
 }
 
 TEST(aSavedBodyIsForOneCharacter) {
     openBody();
-    CHECK(test::choose("Save current body here"));
+    CHECK(rows::choose("Save current body here"));
     test::press(buttons::circle);
     makePerson(FakeShapes::jason);
-    CHECK(test::choose("Body shape"));
-    CHECK(test::choose("Use saved body"));
+    CHECK(rows::choose("Body shape"));
+    CHECK(rows::choose("Use saved body"));
     test::frames(3);
     CHECK_EQUAL(test::game.message, "This body does not fit this character.");
     CHECK_EQUAL(Wear::count, 0);
@@ -632,10 +633,10 @@ TEST(ratingsLeaveAnotherModelAlone) {
         addresses::outfitFind,
         +[](uint64_t model, uint32_t variant) { return detail::GameOutfit{.id = model, .variant = variant}; });
     test::openMenu();
-    CHECK(test::choose("Player Model Menu"));
-    CHECK(test::choose("Model Changer"));
-    CHECK(test::choose("Main Characters (2)"));
-    CHECK(test::choose("Jason Duval"));
+    CHECK(rows::choose("Clothes & looks"));
+    CHECK(rows::choose("Choose a character"));
+    CHECK(rows::choose("Main Characters (2)"));
+    CHECK(rows::choose("Jason Duval"));
     test::frames(3);
     CHECK_EQUAL(Wear::count, 2); /* the model */
     worn = {shirt, wideBuild};
@@ -652,16 +653,16 @@ TEST(ratingsWaitForTheOwnBodyAfterAnotherModel) {
         addresses::outfitFind,
         +[](uint64_t model, uint32_t variant) { return detail::GameOutfit{.id = model, .variant = variant}; });
     test::openMenu();
-    CHECK(test::choose("Player Model Menu"));
-    CHECK(test::choose("Model Changer"));
-    CHECK(test::choose("Main Characters (2)"));
-    CHECK(test::choose("Jason Duval"));
+    CHECK(rows::choose("Clothes & looks"));
+    CHECK(rows::choose("Choose a character"));
+    CHECK(rows::choose("Main Characters (2)"));
+    CHECK(rows::choose("Jason Duval"));
     test::frames(3);
     worn = {shirt, jasonBuilds[7]};
     test::frames(200);
     test::press(buttons::circle);
     test::press(buttons::circle);
-    CHECK(test::choose("Back to my character"));
+    CHECK(rows::choose("Back to my character"));
     test::frames(400); /* the game still shows the other body */
     CHECK(wears(jasonBuilds[7]) && !wears(luciaBuilds[5]));
 
@@ -678,10 +679,10 @@ TEST(ratingsWorkAgainAfterLoadingASaveAsAnotherModel) {
         addresses::outfitFind,
         +[](uint64_t model, uint32_t variant) { return detail::GameOutfit{.id = model, .variant = variant}; });
     test::openMenu();
-    CHECK(test::choose("Player Model Menu"));
-    CHECK(test::choose("Model Changer"));
-    CHECK(test::choose("Main Characters (2)"));
-    CHECK(test::choose("Jason Duval"));
+    CHECK(rows::choose("Clothes & looks"));
+    CHECK(rows::choose("Choose a character"));
+    CHECK(rows::choose("Main Characters (2)"));
+    CHECK(rows::choose("Jason Duval"));
     test::frames(3);
     worn = {shirt, jasonBuilds[7]};
     test::frames(200);
@@ -708,10 +709,10 @@ void playAsJason() {
         addresses::outfitFind,
         +[](uint64_t model, uint32_t variant) { return detail::GameOutfit{.id = model, .variant = variant}; });
     test::openMenu();
-    CHECK(test::choose("Player Model Menu"));
-    CHECK(test::choose("Model Changer"));
-    CHECK(test::choose("Main Characters (2)"));
-    CHECK(test::choose("Jason Duval"));
+    CHECK(rows::choose("Clothes & looks"));
+    CHECK(rows::choose("Choose a character"));
+    CHECK(rows::choose("Main Characters (2)"));
+    CHECK(rows::choose("Jason Duval"));
     test::frames(3);
     worn = {shirt, jasonBuilds[7]};
     test::frames(100);
@@ -787,7 +788,7 @@ TEST(theOwnBodyStaysAfterGoingBack) {
     playAsJason();
     test::press(buttons::circle);
     test::press(buttons::circle);
-    CHECK(test::choose("Back to my character"));
+    CHECK(rows::choose("Back to my character"));
     test::frames(60);
     dressAsLucia();
     Wear::count = 0;

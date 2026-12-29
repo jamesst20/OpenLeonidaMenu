@@ -1,5 +1,7 @@
 #include "bodyguard/bodyguard.hpp"
 
+#include "self/self.hpp"
+
 #include "bodyguard/lookalike.hpp"
 #include "common/fight.hpp"
 #include "common/people.hpp"
@@ -53,7 +55,8 @@ void makeClone() {
 }
 
 void deleteClones() {
-    if (!clones.removeAll()) {
+    const bool wereOthers = deleteCloneOfMyself();
+    if (!clones.removeAll() && !wereOthers) {
         showProblem("There are no clones.");
     }
 }
@@ -238,14 +241,18 @@ constexpr Setting settings[] = {
     {"passengers_outside", alsoOutside, false},
 };
 
-constexpr Item items[] = {
-    Section("Clone"),
+constexpr Item cloneOfMeItems[] = {
     Choice("Clone of me", role, roleNames)
         .onConfirm(makeClone)
         .needs(needs<personNeeds, fightNeeds, natives::pedAccuracy, Person::followNeeds, Lookalike::needs>)
         .about("Cross puts somebody with your model and clothes in front of you"),
+};
+
+constexpr Item deleteCloneItems[] = {
     Action("Delete clones", deleteClones).needs(needs<Entity::removeNeeds>),
-    Section("Passengers"),
+};
+
+constexpr Item passengerItems[] = {
     Choice("Who rides along", riderKind, riderNames),
     Toggle("Also on the roof and hood", alsoOutside).about("Some vehicles have places outside to hold on to"),
     Action("Passengers in my car", [] { passengers.fillSeats(); })
@@ -290,4 +297,6 @@ const Feature companionsFeature = {
         },
 };
 
-const Page companionsPage = {.title = "Companions", .items = items};
+const Rows cloneOfMeRows = cloneOfMeItems;
+const Rows deleteCloneRows = deleteCloneItems;
+const Rows passengerRows = passengerItems;

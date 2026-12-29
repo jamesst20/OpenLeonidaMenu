@@ -748,46 +748,50 @@ constexpr CatalogEntry viewpoints[] = {
     place("Viewpoints (viewpoint, 189 m)", 2310.7F, -6537.9F, 188.9F),
 };
 
-constexpr CatalogGroup all[] = {
-    {.name = "Cards: America's Next Top Hooker Trading Cards", .entries = cardsAmericaSNextTopHookerTradingCards},
-    {.name = "Cards: Backyard Wrestling", .entries = cardsBackyardWrestling},
-    {.name = "Cards: Delights", .entries = cardsDelights},
-    {.name = "Cards: ED Comics Universe", .entries = cardsEdComicsUniverse},
-    {.name = "Cards: Jack of Hearts", .entries = cardsJackOfHearts},
-    {.name = "Cards: Liberty City Penetrators", .entries = cardsLibertyCityPenetrators},
-    {.name = "Cards: Liberty City Swingers", .entries = cardsLibertyCitySwingers},
-    {.name = "Cards: Liberty City Wrath", .entries = cardsLibertyCityWrath},
-    {.name = "Cards: Los Santos Corkers", .entries = cardsLosSantosCorkers},
-    {.name = "Cards: Los Santos Panic", .entries = cardsLosSantosPanic},
-    {.name = "Cards: Los Santos Pounders", .entries = cardsLosSantosPounders},
-    {.name = "Cards: NINE1NINE", .entries = cardsNine1nine},
-    {.name = "Cards: Right Wing: America's Hero", .entries = cardsRightWingAmericaSHero},
-    {.name = "Cards: The Legends of Ratface", .entries = cardsTheLegendsOfRatface},
-    {.name = "Cards: Vice City Club de Fútbol", .entries = cardsViceCityClubDeFTbol},
-    {.name = "Cards: Vice City Flamingos", .entries = cardsViceCityFlamingos},
-    {.name = "Cards: Vice City Manatees", .entries = cardsViceCityManatees},
-    {.name = "Cards: Vice City Narcos", .entries = cardsViceCityNarcos},
-    {.name = "Base jumps", .entries = jumps::base},
-    {.name = "Cemeteries", .entries = cemeteries},
+constexpr CatalogGroup cards[] = {
+    {.name = "America's Next Top Hooker Trading Cards", .entries = cardsAmericaSNextTopHookerTradingCards},
+    {.name = "Backyard Wrestling", .entries = cardsBackyardWrestling},
+    {.name = "Delights", .entries = cardsDelights},
+    {.name = "ED Comics Universe", .entries = cardsEdComicsUniverse},
+    {.name = "Jack of Hearts", .entries = cardsJackOfHearts},
+    {.name = "Liberty City Penetrators", .entries = cardsLibertyCityPenetrators},
+    {.name = "Liberty City Swingers", .entries = cardsLibertyCitySwingers},
+    {.name = "Liberty City Wrath", .entries = cardsLibertyCityWrath},
+    {.name = "Los Santos Corkers", .entries = cardsLosSantosCorkers},
+    {.name = "Los Santos Panic", .entries = cardsLosSantosPanic},
+    {.name = "Los Santos Pounders", .entries = cardsLosSantosPounders},
+    {.name = "NINE1NINE", .entries = cardsNine1nine},
+    {.name = "Right Wing: America's Hero", .entries = cardsRightWingAmericaSHero},
+    {.name = "The Legends of Ratface", .entries = cardsTheLegendsOfRatface},
+    {.name = "Vice City Club de Fútbol", .entries = cardsViceCityClubDeFTbol},
+    {.name = "Vice City Flamingos", .entries = cardsViceCityFlamingos},
+    {.name = "Vice City Manatees", .entries = cardsViceCityManatees},
+    {.name = "Vice City Narcos", .entries = cardsViceCityNarcos},
+};
+
+constexpr CatalogGroup things[] = {
     {.name = "Cocaine flamingos", .entries = finds::flamingos},
     {.name = "Discoverables", .entries = discoverables},
     {.name = "Doubloons", .entries = finds::doubloons},
-    {.name = "Knife flights", .entries = jumps::knife},
-    {.name = "Landmarks", .entries = landmarks},
     {.name = "Meteorites", .entries = finds::meteorites},
     {.name = "Oddities", .entries = oddities},
     {.name = "Safes", .entries = finds::safes},
-    {.name = "Shipwrecks", .entries = shipwrecks},
-    {.name = "Statues", .entries = statues},
-    {.name = "Stunt jumps", .entries = jumps::stunt},
     {.name = "Unique weapons", .entries = finds::weapons},
     {.name = "Vehicle Finds", .entries = vehicleFinds},
-    {.name = "Viewpoints", .entries = viewpoints},
+};
+
+constexpr CatalogGroup sights[] = {
+    {.name = "Base jumps", .entries = jumps::base},     {.name = "Cemeteries", .entries = cemeteries},
+    {.name = "Knife flights", .entries = jumps::knife}, {.name = "Landmarks", .entries = landmarks},
+    {.name = "Shipwrecks", .entries = shipwrecks},      {.name = "Statues", .entries = statues},
+    {.name = "Stunt jumps", .entries = jumps::stunt},   {.name = "Viewpoints", .entries = viewpoints},
 };
 
 } // namespace
 
-const List<const CatalogGroup> secretGroups = all;
+const List<const CatalogGroup> cardGroups = cards;
+const List<const CatalogGroup> collectibleGroups = things;
+const List<const CatalogGroup> sightGroups = sights;
 
 const char *secretNameOf(const CatalogEntry &entry) {
     struct Names {

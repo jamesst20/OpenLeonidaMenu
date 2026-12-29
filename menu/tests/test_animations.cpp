@@ -1,6 +1,7 @@
 #include "check.hpp"
 #include "fake_natives.hpp"
 #include "recorded.hpp"
+#include "rows.hpp"
 
 #include "animations/favourites.hpp"
 #include "ol/ol.hpp"
@@ -50,13 +51,13 @@ void openAnimations(const char *settings = nullptr) {
     played = {};
     plays = 0;
     test::openMenu();
-    CHECK(test::choose("Animations Menu"));
+    CHECK(rows::choose("Animations"));
 }
 
 void playBarRock() {
-    CHECK(test::choose("Clips"));
-    CHECK(test::choose("Club (17)"));
-    CHECK(test::choose("Bar rock (male)"));
+    CHECK(rows::choose("Dances & moves"));
+    CHECK(rows::choose("Club (17)"));
+    CHECK(rows::choose("Bar rock (male)"));
     test::frame();
     test::press(buttons::circle);
 }
@@ -71,25 +72,25 @@ void setProgress(float progress) {
 TEST(keepsFavouriteClips) {
     openAnimations();
     test::putRest(needs<clipNeeds, natives::pedStopTasks, nearbyNeeds>);
-    CHECK(test::choose("Add or remove the last clip as favourite"));
+    CHECK(rows::choose("Add or remove the last clip as favourite"));
     CHECK_EQUAL(test::game.message, "Play a clip first.");
     playBarRock();
     CHECK_EQUAL(played.file, barFile);
-    CHECK(test::choose("Add or remove the last clip as favourite"));
+    CHECK(rows::choose("Add or remove the last clip as favourite"));
     test::press(test::openCombo);
 
     const std::string saved = test::game.saved;
     openAnimations(saved.c_str());
     test::putRest(needs<clipNeeds, natives::pedStopTasks, nearbyNeeds>);
-    CHECK(test::choose("Favourite clips"));
-    CHECK(test::choose("Bar rock (male)"));
+    CHECK(rows::choose("My favourites"));
+    CHECK(rows::choose("Bar rock (male)"));
     test::frame();
     CHECK_EQUAL(plays, 1);
     CHECK_EQUAL(played.file, barFile);
     CHECK_EQUAL(played.name, usualClip);
 
     test::press(buttons::circle);
-    CHECK(test::choose("Add or remove the last clip as favourite"));
+    CHECK(rows::choose("Add or remove the last clip as favourite"));
     CHECK_EQUAL(favouriteClips::size(), 0);
 }
 

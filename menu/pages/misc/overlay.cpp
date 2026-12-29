@@ -282,4 +282,4 @@ const Feature overlayFeature = {
         },
 };
 
-const Page overlayPage = {.title = "Overlay Menu", .items = items};
+const Page overlayPage = {.title = "Numbers on the screen", .items = items};

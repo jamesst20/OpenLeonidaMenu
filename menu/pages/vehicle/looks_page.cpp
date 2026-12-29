@@ -72,4 +72,4 @@ void openGroups(const Page & /*page*/) {
 
 } // namespace
 
-const Page looksPage = {.title = "Game Ready Vehicles", .items = groupItems, .opened = openGroups};
+const Page looksPage = {.title = "Ready-made versions", .items = groupItems, .opened = openGroups};
