@@ -76,6 +76,47 @@ TEST(findsTheEntriesOfTheLongLists) {
     checkGroups("Peds & animals", peopleGroups);
 }
 
+/* Several lists have all vehicles. A make finds each vehicle once, among those to spawn and under its kind. */
+TEST(findsVehiclesByTheirMake) {
+    test::start();
+    const auto timesFound = [](const char *text, VehicleModel model) {
+        const Page &found = search(menuDefinition.firstPage, text);
+        const CatalogEntry *wanted = nullptr;
+        for (const CatalogGroup &group : vehicleGroups()) {
+            for (const CatalogEntry &entry : group.entries) {
+                wanted = vehicleOf(entry) == model ? &entry : wanted;
+            }
+        }
+        const std::string heading = std::string("Spawn Vehicle: ") + nameOf(infoOf(model)->kind);
+        bool isUnderHeading = false;
+        int32_t times = 0;
+        for (const Item &item : found.items) {
+            if (item.kind() == ItemKind::Section) {
+                isUnderHeading = heading == item.label();
+            } else if (item.kind() == ItemKind::Action && &item.context<CatalogEntry>() == wanted) {
+                times += isUnderHeading ? 1 : 100;
+            }
+        }
+        return times;
+    };
+    CHECK_EQUAL(timesFound("karin", VehicleModel::Futo85), 1);
+    CHECK_EQUAL(timesFound("Karin", VehicleModel::Intruder), 1);
+    CHECK_EQUAL(timesFound("futo karin", VehicleModel::Futo85), 1);
+    CHECK_EQUAL(timesFound("karin", VehicleModel::Sultan), 0);
+    CHECK_EQUAL(timesFound("ubermacht", VehicleModel::FCR1000), 1); /* without its dots */
+    CHECK_EQUAL(timesFound("karin futo x", VehicleModel::Futo85), 0);
+    CHECK(timesFound("futo", VehicleModel::Futo85) > 100); /* by its name, it is in each list */
+
+    /* The biggest make fits. */
+    const Page &found = search(menuDefinition.firstPage, "vapid");
+    CHECK(std::string(found.items[found.items.size() - 1].label()) != "There is more: add a word");
+    for (const VehicleInfo &vehicle : allVehicles()) {
+        if (std::string_view(vehicle.make) == "Vapid") {
+            CHECK_EQUAL(timesFound("vapid", vehicle.model), 1);
+        }
+    }
+}
+
 /* They only look up their values when they are opened. */
 TEST(findsRowsOfPagesThatShowTheGame) {
     test::start();
