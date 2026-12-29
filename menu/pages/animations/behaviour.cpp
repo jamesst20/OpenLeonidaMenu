@@ -96,7 +96,7 @@ void doThing(const CatalogEntry &entry) {
         menu::natives::pedDo.call(person, static_cast<uint32_t>(entry.id), untilStopped, 1, 0, anyTime, 0);
     }
     if (people.size() == 0) {
-        showHelp("There is nobody on foot to do it.");
+        showProblem("There is nobody on foot to do it.");
     }
 }
 

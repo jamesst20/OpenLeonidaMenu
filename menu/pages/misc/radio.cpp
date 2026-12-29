@@ -81,7 +81,7 @@ void switchOff() {
     using Power = RadioRequest::Power;
     radioOnFoot = false;
     if (!askRadio({.power = Power::Off, .sound = Power::Off})) {
-        showHelp("There is no radio to use now.");
+        showProblem("There is no radio to use now.");
     }
 }
 
@@ -238,7 +238,7 @@ bool askRadio(RadioRequest request) {
 bool tuneRadio(StationId station) {
     const bool isDone = askRadio({.station = station});
     if (!isDone) {
-        showHelp("There is no radio to use now.");
+        showProblem("There is no radio to use now.");
     }
     return isDone;
 }

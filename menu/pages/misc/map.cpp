@@ -2,7 +2,6 @@
 #include "misc/misc.hpp"
 
 #include "common/map_mark.hpp"
-#include "common/second_press.hpp"
 #include "teleport/teleport.hpp"
 
 using namespace ol;
@@ -89,7 +88,11 @@ MapRevealer revealer;
 /* --- Marks of the menu ----------------------------------------------------------------------- */
 
 void removeMarks() {
-    showHelp(removeAllMapMarks() > 0 ? "The marks of the menu are gone." : "There are no marks of the menu.");
+    if (removeAllMapMarks() > 0) {
+        showHelp("The marks of the menu are gone.");
+    } else {
+        showProblem("There are no marks of the menu.");
+    }
 }
 
 /* --- The page -------------------------------------------------------------------------------- */

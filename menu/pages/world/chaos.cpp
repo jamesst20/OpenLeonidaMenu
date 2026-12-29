@@ -75,7 +75,7 @@ void strikeAim() {
     if (cameraRay(reach, end) && end.hit) {
         strike(end.position);
     } else {
-        showHelp("Look at something closer.");
+        showProblem("Look at something closer.");
     }
 }
 
@@ -149,7 +149,7 @@ class Nuke {
         if (blastWaypoint(ExplosionKind::Plane, 1.0F, 0.0F)) {
             blastsLeft_ = blasts;
         } else {
-            showHelp("Set a waypoint on the map first.");
+            showProblem("Set a waypoint on the map first.");
         }
     }
 

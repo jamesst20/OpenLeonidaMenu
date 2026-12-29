@@ -44,7 +44,7 @@ void writeChosen(TextWriter &out) {
 void save() {
     const Vehicle vehicle = Player::current().lastVehicle();
     if (!vehicle) {
-        showHelp("Get in a vehicle first.");
+        showProblem("Get in a vehicle first.");
     } else if (changes.canSave(chosen().isEmpty(), chosenPlace())) {
         chosen().save(vehicle);
         showHelp("Vehicle saved.");
@@ -62,7 +62,7 @@ void clear() {
 void spawn(const SavedCar &car) {
     static VehiclePart room[mostWornParts];
     if (car.isEmpty()) {
-        showHelp("This slot is empty.");
+        showProblem("This slot is empty.");
     } else {
         spawnVehicle(car.model(), {}, car.parts(room));
     }

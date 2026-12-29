@@ -205,7 +205,7 @@ TEST(picksTheColourOfAHatInPlace) {
     test::press(buttons::padRight);
     waitForChange();
     CHECK(town.wardrobe.worn() == Ids({Beret, Tee, Chinos, Sneakers}));
-    CHECK_EQUAL(test::game.help, "White");
+    CHECK_EQUAL(test::game.message, "White");
     test::choose("None");
     waitForChange();
     CHECK(town.wardrobe.worn() == Ids({Tee, Chinos, Sneakers}));
@@ -428,7 +428,7 @@ TEST(leavesTheClothesAloneWithoutALender) {
     town.wardrobe.canLend = false;
     Town::pickFirstTie();
     test::frames(310);
-    CHECK_EQUAL(test::game.help, "It did not load. Try again.");
+    CHECK_EQUAL(test::game.message, "It did not load. Try again.");
     CHECK(town.wardrobe.worn() == town.plain);
     CHECK_EQUAL(town.wardrobe.lent(), 0);
     Town::settle();
@@ -439,7 +439,7 @@ TEST(leavesTheClothesAloneWithoutALender) {
     waitForChange();
     test::press(buttons::padRight);
     waitForChange();
-    CHECK_EQUAL(test::game.help, "The game does not have this one.");
+    CHECK_EQUAL(test::game.message, "The game does not have this one.");
     CHECK(town.wardrobe.worn() == town.plain);
     Town::settle();
     CHECK(test::shows(">None<"));
@@ -533,7 +533,7 @@ TEST(aSavedOutfitWaitsAsAWhole) {
     test::frames(100);
     CHECK(town.wardrobe.worn() == other);
     test::frames(210);
-    CHECK_EQUAL(test::game.help, "It did not load. Try again.");
+    CHECK_EQUAL(test::game.message, "It did not load. Try again.");
     CHECK(town.wardrobe.worn() == other);
     CHECK_EQUAL(town.wardrobe.lent(), 0);
 }
@@ -568,7 +568,7 @@ TEST(undoesNothingForSomebodyElse) {
         addresses::entityObject,
         +[](const Handle * /*entity*/) { return reinterpret_cast<uintptr_t>(fake::playerObject); });
     CHECK(test::choose("Undo last change"));
-    CHECK_EQUAL(test::game.help, "There is nothing to undo.");
+    CHECK_EQUAL(test::game.message, "There is nothing to undo.");
 }
 
 TEST(locksAnOutfitWithATie) {
@@ -744,7 +744,7 @@ TEST(aSavedOutfitOnAHotkeyStaysWithItsSlot) {
     test::press(test::openCombo);
     town.wardrobe.wear({Vest, Shorts, Sneakers});
     pressHotkey();
-    CHECK_EQUAL(test::game.help, "This slot is empty.");
+    CHECK_EQUAL(test::game.message, "This slot is empty.");
     waitForChange();
     CHECK(town.wardrobe.worn() == Ids({Vest, Shorts, Sneakers}));
 }
@@ -755,7 +755,7 @@ TEST(asksBeforeAnOutfitIsLost) {
     test::choose("Save current outfit here");
     town.wardrobe.wear({Vest, Sneakers});
     test::choose("Save current outfit here");
-    CHECK(test::game.help.find("Press again to replace") != std::string::npos);
+    CHECK(test::game.message.find("Press again to replace") != std::string::npos);
     CHECK(test::shows("For men, 4 pieces"));
     test::choose("Save current outfit here");
     test::frame();

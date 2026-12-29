@@ -209,7 +209,7 @@ TEST(dropsNoBagIntoAWall) {
     openStatsWithBags();
     hasRoom = false;
     addMoney("Drop a bag of cash", 1, 10);
-    CHECK(test::game.help.find("no room") != std::string::npos);
+    CHECK(test::game.message.find("no room") != std::string::npos);
     bagPlace = fake::playerPosition;
     test::frames(60);
     CHECK_EQUAL(cash, 500);

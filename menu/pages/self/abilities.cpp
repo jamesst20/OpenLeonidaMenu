@@ -141,7 +141,7 @@ void fallOver() {
     constexpr Vec3 below = {.z = 0.5F};
     const Player player = Player::current();
     if (player.vehicle()) {
-        showHelp("Get out of the vehicle first.");
+        showProblem("Get out of the vehicle first.");
     } else {
         knockOverAt(player.position() - below);
     }

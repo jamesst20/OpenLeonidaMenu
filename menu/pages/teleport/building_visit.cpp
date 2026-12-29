@@ -177,7 +177,7 @@ void BuildingVisit::update() {
     }
     if (waited > mostFrames) {
         finish(origin_);
-        showHelp("You cannot go in there right now.");
+        showProblem("You cannot go in there right now.");
     }
 }
 

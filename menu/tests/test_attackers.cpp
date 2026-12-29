@@ -95,7 +95,7 @@ TEST(theLastHelicopterStaysWhenAnotherDoesNotLoad) {
     test::Recorded<natives::modelLoaded>::result = 0;
     CHECK(test::choose("Attackers in a helicopter"));
     test::frames(600);
-    CHECK_EQUAL(test::game.help, "The helicopter did not load. Try again.");
+    CHECK_EQUAL(test::game.message, "The helicopter did not load. Try again.");
     CHECK(!Street::isGone(helicopter));
     CHECK(test::choose("Delete attackers"));
 }

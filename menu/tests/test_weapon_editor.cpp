@@ -179,6 +179,6 @@ TEST(saysWhenTheGameRefusesAPart) {
     range.gun.refuse();
     test::choose("Gold plating");
     waitForChange();
-    CHECK_EQUAL(test::game.help, "The game did not accept this change.");
+    CHECK_EQUAL(test::game.message, "The game did not accept this change.");
     CHECK(range.gun.worn() == std::vector<uint32_t>({Short}));
 }

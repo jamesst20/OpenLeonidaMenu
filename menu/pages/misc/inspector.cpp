@@ -157,13 +157,13 @@ template <void (*act)()> void withTarget() {
     if (target) {
         act();
     } else {
-        showHelp("There is nothing to use this on.");
+        showProblem("There is nothing to use this on.");
     }
 }
 
 void remove() {
     if (!target.remove()) {
-        showHelp("The vehicle you are in stays.");
+        showProblem("The vehicle you are in stays.");
     }
 }
 

@@ -162,7 +162,7 @@ class BuildKeeper {
         if (tries_++ == mostTries) {
             list_.close();
             log("[body rating] the game does not keep the build, giving up");
-            showHelp("The game does not keep the body of this rating.");
+            showProblem("The game does not keep the body of this rating.");
             return;
         }
         for (const uint32_t build : allBuilds_[0]) {

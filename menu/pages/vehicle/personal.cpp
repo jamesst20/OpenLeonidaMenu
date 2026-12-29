@@ -37,7 +37,7 @@ Vec3 placeAhead(const Player &player) {
 
 void made(const Vehicle &again, VehicleResult /*result*/) {
     if (!again) {
-        showHelp("Your personal vehicle did not load. Try again.");
+        showProblem("Your personal vehicle did not load. Try again.");
         return;
     }
     onceFinished([again] {
@@ -56,7 +56,7 @@ void makeAgain(const Player &player) {
         .forward = player.forward(),
     };
     if (!requestVehicle(request, made)) {
-        showHelp("Wait for the last vehicle to appear.");
+        showProblem("Wait for the last vehicle to appear.");
     }
 }
 
@@ -87,7 +87,7 @@ namespace personal {
 void choose() {
     const Vehicle chosen = Player::current().lastVehicle();
     if (!chosen) {
-        showHelp("Get in a vehicle first.");
+        showProblem("Get in a vehicle first.");
         return;
     }
     vehicle = chosen;
@@ -105,7 +105,7 @@ void bring() {
         return;
     }
     if (!vehicle) {
-        showHelp("You have no personal vehicle.");
+        showProblem("You have no personal vehicle.");
         return;
     }
     if (player.vehicle() == vehicle) {

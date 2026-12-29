@@ -79,7 +79,7 @@ void start() {
     constexpr float blendSeconds = 0.25F;
     const List<const Person> people = animated::choosePair();
     if (people.size() != 2) {
-        showHelp("Stand near somebody who is on foot too.");
+        showProblem("Stand near somebody who is on foot too.");
         return;
     }
     const Person &player = people[0];
@@ -87,7 +87,7 @@ void start() {
     const Vec3 ahead = player.forward().horizontal() * (static_cast<float>(distance) / 100.0F);
     if (!player.canMoveBy(ahead)) {
         animated::forgetPeople();
-        showHelp("There is no room in front of you.");
+        showProblem("There is no room in front of you.");
         return;
     }
     natives::entitySetPosition.call(partner, player.position() + ahead, headingOf(-ahead.x, -ahead.y), 0, 0, 0, 0);

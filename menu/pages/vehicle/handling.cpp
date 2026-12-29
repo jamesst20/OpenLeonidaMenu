@@ -188,19 +188,22 @@ void restore(const Vehicle &vehicle) {
 void copyHandling() {
     const Vehicle vehicle = Player::current().vehicle();
     if (!vehicle) {
-        showHelp("Get in a vehicle first.");
+        showProblem("Get in a vehicle first.");
         return;
     }
     restore(current); /* the sliders come on top of it again */
     handlingCopy.take(vehicle.object());
-    showHelp(handlingCopy.isEmpty() ? "This vehicle has no handling to copy."
-                                    : "Copied. Get in another vehicle and turn on Use copied handling.");
+    if (handlingCopy.isEmpty()) {
+        showProblem("This vehicle has no handling to copy.");
+    } else {
+        showHelp("Copied. Get in another vehicle and turn on Use copied handling.");
+    }
 }
 
 void changeUseCopied() {
     if (useCopied && handlingCopy.isEmpty()) {
         useCopied = false;
-        showHelp("Copy the handling of a vehicle first.");
+        showProblem("Copy the handling of a vehicle first.");
     }
 }
 

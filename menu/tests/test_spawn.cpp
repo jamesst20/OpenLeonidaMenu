@@ -168,7 +168,7 @@ TEST(saysWhenAVehicleDoesNotLoad) {
     spawnFirst(VehicleKind::Coupe);
     test::frames(310);
     CHECK_EQUAL(requests, 0);
-    CHECK(test::game.help.find("did not load") != std::string::npos);
+    CHECK(test::game.message.find("did not load") != std::string::npos);
 }
 
 TEST(replacesThePreviousVehicle) {
@@ -208,7 +208,7 @@ TEST(spawnsASavedCar) {
     CHECK(test::choose("Clear this slot"));
     CHECK(test::choose("Clear this slot")); /* the first time only asks */
     CHECK(test::choose("Spawn saved car"));
-    CHECK_EQUAL(test::game.help, "This slot is empty.");
+    CHECK_EQUAL(test::game.message, "This slot is empty.");
     CHECK_EQUAL(requests, 1);
 }
 
@@ -241,7 +241,7 @@ TEST(aSavedCarOnTheWheelStaysWithItsSlot) {
     CHECK(test::choose("Clear this slot")); /* the first time only asks */
     test::press(test::openCombo);
     useFirstOnWheel("Empty");
-    CHECK_EQUAL(test::game.help, "This slot is empty.");
+    CHECK_EQUAL(test::game.message, "This slot is empty.");
     test::frames(5);
     CHECK_EQUAL(requests, 1);
 }
@@ -279,7 +279,7 @@ TEST(bringsThePersonalVehicleAfterARestart) {
 
     CHECK(test::choose("Forget my personal vehicle"));
     CHECK(test::choose("Bring my personal vehicle"));
-    CHECK_EQUAL(test::game.help, "You have no personal vehicle.");
+    CHECK_EQUAL(test::game.message, "You have no personal vehicle.");
     test::press(test::openCombo);
     CHECK(test::game.saved.find("personal_vehicle=\n") != std::string::npos);
 }
@@ -304,7 +304,7 @@ TEST(needsAVehicleToTow) {
     CHECK(test::choose("Towing"));
     CHECK(test::choose("Attach nearest trailer"));
     CHECK_EQUAL(Attach::count, 0);
-    CHECK_EQUAL(test::game.help, "Get into a vehicle first.");
+    CHECK_EQUAL(test::game.message, "Get into a vehicle first.");
 }
 
 TEST(spawnsAboveTheGround) {

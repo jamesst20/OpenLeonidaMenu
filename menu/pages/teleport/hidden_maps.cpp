@@ -126,7 +126,7 @@ void load(const Item &item) {
 
 void leave() {
     if (changes.isEmpty()) {
-        showHelp("No hidden map is loaded.");
+        showProblem("No hidden map is loaded.");
         return;
     }
     changes.putBack();

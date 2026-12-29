@@ -91,15 +91,15 @@ void useEngineOf(const Vehicle &vehicle, VehicleModel model, const char *success
     auto *const set =
         menu::addresses::vehicleSoundSet.function<void(uintptr_t, SoundSource *, bool, uint32_t, void *)>();
     if (!vehicle) {
-        showHelp("Get in a vehicle first.");
+        showProblem("Get in a vehicle first.");
         return;
     }
     SoundSource engine = ModelStore().engineOf(model);
     const uintptr_t sounds = soundsOf(vehicle);
     if (engine.sound == 0) {
-        showHelp("That vehicle has no engine sound.");
+        showProblem("That vehicle has no engine sound.");
     } else if (sounds == 0 || !set || !isReplaceable(sounds)) {
-        showHelp("The sound of this vehicle cannot be changed now.");
+        showProblem("The sound of this vehicle cannot be changed now.");
     } else {
         set(sounds, &engine, false, 0, nullptr);
         borrowed = {.vehicle = vehicle, .model = model};

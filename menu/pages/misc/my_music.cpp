@@ -131,7 +131,7 @@ class MyMusic {
         if (Music::songCount() == 0) {
             char text[96];
             TextWriter(text).append("Put songs into ", files::music, " first.");
-            showHelp(text);
+            showProblem(text);
             return false;
         }
         if (state_ == State::Off) {
@@ -204,8 +204,8 @@ class MyMusic {
             begin(State::On);
         } else if (hasWaited()) {
             turnOff();
-            showHelp(Player::current().vehicle() ? "The radio did not change to your music."
-                                                 : "On foot this works once a radio has played in a vehicle.");
+            showProblem(Player::current().vehicle() ? "The radio did not change to your music."
+                                                    : "On foot this works once a radio has played in a vehicle.");
         }
     }
 
@@ -225,7 +225,7 @@ class MyMusic {
         } else {
             failures_ = 0;
             turnOff();
-            showHelp("None of the songs can be played.");
+            showProblem("None of the songs can be played.");
         }
     }
 
