@@ -56,7 +56,7 @@ Long lists such as vehicles and weapons show a picture of what you are about to 
 | D-pad Left / Right | Change a value |
 | Cross | Choose |
 | Circle | Go back |
-| Triangle | Put the row on the quick wheel, or take it off |
+| Triangle | Add the row to Quick access, a hotkey, the quick wheel or the top of its page, or take it off |
 | L1 / R1 | The next or previous entry of the main menu, with *Settings > Layout > Menu style > Categories* |
 | R3 | Search: type a word, and see the rows with it from the shown page and those below it |
 
