@@ -121,6 +121,24 @@ TEST(fliesAUfo) {
     CHECK_EQUAL(Attach::count, 1);
 }
 
+TEST(putsTheUfoAroundTheHelicopterOfThePlayer) {
+    constexpr int32_t enoughFrames = 30;
+    constexpr auto model = VehicleModel::Buzzard;
+    openVehicles();
+    appear(helicopter, EntityKind::Vehicle, &model);
+    PedVehicle::result = Things::handle(helicopter).lo;
+    CHECK(test::choose("Fly a UFO"));
+    test::frames(enoughFrames);
+    CHECK_EQUAL(IntoVehicle::count, 0); /* no other one came */
+    CHECK_EQUAL(Attach::count, 1);
+    CHECK_EQUAL(Attach::args[2].u, Things::handle(helicopter).lo);
+
+    CHECK(test::choose("Fly a UFO"));
+    CHECK_EQUAL(objectsDeleted, 1);
+    CHECK_EQUAL(vehiclesDeleted, 0);
+    PedVehicle::result = 0;
+}
+
 TEST(silencesTheHelicopterInTheUfo) {
     constexpr int32_t enoughFrames = 30;
     static menu::detail::SoundControl controls[2];
