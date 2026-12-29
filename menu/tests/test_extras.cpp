@@ -2,6 +2,7 @@
 #include "fake_entities.hpp"
 #include "fake_natives.hpp"
 #include "recorded.hpp"
+#include "settings/settings.hpp"
 #include "vehicle/car_weapons.hpp"
 #include "vehicle/carry.hpp"
 
@@ -309,6 +310,20 @@ TEST(shinesInEveryColour) {
     const int32_t after = Light::count;
     test::frame();
     CHECK_EQUAL(Light::count, after);
+}
+
+TEST(disablingAllModsGivesTheLightsBack) {
+    using Lights = test::Recorded<menu::natives::vehicleSetLights>;
+    constexpr int32_t state = 2; /* after the two parts of the vehicle */
+    openPage("Vehicle Controls");
+    Lights::use();
+    CHECK(test::select("Lights"));
+    press(buttons::padRight, 1);
+    test::frame();
+    CHECK_EQUAL(Lights::args[state].i, 1);
+    switchAllOff();
+    test::frame();
+    CHECK_EQUAL(Lights::args[state].i, 0); /* as the game wants them */
 }
 
 TEST(letsGoOfTheCarThatThePlayerGetsIn) {
