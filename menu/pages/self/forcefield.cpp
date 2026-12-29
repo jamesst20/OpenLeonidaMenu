@@ -14,7 +14,9 @@ enum class Force : uint8_t {
 };
 
 int32_t forcefield;
-int32_t pushSpeed; /* metres per second */
+int32_t pushSpeed;    /* metres per second */
+int32_t vehicleRange; /* metres */
+int32_t personRange;
 constexpr const char *names[] = {"Off", "Push", "Destroy", "Push and destroy", nullptr};
 
 void push(const Entity &entity) {
@@ -70,26 +72,33 @@ Effect effectOf(Force force) {
 
 void frame() {
     constexpr uint32_t framesBetween = 10;
-    constexpr float vehicleRadius = 20.0F;
-    constexpr float personRadius = 6.0F;
     const auto force = static_cast<Force>(forcefield);
     if (force == Force::None || frameNumber() % framesBetween != 0) {
         return;
     }
     const Effect effect = effectOf(force);
-    eachNear(EntityKind::Vehicle, vehicleRadius, effect.onVehicle);
-    eachNear(EntityKind::Person, personRadius, effect.onPerson);
+    eachNear(EntityKind::Vehicle, static_cast<float>(vehicleRange), effect.onVehicle);
+    eachNear(EntityKind::Person, static_cast<float>(personRange), effect.onPerson);
 }
 
 constexpr IntRange speedRange = {.min = 5, .max = 60, .step = 5, .initial = 20};
+constexpr IntRange vehicleRanges = {.min = 5, .max = 50, .step = 5, .initial = 20};
+constexpr IntRange personRanges = {.min = 2, .max = 50, .step = 2, .initial = 6};
 
-constexpr Setting settings[] = {{"forcefield_speed", pushSpeed, speedRange}};
+constexpr Setting settings[] = {
+    {"forcefield_speed", pushSpeed, speedRange},
+    {"forcefield_vehicles", vehicleRange, vehicleRanges},
+    {"forcefield_people", personRange, personRanges},
+};
 
 constexpr Item items[] = {
     Choice("Forcefield", forcefield, names)
         .needs(needs<nearbyNeeds, natives::entitySetVelocity, natives::vehicleExplode, natives::entitySetHealth,
                      natives::explosion>)
-        .about("Works on vehicles within 20 m and people within 6 m of you"),
+        .about("Works on the vehicles and people around you, as far as set below"),
+    Number("Range for vehicles (m)", vehicleRange, vehicleRanges)
+        .about("Parked cars further away than about 20 m do not move"),
+    Number("Range for people (m)", personRange, personRanges),
     Number("Push speed (m/s)", pushSpeed, speedRange).about("How hard Push throws them away"),
 };
 
