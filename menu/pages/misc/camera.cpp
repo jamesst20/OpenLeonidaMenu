@@ -11,6 +11,10 @@ int32_t height;    /* metres */
 int32_t distance;  /* metres */
 int32_t turnSpeed; /* degrees per second */
 
+void endViews() {
+    freeCam = topDown = orbit = wardrobeCam = false;
+}
+
 /* A camera of the game's scripts, which shows the world instead of the normal one. */
 class ScriptCamera {
   public:
@@ -21,7 +25,7 @@ class ScriptCamera {
             return false;
         }
         number_ = menu::natives::cameraCreate.call<int32_t>(scripted, 0);
-        return true;
+        return number_ >= 0;
     }
 
     void show() const {
@@ -104,6 +108,8 @@ class ViewChanger {
         pitch_ = 0.0F;
         yaw_ = headingOf(forward.x, forward.y);
         if (!camera_.create()) {
+            endViews();
+            showHelp("The game has no camera for this right now.");
             return;
         }
         shown_ = wanted;
@@ -263,6 +269,23 @@ ViewChanger::View wantedView() {
     return orbit ? Orbit : None;
 }
 
+bool wasInPlay; /* in the last frame */
+
+/* A loading screen ends the views: after it, the player is another one and may be far from the place of the free
+ * camera. This only switches them off. The next frame in play closes the camera, as there may be no script until then.
+ */
+void endAfterLoading() {
+    if (!wasInPlay) {
+        endViews();
+    }
+    wasInPlay = false;
+}
+
+void frame() {
+    wasInPlay = true;
+    views.update(wantedView());
+}
+
 constexpr IntRange heightRange = {.min = 5, .max = 200, .step = 5, .initial = 30};
 constexpr IntRange distanceRange = {.min = 2, .max = 30, .step = 1, .initial = 5};
 constexpr IntRange speedRange = {.min = -90, .max = 90, .step = 5, .initial = 30};
@@ -305,6 +328,6 @@ void chooseView(const Item &item) {
     }
 }
 
-const Feature cameraFeature = {.settings = settings, .frame = [] { views.update(wantedView()); }};
+const Feature cameraFeature = {.settings = settings, .background = endAfterLoading, .frame = frame};
 
 const Page cameraPage = {.title = "Camera", .items = items};
