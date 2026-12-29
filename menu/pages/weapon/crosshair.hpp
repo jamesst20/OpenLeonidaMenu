@@ -2,7 +2,7 @@
 
 #include "ol/ol.hpp"
 
-/* Crosshair style, on the first page of the Weapon Menu */
+/* Crosshair style */
 extern const ol::Feature crosshairFeature;
 extern const char *const crosshairNames[];
 extern int32_t crosshair;

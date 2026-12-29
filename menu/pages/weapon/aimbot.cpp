@@ -362,7 +362,9 @@ constexpr Item items[] = {
     Toggle("Target police", targetRules.police).partOf(needsTarget),
     Toggle("Target people in vehicles", targetRules.inVehicles).partOf(needsTarget),
     Toggle("Target animals", targetRules.animals).partOf(needsTarget),
-    Section("Recoil"),
+};
+
+constexpr Item steadyAimItems[] = {
     Toggle("No recoil", noRecoil).needs(needs<recoilNeeds>).about("Shots do not move your aim"),
     Toggle("No sway", noSway).needs(needs<shakeNeeds>).about("Your aim does not move by itself"),
 };
@@ -382,3 +384,5 @@ const Feature aimbotFeature = {
 };
 
 const Page aimbotPage = {.title = "Aimbot", .items = items};
+
+const Rows steadyAimRows = steadyAimItems;

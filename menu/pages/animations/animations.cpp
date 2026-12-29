@@ -103,7 +103,7 @@ constexpr Item favouriteItem = Action("Add or remove the last clip as favourite"
 
 void openClips(const Page &page);
 
-Page clipsPage = {.title = "Clips", .opened = openClips, .keepsRows = true};
+Page clipsPage = {.title = "Dances & moves", .opened = openClips, .keepsRows = true};
 
 void openClips(const Page & /*page*/) {
     static Catalog clips;
@@ -118,7 +118,7 @@ void openClips(const Page & /*page*/) {
 
 void openFavourites(const Page &page);
 
-Page favouritesPage = {.title = "Favourite clips", .opened = openFavourites};
+Page favouritesPage = {.title = "My favourites", .opened = openFavourites};
 
 void openFavourites(const Page & /*page*/) {
     static CatalogEntry entries[favouriteClips::most];
@@ -137,24 +137,26 @@ void openFavourites(const Page & /*page*/) {
     }
 }
 
-constexpr Item items[] = {
-    Action("Stop animation", stop).needs(needs<natives::pedStopTasks>),
-    Info("Playing now", [](TextWriter &out) { nowPlaying.write(out); }).needs(needs<menu::natives::animationProgress>),
+constexpr Item animationItems[] = {
     Choice("Play on", animated::playOn, animated::target::names)
         .about("Who does the animations; everybody must be on foot"),
+    Action("Stop animation", stop).needs(needs<natives::pedStopTasks>),
+    Info("Playing now", [](TextWriter &out) { nowPlaying.write(out); }).needs(needs<menu::natives::animationProgress>),
     Number("Radius (m)", animated::radius, animated::radiusRange)
         .partOf([] { return animated::playOn == animated::target::everybody; })
         .about("For Play on: all nearby peds"),
-    Submenu("Clips", clipsPage),
-    Submenu("Favourite clips", favouritesPage),
-    favouriteItem,
-    Submenu("Paired animations", pairedPage).about("You and the person nearest to you do one together"),
+    Submenu("Dances & moves", clipsPage),
     Submenu("Things to do", thingsToDoPage).about("Smoke, sit, exercise or work, until you stop it"),
-    Submenu("Face and walk", facePage),
-    Submenu("Adult", adultAnimationsPage).icon(icons::person),
-    Section("How clips are played"),
+};
+
+constexpr Item favouriteClipItems[] = {
+    Submenu("My favourites", favouritesPage),
+};
+
+constexpr Item clipOptionItems[] = {
     Toggle("Loop", loop).about("Plays the clip again and again until you stop it"),
     Choice("Blend", blend, blendNames).about("How softly one movement goes over into the next"),
+    favouriteItem,
 };
 
 } // namespace
@@ -182,4 +184,6 @@ const Feature animationsFeature = {
         },
 };
 
-const Page animationsPage = {.title = "Animations Menu", .items = items};
+const Rows animationRows = animationItems;
+const Rows favouriteClipRows = favouriteClipItems;
+const Rows clipOptionRows = clipOptionItems;

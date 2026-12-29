@@ -1,5 +1,6 @@
 #include "check.hpp"
 #include "fake_street.hpp"
+#include "rows.hpp"
 
 #include "bodyguard/trail.hpp"
 #include "common/people.hpp"
@@ -25,14 +26,14 @@ Vehicle driveWithGuards(int32_t guards, const char *settings = nullptr) {
     test::start(settings);
     Street::use();
     test::openMenu();
-    CHECK(test::choose("Bodyguard Menu"));
+    CHECK(rows::choose("People"));
     test::putRest(needs<personNeeds, nearbyNeeds, Entity::moveNeeds, Person::followNeeds, Person::enterNeeds,
                         vehicleNeeds, Vehicle::engineNeeds, natives::pedAccuracy, natives::entitySetPosition,
                         menu::natives::pedDriverSkill, menu::natives::pedCombatFlag, menu::natives::pedCombatMovement,
                         menu::natives::pedGroup, menu::natives::pedIgnoreEvents, menu::addresses::waypoint>);
     const Vehicle car = Street::addCar();
     for (int32_t i = 0; i < guards; i++) {
-        CHECK(test::choose("Spawn bodyguard(s)"));
+        CHECK(rows::choose("Spawn bodyguard(s)"));
         test::frames(10);
     }
     CHECK_EQUAL(Street::next, guards + 1);
@@ -54,7 +55,7 @@ std::string saved(VehicleModel model) {
 }
 
 void toggleConvoy() {
-    CHECK(test::choose("Follow my car in their own"));
+    CHECK(rows::choose("Follow my car in their own"));
 }
 
 } // namespace
@@ -75,7 +76,7 @@ TEST(remembersTheRoadBehind) {
 
 TEST(guardsFollowInTheirOwnCar) {
     const Vehicle mine = driveWithGuards(2);
-    CHECK(test::choose("Convoy"));
+    CHECK(rows::choose("Convoy & chauffeur"));
     toggleConvoy();
     test::frames(60);
     CHECK_EQUAL(Street::next, 4);
@@ -108,7 +109,7 @@ TEST(guardsFollowInTheirOwnCar) {
 
 TEST(aCarWithoutItsDriverIsReplaced) {
     driveWithGuards(2);
-    CHECK(test::choose("Convoy"));
+    CHECK(rows::choose("Convoy & chauffeur"));
     toggleConvoy();
     test::frames(400);
     const Vehicle first(Street::Entities::handle(3));
@@ -123,9 +124,9 @@ TEST(aCarWithoutItsDriverIsReplaced) {
 
 TEST(guardsTakeACarFromTheStreet) {
     const Vehicle mine = driveWithGuards(2);
-    CHECK(test::choose("Convoy"));
+    CHECK(rows::choose("Convoy & chauffeur"));
     toggleConvoy();
-    CHECK(test::choose("Take the nearest empty car"));
+    CHECK(rows::choose("Take the nearest empty car"));
     CHECK_EQUAL(test::game.message, "There is no empty car near.");
     test::frames(400);
     const Vehicle first(Street::Entities::handle(3));
@@ -133,7 +134,7 @@ TEST(guardsTakeACarFromTheStreet) {
 
     const Vec3 near = fake::playerPosition + Vec3{.x = 10.0F};
     const Vehicle parked = Street::addParkedCar(near);
-    CHECK(test::choose("Take the nearest empty car"));
+    CHECK(rows::choose("Take the nearest empty car"));
     test::frames(400);
     CHECK(Street::isGone(first));
     CHECK(Street::isIn(Street::person(firstGuard), parked, seats::driver));
@@ -141,7 +142,7 @@ TEST(guardsTakeACarFromTheStreet) {
     CHECK_EQUAL(Street::Follow::args[2].u, parked.handle().lo);
     CHECK_EQUAL(Street::Follow::args[4].u, mine.handle().lo);
 
-    CHECK(test::choose("Take the nearest empty car"));
+    CHECK(rows::choose("Take the nearest empty car"));
     CHECK_EQUAL(test::game.message, "You need another bodyguard for another car.");
 
     /* It stays on the street. */
@@ -157,7 +158,7 @@ TEST(guardsTakeCarsFromTheGarage) {
     driveWithGuards(4, settings.c_str());
     test::put(addresses::vehicleLook, +[](uint32_t) -> uintptr_t { return 0; });
     test::putRest(needs<Vehicle::partNeeds>);
-    CHECK(test::choose("Convoy"));
+    CHECK(rows::choose("Convoy & chauffeur"));
     toggleConvoy();
     test::frames(400);
     CHECK_EQUAL(Street::carModels.size(), 2);
@@ -170,9 +171,9 @@ TEST(guardsTakeCarsFromTheGarage) {
 TEST(lostCarsCatchUpOnlyWhenTheyShould) {
     using Move = test::Recorded<natives::entitySetPosition>;
     driveWithGuards(1);
-    CHECK(test::choose("Convoy"));
+    CHECK(rows::choose("Convoy & chauffeur"));
     toggleConvoy();
-    CHECK(test::choose("Catch up when they fall behind"));
+    CHECK(rows::choose("Catch up when they fall behind"));
     test::frames(400);
     for (int32_t i = 0; i <= 60; i++) { /* the player drives away */
         Street::place(0, fake::playerPosition + Vec3{.x = 5.0F * static_cast<float>(i)});
@@ -181,7 +182,7 @@ TEST(lostCarsCatchUpOnlyWhenTheyShould) {
     Move::use();
     test::frames(400);
     CHECK_EQUAL(Move::count, 0);
-    CHECK(test::choose("Catch up when they fall behind"));
+    CHECK(rows::choose("Catch up when they fall behind"));
     test::frames(60);
     CHECK_EQUAL(Move::count, 1);
     CHECK_EQUAL(Move::args[0].u, Street::Entities::handle(2).lo);
@@ -192,7 +193,7 @@ TEST(lostCarsCatchUpOnlyWhenTheyShould) {
 TEST(aStuckCarCatchesUpEarlier) {
     using Move = test::Recorded<natives::entitySetPosition>;
     driveWithGuards(1);
-    CHECK(test::choose("Convoy"));
+    CHECK(rows::choose("Convoy & chauffeur"));
     toggleConvoy();
     test::frames(400);
     for (int32_t i = 0; i <= 20; i++) { /* only 100 metres */
@@ -224,33 +225,33 @@ TEST(guardsWalkOffWhenTheyAreSentAway) {
     Leave::use();
     Wander::use();
     Invincible::use();
-    CHECK(test::choose("Send away"));
+    CHECK(rows::choose("Send everybody away"));
     CHECK_EQUAL(Leave::args[0].u, Street::person(firstGuard).handle().lo);
     CHECK_EQUAL(Wander::args[0].u, Street::person(firstGuard).handle().lo);
     CHECK_EQUAL(Invincible::args[2].u, 0);
     CHECK(!Street::isGone(Street::person(firstGuard)));
 
-    CHECK(test::choose("Delete all bodyguards"));
+    CHECK(rows::choose("Delete all bodyguards"));
     CHECK(!Street::isGone(Street::person(firstGuard)));
 }
 
 TEST(theChauffeurTakesTheWheelAndGivesItBack) {
     const Vehicle car = driveWithGuards(0);
-    CHECK(test::choose("Chauffeur"));
-    CHECK(test::select("Drive me"));
+    CHECK(rows::choose("Convoy & chauffeur"));
+    CHECK(rows::select("Drive me"));
     test::press(buttons::padRight);
-    CHECK(test::choose("Call a chauffeur"));
+    CHECK(rows::choose("Call a chauffeur"));
     test::frames(40);
     const Person driver = Street::person(1);
     CHECK(Street::isIn(driver, car, seats::driver));
     CHECK(Street::isIn(player(), car, 1));
     CHECK_EQUAL(Street::DriveAround::count, 1);
-    CHECK(test::select("Driving style"));
+    CHECK(rows::select("Driving style"));
     test::press(buttons::padRight);
     CHECK_EQUAL(Street::DriveAround::count, 2);
     CHECK_EQUAL(Street::DriveAround::args[4].f, 25.0F);
 
-    CHECK(test::choose("Send away"));
+    CHECK(rows::choose("Send away"));
     test::frames(40);
     CHECK(Street::isGone(driver));
     CHECK(Street::isIn(player(), car, seats::driver));
@@ -258,7 +259,7 @@ TEST(theChauffeurTakesTheWheelAndGivesItBack) {
 
 TEST(everybodyGetsOutWhenACarDoesNotLoad) {
     driveWithGuards(4);
-    CHECK(test::choose("Convoy"));
+    CHECK(rows::choose("Convoy & chauffeur"));
     toggleConvoy();
     for (int32_t i = 0; i < 100 && Street::next < 6; i++) {
         test::frame();

@@ -2,6 +2,7 @@
 #include "fake_entities.hpp"
 #include "fake_natives.hpp"
 #include "recorded.hpp"
+#include "rows.hpp"
 
 #include "ol/ol.hpp"
 
@@ -78,8 +79,8 @@ struct FakePicture {
 void openCleanPicture() {
     FakePicture::use();
     test::openMenu();
-    CHECK(test::choose("Misc Menu"));
-    CHECK(test::choose("Clean Picture"));
+    CHECK(rows::choose("Screen & sound"));
+    CHECK(rows::choose("Picture"));
 }
 
 } // namespace
@@ -89,11 +90,11 @@ TEST(takesBloomAwayAndPutsItBack) {
     openCleanPicture();
     test::frame();
     CHECK_EQUAL(FakePicture::shown, 0U);
-    CHECK(test::choose("No bloom"));
+    CHECK(rows::choose("No bloom"));
     test::frame();
     CHECK(FakePicture::shows(noBloom));
     CHECK(!FakePicture::shows(borrowedChange));
-    CHECK(test::choose("No bloom"));
+    CHECK(rows::choose("No bloom"));
     test::frame();
     CHECK_EQUAL(FakePicture::shown, 0U);
 }
@@ -107,11 +108,11 @@ TEST(takesDepthOfFieldAwayAndPutsItBack) {
     test::start();
     test::put(menu::addresses::depthOfField, &pointer);
     openCleanPicture();
-    CHECK(test::choose("No depth of field"));
+    CHECK(rows::choose("No depth of field"));
     test::frame();
     CHECK_EQUAL(focus[levelInUse], 0);
     CHECK_EQUAL(focus[normalLevel], 2);
-    CHECK(test::choose("No depth of field"));
+    CHECK(rows::choose("No depth of field"));
     test::frame();
     CHECK_EQUAL(focus[levelInUse], 2);
 }
@@ -119,13 +120,13 @@ TEST(takesDepthOfFieldAwayAndPutsItBack) {
 TEST(borrowsAChangeForTheVignette) {
     test::start();
     openCleanPicture();
-    CHECK(test::choose("No vignette"));
+    CHECK(rows::choose("No vignette"));
     test::frame();
     CHECK(FakePicture::shows(borrowedChange));
     CHECK_EQUAL(FakePicture::number.id, 746U);
     CHECK(FakePicture::change.priority > 13100); /* the highest of an effect */
     CHECK(FakePicture::change.priority < 14000);
-    CHECK(test::choose("No vignette"));
+    CHECK(rows::choose("No vignette"));
     test::frame();
     CHECK(!FakePicture::shows(borrowedChange));
     CHECK_EQUAL(FakePicture::number.id, 833U);
@@ -137,9 +138,9 @@ TEST(theWaterShowsItsColour) {
     FakePicture::use();
     test::put(menu::values::pictureWater, 800);
     test::openMenu();
-    test::choose("World Menu");
-    test::choose("Water Menu");
-    CHECK(test::select("Water colour"));
+    rows::choose("World");
+    rows::choose("Water");
+    CHECK(rows::select("Water colour"));
     CHECK_EQUAL(test::selectedSample(), noColor); /* Natural */
     test::press(buttons::padRight);
     CHECK_EQUAL(test::selectedSample(), noColor); /* Crystal clear */
@@ -240,11 +241,11 @@ TEST(givesTheCameraBack) {
     test::start("field_of_view=150");
     FakeCamera &camera = FakeCamera::use();
     test::openMenu();
-    CHECK(test::choose("Misc Menu"));
-    CHECK(test::choose("View & Camera"));
-    CHECK(test::choose("Player Camera"));
+    CHECK(rows::choose("Screen & sound"));
+    CHECK(rows::choose("Camera"));
+    CHECK(rows::choose("Camera"));
     CHECK(!camera.isNormal());
-    CHECK(test::choose("Reset field of view"));
+    CHECK(rows::choose("Reset field of view"));
     test::frame();
     CHECK(camera.isNormal());
 }
@@ -301,9 +302,9 @@ TEST(revealsTheMapAfterASecondPress) {
     test::start();
     MapReveal::use();
     test::openMenu();
-    CHECK(test::choose("Misc Menu"));
-    CHECK(test::choose("Map Menu"));
-    CHECK(test::choose("Reveal the whole map (for good)"));
+    CHECK(rows::choose("Screen & sound"));
+    CHECK(rows::choose("HUD & map"));
+    CHECK(rows::choose("Reveal the whole map (for good)"));
     test::frames(5);
     CHECK_EQUAL(MapReveal::count, 0);
     test::press(buttons::cross);

@@ -175,7 +175,7 @@ constexpr auto hookNeeds =
 constexpr const OffsetId *firstPersonNeeds =
     needs<menu::natives::firstPersonOn, menu::natives::firstPersonSet, menu::natives::gameCameraShown>;
 
-constexpr Item items[] = {
+constexpr Item myViewItems[] = {
     Number("Field of view", fieldOfView, fieldRange, "%")
         .needs(needs<hookNeeds>)
         .about("More shows you more of what is around you; 100 % is normal"),
@@ -198,4 +198,4 @@ constexpr Item items[] = {
 
 const Feature playerCameraFeature = {.settings = settings, .frame = frame};
 
-const Page playerCameraPage = {.title = "Player Camera", .items = items};
+const Rows myViewRows = myViewItems;

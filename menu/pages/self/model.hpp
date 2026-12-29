@@ -1,9 +1,14 @@
 #pragma once
 
+#include "common/arranged.hpp"
+
 #include "ol/ol.hpp"
 
-/* Player Model Menu: play as somebody else. */
-extern const ol::Page modelPage;
+/* Play as somebody else. */
+extern const Rows bodyAndOutfitRows;
+extern const Rows resetOutfitRows;
+extern const Rows modelRows;
+extern const Rows modelOptionRows;
 extern const ol::Feature modelFeature;
 
 /* Whether the player looks like somebody else. The game does not notice that for most models. */

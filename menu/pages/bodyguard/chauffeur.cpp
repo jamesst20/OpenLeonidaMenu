@@ -282,7 +282,7 @@ constexpr Setting settings[] = {
     {"chauffeur_seat", seat, seatNames, 1},
 };
 
-constexpr Item items[] = {
+constexpr Item chauffeurItems[] = {
     Action("Call a chauffeur", [] { chauffeur.call(); })
         .needs(needs<personNeeds, fightNeeds, Person::enterNeeds, Vehicle::seatNeeds, Vehicle::engineNeeds,
                      Entity::removeNeeds, menu::addresses::waypoint, menu::natives::pedSeat, menu::natives::pedDriveTo,
@@ -307,4 +307,4 @@ const Feature chauffeurFeature = {
     .stop = [] { return chauffeur.stop(); },
 };
 
-const Page chauffeurPage = {.title = "Chauffeur", .items = items};
+const Rows chauffeurRows = chauffeurItems;

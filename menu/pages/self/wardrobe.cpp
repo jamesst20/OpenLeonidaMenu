@@ -158,7 +158,7 @@ struct Group {
 
 constexpr Group groups[] = {
     {.label = "Hair & beard", .icon = icons::person, .numbered = beards, .slots = hair, .storyPieces = {}},
-    {.label = "Face & nails", .icon = icons::brush, .numbered = makeup, .slots = face, .storyPieces = {}},
+    {.label = "Make-up, eyes & nails", .icon = icons::brush, .numbered = makeup, .slots = face, .storyPieces = {}},
     {.label = "Tops", .icon = icons::hanger, .numbered = {}, .slots = tops, .storyPieces = {}},
     {.label = "Bottoms & dresses", .icon = icons::hanger, .numbered = {}, .slots = bottoms, .storyPieces = {}},
     {.label = "Shoes", .icon = icons::hanger, .numbered = {}, .slots = feet, .storyPieces = {}},
@@ -386,7 +386,7 @@ void openGroup(const Page &page) {
 /* --- Tattoos --------------------------------------------------------------------------------- */
 
 Page areaPages[count(areas)];
-Item tattooItems[count(areas) + 1];
+Item tattooKinds[count(areas) + 1];
 
 void openArea(const Page &page) {
     const auto index = static_cast<int32_t>(&page - areaPages);
@@ -415,10 +415,10 @@ Page tattoosPage = {
                     .opened = openArea,
                     .picture = Shelf::pictureOf,
                 };
-                tattooItems[used++] = Submenu(areas[i].label, areaPages[i]);
+                tattooKinds[used++] = Submenu(areas[i].label, areaPages[i]);
             }
-            tattooItems[used++] = Action("Remove all tattoos", removeTattoos).needs(needs<Clothes::needs>);
-            tattoosPage.items = {tattooItems, used};
+            tattooKinds[used++] = Action("Remove all tattoos", removeTattoos).needs(needs<Clothes::needs>);
+            tattoosPage.items = {tattooKinds, used};
         },
 };
 
@@ -817,30 +817,47 @@ template <int32_t index> constexpr Item groupItem() {
     return Submenu(groups[index].label, groupPages[index]).icon(groups[index].icon).needs(clothesNeeds);
 }
 
-constexpr Item items[] = {
+constexpr Item randomOutfitItems[] = {
+    Action("Random outfit", wearRandomOutfit).needs(clothesNeeds),
+    Action("Undo last change", [] { dresser.undo(); })
+        .needs(clothesNeeds)
+        .about("Puts on what you wore before the last change"),
+};
+
+constexpr Item hairItems[] = {
     groupItem<0>(),
-    groupItem<1>(),
+};
+
+constexpr Item tattooItems[] = {
+    Submenu("Tattoos", tattoosPage).icon(icons::named("blip_store_tattoo")).needs(clothesNeeds),
+};
+
+constexpr Item outfitOptionItems[] = {
+    Toggle("Lock outfit", lock.isOn())
+        .needs(clothesNeeds)
+        .about("Puts your clothes back on when the game changes them, such as after a mission"),
+    Choice("Random outfit every", surprises.chosen(), surpriseNames)
+        .withoutPosition()
+        .needs(clothesNeeds)
+        .about("Changes your clothes again and again; Off gives back what you wore before"),
+    wardrobeCamItem,
+};
+
+constexpr Item clothesItems[] = {
+    Submenu("Take off", wornPage).needs(clothesNeeds).about("Shows what you wear; Cross takes it off"),
     groupItem<2>(),
     groupItem<3>(),
     groupItem<4>(),
     groupItem<5>(),
     groupItem<6>(),
-    Submenu("Tattoos", tattoosPage).icon(icons::named("blip_store_tattoo")).needs(clothesNeeds),
-    Submenu("Face Editor", faceEditorPage).icon(icons::person),
-    Submenu("Take off", wornPage).needs(clothesNeeds).about("Shows what you wear; Cross takes it off"),
-    wardrobeCamItem,
-    Action("Random outfit", wearRandomOutfit).needs(clothesNeeds),
-    Choice("Random outfit every", surprises.chosen(), surpriseNames)
-        .withoutPosition()
-        .needs(clothesNeeds)
-        .about("Changes your clothes again and again; Off gives back what you wore before"),
-    Action("Undo last change", [] { dresser.undo(); })
-        .needs(clothesNeeds)
-        .about("Puts on what you wore before the last change"),
-    Toggle("Lock outfit", lock.isOn())
-        .needs(clothesNeeds)
-        .about("Puts your clothes back on when the game changes them, such as after a mission"),
-    Section("Saved outfits"),
+};
+
+constexpr Item faceItems[] = {
+    groupItem<1>(),
+    Submenu("Shape of the face", faceEditorPage).icon(icons::person),
+};
+
+constexpr Item savedOutfitItems[] = {
     Number("Slot", outfitNumber, outfitRange).about("20 places for outfits, kept in the settings of the menu"),
     Info("In this slot", writeOutfit),
     Action("Save current outfit here", saveOutfit).needs(clothesNeeds).about("Asks before it replaces another outfit"),
@@ -906,4 +923,10 @@ const Feature wardrobeFeature = {
         },
 };
 
-const Page wardrobePage = {.title = "Wardrobe Menu", .items = items};
+const Rows randomOutfitRows = randomOutfitItems;
+const Rows hairRows = hairItems;
+const Rows tattooRows = tattooItems;
+const Rows outfitOptionRows = outfitOptionItems;
+const Rows clothesRows = clothesItems;
+const Rows faceRows = faceItems;
+const Rows savedOutfitRows = savedOutfitItems;

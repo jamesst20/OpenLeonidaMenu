@@ -2,6 +2,7 @@
 #include "fake_entities.hpp"
 #include "fake_natives.hpp"
 #include "recorded.hpp"
+#include "rows.hpp"
 
 #include "particles/particles.hpp"
 #include "world/blood.hpp"
@@ -54,18 +55,18 @@ void openWorld(const char *page) {
     Loaded::result = 1;
     Health::result = 200;
     test::openMenu();
-    CHECK(test::choose("World Menu"));
-    CHECK(test::choose(page));
+    CHECK(rows::choose("World"));
+    CHECK(rows::choose(page));
 }
 
 } // namespace
 
 TEST(bleedsMoreWhenHurt) {
-    openWorld("Chaos & Zombies");
+    openWorld("Chaos");
     People::set(0, fake::kindField, EntityKind::Person);
     People::set(0, placeField, fake::playerPosition);
     test::frames(lookFrames);
-    CHECK(test::select("Blood"));
+    CHECK(rows::select("Blood"));
     test::press(buttons::padRight);
     test::frames(lookFrames);
     CHECK_EQUAL(Start::count, 0);
@@ -83,7 +84,7 @@ TEST(takesAllBloodAwayAndGivesItBack) {
     using CleanBlood = test::Recorded<menu::natives::pedCleanBlood>;
     using CleanMarks = test::Recorded<menu::natives::pedCleanMarks>;
     using CleanGround = test::Recorded<menu::natives::groundCleanMarks>;
-    openWorld("Chaos & Zombies");
+    openWorld("Chaos");
     useBlood(usual);
     CleanBlood::use();
     CleanMarks::use();
@@ -94,7 +95,7 @@ TEST(takesAllBloodAwayAndGivesItBack) {
     People::set(0, placeField, fake::playerPosition);
     test::frames(lookFrames);
     CHECK_EQUAL(wounds.scale, usual);
-    CHECK(test::select("Blood"));
+    CHECK(rows::select("Blood"));
     test::press(buttons::padLeft); /* around to the last one */
     CHECK(test::shows("None"));
     CHECK_EQUAL(wounds.isLess[0], 1);
@@ -129,11 +130,11 @@ TEST(givesBackTheBloodThatAnEarlierMenuTook) {
 
 TEST(letsMoneyRain) {
     constexpr int32_t rainFrames = 30;
-    openWorld("Sky & Physics");
-    CHECK(test::choose("Money rain (to look at)"));
+    openWorld("Gravity & black hole");
+    CHECK(rows::choose("Money rain (to look at)"));
     test::frames(rainFrames);
     CHECK(StartAt::count >= 2);
-    CHECK(test::choose("Money rain (to look at)"));
+    CHECK(rows::choose("Money rain (to look at)"));
     const int32_t before = StartAt::count;
     test::frames(rainFrames);
     CHECK_EQUAL(StartAt::count, before);

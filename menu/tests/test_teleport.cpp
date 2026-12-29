@@ -3,6 +3,7 @@
 #include "fake_natives.hpp"
 #include "fake_texts.hpp"
 #include "recorded.hpp"
+#include "rows.hpp"
 
 #include "ol/ol.hpp"
 
@@ -48,7 +49,7 @@ void mark(float x, float y) {
 
 void openTeleport() {
     test::openMenu();
-    CHECK(test::choose("Teleport Menu"));
+    CHECK(rows::choose("Teleport"));
 }
 
 Vec3 placedAt() {
@@ -61,7 +62,7 @@ TEST(teleportsToTheGroundAtTheWaypoint) {
     start();
     mark(100.0F, -200.0F);
     openTeleport();
-    CHECK(test::choose("Teleport to waypoint"));
+    CHECK(rows::choose("Teleport to waypoint"));
     test::frames(20);
     CHECK_EQUAL(Place::count, 1);
     CHECK_EQUAL(Place::args[0].u, fake::player.lo);
@@ -73,7 +74,7 @@ TEST(teleportsToTheGroundAtTheWaypoint) {
 TEST(asksForAWaypoint) {
     start();
     openTeleport();
-    CHECK(test::choose("Teleport to waypoint"));
+    CHECK(rows::choose("Teleport to waypoint"));
     CHECK(test::game.message.find("Set a waypoint") != std::string::npos);
     CHECK_EQUAL(Freeze::count, 0);
 }
@@ -93,13 +94,13 @@ TEST(automaticTeleportGoesOncePerWaypoint) {
 TEST(teleportsBack) {
     start();
     openTeleport();
-    CHECK(test::choose("Teleport back"));
+    CHECK(rows::choose("Teleport back"));
     CHECK(test::game.message.find("not teleported yet") != std::string::npos);
     mark(100.0F, -200.0F);
-    CHECK(test::choose("Teleport to waypoint"));
+    CHECK(rows::choose("Teleport to waypoint"));
     test::frames(20);
     CHECK_EQUAL(placedAt().x, 100.0F);
-    CHECK(test::choose("Teleport back"));
+    CHECK(rows::choose("Teleport back"));
     test::frames(20);
     CHECK_EQUAL(Place::count, 2);
     CHECK_EQUAL(placedAt().x, fake::playerPosition.x);
@@ -109,8 +110,8 @@ TEST(teleportsBack) {
 TEST(savesPlaces) {
     start();
     openTeleport();
-    CHECK(test::choose("Saved locations"));
-    CHECK(test::choose("1: empty, X saves here"));
+    CHECK(rows::choose("Saved locations"));
+    CHECK(rows::choose("1: empty, X saves here"));
     CHECK(!test::shows("1: empty, X saves here"));
     CHECK(test::shows("2: empty, X saves here"));
     CHECK_EQUAL(Place::count, 0);
@@ -122,14 +123,14 @@ TEST(namesAPlace) {
     start("place3_x=1000\nplace3_y=-2000\nplace3_z=300\n");
     fake::Keyboard::use();
     openTeleport();
-    CHECK(test::choose("Saved locations"));
-    CHECK(test::choose("Name the next one I choose"));
-    CHECK(test::choose("4: 100, -200"));
+    CHECK(rows::choose("Saved locations"));
+    CHECK(rows::choose("Name the next one I choose"));
+    CHECK(rows::choose("4: 100, -200"));
     CHECK_EQUAL(fake::Keyboard::opened, 1);
     fake::Keyboard::confirm("  Beach house");
     CHECK(test::shows(">4: Beach house<"));
     CHECK_EQUAL(Freeze::count, 0);
-    CHECK(test::choose("4: Beach house")); /* now it goes there */
+    CHECK(rows::choose("4: Beach house")); /* now it goes there */
     test::frames(200);
     CHECK_EQUAL(placedAt().x, 100.0F);
     test::press(test::openCombo);
@@ -139,14 +140,14 @@ TEST(namesAPlace) {
 TEST(goesToTheSavedPositionAfterARestart) {
     start("");
     openTeleport();
-    CHECK(test::choose("Teleport to saved position"));
+    CHECK(rows::choose("Teleport to saved position"));
     CHECK_EQUAL(test::game.message, "Save a position first.");
-    CHECK(test::choose("Save current position"));
+    CHECK(rows::choose("Save current position"));
     test::press(test::openCombo);
     const std::string saved = test::game.saved;
     start(saved.c_str());
     openTeleport();
-    CHECK(test::choose("Teleport to saved position"));
+    CHECK(rows::choose("Teleport to saved position"));
     test::frames(200);
     CHECK(Freeze::count > 0);
     CHECK((placedAt() - fake::playerPosition).length() < 0.2F);
@@ -155,8 +156,8 @@ TEST(goesToTheSavedPositionAfterARestart) {
 TEST(goesToAPlaceFromTheLastSession) {
     start("place3_x=1000\nplace3_y=-2000\nplace3_z=300\n");
     openTeleport();
-    CHECK(test::choose("Saved locations"));
-    CHECK(test::choose("4: 100, -200"));
+    CHECK(rows::choose("Saved locations"));
+    CHECK(rows::choose("4: 100, -200"));
     test::frames(200);
     CHECK(Place::count > 0);
     CHECK_EQUAL(placedAt().x, 100.0F);
@@ -169,20 +170,20 @@ TEST(namesASafeAfterItsPlace) {
     test::FakeTexts texts;
     texts.groups[test::FakeTexts::groupOf(boatworks)].put(3, boatworks, texts.plain);
     openTeleport();
-    CHECK(test::choose("Secrets"));
-    CHECK(test::choose("Safes (37)"));
-    CHECK(test::choose("Buffalo (2007) (office)"));
+    CHECK(rows::choose("Collectibles"));
+    CHECK(rows::choose("Safes (37)"));
+    CHECK(rows::choose("Buffalo (2007) (office)"));
     test::frames(20);
     CHECK_EQUAL(static_cast<int32_t>(placedAt().x), -6582);
-    CHECK(test::choose("Kingpin Bowling (office)")); /* without a text of the game */
+    CHECK(rows::choose("Kingpin Bowling (office)")); /* without a text of the game */
 }
 
 TEST(listsAllThatLiesAround) {
     start();
     openTeleport();
-    CHECK(test::choose("Secrets"));
-    CHECK(test::choose("Meteorites (304)"));
-    CHECK(test::choose("Meteorite 304"));
+    CHECK(rows::choose("Collectibles"));
+    CHECK(rows::choose("Meteorites (304)"));
+    CHECK(rows::choose("Meteorite 304"));
 }
 
 TEST(namesAJumpLikeTheGame) {
@@ -191,10 +192,10 @@ TEST(namesAJumpLikeTheGame) {
     test::FakeTexts texts;
     texts.groups[test::FakeTexts::groupOf(heathBank)].put(3, heathBank, texts.plain);
     openTeleport();
-    CHECK(test::choose("Secrets"));
-    CHECK(test::choose("Base jumps (25)"));
-    CHECK(test::choose("Buffalo (2007)"));
+    CHECK(rows::choose("Jumps & sights"));
+    CHECK(rows::choose("Base jumps (25)"));
+    CHECK(rows::choose("Buffalo (2007)"));
     test::frames(20);
     CHECK_EQUAL(static_cast<int32_t>(placedAt().x), -795);
-    CHECK(test::choose("Vice Civic Center")); /* without a text of the game */
+    CHECK(rows::choose("Vice Civic Center")); /* without a text of the game */
 }

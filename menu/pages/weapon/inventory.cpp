@@ -161,7 +161,9 @@ constexpr Item items[] = {
     Action("Restore loadout", restoreLoadout)
         .needs(needs<Inventory::weaponNeeds, carriedNeeds>)
         .about("Gives back the saved weapons that you do not have"),
-    Section("Parachute"),
+};
+
+constexpr Item parachuteItems[] = {
     Action("Give parachute", giveParachute).needs(needs<Inventory::itemNeeds>),
     Toggle("Infinite parachutes", endlessParachutes)
         .needs(needs<Inventory::itemNeeds>)
@@ -174,4 +176,6 @@ bool carryAllGuns;
 
 const Feature inventoryFeature = {.settings = settings, .init = [] { storing.stop(); }, .frame = frame};
 
-const Page inventoryPage = {.title = "Inventory", .items = items};
+const Page inventoryPage = {.title = "My guns", .items = items};
+
+const Rows parachuteRows = parachuteItems;

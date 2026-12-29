@@ -256,7 +256,7 @@ void reset() {
 const Feature faceEditorFeature = {.settings = settings, .init = reset, .frame = updateFace};
 
 const Page faceEditorPage = {
-    .title = "Face Editor",
+    .title = "Shape of the face",
     .items = items,
     .opened = [](const Page & /*page*/) { showTone(dresser.pieceIn(skinSlot).id); },
 };

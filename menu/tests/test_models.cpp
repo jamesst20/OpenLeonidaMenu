@@ -2,6 +2,7 @@
 #include "core/outfit_abi.hpp"
 #include "fake_natives.hpp"
 #include "recorded.hpp"
+#include "rows.hpp"
 
 #include "ol/ol.hpp"
 
@@ -50,14 +51,14 @@ void openModels(const char *settings) {
     test::putRest(needs<outfitNeeds>);
     become(jason);
     test::openMenu();
-    CHECK(test::choose("Player Model Menu"));
+    CHECK(rows::choose("Clothes & looks"));
 }
 
 /* Makes a model a favourite, and starts again with what was saved. */
 void openWithFavourite(uint64_t favourite) {
     openModels("keep_model=1\nkeep_weapons=0\n");
     become(favourite);
-    CHECK(test::choose("Add or remove my model as favourite"));
+    CHECK(rows::choose("Add or remove my model as favourite"));
     test::press(test::openCombo);
     const std::string saved = test::game.saved;
     openModels(saved.c_str());
@@ -67,26 +68,26 @@ void openWithFavourite(uint64_t favourite) {
 
 TEST(keepsFavouriteModels) {
     openWithFavourite(abel);
-    CHECK(test::choose("Favourite models"));
-    CHECK(test::choose("Abel"));
+    CHECK(rows::choose("Favourite models"));
+    CHECK(rows::choose("Abel"));
     test::frames(3);
     CHECK_EQUAL(model(), abel);
     test::press(buttons::circle);
-    CHECK(test::choose("Add or remove my model as favourite"));
-    CHECK(test::choose("Favourite models"));
+    CHECK(rows::choose("Add or remove my model as favourite"));
+    CHECK(rows::choose("Favourite models"));
     CHECK(!test::shows("Abel"));
     test::press(buttons::circle);
-    CHECK(test::choose("Back to my character"));
+    CHECK(rows::choose("Back to my character"));
     test::frames(3);
-    CHECK(test::choose("Add or remove my model as favourite"));
-    CHECK(test::choose("Favourite models"));
+    CHECK(rows::choose("Add or remove my model as favourite"));
+    CHECK(rows::choose("Favourite models"));
     CHECK(test::shows("Jason Duval"));
 }
 
 TEST(keepsTheModelAfterADeath) {
     openWithFavourite(abel);
-    CHECK(test::choose("Favourite models"));
-    CHECK(test::choose("Abel"));
+    CHECK(rows::choose("Favourite models"));
+    CHECK(rows::choose("Abel"));
     test::frames(3);
     become(jason); /* as when the player changes to the other character */
     test::frames(200);
@@ -107,33 +108,33 @@ TEST(knowsTheBodyThatTheGameDoesNotTell) {
     static uint64_t body;
     openWithFavourite(abel);
     test::put(natives::pedWear, +[](NativeContext *context) { body = context->args[2].u; });
-    CHECK(test::choose("Favourite models"));
-    CHECK(test::choose("Abel"));
+    CHECK(rows::choose("Favourite models"));
+    CHECK(rows::choose("Abel"));
     test::frames(3);
     CHECK_EQUAL(body, abel);
     CHECK_EQUAL(model(), jason);
     test::press(buttons::circle);
-    CHECK(test::choose("Add or remove my model as favourite"));
-    CHECK(test::choose("Favourite models"));
+    CHECK(rows::choose("Add or remove my model as favourite"));
+    CHECK(rows::choose("Favourite models"));
     CHECK(!test::shows("Abel"));
     CHECK(!test::shows("Jason Duval"));
 
     test::press(buttons::circle);
-    CHECK(test::choose("Back to my character"));
+    CHECK(rows::choose("Back to my character"));
     test::frames(3);
     CHECK_EQUAL(body, jason);
-    CHECK(test::choose("Add or remove my model as favourite"));
-    CHECK(test::choose("Favourite models"));
+    CHECK(rows::choose("Add or remove my model as favourite"));
+    CHECK(rows::choose("Favourite models"));
     CHECK(test::shows("Jason Duval"));
 }
 
 TEST(isTheOwnCharacterAgainAfterADeath) {
     static uint64_t body;
     openWithFavourite(abel);
-    CHECK(test::choose("Keep my model after death"));
+    CHECK(rows::choose("Keep my model after death"));
     test::put(natives::pedWear, +[](NativeContext *context) { body = context->args[2].u; });
-    CHECK(test::choose("Favourite models"));
-    CHECK(test::choose("Abel"));
+    CHECK(rows::choose("Favourite models"));
+    CHECK(rows::choose("Abel"));
     test::frames(3);
     Health::result = 0;
     test::frames(10);
@@ -142,8 +143,8 @@ TEST(isTheOwnCharacterAgainAfterADeath) {
     test::frames(140);
     CHECK_EQUAL(body, jason);
     test::press(buttons::circle);
-    CHECK(test::choose("Add or remove my model as favourite"));
-    CHECK(test::choose("Favourite models"));
+    CHECK(rows::choose("Add or remove my model as favourite"));
+    CHECK(rows::choose("Favourite models"));
     CHECK(test::shows("Abel"));
     CHECK(test::shows("Jason Duval"));
 }
@@ -163,11 +164,11 @@ void loadAs(uint64_t character) {
 /* The player is Abel for good now. */
 void playAsAbel() {
     openWithFavourite(abel);
-    CHECK(test::choose("Always play as the model I choose"));
+    CHECK(rows::choose("Always play as the model I choose"));
     test::frames(400);
     CHECK_EQUAL(model(), jason);
-    CHECK(test::choose("Favourite models"));
-    CHECK(test::choose("Abel"));
+    CHECK(rows::choose("Favourite models"));
+    CHECK(rows::choose("Abel"));
     test::frames(200);
     CHECK_EQUAL(model(), abel);
     test::press(buttons::circle);
@@ -175,7 +176,7 @@ void playAsAbel() {
 
 /* The settings and the state of the page are shared with the other tests. */
 void playAsMyself() {
-    CHECK(test::choose("Always play as the model I choose"));
+    CHECK(rows::choose("Always play as the model I choose"));
     test::frames(3);
 }
 
@@ -231,7 +232,7 @@ TEST(waitsForTheChosenModelWhileDead) {
 
 TEST(theChosenModelAlsoSurvivesADeath) {
     playAsAbel();
-    CHECK(test::choose("Keep my model after death"));
+    CHECK(rows::choose("Keep my model after death"));
     Health::result = 0;
     test::frames(10);
     become(jason);
@@ -243,15 +244,15 @@ TEST(theChosenModelAlsoSurvivesADeath) {
 
 TEST(forgetsTheChosenModel) {
     playAsAbel();
-    CHECK(test::choose("Back to my character"));
+    CHECK(rows::choose("Back to my character"));
     test::frames(200);
     CHECK_EQUAL(model(), jason);
     loadAs(jason);
     test::frames(400);
     CHECK_EQUAL(model(), jason);
 
-    CHECK(test::choose("Favourite models"));
-    CHECK(test::choose("Abel"));
+    CHECK(rows::choose("Favourite models"));
+    CHECK(rows::choose("Abel"));
     test::frames(200);
     CHECK_EQUAL(model(), abel);
     test::press(buttons::circle);
@@ -261,7 +262,7 @@ TEST(forgetsTheChosenModel) {
     CHECK_EQUAL(model(), jason);
 
     /* Switched on again, the choice from before the loading does not count. */
-    CHECK(test::choose("Always play as the model I choose"));
+    CHECK(rows::choose("Always play as the model I choose"));
     test::frames(3);
     loadAs(jason);
     test::frames(400);
@@ -271,11 +272,11 @@ TEST(forgetsTheChosenModel) {
 
 TEST(alsoKeepsTheModelChosenBefore) {
     openWithFavourite(abel);
-    CHECK(test::choose("Favourite models"));
-    CHECK(test::choose("Abel"));
+    CHECK(rows::choose("Favourite models"));
+    CHECK(rows::choose("Abel"));
     test::frames(200);
     test::press(buttons::circle);
-    CHECK(test::choose("Always play as the model I choose"));
+    CHECK(rows::choose("Always play as the model I choose"));
     test::frames(3);
     loadAs(jason);
     test::frames(400);
@@ -288,9 +289,9 @@ TEST(aNewBodyFromTheMenuIsNotANewStart) {
     changes = 0;
     openWithFavourite(abel);
     test::put(natives::pedWear, +[](NativeContext * /*context*/) { changes++; });
-    CHECK(test::choose("Always play as the model I choose"));
-    CHECK(test::choose("Favourite models"));
-    CHECK(test::choose("Abel"));
+    CHECK(rows::choose("Always play as the model I choose"));
+    CHECK(rows::choose("Favourite models"));
+    CHECK(rows::choose("Abel"));
     test::frames(3);
     CHECK_EQUAL(changes, 1);
     loadAs(jason); /* here the change itself does this */
@@ -305,8 +306,8 @@ TEST(aNewBodyFromTheMenuIsNotANewStart) {
 
 TEST(theNextBuildFindsTheOwnModel) {
     openWithFavourite(abel);
-    CHECK(test::choose("Favourite models"));
-    CHECK(test::choose("Abel"));
+    CHECK(rows::choose("Favourite models"));
+    CHECK(rows::choose("Abel"));
     test::frames(3);
     CHECK_EQUAL(model(), abel);
     test::game.host.shared->leave.isAsked = 1;

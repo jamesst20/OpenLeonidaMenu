@@ -2,6 +2,7 @@
 #include "fake_entities.hpp"
 #include "fake_natives.hpp"
 #include "recorded.hpp"
+#include "rows.hpp"
 #include "weapon/flamethrower.hpp"
 #include "weapon/special_bullets.hpp"
 
@@ -112,12 +113,12 @@ void openBullets() {
     test::put(menu::values::projectileOwner, offsetof(Projectile, owner));
     test::putRest(needs<guidedRocketNeeds, flamethrowerNeeds>);
     test::openMenu();
-    CHECK(test::choose("Weapon Menu"));
-    CHECK(test::choose("Bullets"));
+    CHECK(rows::choose("Weapons"));
+    CHECK(rows::choose("Bullets & damage"));
 }
 
 void chooseRockets() {
-    CHECK(test::select("Bullet type"));
+    CHECK(rows::select("Bullet type"));
     test::press(buttons::padRight);
 }
 
@@ -179,7 +180,7 @@ TEST(steersOnlyThePlayersFlyingRockets) {
     fly(0, playerId + 1, 0);
     fly(1, playerId, over);
     fly(2, playerId, 0);
-    CHECK(test::choose("Guided rockets"));
+    CHECK(rows::choose("Guided rockets"));
     test::frame();
     CHECK_EQUAL(SetVelocity::count, 0); /* no rocket launcher in hand */
 
@@ -194,7 +195,7 @@ TEST(burnsWhatTheFlamesReach) {
     Loaded::result = 1;
     Objects::set(0, fake::kindField, EntityKind::Vehicle);
     target = Objects::entity(0);
-    CHECK(test::choose("Flamethrower (hold R2)"));
+    CHECK(rows::choose("Flamethrower (hold R2)"));
     test::frames(40);
     CHECK_EQUAL(Flames::count, 0);
 

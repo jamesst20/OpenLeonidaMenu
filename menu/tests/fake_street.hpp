@@ -142,6 +142,11 @@ class FakeStreet {
     /* Of the cars that the menu made, in turn. */
     static inline std::vector<uint64_t> carModels;
 
+    static ol::detail::GameOutfit findOutfit(uint64_t model, uint32_t variant) {
+        wanted = model;
+        return {.id = 1, .variant = variant};
+    }
+
   private:
     static constexpr size_t archetypeField = 0x20;
     static constexpr size_t kindField = 0x30;
@@ -194,11 +199,6 @@ class FakeStreet {
                 getOut(person(slot));
             }
         }
-    }
-
-    static ol::detail::GameOutfit findOutfit(uint64_t model, uint32_t variant) {
-        wanted = model;
-        return {.id = 1, .variant = variant};
     }
 
     static uintptr_t createPerson(const ol::detail::PersonOptions * /*options*/) {

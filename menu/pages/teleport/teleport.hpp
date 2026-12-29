@@ -1,8 +1,12 @@
 #pragma once
 
+#include "common/arranged.hpp"
+
 #include "ol/ol.hpp"
 
-extern const ol::Page teleportPage;
+extern const Rows teleportRows;
+extern const Rows autoTeleportRows;
+extern const Rows myPlaceRows;
 extern const ol::Feature teleportFeature;
 
 /* Where the player marked the map; it has no height. Returns false without a mark. */

@@ -1,6 +1,7 @@
 #include "check.hpp"
 #include "fake_street.hpp"
 #include "recorded.hpp"
+#include "rows.hpp"
 
 /* People, Vehicles and Objects nearby in the Inspector Menu. */
 
@@ -43,75 +44,75 @@ template <typename Fill> void openPage(const char *page, Fill fill) {
               natives::pedStopTasks, menu::natives::pedCombatFlag, menu::natives::pedCombatMovement>);
     fill();
     test::openMenu();
-    CHECK(test::choose("Misc Menu"));
-    CHECK(test::choose("Inspector Menu"));
-    CHECK(test::choose(page));
+    CHECK(rows::choose("Screen & sound"));
+    CHECK(rows::choose("What I look at"));
+    CHECK(rows::choose(page));
 }
 
 void chooseAll() {
-    CHECK(test::select("Use on"));
+    CHECK(rows::select("Use on"));
     test::press(buttons::padRight);
 }
 
 void chooseMarked() {
-    CHECK(test::select("Use on"));
+    CHECK(rows::select("Use on"));
     test::press(buttons::padLeft);
 }
 
 } // namespace
 
 TEST(worksOnTheNearestPersonFirst) {
-    openPage("People nearby", [] {
+    openPage("People near me", [] {
         Street::addPerson(east(9.0F));
         Street::addPerson(east(3.0F));
         Street::addPerson(east(6.0F));
     });
-    CHECK(test::choose("Run away from me"));
+    CHECK(rows::choose("Run away from me"));
     CHECK_EQUAL(Flee::args[0].u, Street::person(1).handle().lo);
-    CHECK(test::select("Which one (1 = nearest)"));
+    CHECK(rows::select("Which one (1 = nearest)"));
     test::press(buttons::padRight);
-    CHECK(test::choose("Run away from me"));
+    CHECK(rows::choose("Run away from me"));
     CHECK_EQUAL(Flee::args[0].u, Street::person(2).handle().lo);
     CHECK_EQUAL(Flee::count, 2);
 }
 
 TEST(leavesFriendsOutOfAll) {
-    openPage("People nearby", [] {
+    openPage("People near me", [] {
         Street::addPerson(east(3.0F));
         Street::addPerson(east(6.0F));
     });
     chooseAll();
-    CHECK(test::choose("Run away from me"));
+    CHECK(rows::choose("Run away from me"));
     CHECK_EQUAL(Flee::count, 2);
     Group::result = playerGroup;
-    CHECK(test::choose("Run away from me"));
+    CHECK(rows::choose("Run away from me"));
     CHECK_EQUAL(Flee::count, 2);
     chooseMarked();
-    CHECK(test::choose("Run away from me"));
+    CHECK(rows::choose("Run away from me"));
     CHECK_EQUAL(Flee::count, 3);
 }
 
 TEST(remembersWhoIsFrozen) {
-    openPage("People nearby", [] {
+    openPage("People near me", [] {
         Street::addPerson(east(3.0F));
         Street::addPerson(east(6.0F));
     });
-    CHECK(test::choose("Freeze"));
+    CHECK(rows::choose("Freeze"));
     CHECK_EQUAL(Freeze::args[0].u, Street::person(0).handle().lo);
     CHECK_EQUAL(Freeze::args[2].u, 1);
 
     /* The switch is off for the other one. */
-    CHECK(test::select("Which one (1 = nearest)"));
+    CHECK(rows::select("Which one (1 = nearest)"));
     test::press(buttons::padRight);
-    CHECK(test::choose("Freeze"));
+    CHECK(rows::choose("Freeze"));
     CHECK_EQUAL(Freeze::args[0].u, Street::person(1).handle().lo);
     CHECK_EQUAL(Freeze::args[2].u, 1);
-    CHECK(test::choose("Freeze"));
+    CHECK(rows::choose("Freeze"));
     CHECK_EQUAL(Freeze::args[2].u, 0);
 
     /* The first one stays frozen, until all are let go. */
     chooseAll();
-    CHECK(test::choose("Freeze"));
+    CHECK(rows::choose("Freeze"));
     CHECK_EQUAL(Freeze::args[0].u, Street::person(0).handle().lo);
     CHECK_EQUAL(Freeze::args[2].u, 0);
     const int32_t before = Freeze::count;
@@ -121,13 +122,13 @@ TEST(remembersWhoIsFrozen) {
 }
 
 TEST(theyFightTwoByTwo) {
-    openPage("People nearby", [] {
+    openPage("People near me", [] {
         for (int32_t i = 1; i <= 4; i++) {
             Street::addPerson(east(static_cast<float>(i)));
         }
     });
     chooseAll();
-    CHECK(test::choose("Fight each other"));
+    CHECK(rows::choose("Fight each other"));
     CHECK_EQUAL(Attack::count, 4);
     CHECK_EQUAL(Attack::args[0].u, Street::person(3).handle().lo);
     CHECK_EQUAL(Attack::args[2].u, Street::person(2).handle().lo);
@@ -135,30 +136,30 @@ TEST(theyFightTwoByTwo) {
 }
 
 TEST(theDriverComesToThePlayer) {
-    openPage("Vehicles nearby", [] {
+    openPage("Vehicles near me", [] {
         const Vehicle car = Street::addCar(east(5.0F));
         const Vehicle other = Street::addCar(east(20.0F));
         Street::sit(Street::addPerson(east(5.0F)), car, seats::passenger);
         Street::sit(Street::addPerson(east(5.0F)), car, seats::driver);
         Street::sit(Street::addPerson(east(20.0F)), other, seats::driver);
     });
-    CHECK(test::choose("Drive to me"));
+    CHECK(rows::choose("Drive to me"));
     CHECK_EQUAL(Street::DriveTo::count, 1);
     CHECK_EQUAL(Street::DriveTo::args[0].u, Street::person(3).handle().lo);
     CHECK_EQUAL(Street::DriveTo::args[2].u, Street::person(0).handle().lo);
-    CHECK(test::choose("Everyone out"));
+    CHECK(rows::choose("Everyone out"));
     CHECK(!Street::person(2).vehicle());
     CHECK(!Street::person(3).vehicle());
     CHECK(Street::person(4).vehicle());
 }
 
 TEST(whoStaysInTheCarIsPutBesideIt) {
-    openPage("Vehicles nearby", [] {
+    openPage("Vehicles near me", [] {
         const Vehicle car = Street::addCar(east(5.0F));
         Street::sit(Street::addPerson(east(5.0F)), car, seats::driver);
     });
     test::Recorded<menu::natives::pedLeaveVehicle>::use(); /* does nothing */
-    CHECK(test::choose("Everyone out"));
+    CHECK(rows::choose("Everyone out"));
     test::frames(30);
     CHECK_EQUAL(Move::count, 0);
     test::frames(60);
@@ -167,22 +168,22 @@ TEST(whoStaysInTheCarIsPutBesideIt) {
 }
 
 TEST(honksUntilItIsSwitchedOff) {
-    openPage("Vehicles nearby", [] { Street::addCar(east(5.0F)); });
-    CHECK(test::choose("Honk"));
+    openPage("Vehicles near me", [] { Street::addCar(east(5.0F)); });
+    CHECK(rows::choose("Honk"));
     test::frames(200);
     CHECK_EQUAL(Honk::count, 1);
     CHECK_EQUAL(Honk::args[2].i, -1);
-    CHECK(test::choose("Honk"));
+    CHECK(rows::choose("Honk"));
     CHECK_EQUAL(StopHonking::count, 1);
 }
 
 TEST(aDeletedCarIsForgotten) {
-    openPage("Vehicles nearby", [] { Street::addCar(east(5.0F)); });
-    CHECK(test::choose("No gravity"));
+    openPage("Vehicles near me", [] { Street::addCar(east(5.0F)); });
+    CHECK(rows::choose("No gravity"));
     test::frames(5);
     CHECK(SetVelocity::count > 0);
     Street::Entities::object(0);
-    CHECK(test::choose("Delete"));
+    CHECK(rows::choose("Delete"));
     CHECK(Street::isGone(Street::person(0)));
     const int32_t before = SetVelocity::count;
     test::frames(10);

@@ -75,7 +75,7 @@ void reset() {
     choice = walk::off;
 }
 
-constexpr Item items[] = {
+constexpr Item walkToWaypointItems[] = {
     Choice("Walk me to waypoint", choice, walk::names)
         .onChange(changeWalk)
         .needs(needs<natives::pedWalkTo, menu::natives::pedWander, natives::pedStopTasks, menu::addresses::waypoint>)
@@ -86,4 +86,4 @@ constexpr Item items[] = {
 
 const Feature playerActionsFeature = {.init = reset, .frame = frame};
 
-const Page playerActionsPage = {.title = "Player actions", .items = items};
+const Rows walkToWaypointRows = walkToWaypointItems;

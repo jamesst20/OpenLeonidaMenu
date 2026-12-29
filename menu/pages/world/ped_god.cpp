@@ -167,4 +167,4 @@ const Feature pedGodFeature = {
         },
 };
 
-const Page pedGodPage = {.title = "Ped god mode", .items = items};
+const Page pedGodPage = {.title = "Protect people", .items = items};

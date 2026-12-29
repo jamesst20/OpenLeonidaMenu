@@ -135,7 +135,10 @@ constexpr Item optionItems[] = {
     Toggle("Spawn customised", customised)
         .needs(needs<Vehicle::partNeeds>)
         .about("With random parts, a random colour and the best performance"),
-    Toggle("Clean cars", isClean).about("No dirt, rust or company logos; Game Ready Vehicles keep theirs"),
+    Toggle("Clean cars", isClean).about("No dirt, rust or company logos; ready-made versions keep theirs"),
+};
+
+constexpr Item deleteSpawnItems[] = {
     Action("Delete last spawned", deleteLast).needs(needs<Entity::removeNeeds>).about("Not while you sit in it"),
 };
 
@@ -183,6 +186,8 @@ void shootVehicle(VehicleModel model, const Vec3 &from, const Vec3 &velocity) {
 
 const Feature spawnFeature = {.settings = settings, .init = [] { lastSpawned = {}; }};
 
-Page spawnPage = {.title = "Spawn Vehicle", .opened = openGroups, .keepsRows = true};
+Page spawnPage = {.title = "All vehicles", .opened = openGroups, .keepsRows = true};
 
-const Page spawnOptionsPage = {.title = "Spawn Options Menu", .items = optionItems};
+const Page spawnOptionsPage = {.title = "When I get one", .items = optionItems};
+
+const Rows deleteSpawnRows = deleteSpawnItems;

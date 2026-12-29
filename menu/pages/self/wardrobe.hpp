@@ -1,9 +1,17 @@
 #pragma once
 
+#include "common/arranged.hpp"
+
 #include "ol/ol.hpp"
 
-/* Wardrobe Menu: what the player wears, piece by piece. */
-extern const ol::Page wardrobePage;
+/* What the player wears, piece by piece. */
+extern const Rows randomOutfitRows;
+extern const Rows hairRows;
+extern const Rows tattooRows;
+extern const Rows outfitOptionRows;
+extern const Rows clothesRows;
+extern const Rows faceRows;
+extern const Rows savedOutfitRows;
 extern const ol::Feature wardrobeFeature;
 
 /* Tells the lock that the next clothes are meant to be there. */

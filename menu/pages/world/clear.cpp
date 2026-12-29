@@ -148,4 +148,4 @@ void clearStreets() {
 
 const Feature clearFeature = {.settings = settings, .frame = frame};
 
-const Page clearPage = {.title = "Clear area", .items = items};
+const Page clearPage = {.title = "Clear the area", .items = items};

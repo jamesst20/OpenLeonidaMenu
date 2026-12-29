@@ -58,20 +58,12 @@ constexpr Setting settings[] = {
     {"god_mode", godMode, false},
 };
 
-constexpr Item items[] = {
+constexpr Item healItems[] = {
     Toggle("God mode", godMode).needs(needs<Entity::invincibleNeeds>).about("Nothing can hurt you"),
     Action("Full heal", [] { Player::current().heal(); }).needs(needs<Person::healthNeeds>),
     Action("Refill armour", refillArmour)
         .needs(needs<Person::armourNeeds, Clothes::needs>)
         .about("Fills your body armour, and puts one on first if you wear none"),
-    Section("Menus"),
-    Submenu("Health & body", bodyPage).icon(icons::heartPlain),
-    Submenu("Consumables Menu", consumablesPage),
-    Submenu("Movement", movementPage),
-    Submenu("Abilities", abilitiesPage),
-    Submenu("Stealth & invisibility", stealthPage),
-    Submenu("Forcefield", forcefieldPage),
-    Submenu("Possess and clone", possessPage).about("Become somebody nearby, or make copies of yourself"),
 };
 
 } // namespace
@@ -82,4 +74,4 @@ bool isPlayerProtected() {
 
 const Feature selfFeature = {.settings = settings, .frame = frame};
 
-const Page selfPage = {.title = "Self Menu", .items = items};
+const Rows healRows = healItems;

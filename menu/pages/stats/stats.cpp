@@ -126,10 +126,9 @@ constexpr Setting settings[] = {
 
 constexpr const OffsetId *moneyNeeds = needs<Player::moneyNeeds>;
 
-constexpr Item items[] = {
-    Submenu("Lucia", luciaPage).icon(icons::letterL),
+constexpr Item characterItems[] = {
     Submenu("Jason", jasonPage).icon(icons::letterJ),
-    Section("Jason & Lucia"),
+    Submenu("Lucia", luciaPage).icon(icons::letterL),
     Choice("Relationship", relationship::tier, relationship::tierNames)
         .icons(relationship::tierIcons)
         .onChange(relationship::changeTier)
@@ -140,7 +139,9 @@ constexpr Item items[] = {
         .onChange(relationship::changePoints)
         .needs(needs<relationshipNeeds>)
         .about("The stage above follows the points"),
-    Section("Cash"),
+};
+
+constexpr Item cashItems[] = {
     Choice("Add cash", amount, amountNames)
         .withoutPosition()
         .onConfirm([] { deposit.start(Account::Cash, amounts[amount]); })
@@ -151,13 +152,15 @@ constexpr Item items[] = {
         .onConfirm([] { take(Account::Cash, cash); })
         .needs(moneyNeeds)
         .about("Cross takes this much away"),
-    Toggle("Lock cash", lockCash).needs(moneyNeeds).about("Gives back what you spend"),
     Choice("Drop a bag of cash", amount, amountNames)
         .withoutPosition()
         .onConfirm([] { bags::drop(amounts[amount]); })
         .needs(needs<Player::moneyNeeds, bagNeeds>)
         .about("Cross puts a bag in front of you; walk over it to get the money"),
-    Section("Bank"),
+    Toggle("Lock cash", lockCash).needs(moneyNeeds).about("Gives back what you spend"),
+};
+
+constexpr Item bankItems[] = {
     Choice("Add bank", amount, amountNames)
         .withoutPosition()
         .onConfirm([] { deposit.start(Account::Bank, amounts[amount]); })
@@ -175,4 +178,6 @@ constexpr Item items[] = {
 
 const Feature statsFeature = {.settings = settings, .frame = frame};
 
-const Page statsPage = {.title = "Stats Menu", .items = items};
+const Rows characterRows = characterItems;
+const Rows cashRows = cashItems;
+const Rows bankRows = bankItems;

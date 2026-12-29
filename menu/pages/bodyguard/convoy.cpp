@@ -553,13 +553,12 @@ constexpr auto convoyNeeds =
            natives::entitySetPosition, menu::natives::pedSeat, menu::natives::pedEnterVehicle,
            menu::natives::pedLeaveVehicle, menu::natives::pedFollowVehicle, menu::natives::pedDriverSkill>;
 
-constexpr Item items[] = {
+constexpr Item convoyItems[] = {
     Toggle("Follow my car in their own", isOn)
         .onChange(change)
         .needs(needs<convoyNeeds>)
         .about("Your bodyguards drive behind you, and get out when you do"),
     Choice("Car", model, modelNames).partOf(isOn).about("What they drive when the menu brings a car for them"),
-    Submenu("Choose from my garage", garagePage).partOf(isOn).shows(writeGarageSlot),
     Action("Take the nearest empty car", addNearestCar)
         .partOf(isOn)
         .needs(needs<convoyNeeds, nearbyNeeds, Entity::moveNeeds>)
@@ -569,6 +568,7 @@ constexpr Item items[] = {
     Toggle("Catch up when they fall behind", catchesUp)
         .partOf(isOn)
         .about("Puts them on the road behind you when they are lost"),
+    Submenu("Choose from my garage", garagePage).partOf(isOn).shows(writeGarageSlot),
 };
 
 } // namespace
@@ -585,4 +585,4 @@ bool isInConvoy(const Person &guard) {
 
 const Feature convoyFeature = {.settings = settings, .init = reset, .frame = frame};
 
-const Page convoyPage = {.title = "Convoy", .items = items};
+const Rows convoyRows = convoyItems;

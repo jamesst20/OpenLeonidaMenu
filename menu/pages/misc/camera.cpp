@@ -335,12 +335,11 @@ constexpr Setting settings[] = {
     {"orbit_speed", turnSpeed, speedRange},
 };
 
-constexpr Item items[] = {
+constexpr Item cameraItems[] = {
     Toggle("Free cam (Square: land there)", freeCam)
         .onChange(chooseView)
         .needs(needs<cameraNeeds, menu::natives::cameraSetRotation, natives::sceneFocus, Player::teleportNeeds>)
         .about("Left stick moves, right stick turns, R1 up, L1 down, L3 fast; you stay"),
-    Toggle("Invert up and down", isInverted).partOf(freeCam).about("In the free cam, the right stick down looks up"),
     Toggle("Top-down cam", topDown)
         .onChange(chooseView)
         .needs(needs<cameraNeeds, menu::natives::cameraSetRotation, menu::natives::cameraAttach,
@@ -353,7 +352,7 @@ constexpr Item items[] = {
         .about("The camera circles around you"),
     Number("Orbit distance (m)", distance, distanceRange).partOf(orbit),
     Number("Orbit speed (deg/s)", turnSpeed, speedRange).partOf(orbit).about("Less than 0 turns the other way"),
-    wardrobeCamItem,
+    Toggle("Invert up and down", isInverted).partOf(freeCam).about("In the free cam, the right stick down looks up"),
 };
 
 } // namespace
@@ -371,4 +370,4 @@ void chooseView(const Item &item) {
 
 const Feature cameraFeature = {.settings = settings, .background = endAfterLoading, .frame = frame};
 
-const Page cameraPage = {.title = "Camera", .items = items};
+const Rows cameraRows = cameraItems;
