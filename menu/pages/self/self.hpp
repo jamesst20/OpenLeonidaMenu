@@ -60,12 +60,22 @@ extern const ol::Feature stealthFeature;
 /* Possess and clone */
 extern const ol::Page possessPage;
 extern const ol::Feature possessFeature;
-bool isInAnotherBody(); /* while their own stands around */
-ol::Person ownBody();   /* also while they are in another one */
-void returnToOwnBody();
+bool isInAnotherBody(); /* while their own stands around, or is gone */
+ol::Person ownBody();   /* also while they are in another one; empty when it is gone */
+
+/* Why the player should not change bodies now, or nullptr. */
+const char *reasonToStay();
+
+/* From another body, also when there is a reason to stay. Returns false when they are still in it, and tells why. */
+bool returnToOwnBody();
 
 /* Makes a whole person or animal and gives the player that body. Their own body stays where it is, as when they possess
- * somebody. Calls `before` right before the player changes over. */
-void playAsWhole(uint64_t model, void (*before)() = nullptr);
+ * somebody. Calls `before` right before the player changes over. Returns false when it does not begin, and tells why.
+ */
+bool playAsWhole(uint64_t model, void (*before)() = nullptr);
 bool isPlayingAsWhole(); /* one of those */
-extern const ol::OffsetId *const playAsWholeNeeds;
+bool isBodyLoading();    /* until the player is in it */
+bool cancelBody();       /* returns false when none was loading */
+inline constexpr const ol::OffsetId *playAsWholeNeeds =
+    ol::needs<menu::natives::playerBecome, ol::natives::entityKeep, ol::natives::entityHealth, ol::personNeeds,
+              ol::Entity::removeNeeds, ol::Entity::moveNeeds>;
