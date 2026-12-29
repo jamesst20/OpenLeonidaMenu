@@ -28,6 +28,7 @@
 #include "stats/character.hpp"
 #include "stats/stats.hpp"
 #include "teleport/teleport.hpp"
+#include "vehicle/customize.hpp"
 #include "vehicle/disguise.hpp"
 #include "vehicle/garage.hpp"
 #include "vehicle/handling.hpp"
@@ -122,6 +123,7 @@ const Feature *const features[] = {
     &tyreSmokeFeature,
     &drivingFeature,
     &ufoFeature,
+    &customizeFeature,
     &disguiseFeature,
     &teleportFeature,
     &heightFeature,
