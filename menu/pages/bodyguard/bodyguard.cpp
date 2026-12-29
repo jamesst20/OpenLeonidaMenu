@@ -490,7 +490,9 @@ constexpr Item items[] = {
     Number("Max chase distance (m)", chaseDistance, chaseRange)
         .about("They come back when they are further away from you than this"),
     Choice("Formation", formation, formationNames).needs(needs<formationNeeds>),
-    Number("Spacing (m)", spacing, spacingRange).about("For Formation: the distance between them"),
+    Number("Spacing (m)", spacing, spacingRange)
+        .partOf([] { return formation != 0; })
+        .about("For Formation: the distance between them"),
     Section("Equipment"),
     Choice("Weapon", weapon, weaponNames).about("For new guards; the row below gives it to those you have"),
     Action("Give weapon to guards", giveWeapon).needs(needs<Inventory::weaponNeeds>),

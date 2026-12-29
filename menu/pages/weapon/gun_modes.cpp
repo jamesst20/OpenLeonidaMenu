@@ -260,6 +260,7 @@ constexpr Item items[] = {
         .needs(needs<shotNeeds, Entity::moveNeeds, addresses::entityObject>)
         .about("What your shots do; Magnet already works while you aim with L2"),
     Choice("Magnet pulls", magnetTarget, magnetTargetNames)
+        .partOf([] { return mode == static_cast<int32_t>(ShotMode::Magnet); })
         .about("What comes from up to 60 m to the place you aim at with L2"),
     Section("Aim"),
     Choice("Slow-mo aim", slowAim, slowNames)
@@ -278,7 +279,7 @@ constexpr Item items[] = {
     Toggle("Laser sight (L2)", laser)
         .needs(needs<cameraRayNeeds, menu::natives::light>)
         .about("A small light on the place you aim at"),
-    Choice("Laser colour", laserColor, laserNames).color(laserSample),
+    Choice("Laser colour", laserColor, laserNames).partOf(laser).color(laserSample),
     Section("Effects"),
     Choice("Impact FX", impact, impactNames)
         .needs(needs<shotNeeds, particleNeeds, natives::particleStartAt>)

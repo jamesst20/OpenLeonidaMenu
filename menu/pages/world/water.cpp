@@ -169,7 +169,7 @@ constexpr Item items[] = {
     Toggle("Water force field", forceField)
         .needs(needs<menu::addresses::waterPush>)
         .about("The water moves away from you, down to the ground"),
-    Number("Force field size", fieldSize, fieldRange, " m").needs(needs<menu::addresses::waterPush>),
+    Number("Force field size", fieldSize, fieldRange, " m").partOf(forceField).needs(needs<menu::addresses::waterPush>),
 };
 
 } // namespace
