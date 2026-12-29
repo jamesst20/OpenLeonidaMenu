@@ -1,5 +1,7 @@
 #include "vehicle/ufo.hpp"
 
+#include "common/sound_volume.hpp"
+
 using namespace ol;
 
 bool ufoOn;
@@ -15,8 +17,14 @@ Step step;
 Vehicle helicopter;
 Shell saucer; /* around the helicopter */
 
+/* The game cannot silence a single helicopter. */
+SoundVolume helicopterSounds[] = {SoundVolume("vehicles_helis"), SoundVolume("vehicles_helis_rotor")};
+
 /* The helicopter stays when the player is in it, and looks like one again. */
 void end() {
+    for (SoundVolume &sounds : helicopterSounds) {
+        sounds.reset();
+    }
     saucer.takeOff();
     helicopter.remove();
     helicopter = {};
@@ -35,6 +43,9 @@ void saucerCame(const Entity &prop) {
         const Bounds bounds = propBounds(prop);
         saucer.put(prop, helicopter, {.offset = (bounds.min + bounds.max) * -0.5F});
         step = Step::Flying;
+        for (SoundVolume &sounds : helicopterSounds) {
+            sounds.set(0.0F);
+        }
     }
 }
 

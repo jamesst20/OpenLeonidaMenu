@@ -1,4 +1,5 @@
 #include "check.hpp"
+#include "common/sound_volume.hpp"
 #include "core/spawn_abi.hpp"
 #include "fake_entities.hpp"
 #include "fake_natives.hpp"
@@ -118,6 +119,37 @@ TEST(fliesAUfo) {
     CHECK_EQUAL(vehiclesDeleted, 1);
     test::frames(enoughFrames);
     CHECK_EQUAL(Attach::count, 1);
+}
+
+TEST(silencesTheHelicopterInTheUfo) {
+    constexpr int32_t enoughFrames = 30;
+    static menu::detail::SoundControl controls[2];
+    static int32_t added;
+    static int32_t removed;
+    static int32_t manager;
+    static void *pointer = &manager;
+    added = 0;
+    removed = 0;
+    controls[0].volume = 1.0F;
+    controls[1].volume = 1.0F;
+    openVehicles();
+    test::put(menu::addresses::soundCategories, &pointer);
+    test::put(
+        menu::addresses::soundControlAdd, +[](uintptr_t, uint32_t kind) {
+            constexpr uint32_t helicopters = 0xd48b614d;
+            constexpr uint32_t rotors = 0x3eb27392;
+            CHECK_EQUAL(kind, added == 0 ? helicopters : rotors);
+            return &controls[added++];
+        });
+    test::put(menu::addresses::soundControlRemove, +[](uintptr_t, menu::detail::SoundControl *) { removed++; });
+    CHECK(test::choose("Fly a UFO"));
+    test::frames(enoughFrames);
+    CHECK_EQUAL(added, 2);
+    CHECK_EQUAL(controls[0].volume, 0.0F);
+    CHECK_EQUAL(controls[1].volume, 0.0F);
+    CHECK_EQUAL(removed, 0);
+    CHECK(test::choose("Fly a UFO"));
+    CHECK_EQUAL(removed, 2);
 }
 
 TEST(stopsTheUfoWhileItLoads) {
