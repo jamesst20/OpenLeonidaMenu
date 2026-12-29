@@ -61,7 +61,7 @@ void start() {
     }
     nowPlaying.start();
     if (people.size() == 0) {
-        showHelp("There is nobody on foot to play it.");
+        showProblem("There is nobody on foot to play it.");
     }
 }
 
@@ -133,7 +133,7 @@ void openFavourites(const Page & /*page*/) {
     favourites = {.groups = {&group, 1}, .choose = choose, .needs = playNeeds};
     favourites.openGroup(favouritesPage, 0);
     if (size == 0) {
-        showHelp("You have no favourite clips yet.");
+        showProblem("You have no favourite clips yet.");
     }
 }
 

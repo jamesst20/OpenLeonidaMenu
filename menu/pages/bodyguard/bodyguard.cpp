@@ -78,7 +78,7 @@ void appeared(const Person &guard) {
         }
     } else {
         wanted = 0;
-        showHelp("The bodyguard did not load. Try again.");
+        showProblem("The bodyguard did not load. Try again.");
     }
 }
 
@@ -294,7 +294,7 @@ void changeFollowing() {
 void giveWeapon() {
     guards.forgetGone();
     if (guards.isEmpty() || guardWeapon() == Weapon::None) {
-        showHelp("Choose a weapon and spawn a bodyguard first.");
+        showProblem("Choose a weapon and spawn a bodyguard first.");
     }
     eachGuard([](const Person &guard) { arming.give(guard, guardWeapon()); });
 }
@@ -311,21 +311,21 @@ void reviveNear() {
         }
     });
     if (!any) {
-        showHelp("There is nobody dead next to you.");
+        showProblem("There is nobody dead next to you.");
     }
 }
 
 void deleteOne() {
     guards.forgetGone();
     if (!guards.remove(chosen - 1)) {
-        showHelp("There is no bodyguard with that number.");
+        showProblem("There is no bodyguard with that number.");
     }
 }
 
 void deleteAll() {
     wanted = 0;
     if (!guards.removeAll()) {
-        showHelp("There are no bodyguards.");
+        showProblem("There are no bodyguards.");
     }
 }
 
@@ -365,7 +365,7 @@ void sendAway() {
     }
     forgetOrders();
     if (people.isEmpty()) {
-        showHelp("Nobody follows you.");
+        showProblem("Nobody follows you.");
     }
 }
 
@@ -375,7 +375,7 @@ void deleteCompanions() {
         person.remove();
     }
     if (people.isEmpty()) {
-        showHelp("Nobody follows you.");
+        showProblem("Nobody follows you.");
     }
 }
 
@@ -385,7 +385,7 @@ void takeAlong() {
     vehicle = Player::current().vehicle();
     guards.forgetGone();
     if (!vehicle || guards.isEmpty()) {
-        showHelp("Get in a vehicle and spawn a bodyguard first.");
+        showProblem("Get in a vehicle and spawn a bodyguard first.");
         return;
     }
     eachGuard([](const Person &guard) {
@@ -469,7 +469,7 @@ constexpr Item items[] = {
     Section("Model"),
     Submenu("Pick model", modelPage)
         .shows(writeModel)
-        .disabledWhile(randomModels)
+        .disabledWhile(randomModels, "Turn off \"Random model per guard\" first")
         .about("Who new guards are; disabled while the row below is on"),
     Toggle("Random model per guard", randomModels).about("Police, emergency services and gangs"),
     Toggle("Random outfit per guard", randomOutfits)

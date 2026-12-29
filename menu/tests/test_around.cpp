@@ -190,7 +190,7 @@ TEST(leavesWhatSomeoneHoldsAlone) {
     CHECK(test::shows("Go there (20 m)"));
     put(1, unknown, 20.0F);
     CHECK(test::choose("Traffic cone"));
-    CHECK(test::game.help == "There is none of these left nearby.");
+    CHECK(test::game.message == "There is none of these left nearby.");
     CHECK(test::choose("Look again"));
     CHECK(!test::shows("Traffic cone"));
 }

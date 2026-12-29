@@ -20,7 +20,7 @@ Laid next; /* the one that still loads */
 
 void appeared(const Entity &object) {
     if (!object) {
-        showHelp("It did not load. Try again.");
+        showProblem("It did not load. Try again.");
         return;
     }
     natives::entityKeep.call(object, true, 0);
@@ -49,7 +49,7 @@ bool isGone(Laid &one, const Vec3 &feet) {
     }
     const Inventory inventory = Player::current().inventory();
     if (!inventory.giveItem(one.item, one.amount)) {
-        showHelp("You have no room for it.");
+        showProblem("You have no room for it.");
         one.isRefused = true;
         return false;
     }
@@ -64,22 +64,22 @@ void put(ItemId item, int32_t amount) {
     constexpr float below = 0.8F;
     const uint64_t model = modelOf(item);
     if (model == 0) {
-        showHelp("The game has no object for this one.");
+        showProblem("The game has no object for this one.");
         return;
     }
     if (laid.isFull()) {
-        showHelp("Pick up some of the others first.");
+        showProblem("Pick up some of the others first.");
         return;
     }
     const Player player = Player::current();
     const Vec3 forward = player.forward().horizontal();
     if (!player.canMoveBy(forward * distance)) {
-        showHelp("There is no room in front of you.");
+        showProblem("There is no room in front of you.");
         return;
     }
     const Vec3 step = {.x = forward.x * distance, .y = forward.y * distance, .z = -below};
     if (!requestProp({.model = model, .position = player.position() + step, .forward = forward}, appeared)) {
-        showHelp("Wait for the last object to appear.");
+        showProblem("Wait for the last object to appear.");
         return;
     }
     next = {.item = item, .amount = amount};

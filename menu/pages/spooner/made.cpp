@@ -3,7 +3,6 @@
 #include "common/entity_box.hpp"
 #include "common/entity_name.hpp"
 #include "common/fixed_list.hpp"
-#include "common/second_press.hpp"
 
 using namespace ol;
 
@@ -37,7 +36,7 @@ void bring(const Entity &entity) {
     constexpr Vec3 above = {.z = 1.0F};
     const Player player = Player::current();
     if (entity == player.vehicle()) {
-        showHelp("You are in it.");
+        showProblem("You are in it.");
         return;
     }
     entity.setPosition(alongGround(player.position(), player.forward().horizontal() * distance) + above);
@@ -118,7 +117,7 @@ class MadeRows {
     static void removeAll() {
         static SecondPress press;
         if (rows().rows_.isEmpty()) {
-            showHelp("Nothing to delete.");
+            showProblem("Nothing to delete.");
         } else if (press.confirms("Press again to delete all of them.")) {
             for (const Row &row : rows().rows_) {
                 row.entity.remove();
@@ -136,7 +135,7 @@ class MadeRows {
         } else if (row.act == Bring) {
             bring(row.entity);
         } else if (!row.entity.remove()) {
-            showHelp("You are in it.");
+            showProblem("You are in it.");
         }
     }
 

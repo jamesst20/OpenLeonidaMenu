@@ -163,7 +163,7 @@ TEST(keepsTheSkinOfPeopleWithoutTones) {
     slide("Skin tone", buttons::padRight, 1);
     test::frames(3);
     CHECK(mirror.wardrobe.worn().empty());
-    CHECK_EQUAL(test::game.help, "The skin tone cannot be changed now.");
+    CHECK_EQUAL(test::game.message, "The skin tone cannot be changed now.");
 }
 
 /* A face that nobody remembers making: the values of a console where one ear of Jason was large. */

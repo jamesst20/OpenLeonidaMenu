@@ -49,7 +49,7 @@ void goThere() {
     if (const Entity object = pick.one()) {
         Player::teleport(objectPosition(object.object()) + beside);
     } else {
-        showHelp("There is nothing nearby to use this on.");
+        showProblem("There is nothing nearby to use this on.");
     }
 }
 
@@ -67,7 +67,7 @@ void copy() {
     if (const Entity object = pick.one()) {
         spawnObject(object.model());
     } else {
-        showHelp("There is nothing nearby to use this on.");
+        showProblem("There is nothing nearby to use this on.");
     }
 }
 

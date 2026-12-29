@@ -232,7 +232,7 @@ TEST(oneGuardGetsOtherClothes) {
     CHECK(test::select("Guard (0 = all)"));
     test::press(buttons::padRight);
     CHECK(test::choose("Other clothes"));
-    CHECK_EQUAL(test::game.help, "There is no bodyguard with this number.");
+    CHECK_EQUAL(test::game.message, "There is no bodyguard with this number.");
     CHECK(test::select("Guard (0 = all)"));
     for (int32_t i = 0; i < 3; i++) {
         test::press(buttons::padLeft);

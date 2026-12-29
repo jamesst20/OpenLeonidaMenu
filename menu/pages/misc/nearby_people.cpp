@@ -110,7 +110,7 @@ void fightEachOther() {
         fight(people[i].asPerson(), people[i - 1].asPerson());
     }
     if (people.size() < 2) {
-        showHelp("It takes two to fight.");
+        showProblem("It takes two to fight.");
     }
 }
 

@@ -264,7 +264,7 @@ void switchAllOff() {
 
 void undoAllOff() {
     if (switchedOff.isEmpty()) {
-        showHelp("There is nothing to undo.");
+        showProblem("There is nothing to undo.");
         return;
     }
     /* What the user changed since stays as it is. */

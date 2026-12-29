@@ -20,7 +20,7 @@ int32_t nextCash; /* in the bag that still loads */
 
 void appeared(const Entity &prop) {
     if (!prop) {
-        showHelp("The bag did not load. Try again.");
+        showProblem("The bag did not load. Try again.");
         return;
     }
     natives::entityKeep.call(prop, true, 0);
@@ -40,18 +40,18 @@ void drop(int32_t cash) {
     constexpr float distance = 3.0F; /* metres */
     constexpr float below = 0.8F;
     if (dropped.isFull()) {
-        showHelp("Pick up some of the other bags first.");
+        showProblem("Pick up some of the other bags first.");
         return;
     }
     const Player player = Player::current();
     const Vec3 forward = player.forward().horizontal();
     if (!player.canMoveBy(forward * distance)) {
-        showHelp("There is no room in front of you.");
+        showProblem("There is no room in front of you.");
         return;
     }
     const Vec3 step = {.x = forward.x * distance, .y = forward.y * distance, .z = -below};
     if (!requestProp({.model = duffelBag, .position = player.position() + step, .forward = forward}, appeared)) {
-        showHelp("Wait for the last object to appear.");
+        showProblem("Wait for the last object to appear.");
         return;
     }
     nextCash = cash;

@@ -61,7 +61,7 @@ void enter(const Vehicle &vehicle, const char *otherwise) {
     if (vehicle) {
         Player::current().enter(vehicle, wantedSeat());
     } else {
-        showHelp(otherwise);
+        showProblem(otherwise);
     }
 }
 
@@ -99,7 +99,7 @@ class PersonalVehicles {
 
     void go() {
         if (marks_.isEmpty()) {
-            showHelp("The map shows no personal vehicle.");
+            showProblem("The map shows no personal vehicle.");
             return;
         }
         const GameMark now = GameMarks().find(marks_[personalChoice].number);

@@ -164,7 +164,7 @@ void armNearby() {
     armed.clear();
     eachNear(EntityKind::Person, radius, arm);
     if (armed.isEmpty()) {
-        showHelp("Nobody nearby can take a gun.");
+        showProblem("Nobody nearby can take a gun.");
     }
 }
 

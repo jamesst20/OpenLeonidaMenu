@@ -106,7 +106,7 @@ LentTies::Answer LentTies::borrow(const ClothesPiece &tie) {
             loan = {.outfit = Outfit::startLoading(wanted.model, wanted.variant), .start = frameNumber(), .wearer = {}};
         }
         if (!loan.outfit) {
-            showHelp("The game does not have this one.");
+            showProblem("The game does not have this one.");
             return Answer::Failed;
         }
     }
@@ -117,7 +117,7 @@ LentTies::Answer LentTies::borrow(const ClothesPiece &tie) {
         return Answer::Wait;
     }
     giveBack(loan);
-    showHelp("It did not load. Try again.");
+    showProblem("It did not load. Try again.");
     return Answer::Failed;
 }
 

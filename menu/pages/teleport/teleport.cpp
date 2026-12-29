@@ -18,7 +18,7 @@ void toWaypoint() {
     if (findWaypoint(waypoint)) {
         Player::teleport(waypoint, Arrival::Ground);
     } else {
-        showHelp("Set a waypoint on the map first.");
+        showProblem("Set a waypoint on the map first.");
     }
 }
 
@@ -61,13 +61,13 @@ void toObjective() {
     if (const GameMark objective = findObjective()) {
         teleportToMark(objective.position);
     } else {
-        showHelp("There is no objective on the map.");
+        showProblem("There is no objective on the map.");
     }
 }
 
 void goBack() {
     if (!Player::isTeleporting() && !Player::teleportBack()) {
-        showHelp("You have not teleported yet.");
+        showProblem("You have not teleported yet.");
     }
 }
 
@@ -78,7 +78,7 @@ void savePosition() {
 
 void toSavedPosition() {
     if (savedPosition.isEmpty()) {
-        showHelp("Save a position first.");
+        showProblem("Save a position first.");
     } else {
         Player::teleport(savedPosition.position());
     }

@@ -138,9 +138,9 @@ struct Seating {
 template <bool (*move)(const Seating &seating)> void changeSeat() {
     const Seating seating;
     if (!seating.vehicle) {
-        showHelp("Get in a vehicle first.");
+        showProblem("Get in a vehicle first.");
     } else if (!move(seating)) {
-        showHelp("There is no free seat.");
+        showProblem("There is no free seat.");
     }
 }
 
@@ -186,7 +186,7 @@ void bringVehicle() {
     const Player player = Player::current();
     const Vehicle vehicle = player.lastVehicle();
     if (!vehicle || player.vehicle()) {
-        showHelp("Get out of a vehicle first.");
+        showProblem("Get out of a vehicle first.");
         return;
     }
     vehicle.setPosition(alongGround(player.position(), player.forward().horizontal() * distance) + above);
@@ -197,7 +197,7 @@ void clone() {
     if (const Vehicle vehicle = Player::current().lastVehicle()) {
         spawnVehicle(static_cast<VehicleModel>(vehicle.model()));
     } else {
-        showHelp("You have not used a vehicle yet.");
+        showProblem("You have not used a vehicle yet.");
     }
 }
 

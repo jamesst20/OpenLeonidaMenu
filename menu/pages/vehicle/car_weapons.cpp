@@ -124,7 +124,7 @@ void fireMachineGun(const Vehicle &vehicle) {
     constexpr float flashStrength = 10.0F;
     static bool isLeft;
     if (!canFire(gun)) {
-        showHelp("The game has not loaded this weapon yet.");
+        showProblem("The game has not loaded this weapon yet.");
         return;
     }
     isLeft = !isLeft;
@@ -158,7 +158,7 @@ void dropBomb(const Vehicle &vehicle) {
     constexpr float lowest = 20.0F; /* metres, to be out of its reach */
     constexpr float below = 1.0F;
     if (vehicle.height() < lowest) {
-        showHelp("Fly higher to drop bombs.");
+        showProblem("Fly higher to drop bombs.");
         return;
     }
     const Vec3 belly = vehicle.position() + Vec3{.z = propBounds(vehicle).min.z - below};

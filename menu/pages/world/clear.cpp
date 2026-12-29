@@ -101,7 +101,7 @@ void frame() {
 
 void start() {
     if (!vehicles && !people && !animals && !objects) {
-        showHelp("Choose what to clear first.");
+        showProblem("Choose what to clear first.");
         return;
     }
     clearing = {

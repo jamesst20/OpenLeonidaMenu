@@ -175,7 +175,8 @@ TEST(comesBackWhenThereIsNoPlaceToStand) {
     CHECK(!visit.isRunning());
     CHECK_EQUAL(Freeze::args[2].u, 0);
     CHECK(placedAt().distance(fake::playerPosition) < 0.01F);
-    CHECK(test::game.help.find("cannot go in there") != std::string::npos);
+    test::frame();
+    CHECK(test::game.message.find("cannot go in there") != std::string::npos);
 }
 
 TEST(letsThePlayerGoWhenAVisitIsCancelled) {

@@ -305,7 +305,7 @@ void dropFromSky() {
     constexpr float height = 1200.0F; /* metres */
     const Player player = Player::current();
     if (player.vehicle()) {
-        showHelp("Get out of the vehicle first.");
+        showProblem("Get out of the vehicle first.");
         return;
     }
     if (player.inventory().amountOf(ItemId::Parachute) <= 0) {
