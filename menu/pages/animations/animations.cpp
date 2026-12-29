@@ -142,7 +142,9 @@ constexpr Item items[] = {
     Info("Playing now", [](TextWriter &out) { nowPlaying.write(out); }).needs(needs<menu::natives::animationProgress>),
     Choice("Play on", animated::playOn, animated::target::names)
         .about("Who does the animations; everybody must be on foot"),
-    Number("Radius (m)", animated::radius, animated::radiusRange).about("For Play on: all nearby peds"),
+    Number("Radius (m)", animated::radius, animated::radiusRange)
+        .partOf([] { return animated::playOn == animated::target::everybody; })
+        .about("For Play on: all nearby peds"),
     Submenu("Clips", clipsPage),
     Submenu("Favourite clips", favouritesPage),
     favouriteItem,

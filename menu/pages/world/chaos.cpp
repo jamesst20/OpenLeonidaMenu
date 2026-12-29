@@ -217,7 +217,9 @@ constexpr Item items[] = {
     Toggle("Chaos mode", chaosOn)
         .needs(needs<launchNeeds, strikeNeeds, natives::vehicleStartEngine>)
         .about("Something bad happens again and again, such as lightning or explosions"),
-    Number("Chaos every (s)", chaosSeconds, chaosRange).about("For Chaos mode: the time between two events"),
+    Number("Chaos every (s)", chaosSeconds, chaosRange)
+        .partOf(chaosOn)
+        .about("For Chaos mode: the time between two events"),
     Choice("Ped chaos", pedChaos::choice, pedChaos::names)
         .needs(needs<nearbyNeeds, fightNeeds>)
         .about("Riot: people fight each other; Aggressive: they attack you; Purge: both"),
@@ -250,9 +252,12 @@ constexpr Item items[] = {
         .about("Lightning hits people around you every 3 seconds"),
     Section("Zombies"),
     Toggle("Zombie mode", zombies::isOn).needs(needs<zombieNeeds>).about("Zombies come from all sides and attack you"),
-    Number("Zombies", zombies::most, zombies::mostRange).about("How many there can be at the same time"),
-    Choice("Spawn speed", zombies::spawnSpeed, zombies::spawnSpeedNames),
+    Number("Zombies", zombies::most, zombies::mostRange)
+        .partOf(zombies::isOn)
+        .about("How many there can be at the same time"),
+    Choice("Spawn speed", zombies::spawnSpeed, zombies::spawnSpeedNames).partOf(zombies::isOn),
     Choice("Difficulty", zombies::difficulty, zombies::difficultyNames)
+        .partOf(zombies::isOn)
         .about("Harder zombies have more health; Nightmare ones are also faster"),
 };
 

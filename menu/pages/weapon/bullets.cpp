@@ -94,7 +94,7 @@ constexpr Item items[] = {
     Choice("Explosive bullets", explosive, explosionNames)
         .needs(needs<shotNeeds, natives::pedExplosion>)
         .about("Your shots explode where they hit, but not close to you"),
-    Choice("Explosion size", size, sizeNames).withoutPosition(),
+    Choice("Explosion size", size, sizeNames).partOf([] { return explosive != 0; }).withoutPosition(),
     Toggle("One shot kill", oneShot)
         .needs(needs<shotNeeds, natives::entitySetHealth, natives::vehicleExplode>)
         .about("People you shoot die, and vehicles explode"),

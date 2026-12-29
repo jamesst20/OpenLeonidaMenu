@@ -106,6 +106,13 @@ constexpr Item items[] = {
     Toggle("Gravity gun (hold R2)", gravityGun)
         .needs(needs<cameraRayNeeds, natives::entitySetVelocity, addresses::entityObject>)
         .about("Lifts what you look at; let go of R2 to throw it; on foot only"),
+    Number("Launch power", launchPower, powerRange).partOf(gravityGun).about("How hard the gravity gun throws"),
+    Number("Grab reach (m)", grabReach, reachRange)
+        .partOf(gravityGun)
+        .about("How far away the gravity gun can grab something"),
+    Toggle("Pull in / out (L1 / R1)", canPull)
+        .partOf(gravityGun)
+        .about("Moves what you hold with the gravity gun closer or further away"),
     Choice("Shoot peds", shootPeople, shootPeopleNames)
         .needs(needs<shotNeeds, personNeeds>)
         .about("Every shot also throws a person or an animal"),
@@ -116,14 +123,12 @@ constexpr Item items[] = {
     Toggle("Hurt protected people, vehicles", hurtProtected)
         .needs(needs<hurtProtectedNeeds>)
         .about("Lets you hurt those the game protects; aim at them first"),
-    Section("Gravity gun"),
-    Number("Launch power", launchPower, powerRange).about("How hard the gravity gun throws"),
-    Number("Grab reach (m)", grabReach, reachRange).about("How far away the gravity gun can grab something"),
-    Toggle("Pull in / out (L1 / R1)", canPull).about("Moves what you hold with the gravity gun closer or further away"),
     Section("Melee"),
     Toggle("Super punch", superPunch).needs(punchNeeds).about("Your punches send people and vehicles flying"),
-    Number("Punch power", punchPower, punchRange).about("How far Super punch and Explosive punch throw"),
     Toggle("Explosive punch", explosivePunch).needs(punchNeeds).about("What you punch flies away and then explodes"),
+    Number("Punch power", punchPower, punchRange)
+        .partOf([] { return superPunch || explosivePunch; })
+        .about("How far Super punch and Explosive punch throw"),
     Toggle("One hit kill (melee)", deadlyPunch).needs(punchNeeds).about("Whoever you hit in a fight dies"),
 };
 

@@ -194,7 +194,7 @@ constexpr Item items[] = {
                      menu::natives::pedMeleeTarget, natives::entityHeight>)
         .about("Nothing hurts you, you jump high and far, and your punches throw people and cars"),
     Choice("Light aura", aura, auraNames).needs(needs<menu::natives::light>).about("A light that moves with you"),
-    Number("Aura range (m)", auraRange, auraRanges).needs(needs<menu::natives::light>),
+    Number("Aura range (m)", auraRange, auraRanges).partOf([] { return aura != 0; }).needs(needs<menu::natives::light>),
 };
 
 } // namespace

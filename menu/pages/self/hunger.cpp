@@ -190,20 +190,28 @@ constexpr Item items[] = {
         .onChange(fill)
         .needs(needs<Inventory::itemNeeds>)
         .about("Two meters run empty; food and drinks that you use fill them again"),
-    Action("Eat and drink", fill).about("Fills both meters without using any food"),
-    Toggle("Show it on the screen", isShown).about("Shows both meters beside the minimap"),
+    Action("Eat and drink", fill).partOf(isOn).about("Fills both meters without using any food"),
+    Toggle("Show it on the screen", isShown).partOf(isOn).about("Shows both meters beside the minimap"),
     Number("Warn below (%, 0 = never)", warnBelow, warnRange)
+        .partOf(isOn)
         .about("A message tells you when a meter falls below this"),
     Section("How fast"),
-    Number("Hungry after (minutes)", foodMinutes, minuteRange).about("How long a full food meter lasts"),
-    Number("Thirsty after (minutes)", drinkMinutes, minuteRange).about("How long a full water meter lasts"),
-    Number("Food fills (%)", foodPortion, portionRange).about("How much of the food meter one item fills"),
-    Number("Drink fills (%)", drinkPortion, portionRange).about("How much of the water meter one item fills"),
+    Number("Hungry after (minutes)", foodMinutes, minuteRange).partOf(isOn).about("How long a full food meter lasts"),
+    Number("Thirsty after (minutes)", drinkMinutes, minuteRange)
+        .partOf(isOn)
+        .about("How long a full water meter lasts"),
+    Number("Food fills (%)", foodPortion, portionRange).partOf(isOn).about("How much of the food meter one item fills"),
+    Number("Drink fills (%)", drinkPortion, portionRange)
+        .partOf(isOn)
+        .about("How much of the water meter one item fills"),
     Section("When empty"),
     Toggle("Lose health when empty", hurts)
+        .partOf(isOn)
         .needs(needs<Person::healthNeeds>)
         .about("An empty meter takes health every 5 seconds, but never kills you"),
-    Number("Health lost every 5 seconds (%)", harm, harmRange).needs(needs<Person::healthNeeds>),
+    Number("Health lost every 5 seconds (%)", harm, harmRange)
+        .partOf([] { return isOn && hurts; })
+        .needs(needs<Person::healthNeeds>),
 };
 
 } // namespace

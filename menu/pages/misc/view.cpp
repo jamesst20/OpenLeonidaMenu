@@ -160,7 +160,11 @@ constexpr Item viewItems[] = {
     Submenu("Player Camera", playerCameraPage),
     Submenu("Camera", cameraPage),
     Choice("Camera shake", shake, shakeNames).onChange(stopShake).needs(shakeNeeds),
-    Number("Shake amount", shakeAmount, amountRange).onChange(stopShake).needs(shakeNeeds).about("For Camera shake"),
+    Number("Shake amount", shakeAmount, amountRange)
+        .partOf([] { return shake != 0; })
+        .onChange(stopShake)
+        .needs(shakeNeeds)
+        .about("For Camera shake"),
 };
 
 constexpr Item effectItems[] = {

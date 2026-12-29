@@ -279,9 +279,10 @@ constexpr Item items[] = {
         .needs(needs<menu::natives::pedSetSweat>)
         .about("Keeps your sweat at the number below"),
     Number("Sweat (%)", sweat, sweatRange)
+        .partOf(lockSweat)
         .onChange(changeSweat)
         .needs(needs<menu::natives::pedSetSweat>)
-        .about("Changing it also switches Lock sweat on"),
+        .about("How much sweat stays on you"),
     Submenu("Wet, wounded, on fire", conditionPage),
     Submenu("Hunger and thirst", hungerPage),
 };
