@@ -81,6 +81,30 @@ TEST(theRowShowsWhichModelNewGuardsGet) {
     CHECK(test::choose("Random look per guard"));
 }
 
+TEST(thePickedModelIsStillThereNextTime) {
+    test::start();
+    test::openMenu();
+    CHECK(test::choose("Bodyguard Menu"));
+    CHECK(test::choose("Pick model"));
+    test::press(buttons::cross);
+    const char *const name = peopleGroups[0].entries[1].name;
+    CHECK(test::choose(name));
+    test::press(test::openCombo); /* closed, so that it is saved */
+    test::frame();
+    const std::string saved = test::game.saved;
+    CHECK(saved.find("guard_model=") != std::string::npos);
+
+    const auto rowShows = [](const char *settings, const std::string &value) {
+        test::start(settings);
+        test::openMenu();
+        CHECK(test::choose("Bodyguard Menu"));
+        test::frame();
+        return test::shows((">" + value + "<").c_str());
+    };
+    CHECK(rowShows(saved.c_str(), name));
+    CHECK(rowShows("guard_model=000000010000000200000003\n", "Random")); /* nobody in the lists */
+}
+
 TEST(guardsAttackEnemiesOnce) {
     const Person enemy = meet(PersonGroup::HatesPlayer);
     CHECK_EQUAL(attacks(), 1);

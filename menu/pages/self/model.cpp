@@ -3,6 +3,7 @@
 #include "adult/adult.hpp"
 #include "common/parts.hpp"
 #include "common/people.hpp"
+#include "common/saved_model.hpp"
 #include "self/body_shape.hpp"
 #include "self/body_sliders.hpp"
 #include "self/outfits.hpp"
@@ -23,16 +24,6 @@ bool swapsBody; /* also for people whose model would fit */
 bool keepWeapons;
 bool keepAfterDeath;
 bool keepForGood;
-
-/* The settings keep a model as the two halves of its hash. */
-uint64_t modelAt(List<const uint32_t> numbers, int32_t place) {
-    return (static_cast<uint64_t>(numbers[place * 2]) << 32U) | numbers[(place * 2) + 1];
-}
-
-void putModel(List<uint32_t> numbers, int32_t place, uint64_t model) {
-    numbers[place * 2] = static_cast<uint32_t>(model >> 32U);
-    numbers[(place * 2) + 1] = static_cast<uint32_t>(model);
-}
 
 /* --- Weapons --------------------------------------------------------------------------------- */
 
