@@ -33,6 +33,9 @@ bool jetpack;
 bool isJetpackFlying(const Player &player) {
     constexpr float standing = 1.6F; /* metres from the middle of the body to the ground */
     const bool canFly = jetpack && !player.vehicle();
+    if (canFly) {
+        hideButtons(buttons::r1); /* already for the take-off */
+    }
     const bool isUp = isFlying && player.height() >= standing;
     isFlying = canFly && (isUp || padInput().isHeld(buttons::r1));
     return isFlying;
