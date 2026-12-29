@@ -32,7 +32,7 @@ People chosenGuards() {
 }
 
 void showNobody() {
-    showHelp(chosenGuard == 0 ? "There are no bodyguards." : "There is no bodyguard with this number.");
+    showProblem(chosenGuard == 0 ? "There are no bodyguards." : "There is no bodyguard with this number.");
 }
 
 /* Shows in the world who it is. */
@@ -153,7 +153,7 @@ class Dresser {
         const uint32_t variant = order.variant == anyVariant ? randomVariant(guard_.model()) : order.variant;
         if (variant == 0 || !Outfit::exists(guard_.model(), variant)) {
             if (!order.isQuiet) {
-                showHelp("There are no other clothes for this one.");
+                showProblem("There are no other clothes for this one.");
             }
             return;
         }
@@ -181,7 +181,7 @@ void Dresser::start(uint32_t variant) {
 
 void wearChosen() {
     if (outfits.variant() == 0) {
-        showHelp("There are no other clothes for this one.");
+        showProblem("There are no other clothes for this one.");
     } else {
         dresser.start(outfits.variant());
     }
@@ -257,7 +257,7 @@ void WeaponCopy::start() {
     forget();
     weapon_ = Player::current().inventory().currentWeapon();
     if (weapon_ == Weapon::None) {
-        showHelp("Take a weapon in your hands first.");
+        showProblem("Take a weapon in your hands first.");
         return;
     }
     guards_ = chosenGuards();
@@ -268,7 +268,7 @@ void WeaponCopy::start() {
         }
     }
     if (step_ == Step::None) {
-        showHelp("There is no bodyguard who can carry it.");
+        showProblem("There is no bodyguard who can carry it.");
     }
 }
 

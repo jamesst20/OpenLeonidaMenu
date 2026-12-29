@@ -136,7 +136,7 @@ const char *const balanceNames[] = {"Off", "Wheelie", "Stoppie", "Two wheels L",
 void runTrick() {
     const Vehicle vehicle = Player::current().vehicle();
     if (!vehicle) {
-        showHelp("Get in a vehicle first.");
+        showProblem("Get in a vehicle first.");
         return;
     }
     doTrick(vehicle, trick);

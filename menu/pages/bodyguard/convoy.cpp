@@ -303,7 +303,7 @@ void appeared(const Vehicle &vehicle, VehicleResult /*result*/) {
     if (!vehicle) {
         isOn = false;
         giveUpAll();
-        showHelp("The car for your bodyguards did not load. Try another one.");
+        showProblem("The car for your bodyguards did not load. Try another one.");
     } else if (!isOn || !cars.add(ConvoyCar(vehicle, false))) {
         vehicle.remove();
     } else if (newPartCount > 0) {
@@ -477,16 +477,16 @@ void addNearestCar() {
     constexpr float nearest = 1.0F; /* metres */
     ConvoyCar *const old = carToReplace();
     if (cars.isFull()) {
-        showHelp("The convoy has no room for another car.");
+        showProblem("The convoy has no room for another car.");
         return;
     }
     if (!old && !hasGuardWithoutCar()) {
-        showHelp("You need another bodyguard for another car.");
+        showProblem("You need another bodyguard for another car.");
         return;
     }
     const Vehicle vehicle = findParkedCar(nearest, isFreeForConvoy);
     if (!vehicle) {
-        showHelp("There is no empty car near.");
+        showProblem("There is no empty car near.");
         return;
     }
     if (old) {

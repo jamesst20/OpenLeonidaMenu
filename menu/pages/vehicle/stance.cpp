@@ -230,7 +230,7 @@ void open(const Page & /*page*/) {
 /* The vehicle to change, or an empty one. */
 Vehicle vehicleToChange() {
     if (!shown) {
-        showHelp("Get in a vehicle first.");
+        showProblem("Get in a vehicle first.");
     }
     return shown;
 }

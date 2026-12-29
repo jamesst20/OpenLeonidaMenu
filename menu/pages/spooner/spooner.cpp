@@ -20,7 +20,7 @@ void hold(const Entity &prop) {
 
 void appeared(const Entity &prop) {
     if (!prop) {
-        showHelp("The object did not load. Try again.");
+        showProblem("The object did not load. Try again.");
         return;
     }
     natives::entityKeep.call(prop, true, 0);
@@ -30,19 +30,19 @@ void appeared(const Entity &prop) {
 
 void deleteLastObject() {
     if (!placed.removeLast()) {
-        showHelp("Nothing to delete.");
+        showProblem("Nothing to delete.");
     }
 }
 
 void deleteLastSpawned() {
     if (!deleteLastPed()) {
-        showHelp("Nobody to delete.");
+        showProblem("Nobody to delete.");
     }
 }
 
 void deleteSpawnedPeds() {
     if (!deleteAllPeds()) {
-        showHelp("Nobody to delete.");
+        showProblem("Nobody to delete.");
     }
 }
 
@@ -158,7 +158,7 @@ void spawnObject(uint64_t model) {
     const Vec3 forward = player.forward();
     const Vec3 step = {.x = forward.x * distance, .y = forward.y * distance, .z = -below};
     if (!requestProp({.model = model, .position = player.position() + step, .forward = forward}, appeared)) {
-        showHelp("Wait for the last object to appear.");
+        showProblem("Wait for the last object to appear.");
     }
 }
 

@@ -58,13 +58,13 @@ class ClothesChange {
                 remember(person);
             }
             if (!person.clothes().strip()) {
-                showHelp("No ped was stripped");
+                showProblem("No ped was stripped");
             }
             return;
         }
         const Undressed *const saved = savedFor(person);
         if (saved && !person.clothes().change(saved->garments, {})) {
-            showHelp("The game did not accept these clothes.");
+            showProblem("The game did not accept these clothes.");
         }
     }
 
@@ -153,7 +153,7 @@ void stripMe() {
 
 void dressMe() {
     if (!clothesChange.dress(Player::current())) {
-        showHelp("There are no clothes to put back.");
+        showProblem("There are no clothes to put back.");
     }
 }
 
@@ -161,7 +161,7 @@ void stripBodyguards() {
     strippedGuards = 0;
     eachGuard(addGuardToStrip);
     if (strippedGuards == 0) {
-        showHelp("There are no bodyguards.");
+        showProblem("There are no bodyguards.");
     }
 }
 
@@ -212,7 +212,7 @@ void chooseTwerk() {
         }
     }
     if (twerkPeople.isEmpty()) {
-        showHelp("There is nothing nearby to use this on.");
+        showProblem("There is nothing nearby to use this on.");
         return;
     }
     twerkLoader.load(twerkClip);

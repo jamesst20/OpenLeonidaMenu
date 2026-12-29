@@ -176,7 +176,7 @@ TEST(tellsWhetherATrailerIsOn) {
     CHECK_EQUAL(Attach::args[2].u, Vehicles::handle(0).lo);
     HasTrailer::result = 1;
     test::frames(25);
-    CHECK(test::game.help != "The trailer is on.");
+    CHECK(test::game.message != "The trailer is on.");
     test::frames(10);
-    CHECK_EQUAL(test::game.help, "The trailer is on.");
+    CHECK_EQUAL(test::game.message, "The trailer is on.");
 }

@@ -33,7 +33,7 @@ const char *reasonAgainst(const MissionPart &part) {
 void MissionReplay::start(const MissionPart &part) {
     part_ = readAgain(part);
     if (const char *const reason = reasonAgainst(part_)) {
-        showHelp(reason);
+        showProblem(reason);
         return;
     }
     pending_[RecordField] = part_.record;
@@ -42,7 +42,7 @@ void MissionReplay::start(const MissionPart &part) {
     switchScript(part_, true);
     if (!readPart().isOffered) {
         forget();
-        showHelp("The game did not accept it.");
+        showProblem("The game did not accept it.");
         return;
     }
     menu::natives::missionFlagClear.call(part_.record, doneFlag);
@@ -52,17 +52,17 @@ void MissionReplay::start(const MissionPart &part) {
 
 void MissionReplay::putBack() {
     if (!isPending()) {
-        showHelp("No mission is replayed.");
+        showProblem("No mission is replayed.");
         return;
     }
     if (readPart().isRunning) {
-        showHelp("Leave the mission first.");
+        showProblem("Leave the mission first.");
         return;
     }
     if (!part_.isOpen()) {
         /* Another save was loaded, in which it was not reached yet. */
         forget();
-        showHelp("The game changed this mission since. It stays as it is.");
+        showProblem("The game changed this mission since. It stays as it is.");
         return;
     }
     if (isUndone() && !part_.isDone()) {

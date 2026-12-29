@@ -111,11 +111,11 @@ TEST(givesTheEngineOfAnotherVehicleAndTheOwnOneBack) {
     CHECK(test::choose("Its own sound"));
     CHECK(playing.sound == &engines[0]);
     CHECK_EQUAL(changes, 1);
-    CHECK(test::game.help.find("its own sound again") != std::string::npos);
+    CHECK(test::game.message.find("its own sound again") != std::string::npos);
     chooseFrom(VehicleKind::Super, 0);
     CHECK(playing.sound == &engines[1]);
     CHECK_EQUAL(changes, 2);
-    CHECK(test::game.help.find(groupOf(VehicleKind::Super).entries[0].name) != std::string::npos);
+    CHECK(test::game.message.find(groupOf(VehicleKind::Super).entries[0].name) != std::string::npos);
 }
 
 TEST(showsWhoseEngineItIsOnTheRow) {
@@ -144,5 +144,5 @@ TEST(leavesTheEngineSoundWhenItCannotChange) {
     playing.sound = &engines[0];
     chooseFrom(VehicleKind::Super, 1); /* it has none */
     CHECK_EQUAL(changes, 0);
-    CHECK(test::game.help.find("sounds like") == std::string::npos);
+    CHECK(test::game.message.find("sounds like") == std::string::npos);
 }

@@ -100,5 +100,5 @@ TEST(saysWhenThereIsNoPersonalVehicle) {
     openPage();
     CHECK(test::choose("Teleport to vehicles"));
     CHECK(test::choose("Personal vehicle"));
-    CHECK(test::game.help.find("no personal vehicle") != std::string::npos);
+    CHECK(test::game.message.find("no personal vehicle") != std::string::npos);
 }

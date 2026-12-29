@@ -395,7 +395,7 @@ TEST(saysWhenABodyDoesNotLoad) {
     test::frames(310);
     CHECK_EQUAL(Wear::count, 0);
     CHECK_EQUAL(openLists, 0);
-    CHECK_EQUAL(test::game.help, "The body did not load. Try again.");
+    CHECK_EQUAL(test::game.message, "The body did not load. Try again.");
 }
 
 TEST(slidersAddToTheNormalBody) {
@@ -457,9 +457,9 @@ TEST(findsAPartBehindManyOthers) {
 /* The first press only asks. */
 static void clearSlot() {
     CHECK(test::choose("Clear this slot"));
-    CHECK(test::game.help.find("Press again to clear") != std::string::npos);
+    CHECK(test::game.message.find("Press again to clear") != std::string::npos);
     CHECK(test::choose("Clear this slot"));
-    CHECK_EQUAL(test::game.help, "The slot is empty now.");
+    CHECK_EQUAL(test::game.message, "The slot is empty now.");
 }
 
 TEST(savesABodyAndUsesItAgain) {
@@ -468,7 +468,7 @@ TEST(savesABodyAndUsesItAgain) {
     test::frame();
     CHECK(test::shows("Empty"));
     CHECK(test::choose("Use saved body"));
-    CHECK_EQUAL(test::game.help, "This slot is empty.");
+    CHECK_EQUAL(test::game.message, "This slot is empty.");
 
     change("Muscle", buttons::padRight);
     change("Biceps", buttons::padRight, 4);
@@ -488,12 +488,12 @@ TEST(savesABodyAndUsesItAgain) {
     CHECK_EQUAL(bodySize(), 0.1F);
 
     CHECK(test::choose("Save current body here"));
-    CHECK(test::game.help.find("Press again to replace") != std::string::npos);
+    CHECK(test::game.message.find("Press again to replace") != std::string::npos);
     clearSlot();
     test::frame();
     CHECK(test::shows("Empty"));
     CHECK(test::choose("Clear this slot"));
-    CHECK_EQUAL(test::game.help, "This slot is empty.");
+    CHECK_EQUAL(test::game.message, "This slot is empty.");
     CHECK(test::choose("Reset body"));
     test::frames(3);
 }
@@ -536,7 +536,7 @@ TEST(aSavedBodyIsForOneCharacter) {
     CHECK(test::choose("Body shape"));
     CHECK(test::choose("Use saved body"));
     test::frames(3);
-    CHECK_EQUAL(test::game.help, "This body does not fit this character.");
+    CHECK_EQUAL(test::game.message, "This body does not fit this character.");
     CHECK_EQUAL(Wear::count, 0);
     clearSlot();
 }
@@ -829,7 +829,7 @@ TEST(givesUpWhenTheGameDoesNotKeepTheBuild) {
         });
     test::frames(2000);
     CHECK_EQUAL(Wear::count, 3);
-    CHECK_EQUAL(test::game.help, "The game does not keep the body of this rating.");
+    CHECK_EQUAL(test::game.message, "The game does not keep the body of this rating.");
     CHECK_EQUAL(openLists, 0);
 }
 

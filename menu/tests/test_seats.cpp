@@ -83,7 +83,7 @@ TEST(staysWhenSomebodySitsBeside) {
     putSomebodyAt(car, seats::passenger);
     CHECK(test::choose("Climb over to the seat beside me"));
     CHECK_EQUAL(ShiftSeat::count, 0);
-    CHECK(test::game.help == "There is no free seat.");
+    CHECK(test::game.message == "There is no free seat.");
 }
 
 TEST(sitsInTheBack) {

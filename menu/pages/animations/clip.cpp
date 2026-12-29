@@ -66,7 +66,7 @@ void ClipLoader::update() {
         ready_();
     } else if (frameNumber() - askedAt_ > mostFrames) {
         wanted_ = {};
-        showHelp("The animation did not load.");
+        showProblem("The animation did not load.");
     } else {
         menu::natives::animationLoad.call(wanted_.file);
     }

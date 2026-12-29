@@ -18,7 +18,7 @@ class Deposit {
   public:
     void start(Account account, int64_t amount) {
         if (isBusy()) {
-            showHelp("The last amount is still being added.");
+            showProblem("The last amount is still being added.");
             return;
         }
         account_ = account;
@@ -48,7 +48,7 @@ class Deposit {
 
   private:
     void stop(const char *reason) {
-        showHelp(reason);
+        showProblem(reason);
         left_ = 0;
     }
 
@@ -100,7 +100,7 @@ void take(Account account, MoneyLock &lock) {
     if (wanted > 0 && player.takeMoney(wanted, account)) {
         lock.keep(money - wanted);
     } else {
-        showHelp("The game did not take the money.");
+        showProblem("The game did not take the money.");
     }
 }
 

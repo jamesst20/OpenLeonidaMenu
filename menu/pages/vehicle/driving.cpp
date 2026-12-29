@@ -40,7 +40,7 @@ void boost() {
     if (const Vehicle vehicle = Player::current().vehicle()) {
         vehicle.push(vehicle.forward(), speed);
     } else {
-        showHelp("Get in a vehicle first.");
+        showProblem("Get in a vehicle first.");
     }
 }
 

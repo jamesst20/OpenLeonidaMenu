@@ -638,9 +638,9 @@ void clearOutfit() {
 
 void wearOutfit(const SavedOutfit &outfit) {
     if (outfit.isEmpty()) {
-        showHelp("This slot is empty.");
+        showProblem("This slot is empty.");
     } else if (outfit.madeFor() != Dresser::clothes().madeFor()) {
-        showHelp("This outfit does not fit this character.");
+        showProblem("This outfit does not fit this character.");
     } else {
         outfit.load();
     }

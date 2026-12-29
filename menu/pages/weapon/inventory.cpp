@@ -27,7 +27,7 @@ class Storing {
             triesLeft_ += isWanted(carried) ? 1 : 0;
         }
         if (triesLeft_ == 0) {
-            showHelp("You carry no other guns of your own.");
+            showProblem("You carry no other guns of your own.");
         }
     }
 
@@ -41,7 +41,11 @@ class Storing {
         stored_ += isStored ? 1 : 0;
         if (!isStored || triesLeft_ == 0) {
             triesLeft_ = 0;
-            showHelp(stored_ > 0 ? "Your other guns are in your storage." : "The game did not accept it.");
+            if (stored_ > 0) {
+                showHelp("Your other guns are in your storage.");
+            } else {
+                showProblem("The game did not accept it.");
+            }
         }
     }
 
@@ -73,7 +77,7 @@ void equipNext() {
     const CarriedWeapons carried = carriedWeapons();
     const Weapon held = inventory.currentWeapon();
     if (carried.isEmpty()) {
-        showHelp("You carry no weapon.");
+        showProblem("You carry no weapon.");
         return;
     }
     int32_t next = 0;
@@ -88,7 +92,7 @@ void equipNext() {
 void saveLoadout() {
     const Loadout carried = playerLoadout();
     if (carried.isEmpty()) {
-        showHelp("You carry no weapon.");
+        showProblem("You carry no weapon.");
         return;
     }
     const List<uint32_t> places = loadout;
@@ -106,7 +110,7 @@ void restoreLoadout() {
         }
     }
     if (weapons.isEmpty()) {
-        showHelp("Save a loadout first.");
+        showProblem("Save a loadout first.");
     } else {
         giveMissingWeapons(weapons);
     }
@@ -114,7 +118,7 @@ void restoreLoadout() {
 
 void giveParachute() {
     if (!Player::current().inventory().giveItem(ItemId::Parachute)) {
-        showHelp("You have no room for a parachute.");
+        showProblem("You have no room for a parachute.");
     }
 }
 

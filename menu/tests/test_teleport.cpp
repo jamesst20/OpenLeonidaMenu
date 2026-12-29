@@ -74,7 +74,7 @@ TEST(asksForAWaypoint) {
     start();
     openTeleport();
     CHECK(test::choose("Teleport to waypoint"));
-    CHECK(test::game.help.find("Set a waypoint") != std::string::npos);
+    CHECK(test::game.message.find("Set a waypoint") != std::string::npos);
     CHECK_EQUAL(Freeze::count, 0);
 }
 
@@ -94,7 +94,7 @@ TEST(teleportsBack) {
     start();
     openTeleport();
     CHECK(test::choose("Teleport back"));
-    CHECK(test::game.help.find("not teleported yet") != std::string::npos);
+    CHECK(test::game.message.find("not teleported yet") != std::string::npos);
     mark(100.0F, -200.0F);
     CHECK(test::choose("Teleport to waypoint"));
     test::frames(20);
@@ -140,7 +140,7 @@ TEST(goesToTheSavedPositionAfterARestart) {
     start("");
     openTeleport();
     CHECK(test::choose("Teleport to saved position"));
-    CHECK_EQUAL(test::game.help, "Save a position first.");
+    CHECK_EQUAL(test::game.message, "Save a position first.");
     CHECK(test::choose("Save current position"));
     test::press(test::openCombo);
     const std::string saved = test::game.saved;

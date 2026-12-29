@@ -128,7 +128,7 @@ TEST(marksTheStartOfAMission) {
     test::press(buttons::circle);
     CHECK(test::choose("Nowhere"));
     CHECK(test::choose("Go to its start"));
-    CHECK(test::game.help.find("no place") != std::string::npos);
+    CHECK(test::game.message.find("no place") != std::string::npos);
     test::frames(teleportFrames);
     CHECK_EQUAL(Place::count, 0);
 }
@@ -189,7 +189,7 @@ void backToMissions() {
 }
 
 bool helpHas(const char *text) {
-    return test::game.help.find(text) != std::string::npos;
+    return test::game.message.find(text) != std::string::npos;
 }
 
 constexpr uint32_t doneFlags = FakeMissions::open | FakeMissions::done;

@@ -83,10 +83,10 @@ void changeAutoDrive() {
         driver.stop();
     } else if (!vehicle || menu::natives::pedSeat.call<int32_t>(player) != seats::driver) {
         autoDrive = false;
-        showHelp("Sit at the wheel of a vehicle first.");
+        showProblem("Sit at the wheel of a vehicle first.");
     } else if (!findWaypoint(destination)) {
         autoDrive = false;
-        showHelp("Set a waypoint on the map first.");
+        showProblem("Set a waypoint on the map first.");
     } else {
         destination.z = vehicle.position().z + 1.0F;
         driver.start(vehicle, destination);

@@ -157,5 +157,5 @@ TEST(anItemWithoutAModelCannotLieOnTheGround) {
     CHECK(test::choose("Muesli"));
     test::frames(20);
     CHECK_EQUAL(made, 0);
-    CHECK(test::game.help.find("no object") != std::string::npos);
+    CHECK(test::game.message.find("no object") != std::string::npos);
 }

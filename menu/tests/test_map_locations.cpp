@@ -113,7 +113,7 @@ TEST(theWaypointIsNoObjective) {
     FakeMarks::followed = FakeMarks::number(1);
     openTeleport();
     CHECK(test::choose("Teleport to objective"));
-    CHECK(test::game.help.find("no objective") != std::string::npos);
+    CHECK(test::game.message.find("no objective") != std::string::npos);
     CHECK_EQUAL(Place::count, 0);
 }
 

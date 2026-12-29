@@ -130,7 +130,11 @@ void give(const CatalogEntry &entry) {
         return;
     }
     const bool isGiven = Player::current().inventory().giveItem(static_cast<ItemId>(entry.id), amount);
-    showHelp(isGiven ? "It is in your inventory." : "The game did not accept it.");
+    if (isGiven) {
+        showHelp("It is in your inventory.");
+    } else {
+        showProblem("The game did not accept it.");
+    }
 }
 
 void openGroups(const Page & /*page*/) {

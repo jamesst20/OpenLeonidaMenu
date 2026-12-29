@@ -108,7 +108,7 @@ char ownText[characters + 1];
 
 void useText(const char *text) {
     if (!plate::write(Player::current().lastVehicle(), text)) {
-        showHelp("There is no vehicle with a license plate.");
+        showProblem("There is no vehicle with a license plate.");
     }
 }
 
