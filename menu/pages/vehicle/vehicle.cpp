@@ -93,7 +93,7 @@ constexpr Item items[] = {
     Toggle("Max performance", maxPerformance)
         .needs(needs<Vehicle::partNeeds>)
         .about("The best brakes, gearbox and turbo while you drive; then it gets its own back"),
-    Submenu("Engine sound", engineSoundPage).about("Your vehicle sounds like another one"),
+    Submenu("Engine sound", engineSoundPage).shows(writeEngineSound).about("Your vehicle sounds like another one"),
     Action("Max out nearby cars (chrome)", maxOutNearby)
         .needs(needs<Vehicle::partNeeds, nearbyNeeds>)
         .about("The best parts and chrome for all other vehicles within 40 m"),

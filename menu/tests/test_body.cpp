@@ -363,6 +363,8 @@ TEST(doesNotSaveTheBodyOfSomebodyElse) {
     CHECK_EQUAL(Wear::count, 1);
     test::press(buttons::circle);
     test::press(buttons::circle);
+    test::frame();
+    CHECK(test::shows(">Jason Duval<"));
     CHECK(test::choose("Body shape"));
     change("Muscle", buttons::padRight);
     CHECK_EQUAL(Wear::count, 2);

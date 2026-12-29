@@ -79,6 +79,13 @@ bool isReplaceable(uintptr_t sounds) {
     return now.voice == 0 || memory::read<uint32_t>(now.voice + stateAt) == isPlaying;
 }
 
+/* The last vehicle that got the sound of another one. */
+struct Borrowed {
+    Vehicle vehicle;
+    VehicleModel model = VehicleModel::None;
+};
+Borrowed borrowed;
+
 /* Tells the player when it worked. */
 void useEngineOf(const Vehicle &vehicle, VehicleModel model, const char *success) {
     auto *const set =
@@ -95,6 +102,7 @@ void useEngineOf(const Vehicle &vehicle, VehicleModel model, const char *success
         showHelp("The sound of this vehicle cannot be changed now.");
     } else {
         set(sounds, &engine, false, 0, nullptr);
+        borrowed = {.vehicle = vehicle, .model = model};
         showHelp(success);
     }
 }
@@ -133,3 +141,13 @@ void openGroups(const Page & /*page*/) {
 } // namespace
 
 Page engineSoundPage = {.title = "Engine sound", .opened = openGroups, .keepsRows = true};
+
+void writeEngineSound(TextWriter &out) {
+    const Vehicle vehicle = Player::current().vehicle();
+    if (!vehicle) {
+        return;
+    }
+    const bool isBorrowed = vehicle == borrowed.vehicle && borrowed.model != static_cast<VehicleModel>(vehicle.model());
+    const VehicleInfo *const info = isBorrowed ? infoOf(borrowed.model) : nullptr;
+    out.append(info ? nameOf(*info) : "Its own");
+}
