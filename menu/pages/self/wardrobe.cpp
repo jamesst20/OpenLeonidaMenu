@@ -362,7 +362,7 @@ void openGroup(const Page &page) {
     }
     for (const Slot &slot : group.slots) {
         Page &slotPage = slotPages[slotIndex++];
-        slotPage = {.title = slot.label, .items = noClothes, .opened = openSlot};
+        slotPage = {.title = slot.label, .items = noClothes, .opened = openSlot, .picture = Shelf::pictureOf};
         if (slot.madeFor == MadeFor::Anyone || slot.madeFor == wearer) {
             groupItems[used++] = Submenu(slot.label, slotPage);
         }
@@ -409,7 +409,12 @@ Page tattoosPage = {
         [](const Page & /*page*/) {
             int32_t used = 0;
             for (int32_t i = 0; i < count(areas); i++) {
-                areaPages[i] = {.title = areas[i].label, .items = noClothes, .opened = openArea};
+                areaPages[i] = {
+                    .title = areas[i].label,
+                    .items = noClothes,
+                    .opened = openArea,
+                    .picture = Shelf::pictureOf,
+                };
                 tattooItems[used++] = Submenu(areas[i].label, areaPages[i]);
             }
             tattooItems[used++] = Action("Remove all tattoos", removeTattoos).needs(needs<Clothes::needs>);
@@ -483,6 +488,7 @@ Page wornPage = {
             }));
             wornPage.items = shelf.rowsToTakeOff();
         },
+    .picture = Shelf::pictureOf,
 };
 
 /* --- Random outfit --------------------------------------------------------------------------- */
