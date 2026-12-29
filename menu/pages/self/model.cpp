@@ -764,7 +764,7 @@ constexpr Item items[] = {
         .about("Play as other people or animals; your own body may stay where it is"),
     Toggle("Swap the whole body", swapsBody)
         .needs(playAsWholeNeeds)
-        .about("For free roam: your own body stays behind. Switch it off before a mission to get it back"),
+        .about("Your own body stays behind. Switch it off before a mission or to change between Jason and Lucia"),
     Submenu("Favourite models", favouritesPage).needs(modelNeeds),
     Action("Add or remove my model as favourite", changeFavourite),
     Action("Random model", chooseRandom).needs(modelNeeds),
