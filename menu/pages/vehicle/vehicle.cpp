@@ -101,7 +101,7 @@ constexpr Item items[] = {
     Toggle("Fly a UFO", ufoOn)
         .onChange(switchUfo)
         .needs(needs<ufoNeeds>)
-        .about("A helicopter that looks like a UFO; Off takes it away unless you are in it"),
+        .about("A helicopter that looks like a UFO; all helicopters are silent while you have it"),
     Section("Something else to drive"),
     Choice("Disguise my vehicle", disguise::choice, disguise::names)
         .needs(needs<disguise::needs>)
