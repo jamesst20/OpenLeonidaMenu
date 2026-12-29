@@ -229,6 +229,15 @@ void addAttacker(const Person &person) {
     prepareFighter(person, PersonGroup::HatesPlayer, accuracy);
 }
 
-const Feature otherPedsFeature = {.settings = settings, .init = reset, .frame = frame};
+const Feature otherPedsFeature = {
+    .settings = settings,
+    .init = reset,
+    .frame = frame,
+    .stop =
+        [] {
+            deleteAll();
+            return true;
+        },
+};
 
 const Page otherPedsPage = {.title = "Other peds", .items = items};

@@ -135,3 +135,20 @@ TEST(saysWhenNothingWasMade) {
     CHECK(test::choose("Everything I spawned"));
     CHECK(test::shows("spawned yet"));
 }
+
+TEST(nothingIsLeftForTheNextBuildButVehicles) {
+    openPage();
+    Objects::set(1, kindField, EntityKind::Vehicle);
+    test::put(
+        addresses::entityDelete, +[](uintptr_t object) {
+            if (Objects::object(0) == object) {
+                deleted[0]++;
+                forgetMade();
+                rememberMade(Objects::entity(1));
+            }
+        });
+    test::game.host.shared->leave.isAsked = 1;
+    test::frames(120);
+    CHECK(test::game.host.shared->leave.stage == LeaveBox::Stage::Gone);
+    CHECK((deleted == std::array{1, 0, 0}));
+}
