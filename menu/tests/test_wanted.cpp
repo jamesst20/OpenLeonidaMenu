@@ -128,6 +128,20 @@ TEST(repeatsThePoliceDifficultyAndResetsIt) {
     CHECK_EQUAL(ResetDifficulty::count, 1);
 }
 
+TEST(crimesAddNoStarsWhileThePoliceIgnoreThePlayer) {
+    openWanted(0);
+    CHECK(test::choose("Police ignore me"));
+    CHECK_EQUAL(IgnoredByPolice::args[2].u, 1);
+    const auto calls = IgnoreCrimes::count;
+    test::frames(3);
+    CHECK_EQUAL(IgnoreCrimes::count, calls + 3);
+    CHECK(test::choose("Police ignore me"));
+    const auto last = IgnoreCrimes::count;
+    test::frames(3);
+    CHECK_EQUAL(IgnoreCrimes::count, last);
+    CHECK_EQUAL(IgnoredByPolice::args[2].u, 0);
+}
+
 TEST(countsNoCrimesUntilItIsOffAgain) {
     openWanted(0);
     CHECK(test::choose("Crimes add no stars"));
