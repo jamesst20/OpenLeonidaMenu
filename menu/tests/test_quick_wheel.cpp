@@ -117,7 +117,7 @@ TEST(theQuickWheelSwitchesAMod) {
     CHECK(!godMode()->toggle());
     CHECK(test::choose("Quick wheel"));
     test::frame();
-    CHECK(test::shows(">1 of 8<"));
+    CHECK(test::shows(">1 of 40<"));
 }
 
 TEST(theQuickWheelSlowsTheGameLikeTheMenu) {
