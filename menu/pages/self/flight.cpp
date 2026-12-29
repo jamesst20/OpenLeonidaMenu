@@ -196,6 +196,8 @@ class Smash {
         }
     }
 
+    [[nodiscard]] bool isRunning() const { return step_ != Step::None; }
+
     void update(const Player &player) {
         if (step_ == Step::Lift) {
             lift(player);
@@ -393,6 +395,7 @@ constexpr Item items[] = {
 const Feature flightFeature = {
     .init = [] { wasUnderWater = true; }, /* it may still be on from the last time */
     .frame = frame,
+    .stop = [] { return !smash.isRunning(); },
 };
 
 const Page flightPage = {.title = "Walk on water / air, flight", .items = items};

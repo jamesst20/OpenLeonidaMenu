@@ -132,6 +132,7 @@ class NearbySwitch {
     /* Call every frame. */
     static void updateAll(ol::List<NearbySwitch *const> switches);
     static void forgetAll(ol::List<NearbySwitch *const> switches);
+    static void switchOffAll(ol::List<NearbySwitch *const> switches);
 
     template <NearbySwitch &self> static constexpr ol::Item item(const char *label, const ol::OffsetId *needs) {
         return ol::Toggle(label, self.isOn_).onChange([] { self.change(); }).needs(needs);
@@ -141,6 +142,7 @@ class NearbySwitch {
     void change();
     void update();
     void forget();
+    void switchOff();
 
     NearbyPick &pick_;
     Apply apply_;

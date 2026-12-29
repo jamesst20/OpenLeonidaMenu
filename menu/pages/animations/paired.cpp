@@ -151,6 +151,11 @@ const Feature pairedFeature = {
     .settings = settings,
     .init = [] { loader.cancel(); },
     .frame = [] { loader.update(); },
+    .stop =
+        [] {
+            loader.cancel();
+            return true;
+        },
 };
 
 const Page pairedPage = {.title = "Paired animations", .items = items};

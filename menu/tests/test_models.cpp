@@ -303,3 +303,17 @@ TEST(aNewBodyFromTheMenuIsNotANewStart) {
     test::press(buttons::circle);
     playAsMyself();
 }
+
+TEST(theNextBuildFindsTheOwnModel) {
+    openWithFavourite(abel);
+    CHECK(test::choose("Favourite models"));
+    CHECK(test::choose("Abel"));
+    test::frames(3);
+    CHECK_EQUAL(model(), abel);
+    test::game.host.shared->leave.isAsked = 1;
+    test::frames(30);
+    CHECK_EQUAL(model(), jason);
+    CHECK(test::game.host.shared->leave.stage == LeaveBox::Stage::Leaving);
+    test::frames(300);
+    CHECK(test::game.host.shared->leave.stage == LeaveBox::Stage::Gone);
+}
