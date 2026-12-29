@@ -126,11 +126,15 @@ TEST(changesTheLookOfAGun) {
     test::start();
     const Range range;
     openEditor();
+    CHECK(test::shows(">None<"));
+    CHECK(!test::shows(">Type 2<"));
     test::choose("Camo");
     test::choose("Type 2");
     waitForChange();
     CHECK(range.gun.worn() == std::vector<uint32_t>({Short, Dots}));
     test::press(buttons::circle);
+    test::frame();
+    CHECK(test::shows(">Type 2<"));
 
     test::select("Camo layout");
     test::press(buttons::padRight);

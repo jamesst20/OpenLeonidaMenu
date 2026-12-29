@@ -312,6 +312,31 @@ Texture pictureOfShown(const Item &item) {
     return item.hasContext() ? pictureOf(item.context<ShownPart>().part) : Texture{};
 }
 
+/* Writes what the vehicle has in a slot, by the name on the page of the slot. Nothing for what is not there. */
+void writeWorn(TextWriter &out, const Item &item) {
+    const auto &slot = item.context<Slot>();
+    const VehiclePart worn = garage.vehicle().partIn(slot.slot);
+    if (!worn) {
+        out.append(slot.isRemovable ? "None" : "");
+        return;
+    }
+    if (const char *const name = nameOf(worn)) {
+        out.append(name);
+        return;
+    }
+    if (offerOf(slot) != Offer::Fitting) {
+        return;
+    }
+    int32_t number = 0;
+    for (const VehiclePart &part : garage.fitting()) {
+        number += part.slot == slot.slot && !nameOf(part) ? 1 : 0;
+        if (part == worn) {
+            out.append(slot.label, " ", number);
+            return;
+        }
+    }
+}
+
 /* Returns how many items there are. */
 int32_t itemCount() {
     return shownCount + (shownSlot->isRemovable ? 1 : 0);
@@ -509,7 +534,7 @@ List<const Item> writeSlots(const Group &group) {
             label.append(" (", garage.countOf(slot.slot), ")");
         }
         slotPages[used] = {.title = slot.label, .items = {partItems, 1}, .opened = openSlot, .picture = pictureOfShown};
-        slotItems[used] = Submenu(slotLabels[used], slotPages[used]).icon(group.icon);
+        slotItems[used] = Submenu(slotLabels[used], slotPages[used]).icon(group.icon).with(&slot).shows(writeWorn);
         used++;
     }
     return {slotItems, used};

@@ -437,20 +437,15 @@ const Setting settings[] = {
     {"guard_random_outfit", randomOutfits, false},
 };
 
-const char *nameOf(const CatalogEntry &entry) {
-    const char *const guideName = guideNameOf(entry);
-    return guideName ? guideName : entry.name;
-}
-
 void chooseModel(const CatalogEntry &entry) {
     model = &entry;
     putModel(savedModel, 0, entry.id);
     randomModels = false;
-    showHelp(nameOf(entry));
+    showHelp(personName(entry.id));
 }
 
 void writeModel(TextWriter &out) {
-    out.append(model && !randomModels ? nameOf(*model) : "Random");
+    out.append(model && !randomModels ? personName(model->id) : "Random");
 }
 
 extern Page modelPage;

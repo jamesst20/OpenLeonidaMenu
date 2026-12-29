@@ -276,6 +276,21 @@ int32_t missionEffects() {
 
 } // namespace
 
+TEST(showsTheChosenEffectOnTheRow) {
+    test::start();
+    FakeChange::use();
+    FakeChange::changes[0].flags = 0x10;
+    CHECK(listsMissions(missionEffects()));
+    CHECK(test::choose("PartyMode 01"));
+    test::press(buttons::circle);
+    test::press(buttons::circle);
+    test::frame();
+    CHECK(test::shows(">PartyMode 01<"));
+    CHECK(test::choose("Stop screen effect"));
+    test::frame();
+    CHECK(test::shows(">None<"));
+}
+
 TEST(leavesOutEffectsThatAreSwitchedOff) {
     test::start();
     FakeChange::use();
