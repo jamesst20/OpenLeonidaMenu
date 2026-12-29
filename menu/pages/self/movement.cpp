@@ -193,12 +193,40 @@ class Rise {
 
 Rise rise;
 
+/* Carries a jump forward for as long as it lasts, or until something is in the way. */
+class Leap {
+  public:
+    void start(const Vec3 &direction, float seconds) {
+        direction_ = direction;
+        secondsLeft_ = direction.lengthSquared() > 0.0F ? seconds : 0.0F;
+    }
+
+    void update(const Player &player) {
+        constexpr float speed = 14.0F; /* metres per second */
+        if (secondsLeft_ <= 0.0F) {
+            return;
+        }
+        bracePlayer(); /* they would fall over when they land this fast */
+        const bool goesOn = isInAir(player) && player.moveBy(direction_ * (speed * frameSeconds()));
+        secondsLeft_ = goesOn ? secondsLeft_ - frameSeconds() : 0.0F;
+    }
+
+  private:
+    Vec3 direction_;
+    float secondsLeft_ = 0.0F;
+};
+
+Leap leap;
+
 void jumpHigher(const Player &player) {
     static bool wasJumping;
     const bool jumping = isJumping(player);
     if (jumping && !wasJumping) {
         const float speed = __builtin_sqrtf(2.0F * gravity * static_cast<float>(jumpHeight));
         rise.start(speed);
+        if (hulk) {
+            leap.start(flatStick(), 2.0F * speed / gravity); /* up and down again */
+        }
     }
     wasJumping = jumping;
 }
@@ -357,6 +385,7 @@ void frame() {
         jumpHigher(player);
     }
     rise.update(player);
+    leap.update(player);
     if (superRun && !menu::natives::pedSwimming.call<bool>(player)) {
         runFaster(player);
     }
