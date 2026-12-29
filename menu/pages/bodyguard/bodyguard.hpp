@@ -13,6 +13,9 @@ void eachGuard(void (*visit)(const ol::Person &guard));
 /* Makes somebody a bodyguard, like the ones that the menu makes. */
 void addGuard(const ol::Person &person);
 
+/* Puts any of the everyday clothes of its model on one of them. */
+void dressRandomly(const ol::Person &guard);
+
 /* Makes them follow the player again, when they should. */
 void callGuard(const ol::Person &guard);
 
