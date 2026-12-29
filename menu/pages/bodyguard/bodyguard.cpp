@@ -39,7 +39,7 @@ bool holdFire;
 int32_t chaseDistance;
 int32_t formation;
 int32_t spacing;
-uint64_t model;
+const CatalogEntry *model; /* of new guards, or nullptr for one of the main characters */
 bool randomLook;
 int32_t chosen; /* the guard to delete, from 1 */
 
@@ -80,7 +80,7 @@ uint64_t nextModel() {
     if (randomLook) {
         return randomModel(peopleGroups[peopleGroup::police + randomBelow(armedGroups)]);
     }
-    return model != 0 ? model : randomModel(peopleGroups[0]);
+    return model ? model->id : randomModel(peopleGroups[0]);
 }
 
 void spawnNext() {
@@ -421,10 +421,19 @@ const Setting settings[] = {
     {"guard_spacing", spacing, spacingRange}, {"guard_targets", targets, targetNames, 0},
 };
 
+const char *nameOf(const CatalogEntry &entry) {
+    const char *const guideName = guideNameOf(entry);
+    return guideName ? guideName : entry.name;
+}
+
 void chooseModel(const CatalogEntry &entry) {
-    model = entry.id;
+    model = &entry;
     randomLook = false;
-    showHelp(entry.name);
+    showHelp(nameOf(entry));
+}
+
+void writeModel(TextWriter &out) {
+    out.append(model && !randomLook ? nameOf(*model) : "Random");
 }
 
 extern Page modelPage;
@@ -446,7 +455,7 @@ constexpr Item items[] = {
         .about("As many as Count says; up to 50 at the same time"),
     Number("Count", amount, amountRange),
     Section("Model"),
-    Submenu("Pick model", modelPage).about("Switches Random look per guard off"),
+    Submenu("Pick model", modelPage).shows(writeModel).about("Switches Random look per guard off"),
     Toggle("Random look per guard", randomLook),
     Section("Behaviour"),
     Toggle("Invincible", invincible).onChange(changeInvincible).needs(needs<Entity::invincibleNeeds>),

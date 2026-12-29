@@ -4,6 +4,7 @@
 #include "fake_street.hpp"
 
 #include "common/fight.hpp"
+#include "common/people.hpp"
 #include "self/outfits.hpp"
 
 #include <map>
@@ -59,6 +60,26 @@ void leave() {
 }
 
 } // namespace
+
+TEST(theRowShowsWhichModelNewGuardsGet) {
+    test::start();
+    test::openMenu();
+    CHECK(test::choose("Bodyguard Menu"));
+    CHECK(test::shows(">Random<"));
+    CHECK(test::choose("Pick model"));
+    test::press(buttons::cross);
+    const char *const name = peopleGroups[0].entries[0].name;
+    CHECK(test::choose(name));
+    test::press(buttons::circle);
+    test::press(buttons::circle);
+    test::frame();
+    CHECK(test::shows(">Pick model<"));
+    CHECK(test::shows((">" + std::string(name) + "<").c_str()));
+    CHECK(test::choose("Random look per guard"));
+    test::frame();
+    CHECK(test::shows(">Random<"));
+    CHECK(test::choose("Random look per guard"));
+}
 
 TEST(guardsAttackEnemiesOnce) {
     const Person enemy = meet(PersonGroup::HatesPlayer);
