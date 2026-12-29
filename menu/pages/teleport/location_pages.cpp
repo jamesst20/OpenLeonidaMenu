@@ -53,6 +53,7 @@ Page secretsPage = {
     .opened =
         [](const Page & /*page*/) {
             secrets = catalogOf(secretGroups);
+            secrets.gameNameOf = secretNameOf;
             secrets.open(secretsPage);
         },
     .keepsRows = true,
