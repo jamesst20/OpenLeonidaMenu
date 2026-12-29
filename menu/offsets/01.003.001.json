@@ -136,6 +136,8 @@
     "vehicle_smash_window": { "uid": "0x6e20d1c36cf323ae", "address": "0x70b6bf0" },
     "vehicle_remove_window": { "uid": "0xea0d220e8ba0ea5d", "address": "0x70b9410" },
     "vehicle_set_lights": { "uid": "0x6ad351829d60f5f1", "address": "0x70b2610" },
+    "vehicle_has_nitrous": { "uid": "0xcac43a3df62352dd", "address": "0x70b55c0", "note": "whether it has a tank of its own" },
+    "vehicle_set_nitrous": { "uid": "0xf8608bd96bb7a1e7", "address": "0x70b0a60", "note": "how full the tank is, from 0 to 1" },
     "vehicle_indicator": { "uid": "0x1561a233a564614a", "address": "0x70cc3d0", "note": "1 for the left one, 0 for the right one" },
     "vehicle_alarm_on": { "uid": "0xbadba0a62170658b", "address": "0x70c4be0", "note": "whether the alarm sounds" },
     "vehicle_start_alarm": { "uid": "0x8ce5ae8f25edcff7", "address": "0x70b42e0" },
