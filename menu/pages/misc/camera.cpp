@@ -163,6 +163,7 @@ class ViewChanger {
         constexpr float fast = 6.0F;
         constexpr float turnSpeed = 120.0F * degree; /* per second */
         constexpr float steepest = 85.0F * degree;
+        hideButtons(buttons::l1 | buttons::r1 | buttons::l3 | buttons::square);
         const Input &input = padInput();
         const float turn = turnSpeed * frameSeconds();
         yaw_ = withinTurn(yaw_ - (tilt(input.rightStick.x) * turn));
