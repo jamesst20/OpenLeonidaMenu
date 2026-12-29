@@ -1,6 +1,7 @@
 #include "check.hpp"
 #include "fake_keyboard.hpp"
 #include "fake_natives.hpp"
+#include "fake_texts.hpp"
 #include "recorded.hpp"
 
 #include "ol/ol.hpp"
@@ -160,4 +161,18 @@ TEST(goesToAPlaceFromTheLastSession) {
     CHECK(Place::count > 0);
     CHECK_EQUAL(placedAt().x, 100.0F);
     CHECK_EQUAL(placedAt().y, -200.0F);
+}
+
+TEST(namesAJumpLikeTheGame) {
+    constexpr uint32_t heathBank = 0xa509d3ac;
+    start();
+    test::FakeTexts texts;
+    texts.groups[test::FakeTexts::groupOf(heathBank)].put(3, heathBank, texts.plain);
+    openTeleport();
+    CHECK(test::choose("Secrets"));
+    CHECK(test::choose("Base jumps (25)"));
+    CHECK(test::choose("Buffalo (2007)"));
+    test::frames(20);
+    CHECK_EQUAL(static_cast<int32_t>(placedAt().x), -795);
+    CHECK(test::choose("Vice Civic Center")); /* without a text of the game */
 }
