@@ -6768,6 +6768,25 @@ constexpr LookRange ranges[] = {
 };
 // NOLINTEND(modernize-use-designated-initializers)
 
+bool startsWith(const char *text, const char *start) {
+    while (*start != '\0' && *text == *start) {
+        text++;
+        start++;
+    }
+    return *start == '\0';
+}
+
+/* What follows the vehicle in "Emerus - Clean", or null. */
+const char *detailIn(const char *name) {
+    constexpr const char *separator = " - ";
+    for (; *name != '\0'; name++) {
+        if (startsWith(name, separator)) {
+            return name + 3;
+        }
+    }
+    return nullptr;
+}
+
 } // namespace
 
 ol::List<const VehicleLook> looksOf(uint64_t model) {
@@ -6777,4 +6796,18 @@ ol::List<const VehicleLook> looksOf(uint64_t model) {
         }
     }
     return {};
+}
+
+ol::VehicleVariant cleanLookOf(ol::VehicleModel model) {
+    ol::VehicleVariant plain;
+    ol::VehicleVariant clean;
+    for (const VehicleLook &look : looksOf(static_cast<uint64_t>(model))) {
+        const char *const detail = detailIn(look.name);
+        if (!detail && look.variant.detail == whole) {
+            plain = look.variant;
+        } else if (detail && look.variant.detail == 0 && startsWith(detail, "Clean")) {
+            clean = look.variant; /* a taxi comes before the usual one */
+        }
+    }
+    return clean.variant != 0 ? clean : plain;
 }
