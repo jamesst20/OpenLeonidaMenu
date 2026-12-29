@@ -3,6 +3,7 @@
 #include "common/game_lists.hpp"
 #include "common/new_vehicle.hpp"
 #include "common/spawned.hpp"
+#include "vehicle/looks.hpp"
 #include "vehicle/tuning.hpp"
 
 using namespace ol;
@@ -14,6 +15,7 @@ bool deletePrevious;
 bool spawnInAir;
 bool randomStyle;
 bool customised;
+bool isClean;
 
 Vehicle lastSpawned;
 VehiclePart savedParts[mostWornParts]; /* for the vehicle that is loading */
@@ -101,14 +103,19 @@ void deleteLast() {
 constexpr Setting settings[] = {
     {"spawn_inside", spawnInside, true},     {"delete_previous", deletePrevious, true},
     {"spawn_in_air", spawnInAir, false},     {"spawn_random_style", randomStyle, false},
-    {"spawn_customised", customised, false},
+    {"spawn_customised", customised, false}, {"spawn_clean", isClean, true},
 };
+
+void chooseVehicle(const CatalogEntry &entry) {
+    const VehicleModel model = vehicleOf(entry);
+    spawnVehicle(model, isClean ? cleanLookOf(model) : VehicleVariant{});
+}
 
 void openGroups(const Page & /*page*/) {
     static Catalog vehicles;
     vehicles = {
         .groups = vehicleGroups(),
-        .choose = [](const CatalogEntry &entry) { spawnVehicle(vehicleOf(entry)); },
+        .choose = chooseVehicle,
         .needs = needs<vehicleNeeds>,
         .usesFoundBy = true, /* a search for a make lists its vehicles here, and not once more for each other list */
     };
@@ -128,6 +135,7 @@ constexpr Item optionItems[] = {
     Toggle("Spawn customised", customised)
         .needs(needs<Vehicle::partNeeds>)
         .about("With random parts, a random colour and the best performance"),
+    Toggle("Clean cars", isClean).about("No dirt, rust or company logos; Game Ready Vehicles keep theirs"),
     Action("Delete last spawned", deleteLast).needs(needs<Entity::removeNeeds>).about("Not while you sit in it"),
 };
 
