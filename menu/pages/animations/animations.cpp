@@ -173,6 +173,11 @@ const Feature animationsFeature = {
             loader.update();
             nowPlaying.update();
         },
+    .stop =
+        [] {
+            stop();
+            return true;
+        },
 };
 
 const Page animationsPage = {.title = "Animations Menu", .items = items};

@@ -128,6 +128,13 @@ const Feature mapFeature = {
             keepZoom();
             revealer.update();
         },
+    .stop =
+        [] {
+            if (areKnown(needs<mapMarkNeeds, menu::addresses::mapMarks>)) {
+                removeAllMapMarks();
+            }
+            return true;
+        },
 };
 
 const Page mapPage = {.title = "Map Menu", .items = items};

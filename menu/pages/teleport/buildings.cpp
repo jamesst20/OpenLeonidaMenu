@@ -211,6 +211,7 @@ const Feature buildingsFeature = {
         },
     .frame = [] { visit.update(); },
     .events = &events,
+    .stop = [] { return !visit.isRunning(); },
 };
 
 Page buildingsPage = {

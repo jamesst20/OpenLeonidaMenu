@@ -360,9 +360,14 @@ void init() {
     NearbySwitch::forgetAll(switches);
 }
 
+bool stop() {
+    NearbySwitch::switchOffAll(switches);
+    return true;
+}
+
 } // namespace
 
-const Feature nearbyVehiclesFeature = {.init = init, .frame = frame};
+const Feature nearbyVehiclesFeature = {.init = init, .frame = frame, .stop = stop};
 
 const Page nearbyVehiclesPage = {
     .title = "Vehicles nearby",
