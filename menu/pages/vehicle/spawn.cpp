@@ -1,6 +1,7 @@
 #include "vehicle/vehicle.hpp"
 
 #include "common/game_lists.hpp"
+#include "common/new_vehicle.hpp"
 #include "common/spawned.hpp"
 #include "vehicle/tuning.hpp"
 
@@ -15,7 +16,9 @@ bool randomStyle;
 bool customised;
 
 Vehicle lastSpawned;
-List<const VehiclePart> spawnedParts; /* for the vehicle that is loading */
+VehiclePart savedParts[mostWornParts]; /* for the vehicle that is loading */
+int32_t savedPartCount;
+Task dressing;
 Spawned<Vehicle, 8> shots;
 Vec3 shotVelocity;
 
@@ -55,22 +58,35 @@ void showResult(const Vehicle & /*vehicle*/, VehicleResult result) {
     }
 }
 
-void spawned(const Vehicle &vehicle, VehicleResult result) {
-    showResult(vehicle, result);
+void dress(const Vehicle &vehicle) {
     if (!vehicle) {
         return;
     }
-    lastSpawned = vehicle;
-    if (spawnInside) {
-        Player::current().enter(vehicle);
-    }
-    if (spawnedParts.size() > 0) {
-        vehicle.wear(spawnedParts);
+    if (savedPartCount > 0) {
+        vehicle.wear({savedParts, savedPartCount});
     } else if (customised) {
         customise(vehicle);
     } else if (randomStyle) {
         paintRandomly(vehicle);
     }
+}
+
+void spawned(const Vehicle &vehicle, VehicleResult result) {
+    showResult(vehicle, result);
+    if (!vehicle) {
+        return;
+    }
+    const Vehicle previous = lastSpawned;
+    lastSpawned = vehicle;
+    if (spawnInside) {
+        Player::current().enter(vehicle);
+    }
+    dressing = onceFinished([vehicle, previous] {
+        if (deletePrevious) {
+            previous.remove(); /* the player sat in it until now */
+        }
+        dress(vehicle);
+    });
     if (startsInAir(static_cast<VehicleModel>(vehicle.model()))) {
         startFlying(vehicle);
     }
@@ -129,7 +145,11 @@ void spawnVehicle(VehicleModel model, const VehicleVariant &look, List<const Veh
     if (!requestVehicle(request, spawned)) {
         return;
     }
-    spawnedParts = parts;
+    dressing.cancel();
+    savedPartCount = 0;
+    for (const VehiclePart &part : parts) {
+        savedParts[savedPartCount++] = part;
+    }
     if (deletePrevious) {
         lastSpawned.remove();
     }
