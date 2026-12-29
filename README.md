@@ -12,6 +12,21 @@ draws its menu with the game's own fonts and icons.
 > For your own console and game, in single player only. Back up your story save first: some options, such as cash and
 > stats, change things that the game saves.
 
+## Install and update from the PS5
+
+PS5 Payload Manager can install the menu, and then offers you each new version:
+
+1. Turn on *Settings > Multiple Payload Sources*.
+2. Open `http://<PS5 address>:8084` on a phone or computer.
+3. Go to *Settings > Manage Sources > Add Source* and add this address:
+
+```
+https://raw.githubusercontent.com/jamesst20/OpenLeonidaMenu/payloads/payloads.json
+```
+
+Or download the file from the [latest release](https://github.com/jamesst20/OpenLeonidaMenu/releases/latest) and send
+it to the console yourself.
+
 ## What is in it
 
 | Menu | What it does |
