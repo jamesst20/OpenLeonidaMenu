@@ -186,7 +186,11 @@ void removeNearbyTrackers() {
     if (const Vehicle own = Player::current().vehicle()) {
         remove(own);
     }
-    showHelp(removed != 0 ? "The trackers are gone." : "No vehicle near you has a tracker.");
+    if (removed != 0) {
+        showHelp("The trackers are gone.");
+    } else {
+        showProblem("No vehicle near you has a tracker.");
+    }
 }
 
 const Feature theftFeature = {.settings = settings, .frame = frame, .events = &events};

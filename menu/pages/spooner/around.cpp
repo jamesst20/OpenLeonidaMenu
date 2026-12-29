@@ -234,7 +234,7 @@ class ObjectKinds {
         }
         const Entity object = nearest(kind.model);
         if (!object) {
-            showHelp("There is none of these left nearby.");
+            showProblem("There is none of these left nearby.");
         } else if (kind.act == Go) {
             goTo(object);
         } else if (kind.act == DeleteNearest) {

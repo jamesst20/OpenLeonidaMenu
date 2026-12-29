@@ -111,7 +111,7 @@ class ViewChanger {
         yaw_ = headingOf(forward.x, forward.y);
         if (!camera_.create()) {
             endViews();
-            showHelp("The game has no camera for this right now.");
+            showProblem("The game has no camera for this right now.");
             return;
         }
         shown_ = wanted;

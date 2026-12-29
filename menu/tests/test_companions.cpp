@@ -93,7 +93,7 @@ TEST(passengersRideAlongUntilTheyAreLetOut) {
     openCompanions();
     const Vehicle car(Street::Entities::handle(0));
     CHECK(test::choose("Passengers in my car"));
-    CHECK(test::game.help == "Get in a vehicle first.");
+    CHECK(test::game.message == "Get in a vehicle first.");
 
     Street::sit(Player::current(), car, seats::driver);
     CHECK(test::choose("Passengers in my car"));

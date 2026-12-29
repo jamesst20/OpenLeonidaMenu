@@ -28,7 +28,7 @@ void appeared(const Person &person) {
     if (person) {
         peds.add(person);
     } else {
-        showHelp("They did not load. Try again.");
+        showProblem("They did not load. Try again.");
     }
 }
 
@@ -98,7 +98,7 @@ void spawnPed(uint64_t model) {
         .forward = forward * -1.0F,
     };
     if (!requestPerson(request, appeared)) {
-        showHelp("Wait for the last one to appear.");
+        showProblem("Wait for the last one to appear.");
     }
 }
 

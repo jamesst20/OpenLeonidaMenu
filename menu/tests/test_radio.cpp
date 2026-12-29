@@ -160,7 +160,7 @@ TEST(saysWhenThereIsNoRadio) {
     RadioPage::open();
     answer = 0;
     CHECK(test::choose("Radio off"));
-    CHECK_EQUAL(test::game.help, "There is no radio to use now.");
+    CHECK_EQUAL(test::game.message, "There is no radio to use now.");
 }
 
 TEST(showsWhatIsPlaying) {
@@ -199,7 +199,7 @@ TEST(skipsTheSong) {
     Station::result = 255;
     CHECK(test::choose("Next song"));
     CHECK_EQUAL(Skip::count, 1);
-    CHECK_EQUAL(test::game.help, "No radio is on.");
+    CHECK_EQUAL(test::game.message, "No radio is on.");
 }
 
 TEST(listsTheSongsOfAStation) {
@@ -257,7 +257,7 @@ TEST(neverLeavesAStationHeld) {
     test::frames(130);
     CHECK_EQUAL(Hold::count, 1);
     CHECK_EQUAL(Release::count, 1);
-    CHECK_EQUAL(test::game.help, "This song cannot play now.");
+    CHECK_EQUAL(test::game.message, "This song cannot play now.");
     test::frames(130);
     CHECK_EQUAL(Release::count, 1);
     CHECK_EQUAL(inventoryLockDepth, 0);

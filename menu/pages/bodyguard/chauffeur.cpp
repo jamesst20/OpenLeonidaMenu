@@ -114,12 +114,12 @@ void Chauffeur::call() {
     constexpr float distance = 4.0F; /* metres */
     const Player player = Player::current();
     if (step_ != Step::None) {
-        showHelp("Your chauffeur is already there.");
+        showProblem("Your chauffeur is already there.");
         return;
     }
     vehicle_ = player.vehicle();
     if (!vehicle_ || freeSeat(vehicle_) == seats::driver) {
-        showHelp("Get in a vehicle with a free seat first.");
+        showProblem("Get in a vehicle with a free seat first.");
         return;
     }
     const bool isAccepted = requestPerson(
@@ -139,7 +139,7 @@ void Chauffeur::appear(const Person &person) {
     if (!person || step_ != Step::Coming || player.vehicle() != vehicle_) {
         person.remove();
         forget();
-        showHelp("Your chauffeur could not come. Try again.");
+        showProblem("Your chauffeur could not come. Try again.");
         return;
     }
     driver_ = person;
@@ -162,13 +162,13 @@ void Chauffeur::swap() {
         driver_.enter(vehicle_);
     } else if (isLate()) {
         sendAway();
-        showHelp("There is no room at the wheel.");
+        showProblem("There is no room at the wheel.");
     }
 }
 
 void Chauffeur::sendAway() {
     if (step_ == Step::None) {
-        showHelp("You have no chauffeur.");
+        showProblem("You have no chauffeur.");
         return;
     }
     vehicle_.letEngineStop();
@@ -201,7 +201,7 @@ void Chauffeur::order() const {
 void Chauffeur::wait(const char *reason) {
     if (isOrdered_ || !hasArrived_) {
         driver_.stop();
-        showHelp(reason);
+        showProblem(reason);
     }
     isOrdered_ = false;
     hasArrived_ = true;

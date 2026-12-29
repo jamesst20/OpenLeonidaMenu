@@ -1,6 +1,6 @@
 #pragma once
 
-#include "common/second_press.hpp"
+#include "ol/ol.hpp"
 
 /* Asks before a slot in the settings loses what is in it, as nothing brings that back. */
 class SlotChanges {
@@ -11,13 +11,13 @@ class SlotChanges {
 
     bool canClear(bool isEmpty, int32_t slot) {
         if (isEmpty) {
-            ol::showHelp("This slot is empty.");
+            ol::showProblem("This slot is empty.");
             return false;
         }
         return clearing_.confirms("Press again to clear this slot.", slot);
     }
 
   private:
-    SecondPress saving_;
-    SecondPress clearing_;
+    ol::SecondPress saving_;
+    ol::SecondPress clearing_;
 };

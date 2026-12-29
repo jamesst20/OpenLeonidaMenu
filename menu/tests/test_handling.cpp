@@ -117,7 +117,7 @@ TEST(changesTheTopSpeedAndBack) {
 TEST(copiesTheHandlingOfAnotherCar) {
     openHandling();
     CHECK(test::choose("Use copied handling"));
-    CHECK(test::game.help.find("first") != std::string::npos);
+    CHECK(test::game.message.find("first") != std::string::npos);
     test::select("Grip");
     test::press(buttons::padRight);
     test::frames(20);

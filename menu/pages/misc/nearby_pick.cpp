@@ -137,7 +137,7 @@ void NearbyPick::each(void (*act)(const Entity &entity)) const {
         act(entity);
     }
     if (entities.isEmpty()) {
-        showHelp("There is nothing nearby to use this on.");
+        showProblem("There is nothing nearby to use this on.");
     }
 }
 
@@ -243,7 +243,7 @@ void NearbySwitch::change() {
             }
         }
         if (entities_.isEmpty()) {
-            showHelp("There is nothing nearby to use this on.");
+            showProblem("There is nothing nearby to use this on.");
         }
         return;
     }

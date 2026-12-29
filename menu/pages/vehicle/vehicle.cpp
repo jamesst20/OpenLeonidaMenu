@@ -21,7 +21,7 @@ int32_t dirt; /* percent */
 Vehicle vehicleToFix() {
     const Vehicle vehicle = Player::current().lastVehicle();
     if (!vehicle) {
-        showHelp("Get in a vehicle first.");
+        showProblem("Get in a vehicle first.");
     }
     return vehicle;
 }

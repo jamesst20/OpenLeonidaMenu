@@ -140,9 +140,9 @@ TEST(disablingAllModsCanBeUndone) {
     test::openMenu();
     CHECK(test::choose("Settings Menu"));
     CHECK(test::choose("Undo: disable all mods"));
-    CHECK_EQUAL(test::game.help, "Your mods are on again.");
+    CHECK_EQUAL(test::game.message, "Your mods are on again.");
     CHECK(test::choose("Undo: disable all mods"));
-    CHECK_EQUAL(test::game.help, "There is nothing to undo.");
+    CHECK_EQUAL(test::game.message, "There is nothing to undo.");
     test::press(test::openCombo);
     test::openMenu();
     CHECK(test::select("Theme"));
@@ -271,16 +271,16 @@ TEST(hotkeysUseARowWhileR3AndR1AreHeld) {
     test::press(buttons::r3 | buttons::padRight);
     CHECK(isMenuOpen()); /* what opens the menu is not a hotkey */
     test::press(test::openCombo);
-    test::game.help.clear();
+    test::game.message.clear();
     CHECK_EQUAL(test::frame(hold | buttons::padRight | buttons::cross), buttons::padRight); /* only the hotkey */
     test::frame();
-    CHECK_EQUAL(test::game.help, "God mode: On");
+    CHECK_EQUAL(test::game.message, "God mode: On");
     test::press(hold | buttons::padRight);
-    CHECK_EQUAL(test::game.help, "God mode: Off");
-    test::game.help.clear();
+    CHECK_EQUAL(test::game.message, "God mode: Off");
+    test::game.message.clear();
     test::press(test::openCombo); /* this one opens the menu */
     CHECK(isMenuOpen());
-    CHECK(test::game.help.empty());
+    CHECK(test::game.message.empty());
 }
 
 TEST(theModsAreOffButStayOnForTheNextBuild) {

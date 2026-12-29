@@ -125,7 +125,7 @@ TEST(guardsTakeACarFromTheStreet) {
     const Vehicle mine = driveWithGuards(2);
     CHECK(test::choose("Convoy"));
     CHECK(test::choose("Take the nearest empty car"));
-    CHECK_EQUAL(test::game.help, "There is no empty car near.");
+    CHECK_EQUAL(test::game.message, "There is no empty car near.");
     toggleConvoy();
     test::frames(400);
     const Vehicle first(Street::Entities::handle(3));
@@ -142,7 +142,7 @@ TEST(guardsTakeACarFromTheStreet) {
     CHECK_EQUAL(Street::Follow::args[4].u, mine.handle().lo);
 
     CHECK(test::choose("Take the nearest empty car"));
-    CHECK_EQUAL(test::game.help, "You need another bodyguard for another car.");
+    CHECK_EQUAL(test::game.message, "You need another bodyguard for another car.");
 
     /* It stays on the street. */
     toggleConvoy();
@@ -268,7 +268,7 @@ TEST(everybodyGetsOutWhenACarDoesNotLoad) {
     test::Recorded<natives::modelLoaded>::result = 0;
     Street::sit(Street::person(firstGuard), car, seats::driver);
     test::frames(600);
-    CHECK_EQUAL(test::game.help, "The car for your bodyguards did not load. Try another one.");
+    CHECK_EQUAL(test::game.message, "The car for your bodyguards did not load. Try another one.");
     CHECK(!Street::person(firstGuard).vehicle());
     CHECK(Street::isGone(car));
 }

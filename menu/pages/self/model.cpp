@@ -171,11 +171,11 @@ bool isPlayingAsPerson() {
 /* Returns false when it cannot start now. */
 bool wear(uint64_t model, uint32_t variant) {
     if (isPlayingAsWhole() && Player::current().isAnimal()) {
-        showHelp("You are an animal. Choose \"Back to my character\" first.");
+        showProblem("You are an animal. Choose \"Back to my character\" first.");
         return false;
     }
     if (loading || isBodyLoading()) {
-        showHelp("Wait for the last one to load.");
+        showProblem("Wait for the last one to load.");
         return false;
     }
     wanted = {.model = model, .variant = variant};
@@ -187,7 +187,7 @@ bool wear(uint64_t model, uint32_t variant) {
     loading = Outfit::startLoading(model, variant);
     loadStart = frameNumber();
     if (!loading) {
-        showHelp("The game does not have this one.");
+        showProblem("The game does not have this one.");
         return false;
     }
     return true;
@@ -215,7 +215,7 @@ void wearLoaded() {
         return;
     }
     if (Player::current() != wearer) {
-        showHelp("You are somebody else now. Choose again.");
+        showProblem("You are somebody else now. Choose again.");
     } else if (loading.isLoaded()) {
         if (keepWeapons) {
             weaponKeeper.remember();
@@ -229,7 +229,7 @@ void wearLoaded() {
     } else if (frameNumber() - loadStart < mostLoadFrames) {
         return;
     } else {
-        showHelp("It did not load. Try again.");
+        showProblem("It did not load. Try again.");
     }
     loading.release();
     loading = {};
@@ -247,7 +247,7 @@ Task afterReturn; /* what waits until the player is in their own body */
 
 void becomeWhole(uint64_t model, void (*before)() = nullptr) {
     if (loading || dressing || isBodyLoading()) {
-        showHelp("Wait for the last one to load.");
+        showProblem("Wait for the last one to load.");
     } else if (playAsWhole(model, before)) {
         afterReturn.cancel();
     }
@@ -270,9 +270,9 @@ void playAs(uint64_t model, uint32_t variant) {
     if (!isPlayingAsPerson()) {
         wear(model, variant);
     } else if (const char *const reason = reasonToStay()) {
-        showHelp(reason);
+        showProblem(reason);
     } else if (loading || isBodyLoading()) {
-        showHelp("Wait for the last one to load.");
+        showProblem("Wait for the last one to load.");
     } else if (returnToOwnBody()) {
         next = {.model = model, .variant = variant};
         afterReturn = Scheduler::later({.frames = returnFrames}, [] { wear(next.model, next.variant); });
@@ -499,7 +499,7 @@ class SwapSwitch {
             isDue_ = false;
             bringBack();
         } else if (isOff) {
-            showHelp(reason);
+            showProblem(reason);
         }
     }
 
@@ -557,7 +557,7 @@ void goBack() {
     const bool isCancelled = cancelBody();
     const char *const reason = isPlayingAsWhole() ? reasonToStay() : nullptr;
     if (reason) {
-        showHelp(reason);
+        showProblem(reason);
     } else if (isCancelled && !hasOtherModel()) {
         chosen::put(playerCharacter(), {});
         showHelp("The change is cancelled.");
@@ -676,7 +676,11 @@ void changeFavourite() {
         favourites::remove(place);
         showHelp("It is not a favourite any more.");
     } else {
-        showHelp(favourites::add(model) ? "It is a favourite now." : "There is no room for more favourites.");
+        if (favourites::add(model)) {
+            showHelp("It is a favourite now.");
+        } else {
+            showProblem("There is no room for more favourites.");
+        }
     }
 }
 
@@ -697,7 +701,7 @@ void openFavourites(const Page & /*page*/) {
     };
     catalog.openGroup(favouritesPage, 0);
     if (size == 0) {
-        showHelp("You have no favourite models yet.");
+        showProblem("You have no favourite models yet.");
     }
 }
 

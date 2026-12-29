@@ -17,7 +17,7 @@ void Lookalike::update() {
         }
         finish();
     } else if (frameNumber() - since_ > mostFrames) {
-        showHelp("Your look did not load. Try again.");
+        showProblem("Your look did not load. Try again.");
         finish();
     }
 }
@@ -30,7 +30,7 @@ void Lookalike::load() {
         since_ = frameNumber();
     }
     if (!look_) {
-        showHelp("Your look cannot be copied now.");
+        showProblem("Your look cannot be copied now.");
         finish();
     }
 }

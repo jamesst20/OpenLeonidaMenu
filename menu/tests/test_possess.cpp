@@ -139,7 +139,7 @@ TEST(playsAsAnAnimalFromTheModelChanger) {
     test::press(buttons::circle);
     test::press(buttons::circle);
     CHECK(test::choose("Random model"));
-    CHECK(test::game.help.find("You are an animal") != std::string::npos);
+    CHECK(test::game.message.find("You are an animal") != std::string::npos);
     CHECK(test::choose("Back to my character"));
     CHECK_EQUAL(Become::count, 3);
     CHECK_EQUAL(Become::args[1].u, fake::player.lo);
@@ -476,7 +476,7 @@ void playAsFirstMan() {
 }
 
 bool isHelp(const char *text) {
-    return test::game.help == text;
+    return test::game.message == text;
 }
 
 /* As at the start of a save, or when the game changes to the other character. */

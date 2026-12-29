@@ -1,7 +1,6 @@
 #include "misc/misc.hpp"
 
 #include "common/map_mark.hpp"
-#include "common/second_press.hpp"
 #include "misc/mission_list.hpp"
 #include "misc/mission_replay.hpp"
 #include "teleport/teleport.hpp"
@@ -43,7 +42,7 @@ MissionReplay replay;
 void startReplay() {
     static SecondPress press;
     if (replay.isPending()) {
-        showHelp("Put back the mission that is replayed now first.");
+        showProblem("Put back the mission that is replayed now first.");
     } else if (press.confirms(
                    "It counts as not done until you finish it. Make a save of your own first, then press again.")) {
         replay.start(chosen.part);
@@ -87,7 +86,7 @@ void goToStart() {
     if (findStart(chosen.part, start)) {
         wayToStart.begin(start);
     } else {
-        showHelp("The game has no place for the start of this mission.");
+        showProblem("The game has no place for the start of this mission.");
     }
 }
 
@@ -97,7 +96,7 @@ void markStart() {
         startMark.show(start);
         showHelp("Its start is on your map.");
     } else {
-        showHelp("The game has no place for the start of this mission.");
+        showProblem("The game has no place for the start of this mission.");
     }
 }
 

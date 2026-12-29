@@ -141,13 +141,13 @@ TEST(needsSomebodyAndSomeRoom) {
     Loaded::result = 1;
     CHECK(test::choose("Shove"));
     test::frame();
-    CHECK(test::game.help.find("Stand near somebody") != std::string::npos);
+    CHECK(test::game.message.find("Stand near somebody") != std::string::npos);
 
     addPerson(0, {.x = 3.0F});
     isBlocked = true;
     CHECK(test::choose("Shove"));
     test::frame();
-    CHECK(test::game.help.find("no room") != std::string::npos);
+    CHECK(test::game.message.find("no room") != std::string::npos);
     CHECK(played.empty());
     CHECK_EQUAL(Place::count, 0);
 }
