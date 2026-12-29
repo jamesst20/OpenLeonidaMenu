@@ -82,6 +82,30 @@ struct ArmouredTown {
     static inline int32_t filled = 0;
 };
 
+/* A woman, in a town where a man in the street wears a tie as well. */
+struct TownWithTies {
+    static constexpr uint32_t blouse = 80;
+    static constexpr uint32_t slacks = 81;
+    static constexpr uint32_t tie = 0xebdc77de;
+    static constexpr uint32_t tieOfAMan = 0xda2d668c;
+
+    explicit TownWithTies(uint32_t wearer = FakeWardrobe::women, bool hasTie = true) {
+        wardrobe.sell(blouse, ClothesSlot::Shirts, wearer);
+        wardrobe.sell(slacks, ClothesSlot::Trousers, wearer);
+        wardrobe.add(tieOfAMan, ClothesSlot::Neckwear);
+        if (hasTie) {
+            wardrobe.add(tie, ClothesSlot::Neckwear);
+        }
+        wardrobe.wear({blouse, slacks});
+        test::openMenu();
+        test::choose("Self Menu");
+        test::choose("Player Model Menu");
+        test::choose("Wardrobe Menu");
+    }
+
+    FakeWardrobe wardrobe;
+};
+
 /* The game needs a moment for each change. */
 void waitForChange() {
     test::frames(3);
@@ -224,6 +248,61 @@ TEST(savesAnOutfit) {
     test::choose("Wear saved outfit");
     waitForChange();
     CHECK(town.wardrobe.worn() == Ids({Cap, Tee, Chinos, Sneakers}));
+}
+
+TEST(putsATieOnAndTakesItOff) {
+    test::start();
+    using Town = TownWithTies;
+    const Town town;
+    test::choose("Accessories");
+    test::choose("Tie");
+    waitForChange();
+    CHECK(town.wardrobe.worn() == Ids({Town::blouse, Town::slacks, Town::tie}));
+    test::choose("Tie");
+    waitForChange();
+    CHECK(town.wardrobe.worn() == Ids({Town::blouse, Town::slacks}));
+}
+
+TEST(savesATieWithAnOutfit) {
+    test::start();
+    using Town = TownWithTies;
+    Town town;
+    town.wardrobe.wear({Town::blouse, Town::slacks, Town::tie});
+    test::choose("Save current outfit here");
+    test::frame();
+    CHECK(test::shows("For women, 3 pieces"));
+    town.wardrobe.wear({Town::blouse, Town::slacks});
+    test::choose("Wear saved outfit");
+    waitForChange();
+    CHECK(town.wardrobe.worn() == Ids({Town::blouse, Town::slacks, Town::tie}));
+}
+
+TEST(offersATieOnlyWhereItFits) {
+    test::start();
+    {
+        const TownWithTies town(FakeWardrobe::men);
+        test::choose("Accessories");
+        CHECK(test::shows("Watches"));
+        CHECK(!test::shows("Tie"));
+    }
+    test::start();
+    const TownWithTies town(FakeWardrobe::women, false);
+    test::choose("Accessories");
+    CHECK(test::shows("Watches"));
+    CHECK(!test::shows("Tie"));
+}
+
+TEST(takesOffTheTieOfAStoryOutfit) {
+    test::start();
+    using Town = TownWithTies;
+    constexpr uint32_t storyShirt = 82; /* no shop has it, so nothing tells who it is for */
+    Town town;
+    town.wardrobe.add(storyShirt, ClothesSlot::Shirts);
+    town.wardrobe.wear({storyShirt, Town::tie});
+    test::choose("Accessories");
+    test::choose("Tie");
+    waitForChange();
+    CHECK(town.wardrobe.worn() == Ids({storyShirt}));
 }
 
 TEST(namesAnOutfit) {
