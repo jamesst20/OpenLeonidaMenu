@@ -107,6 +107,7 @@ constexpr Item items[] = {
         .needs(needs<disguise::needs>)
         .about("It looks like this object, but drives as always"),
     Number("Disguise height (cm)", disguise::height, disguise::heightRange)
+        .partOf([] { return disguise::choice != 0; })
         .needs(needs<disguise::needs>)
         .about("Moves the object up or down until it looks right"),
 };

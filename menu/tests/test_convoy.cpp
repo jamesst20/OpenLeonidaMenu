@@ -124,9 +124,9 @@ TEST(aCarWithoutItsDriverIsReplaced) {
 TEST(guardsTakeACarFromTheStreet) {
     const Vehicle mine = driveWithGuards(2);
     CHECK(test::choose("Convoy"));
+    toggleConvoy();
     CHECK(test::choose("Take the nearest empty car"));
     CHECK_EQUAL(test::game.message, "There is no empty car near.");
-    toggleConvoy();
     test::frames(400);
     const Vehicle first(Street::Entities::handle(3));
     CHECK(Street::isIn(Street::person(firstGuard), first, seats::driver));

@@ -263,7 +263,7 @@ constexpr const OffsetId *effectNeeds = needs<particleNeeds>;
 constexpr Item moreItems[] = {
     Choice("One-shot target", burstTarget, targetNames).about("Last aimed: whoever or whatever you aimed at with L2"),
     Toggle("Repeat one-shot", repeat).needs(effectNeeds).about("Shows One-shot FX again and again"),
-    Number("Repeat every (0.1 s)", repeatEvery, repeatRange).about("10 is one second"),
+    Number("Repeat every (0.1 s)", repeatEvery, repeatRange).partOf(repeat).about("10 is one second"),
     Choice("Looped on last aimed", aimedEffect, loopNames)
         .needs(needs<particleNeeds, cameraRayNeeds>)
         .about("Stays on whoever or whatever you aimed at with L2"),

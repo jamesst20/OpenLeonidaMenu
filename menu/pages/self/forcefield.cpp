@@ -91,15 +91,25 @@ constexpr Setting settings[] = {
     {"forcefield_people", personRange, personRanges},
 };
 
+bool isForcefieldOn() {
+    return forcefield != 0;
+}
+
 constexpr Item items[] = {
     Choice("Forcefield", forcefield, names)
         .needs(needs<nearbyNeeds, natives::entitySetVelocity, natives::vehicleExplode, natives::entitySetHealth,
                      natives::explosion>)
-        .about("Works on the vehicles and people around you, as far as set below"),
+        .about("Works on the vehicles and people around you"),
     Number("Range for vehicles (m)", vehicleRange, vehicleRanges)
+        .partOf(isForcefieldOn)
         .about("Parked cars further away than about 20 m do not move"),
-    Number("Range for people (m)", personRange, personRanges),
-    Number("Push speed (m/s)", pushSpeed, speedRange).about("How hard Push throws them away"),
+    Number("Range for people (m)", personRange, personRanges).partOf(isForcefieldOn),
+    Number("Push speed (m/s)", pushSpeed, speedRange)
+        .partOf([] {
+            return forcefield == static_cast<int32_t>(Force::Push) ||
+                   forcefield == static_cast<int32_t>(Force::PushAndDestroy);
+        })
+        .about("How hard Push throws them away"),
 };
 
 } // namespace

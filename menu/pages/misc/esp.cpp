@@ -242,29 +242,46 @@ constexpr Setting settings[] = {
 constexpr const OffsetId *barNeeds = needs<screenBoxNeeds>;
 constexpr const OffsetId *markNeeds = needs<nearbyNeeds, menu::natives::screenPosition>;
 
+bool marksSomething() {
+    return markPeople || markAnimals || markVehicles;
+}
+
 constexpr Item items[] = {
     Toggle("People", markPeople).needs(markNeeds),
     Toggle("Animals", markAnimals).needs(markNeeds),
     Toggle("Vehicles", markVehicles).needs(markNeeds),
-    Toggle("The dead too", markDead).needs(markNeeds),
-    Number("Range (m)", range, rangeRange).about("How far away they may be"),
+    Toggle("The dead too", markDead).partOf(marksSomething).needs(markNeeds),
+    Number("Range (m)", range, rangeRange).partOf(marksSomething).about("How far away they may be"),
     Number("How many at once", mostMarks, mostRange)
+        .partOf(marksSomething)
         .about("Only the nearest ones are marked; fewer is better for the frame rate"),
     Section("What to draw"),
-    Toggle("Boxes", showBoxes).needs(barNeeds),
-    Toggle("Skeletons", showSkeletons).needs(needs<skeletonNeeds>).about("Only for the 8 nearest ones"),
-    Toggle("Circle around the head", showHeads).needs(needs<skeletonNeeds>).about("Only for the 8 nearest ones"),
-    Choice("Lines to them", linesFrom, lineNames).needs(barNeeds),
-    Toggle("Health", showHealth).needs(needs<screenBoxNeeds, natives::entityHealth, natives::pedMaxHealth>),
-    Toggle("Names and distances", showLabels).about("Only for the 8 nearest ones; names only for vehicles"),
+    Toggle("Boxes", showBoxes).partOf(marksSomething).needs(barNeeds),
+    Toggle("Skeletons", showSkeletons)
+        .partOf(marksSomething)
+        .needs(needs<skeletonNeeds>)
+        .about("Only for the 8 nearest ones"),
+    Toggle("Circle around the head", showHeads)
+        .partOf(marksSomething)
+        .needs(needs<skeletonNeeds>)
+        .about("Only for the 8 nearest ones"),
+    Choice("Lines to them", linesFrom, lineNames).partOf(marksSomething).needs(barNeeds),
+    Toggle("Health", showHealth)
+        .partOf(marksSomething)
+        .needs(needs<screenBoxNeeds, natives::entityHealth, natives::pedMaxHealth>),
+    Toggle("Names and distances", showLabels)
+        .partOf(marksSomething)
+        .about("Only for the 8 nearest ones; names only for vehicles"),
     Toggle("Weapon in their hands", showWeapons)
+        .partOf(marksSomething)
         .needs(needs<Inventory::weaponNeeds>)
         .about("Only for the 8 nearest ones"),
     Section("Look"),
     Choice("Colour", color, colorNames)
+        .partOf(marksSomething)
         .color(chosenColor)
         .about("By kind: another colour for people, animals and vehicles"),
-    Number("Thickness", thickness, thicknessRange).needs(barNeeds),
+    Number("Thickness", thickness, thicknessRange).partOf(marksSomething).needs(barNeeds),
 };
 
 } // namespace

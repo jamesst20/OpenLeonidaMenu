@@ -340,19 +340,19 @@ constexpr Item items[] = {
         .onChange(chooseView)
         .needs(needs<cameraNeeds, menu::natives::cameraSetRotation, natives::sceneFocus, Player::teleportNeeds>)
         .about("Left stick moves, right stick turns, R1 up, L1 down, L3 fast; you stay"),
-    Toggle("Invert up and down", isInverted).about("In the free cam, the right stick down looks up"),
+    Toggle("Invert up and down", isInverted).partOf(freeCam).about("In the free cam, the right stick down looks up"),
     Toggle("Top-down cam", topDown)
         .onChange(chooseView)
         .needs(needs<cameraNeeds, menu::natives::cameraSetRotation, menu::natives::cameraAttach,
                      menu::addresses::gameCamera, menu::values::gameCameraView>)
         .about("Looks at you from straight above; the right stick turns the view"),
-    Number("Top-down height (m)", height, heightRange).onChange([] { views.changeHeight(); }),
+    Number("Top-down height (m)", height, heightRange).partOf(topDown).onChange([] { views.changeHeight(); }),
     Toggle("Orbit cam (360)", orbit)
         .onChange(chooseView)
         .needs(needs<cameraNeeds, menu::natives::cameraLookAt>)
         .about("The camera circles around you"),
-    Number("Orbit distance (m)", distance, distanceRange),
-    Number("Orbit speed (deg/s)", turnSpeed, speedRange).about("Less than 0 turns the other way"),
+    Number("Orbit distance (m)", distance, distanceRange).partOf(orbit),
+    Number("Orbit speed (deg/s)", turnSpeed, speedRange).partOf(orbit).about("Less than 0 turns the other way"),
     wardrobeCamItem,
 };
 

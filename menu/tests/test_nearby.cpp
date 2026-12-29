@@ -388,9 +388,9 @@ TEST(theBlackHolePullsObjectsThatNobodyHolds) {
         put(slot, slot == 2 ? 90.0F : 20.0F, 0);
         Entities::set(slot, numberField, slot);
     }
+    CHECK(test::choose("Black hole"));
     CHECK(test::select("Black hole pulls"));
     test::press(buttons::padLeft); /* objects */
-    CHECK(test::choose("Black hole"));
     test::frames(20);
     CHECK(Wake::count > 0);
     CHECK_EQUAL(Wake::args[0].u, Entities::handle(0).lo);

@@ -558,14 +558,17 @@ constexpr Item items[] = {
         .onChange(change)
         .needs(needs<convoyNeeds>)
         .about("Your bodyguards drive behind you, and get out when you do"),
-    Choice("Car", model, modelNames).about("What they drive when the menu brings a car for them"),
-    Submenu("Choose from my garage", garagePage).shows(writeGarageSlot),
+    Choice("Car", model, modelNames).partOf(isOn).about("What they drive when the menu brings a car for them"),
+    Submenu("Choose from my garage", garagePage).partOf(isOn).shows(writeGarageSlot),
     Action("Take the nearest empty car", addNearestCar)
+        .partOf(isOn)
         .needs(needs<convoyNeeds, nearbyNeeds, Entity::moveNeeds>)
         .about("They use a car from the street instead of a new one"),
-    Number("Guards per car", ridersPerCar, ridersRange),
-    Number("Distance between cars (m)", spacing, spacingRange),
-    Toggle("Catch up when they fall behind", catchesUp).about("Puts them on the road behind you when they are lost"),
+    Number("Guards per car", ridersPerCar, ridersRange).partOf(isOn),
+    Number("Distance between cars (m)", spacing, spacingRange).partOf(isOn),
+    Toggle("Catch up when they fall behind", catchesUp)
+        .partOf(isOn)
+        .about("Puts them on the road behind you when they are lost"),
 };
 
 } // namespace
