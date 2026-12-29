@@ -114,6 +114,33 @@ TEST(theGameDoesNotSeeTheFlyingButtons) {
     CHECK_EQUAL(test::frame(buttons::l1), 0);
 }
 
+TEST(jumpsInTheAirWithTheButtonOfTheControlScheme) {
+    openMovement();
+    test::put(natives::entityHeight, +[](NativeContext *context) { context->result[0].f = isJumping ? 5.0F : 1.0F; });
+    CHECK(test::select("Multi jump (jump in air)"));
+    test::press(buttons::padRight);
+    test::press(test::openCombo);
+    test::frames(30);
+    const auto jumpWith = [](uint32_t button) {
+        test::press(button);
+        isJumping = true;
+        test::frames(2);
+        Move::count = 0;
+        test::press(button);
+        const bool jumpedAgain = Move::count > 0;
+        isJumping = false;
+        test::frames(60);
+        return jumpedAgain;
+    };
+    CHECK(jumpWith(buttons::cross));
+    CHECK(jumpWith(buttons::square));
+    CHECK(jumpWith(buttons::cross));
+
+    test::openMenu();
+    CHECK(test::select("Multi jump (jump in air)"));
+    test::press(buttons::padLeft);
+}
+
 TEST(noClipGoesAlongWithATeleport) {
     static Vec3 place;
     openMovement();
