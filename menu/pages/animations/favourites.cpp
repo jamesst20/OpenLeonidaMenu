@@ -51,12 +51,12 @@ int32_t size() {
 void change(const Clip &clip) {
     const int32_t place = find(clip);
     if (!clip) {
-        showHelp("Play a clip first.");
+        showProblem("Play a clip first.");
     } else if (place < size()) {
         remove(place);
         showHelp("It is not a favourite any more.");
     } else if (place == most) {
-        showHelp("There is no room for more favourites.");
+        showProblem("There is no room for more favourites.");
     } else {
         put(place, clip);
         showHelp("It is a favourite now.");

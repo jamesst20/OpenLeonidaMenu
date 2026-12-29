@@ -104,7 +104,7 @@ bool moveInto(const Person &person) {
     keep(before);
     keep(person);
     if (!become(person)) {
-        showHelp("You cannot possess them.");
+        showProblem("You cannot possess them.");
         return false;
     }
     if (isInMadeBody) {
@@ -127,7 +127,7 @@ void possess() {
     if (nearest) {
         moveInto(nearest);
     } else {
-        showHelp("There is nobody on foot close enough.");
+        showProblem("There is nobody on foot close enough.");
     }
 }
 
@@ -137,7 +137,7 @@ void possessAnimal() {
     if (nearest) {
         moveInto(nearest);
     } else {
-        showHelp("There is no animal within 50 m.");
+        showProblem("There is no animal within 50 m.");
     }
 }
 
@@ -212,7 +212,7 @@ void goBack() {
     const bool isCancelled = cancelBody();
     const char *const reason = isPlayingAsWhole() ? reasonToStay() : nullptr;
     if (reason) {
-        showHelp(reason);
+        showProblem(reason);
     } else if (isInAnotherBody()) {
         returnToOwnBody();
     } else {
@@ -228,13 +228,13 @@ void bodyAppeared(const Person &person) {
         return;
     }
     if (!person) {
-        showHelp("It did not load. Try again.");
+        showProblem("It did not load. Try again.");
         return;
     }
     const char *const reason = reasonToStay();
     if (reason || Player::current() != wanting) {
         person.remove();
-        showHelp(reason ? reason : "You are somebody else now. Choose again.");
+        showProblem(reason ? reason : "You are somebody else now. Choose again.");
         return;
     }
     if (beforeBecoming) {
@@ -363,7 +363,7 @@ void cloned(const Person &person) {
     if (person) {
         clones.add(person);
     } else {
-        showHelp("Your clone did not load. Try again.");
+        showProblem("Your clone did not load. Try again.");
     }
 }
 
@@ -380,7 +380,7 @@ void clone() {
 
 void deleteClones() {
     if (!clones.removeAll()) {
-        showHelp("There are no clones.");
+        showProblem("There are no clones.");
     }
 }
 
@@ -476,7 +476,7 @@ const char *reasonToStay() {
 
 bool returnToOwnBody() {
     if (!own) {
-        showHelp("Your body is gone. Load your save to get it back.");
+        showProblem("Your body is gone. Load your save to get it back.");
         return false;
     }
     if (areKnown(needs<Person::reviveNeeds>)) {
@@ -484,7 +484,7 @@ bool returnToOwnBody() {
     }
     bringOwnBody();
     if (!become(own)) {
-        showHelp("You cannot go back now. Try again.");
+        showProblem("You cannot go back now. Try again.");
         return false;
     }
     if (areKnown(needs<Freeing::needs>)) {
@@ -503,7 +503,7 @@ bool playAsWhole(uint64_t model, void (*before)()) {
     constexpr float distance = 2.0F; /* metres */
     const Player player = Player::current();
     if (const char *const reason = reasonToStay()) {
-        showHelp(reason);
+        showProblem(reason);
         return false;
     }
     const Vec3 forward = player.forward().horizontal();
@@ -513,7 +513,7 @@ bool playAsWhole(uint64_t model, void (*before)()) {
         .forward = forward,
     };
     if (!requestPerson(request, bodyAppeared)) {
-        showHelp("Wait for the last one to appear.");
+        showProblem("Wait for the last one to appear.");
         return false;
     }
     beforeBecoming = before;

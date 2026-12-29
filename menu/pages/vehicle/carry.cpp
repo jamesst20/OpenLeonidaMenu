@@ -88,14 +88,14 @@ void drop() {
 bool pickUp(Mode wanted) {
     const Vehicle carrier = Player::current().lastVehicle();
     if (wanted != Mode::Above && !carrier) {
-        showHelp("Get in a vehicle first.");
+        showProblem("Get in a vehicle first.");
         return false;
     }
     if (!carried) {
         carried = nearestVehicle();
     }
     if (!carried) {
-        showHelp("There is no vehicle near you.");
+        showProblem("There is no vehicle near you.");
         return false;
     }
     if (wanted != Mode::Above) {

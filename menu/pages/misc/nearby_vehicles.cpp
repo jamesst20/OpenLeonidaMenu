@@ -180,7 +180,7 @@ template <void (*act)(const Person &person, const Vehicle &vehicle)> void withRi
         }
     });
     if (!hasFound) {
-        showHelp("Nobody sits in it.");
+        showProblem("Nobody sits in it.");
     }
 }
 

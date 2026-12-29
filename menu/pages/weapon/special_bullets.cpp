@@ -46,7 +46,7 @@ void fireSpecial(const SpecialBullet &bullet) {
     if (canFire(bullet.weapon)) {
         fireBullet(muzzle(), end.position, bullet.weapon, damage);
     } else {
-        showHelp("The game has not loaded this bullet yet.");
+        showProblem("The game has not loaded this bullet yet.");
     }
 }
 

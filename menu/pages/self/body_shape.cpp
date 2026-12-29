@@ -238,7 +238,7 @@ class BodyChanger {
         player_ = Player::current();
         list_ = isPlayerCharacter() ? PartList::open() : PartList();
         if (!list_) {
-            showHelp("The game cannot change the body now.");
+            showProblem("The game cannot change the body now.");
             return;
         }
         list_.copyWorn(player_);
@@ -252,7 +252,7 @@ class BodyChanger {
         isLoading_ = static_cast<bool>(body_);
         if (!isLoading_) {
             list_.close();
-            showHelp("The game does not have this body.");
+            showProblem("The game does not have this body.");
         }
     }
 
@@ -274,7 +274,7 @@ class BodyChanger {
             } else if (frameNumber() - loadStart_ < loadFrames) {
                 return;
             } else {
-                showHelp("The body did not load. Try again.");
+                showProblem("The body did not load. Try again.");
             }
         }
         list_.close();
@@ -419,7 +419,7 @@ bool canReadBody() {
             return true;
         }
     }
-    showHelp("The game cannot change the body now.");
+    showProblem("The game cannot change the body now.");
     return false;
 }
 
@@ -443,9 +443,9 @@ void clearBody() {
 void useSavedBody() {
     const SavedBody &body = chosenBody();
     if (body.isEmpty()) {
-        showHelp("This slot is empty.");
+        showProblem("This slot is empty.");
     } else if (body.character() != playerCharacter()) {
-        showHelp("This body does not fit this character.");
+        showProblem("This body does not fit this character.");
     } else if (canReadBody()) {
         body.use();
     }

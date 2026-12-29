@@ -158,7 +158,7 @@ struct Sheet {
             changeAttribute(i);
         }
         if (!isFitnessKnown) {
-            showHelp("The game has no fitness to change yet.");
+            showProblem("The game has no fitness to change yet.");
             return;
         }
         for (const Skill skill : allSkills) {

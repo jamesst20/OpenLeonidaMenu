@@ -143,7 +143,7 @@ TEST(leavesOutSongsThatDoNotWork) {
     page.answer(MusicBox::SongState::Failed);
     CHECK_EQUAL(page.song(), 2U);
     page.answer(MusicBox::SongState::Failed);
-    CHECK_EQUAL(test::game.help, "None of the songs can be played.");
+    CHECK_EQUAL(test::game.message, "None of the songs can be played.");
     test::frames(2);
     CHECK_EQUAL(page.song(), 0U);
     CHECK(page.radio.isHidden(ownPlace));
@@ -193,7 +193,7 @@ TEST(asksForSongsInTheFolder) {
     const MusicPage page;
     MusicPage::open();
     CHECK(test::choose("My music on the radio"));
-    CHECK_EQUAL(test::game.help, std::string("Put songs into ") + files::music + " first.");
+    CHECK_EQUAL(test::game.message, std::string("Put songs into ") + files::music + " first.");
     CHECK(tuned.empty());
     CHECK(test::choose("Choose a song"));
     CHECK(test::shows("No songs"));

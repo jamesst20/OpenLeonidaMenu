@@ -199,7 +199,7 @@ class Workbench {
         const bool isEmptied = emptiedCount == 0 || gun_.takeOff({emptied, emptiedCount});
         const bool isFitted = fittedCount == 0 || gun_.fit({wanted_, fittedCount});
         if (!isEmptied || !isFitted) {
-            showHelp("The game did not accept this change.");
+            showProblem("The game did not accept this change.");
         }
         for (const Person &other : others_) {
             const Gun gun = gunOf(other);

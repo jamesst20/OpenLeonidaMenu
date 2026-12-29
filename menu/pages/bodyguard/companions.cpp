@@ -20,7 +20,7 @@ Lookalike lookalike;
 
 void cloneAppeared(const Person &clone) {
     if (!clone) {
-        showHelp("Your clone did not load. Try again.");
+        showProblem("Your clone did not load. Try again.");
         return;
     }
     clones.add(clone);
@@ -48,13 +48,13 @@ void makeClone() {
         .forward = forward * -1.0F,
     };
     if (!requestPerson(request, cloneAppeared)) {
-        showHelp("Wait for the last one to appear.");
+        showProblem("Wait for the last one to appear.");
     }
 }
 
 void deleteClones() {
     if (!clones.removeAll()) {
-        showHelp("There are no clones.");
+        showProblem("There are no clones.");
     }
 }
 
@@ -134,18 +134,18 @@ Passengers passengers;
 void Passengers::fillSeats() {
     const Vehicle vehicle = Player::current().vehicle();
     if (!vehicle) {
-        showHelp("Get in a vehicle first.");
+        showProblem("Get in a vehicle first.");
         return;
     }
     if (isLeaving_) {
-        showHelp("Wait until the last ones are out.");
+        showProblem("Wait until the last ones are out.");
         return;
     }
     vehicle_ = vehicle;
     firstSeat_ = seats::passenger;
     isFilling_ = freeSeat() != noSeat;
     if (!isFilling_) {
-        showHelp("There is no free seat.");
+        showProblem("There is no free seat.");
     }
 }
 
@@ -256,7 +256,7 @@ constexpr Item items[] = {
     Action("Let them out",
            [] {
                if (passengers.isEmpty()) {
-                   showHelp("You have no passengers.");
+                   showProblem("You have no passengers.");
                }
                passengers.letOut();
            })

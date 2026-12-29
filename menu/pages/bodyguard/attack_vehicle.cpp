@@ -36,7 +36,7 @@ void AttackVehicle::sendCar() {
     }
     vehicle_ = findParkedCar(nearest);
     if (!vehicle_) {
-        showHelp("There is no parked car near.");
+        showProblem("There is no parked car near.");
         return;
     }
     step_ = Step::Boarding;
@@ -62,7 +62,7 @@ void AttackVehicle::sendHelicopter() {
         vehicle_ = {}; /* the last one may still be there */
         step_ = Step::Coming;
     } else {
-        showHelp("Wait for the last vehicle to appear.");
+        showProblem("Wait for the last vehicle to appear.");
     }
 }
 
@@ -138,7 +138,7 @@ void AttackVehicle::giveUp(const char *reason) {
     if (helicopter_.has(vehicle_)) {
         remove();
     }
-    showHelp(reason);
+    showProblem(reason);
 }
 
 void AttackVehicle::update() {

@@ -72,7 +72,7 @@ TEST(keepsFavouriteClips) {
     openAnimations();
     test::putRest(needs<clipNeeds, natives::pedStopTasks, nearbyNeeds>);
     CHECK(test::choose("Add or remove the last clip as favourite"));
-    CHECK_EQUAL(test::game.help, "Play a clip first.");
+    CHECK_EQUAL(test::game.message, "Play a clip first.");
     playBarRock();
     CHECK_EQUAL(played.file, barFile);
     CHECK(test::choose("Add or remove the last clip as favourite"));
