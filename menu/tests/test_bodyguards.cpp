@@ -78,7 +78,13 @@ TEST(theRowShowsWhichModelNewGuardsGet) {
     CHECK(test::choose("Random model per guard"));
     test::frame();
     CHECK(test::shows(">Random<"));
+    CHECK(test::choose("Pick model")); /* disabled, so nothing opens */
+    test::frame();
+    CHECK(test::shows(">Bodyguard Menu<"));
     CHECK(test::choose("Random model per guard"));
+    CHECK(test::choose("Pick model"));
+    test::frame();
+    CHECK(!test::shows(">Bodyguard Menu<"));
 }
 
 TEST(thePickedModelIsStillThereNextTime) {
