@@ -9,3 +9,6 @@ struct VehicleLook {
 
 /* All looks of one model. */
 ol::List<const VehicleLook> looksOf(uint64_t model);
+
+/* The one without dirt, rust or a company's logo. Empty when the game has none, or when it is not known. */
+ol::VehicleVariant cleanLookOf(ol::VehicleModel model);

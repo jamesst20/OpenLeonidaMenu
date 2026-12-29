@@ -1,5 +1,6 @@
 #include "core/spawn_abi.hpp"
 #include "groups.hpp"
+#include "vehicle/looks.hpp"
 #include "vehicle/personal.hpp"
 
 #include "check.hpp"
@@ -47,7 +48,7 @@ int32_t create(const detail::VehicleOptions *options, const void * /*extras*/, d
     constexpr size_t placeField = 0x20;
     std::memcpy(&requested, options, sizeof requested);
     std::memcpy(&requestedPlace, reinterpret_cast<const uint8_t *>(options) + placeField, sizeof requestedPlace);
-    std::memcpy(archetype + modelField, options, sizeof requested);
+    std::memcpy(archetype + modelField, &ModelRequest::args[0].u, sizeof requested); /* also with a look */
     *answer = static_cast<detail::VehicleAnswer>(queued);
     return 9;
 }
@@ -105,7 +106,7 @@ void spawnFirst(VehicleKind kind) {
 } // namespace
 
 TEST(putsThePlayerInANewVehicle) {
-    openVehicles();
+    openVehicles("spawn_clean=0\n");
     CHECK(test::choose("Spawn Vehicle"));
     spawnFirst(VehicleKind::Coupe);
     waitForVehicle(101);
@@ -114,6 +115,37 @@ TEST(putsThePlayerInANewVehicle) {
     CHECK_EQUAL(IntoVehicle::count, 1);
     CHECK_EQUAL(IntoVehicle::args[0].u, fake::player.lo);
     CHECK_EQUAL(IntoVehicle::args[2].u, Vehicles::handle(spawned).lo);
+}
+
+TEST(spawnsCleanVehicles) {
+    const auto spawnCoupe = [](const char *settings) {
+        openVehicles(settings);
+        test::putRest(needs<natives::vehicleWash>);
+        CHECK(test::choose("Spawn Vehicle"));
+        spawnFirst(VehicleKind::Coupe);
+        waitForVehicle(101);
+        return requested;
+    };
+    const uint64_t model = groupOf(VehicleKind::Coupe).entries[0].id;
+    const VehicleVariant clean = cleanLookOf(static_cast<VehicleModel>(model));
+    CHECK(clean.variant != 0);
+    CHECK_EQUAL(spawnCoupe(nullptr), clean.variant);
+    CHECK_EQUAL(spawnCoupe("spawn_clean=0\n"), model);
+}
+
+TEST(knowsTheCleanLookOfMostVehicles) {
+    std::string without;
+    for (const CatalogGroup &group : vehicleGroups()) {
+        for (const CatalogEntry &entry : group.entries) {
+            if (cleanLookOf(vehicleOf(entry)).variant == 0) {
+                without += std::string(entry.name) + ", ";
+            }
+        }
+    }
+    CHECK_EQUAL(without, "Sprayer, "); /* the game has none */
+    /* Not the one of the taxi, which comes first. */
+    CHECK_EQUAL(cleanLookOf(VehicleModel::StanierG2).variant, textKeyOf("stanierg2_clean"));
+    CHECK_EQUAL(cleanLookOf(VehicleModel::None).variant, 0U);
 }
 
 TEST(saysWhenAVehicleDoesNotLoad) {
