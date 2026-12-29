@@ -263,7 +263,7 @@ constexpr Item items[] = {
     Toggle("Police status", showPolice)
         .needs(policeNeeds)
         .about("Tells you if the police chase you or search for you, and for how long"),
-    Choice("Temperature unit", degreeUnit, degreeNames),
+    Choice("Temperature unit", degreeUnit, degreeNames).partOf([] { return showCpu || showChip; }),
 };
 
 } // namespace

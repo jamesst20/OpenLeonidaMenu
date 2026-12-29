@@ -83,7 +83,9 @@ constexpr Item animalItems[] = {
     Choice("Animal", animal, animalNames).about("The kind of animals for the rows below"),
     Action("Spawn animal", [] { spawnPed(randomAnimal()); }).needs(needs<personNeeds>),
     Toggle("Raining animals", isRaining).needs(needs<personNeeds>).about("They fall from the sky around you"),
-    Number("Rain max count", rainAmount, rainRange).about("When there are more, the oldest ones go away"),
+    Number("Rain max count", rainAmount, rainRange)
+        .partOf(isRaining)
+        .about("When there are more, the oldest ones go away"),
 };
 
 } // namespace
