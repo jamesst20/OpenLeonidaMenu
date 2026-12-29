@@ -70,6 +70,31 @@ void openDriving() {
 
 } // namespace
 
+TEST(infiniteNitroNeedsNoOtherSwitch) {
+    using HasNitrous = test::Recorded<menu::natives::vehicleHasNitrous>;
+    using SetNitrous = test::Recorded<menu::natives::vehicleSetNitrous>;
+    using SetVelocity = test::Recorded<natives::entitySetVelocity>;
+    openDriving();
+    HasNitrous::use();
+    SetNitrous::use();
+    SetVelocity::use();
+    test::putRest(needs<Entity::velocityNeeds>);
+    HasNitrous::result = 0;
+    CHECK(test::choose("Infinite nitro"));
+    test::frames(3);
+    CHECK_EQUAL(SetNitrous::count, 0); /* it has no tank */
+    CHECK_EQUAL(SetVelocity::count, 0);
+    HasNitrous::result = 1;
+    constexpr int32_t longerThanItLasts = 600; /* frames */
+    for (int32_t i = 0; i < longerThanItLasts; i++) {
+        test::frame(buttons::l3);
+    }
+    CHECK(SetNitrous::count > 0);
+    const int32_t before = SetVelocity::count;
+    test::frame(buttons::l3);
+    CHECK_EQUAL(SetVelocity::count, before + 1);
+}
+
 TEST(drivesOnTheSeaFloorOnlyWhileItIsDeep) {
     openDriving();
     CHECK(test::choose("Drive under water"));
