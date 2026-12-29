@@ -33,6 +33,7 @@
 #include "vehicle/disguise.hpp"
 #include "vehicle/garage.hpp"
 #include "vehicle/handling.hpp"
+#include "vehicle/owned.hpp"
 #include "vehicle/personal.hpp"
 #include "vehicle/plate.hpp"
 #include "vehicle/stance.hpp"
@@ -97,6 +98,7 @@ const Feature *const features[] = {
     &handlingFeature,
     &stanceFeature,
     &personalFeature,
+    &ownedVehiclesFeature,
     &plateFeature,
     &tuningFeature,
     &extrasFeature,
