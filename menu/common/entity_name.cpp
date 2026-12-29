@@ -13,10 +13,8 @@ const char *listedName(const Entity &entity) {
         const VehicleInfo *const info = infoOf(static_cast<VehicleModel>(model));
         return info ? nameOf(*info) : nullptr;
     }
-    case EntityKind::Person: {
-        const char *const guideName = guideNameOf({.id = model});
-        return guideName ? guideName : nameIn(peopleGroups, model);
-    }
+    case EntityKind::Person:
+        return personName(model);
     default:
         return nameIn(objectGroups, model);
     }

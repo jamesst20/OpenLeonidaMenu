@@ -9,6 +9,9 @@ extern const ol::List<const ol::CatalogGroup> peopleGroups;
  */
 const char *guideNameOf(const ol::CatalogEntry &entry);
 
+/* What a person or an animal is called on these pages, or nullptr when it is on none of them. */
+const char *personName(uint64_t model);
+
 bool isAnimalModel(uint64_t model);
 
 enum class Sex : uint8_t { Unknown, Female, Male };
