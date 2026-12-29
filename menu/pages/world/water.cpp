@@ -48,6 +48,17 @@ constexpr WaterColor colors[] = {
 };
 static_assert(count(colorNames) == count(colors) + 2, "one name for each, and Natural");
 
+/* About how it looks: the part of the light that comes back out of deep water. Clear water has no color of its own. */
+uint32_t waterSample(const Item & /*item*/) {
+    constexpr int32_t clear = 1;
+    if (color <= clear) {
+        return noColor;
+    }
+    const auto &[swallowed, scattered] = colors[color - 1];
+    const auto partOf = [&](int32_t i) { return scattered[i] / (scattered[i] + swallowed[i]); };
+    return rgbOf(partOf(0), partOf(1), partOf(2));
+}
+
 BorrowedChange colorChange(0x45c49d82, 8);
 
 /* In the picture, the numbers of the water follow each other. */
@@ -151,7 +162,7 @@ constexpr const OffsetId *waterNeeds = needs<borrowedChangeNeeds, menu::values::
 
 constexpr Item items[] = {
     Choice("Waves", waves, waveNames).needs(waterNeeds),
-    Choice("Water colour", color, colorNames).needs(waterNeeds),
+    Choice("Water colour", color, colorNames).color(waterSample).needs(waterNeeds),
     Number("Water level", height, heightRange, " m")
         .needs(needs<menu::natives::waterHeight>)
         .about("Raises or lowers the water, also for boats; dry land is often not flooded"),

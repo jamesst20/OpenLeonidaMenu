@@ -93,6 +93,11 @@ const char *const neonNames[] = {
 };
 static_assert(count(neonNames) == count(neonParts) + 1, "one name for each colour");
 
+uint32_t neonColorOf(const Item &choice) {
+    const int32_t color = *choice.choice().index;
+    return color == 0 ? noColor : colorOf(partOf(neonParts[color][0]));
+}
+
 void setNeon(const Vehicle &vehicle, int32_t color) {
     for (int32_t i = 0; i < neonSides; i++) {
         if (color == 0) {

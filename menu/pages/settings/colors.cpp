@@ -11,9 +11,13 @@ int32_t red;
 int32_t green;
 int32_t blue;
 
+uint32_t currentColor() {
+    return colorOf(config.theme, static_cast<ColoredPart>(part));
+}
+
 /* The sliders follow the color that the part has now. */
 void readColor() {
-    const uint32_t color = colorOf(config.theme, static_cast<ColoredPart>(part));
+    const uint32_t color = currentColor();
     red = static_cast<int32_t>((color >> 16U) & 0xFFU);
     green = static_cast<int32_t>((color >> 8U) & 0xFFU);
     blue = static_cast<int32_t>(color & 0xFFU);
@@ -21,7 +25,7 @@ void readColor() {
 
 void writeColor(const Item & /*item*/) {
     config.theme.colors[part] =
-        (static_cast<uint32_t>(red) << 16U) | (static_cast<uint32_t>(green) << 8U) | static_cast<uint32_t>(blue);
+        rgb(static_cast<uint32_t>(red), static_cast<uint32_t>(green), static_cast<uint32_t>(blue));
 }
 
 constexpr Item colorItems[] = {
@@ -37,7 +41,8 @@ constexpr Item colorItems[] = {
              } else {
                  out.append(HexColor{own});
              }
-         }),
+         })
+        .color([](const Item & /*item*/) { return currentColor(); }),
     Action("Use the colour of the theme",
            [] {
                config.theme.colors[part] = noColor;

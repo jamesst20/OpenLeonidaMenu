@@ -106,6 +106,11 @@ constexpr LightColor laserColors[] = {
 };
 static_assert(count(laserNames) == count(laserColors) + 1, "one name for each color");
 
+uint32_t laserSample(const Item & /*item*/) {
+    const LightColor &color = laserColors[laserColor];
+    return rgb(color.red, color.green, color.blue);
+}
+
 void shineLaser(const Vec3 &place) {
     constexpr float before = 0.1F; /* the surface, in metres */
     constexpr float radius = 0.35F;
@@ -273,7 +278,7 @@ constexpr Item items[] = {
     Toggle("Laser sight (L2)", laser)
         .needs(needs<cameraRayNeeds, menu::natives::light>)
         .about("A small light on the place you aim at"),
-    Choice("Laser colour", laserColor, laserNames),
+    Choice("Laser colour", laserColor, laserNames).color(laserSample),
     Section("Effects"),
     Choice("Impact FX", impact, impactNames)
         .needs(needs<shotNeeds, particleNeeds, natives::particleStartAt>)
