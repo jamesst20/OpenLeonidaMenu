@@ -66,6 +66,7 @@ namespace {
 constexpr Item items[] = {
     Submenu("Quick access", quickAccessPage).icon(icons::star),
     Submenu("Self Menu", selfPage).icon(icons::heart),
+    Submenu("Player Model Menu", modelPage).icon(icons::hanger),
     Submenu("Stats Menu", statsPage).icon(icons::weights),
     Submenu("Wanted Level Menu", wantedPage).icon(icons::star),
     Submenu("Vehicle Menu", vehiclePage).icon(icons::car),
