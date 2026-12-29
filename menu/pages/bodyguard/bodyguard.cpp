@@ -3,10 +3,12 @@
 #include "adult/adult.hpp"
 #include "bodyguard/formation.hpp"
 #include "common/arming.hpp"
+#include "common/catalog_name.hpp"
 #include "common/fight.hpp"
 #include "common/fixed_list.hpp"
 #include "common/open_place.hpp"
 #include "common/people.hpp"
+#include "common/saved_model.hpp"
 #include "common/spawned.hpp"
 #include "weapon/weapon.hpp"
 
@@ -40,6 +42,7 @@ int32_t chaseDistance;
 int32_t formation;
 int32_t spacing;
 const CatalogEntry *model; /* of new guards, or nullptr for one of the main characters */
+uint32_t savedModel[2];
 bool randomLook;
 int32_t chosen; /* the guard to delete, from 1 */
 
@@ -398,6 +401,7 @@ void killAll() {
 }
 
 void reset() {
+    model = entryIn(peopleGroups, modelAt(savedModel, 0));
     guards.forgetAll();
     wanted = 0;
     chosen = 1;
@@ -414,11 +418,17 @@ constexpr IntRange spacingRange = {.min = 1, .max = 8, .step = 1, .initial = 2};
 constexpr IntRange chosenRange = {.min = 1, .max = mostGuards, .step = 1, .initial = 1};
 
 const Setting settings[] = {
-    {"guard_count", amount, amountRange},     {"guard_chase", chaseDistance, chaseRange},
-    {"guard_weapon", weapon, weaponNames, 1}, {"guard_invincible", invincible, true},
-    {"guard_attack", attackTarget, true},     {"guard_follow", following, true},
-    {"guard_hold_fire", holdFire, false},     {"guard_formation", formation, formationNames, 0},
-    {"guard_spacing", spacing, spacingRange}, {"guard_targets", targets, targetNames, 0},
+    {"guard_count", amount, amountRange},
+    {"guard_chase", chaseDistance, chaseRange},
+    {"guard_weapon", weapon, weaponNames, 1},
+    {"guard_invincible", invincible, true},
+    {"guard_attack", attackTarget, true},
+    {"guard_follow", following, true},
+    {"guard_hold_fire", holdFire, false},
+    {"guard_formation", formation, formationNames, 0},
+    {"guard_spacing", spacing, spacingRange},
+    {"guard_targets", targets, targetNames, 0},
+    {"guard_model", savedModel},
 };
 
 const char *nameOf(const CatalogEntry &entry) {
@@ -428,6 +438,7 @@ const char *nameOf(const CatalogEntry &entry) {
 
 void chooseModel(const CatalogEntry &entry) {
     model = &entry;
+    putModel(savedModel, 0, entry.id);
     randomLook = false;
     showHelp(nameOf(entry));
 }
