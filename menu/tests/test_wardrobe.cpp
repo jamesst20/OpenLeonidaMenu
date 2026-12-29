@@ -56,7 +56,6 @@ class Town {
         wardrobe.name(Rose, "Outline", "Rose");
         wardrobe.wear({Cap, Tee, Chinos, Sneakers});
         test::openMenu();
-        test::choose("Self Menu");
         test::choose("Player Model Menu");
         test::choose("Wardrobe Menu");
     }
@@ -104,7 +103,6 @@ struct TownWithScarf {
         }
         wardrobe.wear({blouse, slacks});
         test::openMenu();
-        test::choose("Self Menu");
         test::choose("Player Model Menu");
         test::choose("Wardrobe Menu");
     }
@@ -144,7 +142,6 @@ struct TownWithLenders {
 
     static void openWardrobe() {
         test::openMenu();
-        test::choose("Self Menu");
         test::choose("Player Model Menu");
         test::choose("Wardrobe Menu");
     }
@@ -722,7 +719,7 @@ TEST(aSavedOutfitOnAHotkeyStaysWithItsSlot) {
     CHECK(test::shows(">Add to: For men, 4 pieces<"));
     CHECK(test::choose("Hotkey"));
     CHECK(test::choose("Square"));
-    CHECK(findHotkey(RowPath("self_menu/player_model_menu/wardrobe_menu/all_saved_outfits/slot_2")) >= 0);
+    CHECK(findHotkey(RowPath("player_model_menu/wardrobe_menu/all_saved_outfits/slot_2")) >= 0);
     test::press(buttons::circle);
     test::select("Slot");
     test::press(buttons::padLeft); /* an empty one */

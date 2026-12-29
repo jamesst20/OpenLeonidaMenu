@@ -50,7 +50,6 @@ void openModels(const char *settings) {
     test::putRest(needs<outfitNeeds>);
     become(jason);
     test::openMenu();
-    CHECK(test::choose("Self Menu"));
     CHECK(test::choose("Player Model Menu"));
 }
 

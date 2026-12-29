@@ -117,6 +117,7 @@ TEST(becomesTheNearestAnimal) {
 TEST(playsAsAnAnimalFromTheModelChanger) {
     openPage([] { test::putRest(needs<outfitNeeds, personNeeds, Entity::removeNeeds, Entity::moveNeeds>); });
     test::press(buttons::circle);
+    test::press(buttons::circle);
     CHECK(test::choose("Player Model Menu"));
     CHECK(test::choose("Model Changer"));
     const CatalogGroup &dogs = peopleGroups[peopleGroup::firstAnimals];
@@ -168,6 +169,7 @@ void openModelsAs(uint64_t model) {
     openPage([] { test::putRest(needs<outfitNeeds, personNeeds, Entity::removeNeeds, Entity::moveNeeds>); });
     Wear::use();
     bePlayer(model);
+    test::press(buttons::circle);
     test::press(buttons::circle);
     CHECK(test::choose("Player Model Menu"));
     test::frames(130);
@@ -288,10 +290,12 @@ TEST(backToMyCharacterLeavesSomebodyWhoWasPossessed) {
     Street::addPerson(fake::playerPosition + Vec3{.x = 3.0F});
     makeHuman(0, jason);
     test::press(buttons::circle);
+    CHECK(test::choose("Self Menu"));
     CHECK(test::choose("Possess and clone"));
     CHECK(test::choose("Possess nearest ped"));
     CHECK_EQUAL(Become::count, 1);
     test::frames(10);
+    test::press(buttons::circle);
     test::press(buttons::circle);
     CHECK(test::choose("Player Model Menu"));
     CHECK(test::choose("Back to my character"));
@@ -799,6 +803,7 @@ TEST(theTieOfTheOwnBodyStaysLent) {
                   textKeyOf("outfit_16"));
     wardrobe.wear({shirt});
     test::press(buttons::circle);
+    test::press(buttons::circle);
     CHECK(test::choose("Player Model Menu"));
     CHECK(test::choose("Wardrobe Menu"));
     CHECK(test::choose("Accessories"));
@@ -809,6 +814,7 @@ TEST(theTieOfTheOwnBodyStaysLent) {
     test::press(buttons::circle);
     test::press(buttons::circle);
     test::press(buttons::circle);
+    CHECK(test::choose("Self Menu"));
 
     /* The next body has the same tie, and loses it. */
     dressed = {ownNumber, 0};
