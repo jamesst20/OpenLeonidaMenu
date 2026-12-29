@@ -21,6 +21,9 @@ class Shelf {
     /* The same pieces, but choosing one takes it off. */
     ol::List<const ol::Item> rowsToTakeOff();
 
+    /* For the pages with these rows: the garment in the colour that is chosen. */
+    static ol::Texture pictureOf(const ol::Item &item);
+
   private:
     static constexpr int32_t mostRows = 256;
     static constexpr int32_t textRoom = 20000;
