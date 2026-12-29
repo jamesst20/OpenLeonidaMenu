@@ -57,7 +57,6 @@ void openAdult() {
 
 void openPlayerAdult() {
     test::openMenu();
-    CHECK(test::choose("Self Menu"));
     CHECK(test::choose("Player Model Menu"));
     CHECK(test::choose("Adult"));
 }

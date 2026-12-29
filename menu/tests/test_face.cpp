@@ -37,7 +37,6 @@ class Mirror {
         wardrobe.add(darkerTone, skin);
         wardrobe.wear({ownTone});
         test::openMenu();
-        test::choose("Self Menu");
         test::choose("Player Model Menu");
         test::choose("Wardrobe Menu");
         CHECK(test::choose("Face Editor"));
