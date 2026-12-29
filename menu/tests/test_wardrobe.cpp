@@ -540,6 +540,23 @@ TEST(bringsATieBackWithUndo) {
     CHECK_EQUAL(town.wardrobe.lent(), 1);
 }
 
+TEST(undoesNothingForSomebodyElse) {
+    test::start();
+    const Town town;
+    CHECK(test::choose("Hats, masks & glasses"));
+    CHECK(test::choose("Hats"));
+    CHECK(test::choose("None"));
+    waitForChange();
+    test::press(buttons::circle);
+    test::press(buttons::circle);
+    test::put(natives::playerHandle, +[](NativeContext *context) { context->result[0].u = 1; });
+    test::put(
+        addresses::entityObject,
+        +[](const Handle * /*entity*/) { return reinterpret_cast<uintptr_t>(fake::playerObject); });
+    CHECK(test::choose("Undo last change"));
+    CHECK_EQUAL(test::game.help, "There is nothing to undo.");
+}
+
 TEST(locksAnOutfitWithATie) {
     test::start();
     using Town = TownWithLenders;

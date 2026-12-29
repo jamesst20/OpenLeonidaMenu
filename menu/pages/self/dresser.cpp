@@ -34,7 +34,7 @@ void Dresser::want(const ClothesPiece &piece) {
 
 void Dresser::undo() {
     static ClothesPiece room[mostClothesOnPerson];
-    if (before_.isEmpty()) {
+    if (before_.isEmpty() || Player::current() != wornBy_) {
         showHelp("There is nothing to undo.");
         return;
     }
@@ -116,6 +116,7 @@ void Dresser::frame() {
         return;
     }
     before_.clear();
+    wornBy_ = Player::current();
     for (const ClothesPiece &piece : clothes().pieces(room)) {
         before_.add(piece);
     }
