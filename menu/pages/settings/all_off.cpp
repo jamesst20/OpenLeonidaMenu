@@ -32,7 +32,7 @@ bool isMod(const bool &toggle) {
 
 /* Whether the first choice is to leave the game as it is. */
 bool canBeOff(const Item::ChoiceValue &choice) {
-    constexpr const char *offNames[] = {"Off", "Normal", "Game"};
+    constexpr const char *offNames[] = {"Off", "Normal", "Game", "Game's own", "Natural", "Auto"};
     const char *const first = choice.names[0];
     // NOLINTNEXTLINE(readability-use-anyofallof): there is no standard library here
     for (const char *name : offNames) {
