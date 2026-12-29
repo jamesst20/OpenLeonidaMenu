@@ -5,7 +5,9 @@ using namespace ol;
 namespace {
 
 constexpr Item items[] = {
-    Choice("Theme", config.theme.accent, themeNames).icon(icons::brush),
+    Choice("Theme", config.theme.accent, themeNames)
+        .icon(icons::brush)
+        .about("Your own ones go into the folder \"themes\" beside the settings on the console"),
     Submenu("Colours & Fonts", colorsPage).icon(icons::brush),
     Submenu("Layout", layoutPage).icon(icons::laptop),
     Submenu("Hotkeys", hotkeysPage).about("Hold R3 and R1 and press another button, without opening the menu"),
