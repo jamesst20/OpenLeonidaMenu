@@ -95,6 +95,25 @@ TEST(noClipHoldsAndLetsGo) {
     CHECK_EQUAL(Move::count, count);
 }
 
+TEST(theGameDoesNotSeeTheFlyingButtons) {
+    constexpr uint32_t flying = buttons::l1 | buttons::r1 | buttons::l3;
+    openMovement();
+    CHECK(test::choose(noClip));
+    test::press(test::openCombo);
+    test::frames(2);
+    const float height = movedTo().z;
+    CHECK_EQUAL(test::frame(buttons::l1), flying);
+    test::frame(buttons::l1);
+    CHECK(movedTo().z < height);
+    CHECK_EQUAL(test::frame(flying | buttons::r2), flying);
+
+    test::openMenu();
+    CHECK(test::choose(noClip));
+    test::press(test::openCombo);
+    test::frames(2);
+    CHECK_EQUAL(test::frame(buttons::l1), 0);
+}
+
 TEST(noClipGoesAlongWithATeleport) {
     static Vec3 place;
     openMovement();
