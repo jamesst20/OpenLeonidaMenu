@@ -1,4 +1,5 @@
 #include "check.hpp"
+#include "core/render.hpp"
 #include "fake_gfx.hpp"
 #include "recorded.hpp"
 
@@ -256,6 +257,24 @@ TEST(circleOfTheLastTimeIsFoundAgain) {
     minimapShape = 0;
     hud.render(40);
     minimap.checkIsNormal();
+    hud.replaceWith(nullptr);
+    hud.render(1);
+}
+
+TEST(theMinimapIsLetGoForTheNextBuild) {
+    test::startWithoutHud();
+    FakeMinimap minimap;
+    minimap.use();
+    FakeMovie hud(FakeMovie::hudPath, 10);
+    minimapShape = 1;
+    hud.render(settle + 5);
+    minimapShape = 0;
+    hud.render(5);
+    leaveHud();
+    hud.render(1);
+    CHECK(hasLeftHud());
+    minimap.checkIsNormal();
+    CHECK_EQUAL(fakeGfx.keptValues, 0);
     hud.replaceWith(nullptr);
     hud.render(1);
 }
