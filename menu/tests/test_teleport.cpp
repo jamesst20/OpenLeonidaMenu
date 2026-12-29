@@ -163,6 +163,28 @@ TEST(goesToAPlaceFromTheLastSession) {
     CHECK_EQUAL(placedAt().y, -200.0F);
 }
 
+TEST(namesASafeAfterItsPlace) {
+    constexpr uint32_t boatworks = 0xeff26494;
+    start();
+    test::FakeTexts texts;
+    texts.groups[test::FakeTexts::groupOf(boatworks)].put(3, boatworks, texts.plain);
+    openTeleport();
+    CHECK(test::choose("Secrets"));
+    CHECK(test::choose("Safes (37)"));
+    CHECK(test::choose("Buffalo (2007) (office)"));
+    test::frames(20);
+    CHECK_EQUAL(static_cast<int32_t>(placedAt().x), -6582);
+    CHECK(test::choose("Kingpin Bowling (office)")); /* without a text of the game */
+}
+
+TEST(listsAllThatLiesAround) {
+    start();
+    openTeleport();
+    CHECK(test::choose("Secrets"));
+    CHECK(test::choose("Meteorites (304)"));
+    CHECK(test::choose("Meteorite 304"));
+}
+
 TEST(namesAJumpLikeTheGame) {
     constexpr uint32_t heathBank = 0xa509d3ac;
     start();
