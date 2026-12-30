@@ -4,6 +4,7 @@
 #include "vehicle/crowd.hpp"
 #include "vehicle/diving.hpp"
 #include "vehicle/handling.hpp"
+#include "vehicle/instrument.hpp"
 #include "vehicle/plane_flight.hpp"
 #include "vehicle/speedometer.hpp"
 
@@ -248,6 +249,9 @@ const Setting settings[] = {
     {"speedometer", speedometer::unit, speedometer::unitNames, 0},
     {"speedometer_place", speedometer::place, speedometer::placeNames, 0},
     {"speedometer_height", speedometer::height, speedometer::heights},
+    {"speedometer_style", speedometer::style, speedometer::styleNames, 0},
+    {"speedometer_size", speedometer::size, speedometer::sizeNames, speedometer::normalSize},
+    {"speedometer_colours", speedometer::colours, speedometer::colourNames, 0},
 };
 
 constexpr const OffsetId *speedNeeds = needs<Entity::velocityNeeds>;
@@ -321,12 +325,21 @@ constexpr Item speedometerItems[] = {
     Choice("Speedometer", speedometer::unit, speedometer::unitNames)
         .needs(needs<natives::entityVelocity>)
         .about("Shows how fast you drive on the screen"),
+    Choice("Speedometer style", speedometer::style, speedometer::styleNames)
+        .partOf([] { return speedometer::unit != 0; })
+        .about("As text, or drawn with the engine, the gear and the nitro of your vehicle"),
     Choice("Speedometer position", speedometer::place, speedometer::placeNames)
         .partOf([] { return speedometer::unit != 0; })
         .about("Where on the screen it stands"),
     Number("Speedometer height", speedometer::height, speedometer::heights)
         .partOf([] { return speedometer::unit != 0; })
         .about("Moves it up or down from there"),
+    Choice("Speedometer size", speedometer::size, speedometer::sizeNames)
+        .partOf([] { return speedometer::unit != 0 && speedometer::style != 0; })
+        .about("How large it is drawn"),
+    Choice("Speedometer colours", speedometer::colours, speedometer::colourNames)
+        .partOf([] { return speedometer::unit != 0 && speedometer::style != 0; })
+        .about("Those of the style, those of the selected row in this menu, or pink to amber"),
 };
 
 constexpr Item crowdItems[] = {
@@ -340,7 +353,18 @@ constexpr Item crowdItems[] = {
 
 } // namespace
 
-const Feature drivingFeature = {.settings = settings, .init = crowd::reset, .frame = frame};
+const Feature drivingFeature = {
+    .settings = settings,
+    .init =
+        [] {
+            crowd::reset();
+            speedometer::reset();
+        },
+    .frame = frame,
+    .render = instrument::render,
+    .hudGone = instrument::hudGone,
+    .leaveHud = instrument::leaveHud,
+};
 
 const Rows speedRows = speedItems;
 const Rows stickToGroundRows = stickToGroundItems;
