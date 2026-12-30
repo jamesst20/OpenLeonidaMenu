@@ -100,14 +100,21 @@ void deleteLast() {
     }
 }
 
+LastUsed lastVehicles;
+
 constexpr Setting settings[] = {
-    {"spawn_inside", spawnInside, true},     {"delete_previous", deletePrevious, true},
-    {"spawn_in_air", spawnInAir, false},     {"spawn_random_style", randomStyle, false},
-    {"spawn_customised", customised, false}, {"spawn_clean", isClean, true},
+    {"last_vehicles", lastVehicles.numbers()},
+    {"spawn_inside", spawnInside, true},
+    {"delete_previous", deletePrevious, true},
+    {"spawn_in_air", spawnInAir, false},
+    {"spawn_random_style", randomStyle, false},
+    {"spawn_customised", customised, false},
+    {"spawn_clean", isClean, true},
 };
 
 void chooseVehicle(const CatalogEntry &entry) {
     const VehicleModel model = vehicleOf(entry);
+    lastVehicles.add(entry);
     spawnVehicle(model, isClean ? cleanLookOf(model) : VehicleVariant{});
 }
 
@@ -118,6 +125,7 @@ void openGroups(const Page & /*page*/) {
         .choose = chooseVehicle,
         .needs = needs<vehicleNeeds>,
         .usesFoundBy = true, /* a search for a make lists its vehicles here, and not once more for each other list */
+        .lastUsed = &lastVehicles,
     };
     vehicles.open(spawnPage);
 }
