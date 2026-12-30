@@ -88,10 +88,12 @@ void openGroups(const Page & /*page*/) {
 }
 
 constexpr Item animalItems[] = {
-    Choice("Animal", animal, animalNames).about("The kind of animals for the rows below"),
-    Action("Spawn animal", [] { spawnPed(randomAnimal()); }).needs(needs<personNeeds>),
-    Toggle("Raining animals", isRaining).needs(needs<personNeeds>).about("They fall from the sky around you"),
-    Number("Rain max count", rainAmount, rainRange)
+    Choice("Animal", animal, animalNames).about("The kind of animal for the rows below"),
+    Action("Get a random one", [] { spawnPed(randomAnimal()); })
+        .needs(needs<personNeeds>)
+        .about("Any animal of this kind, in front of you"),
+    Toggle("Rain animals", isRaining).needs(needs<personNeeds>).about("They fall from the sky around you"),
+    Number("Most animals", rainAmount, rainRange)
         .partOf(isRaining)
         .about("When there are more, the oldest ones go away"),
 };
@@ -128,6 +130,6 @@ bool deleteAllPeds() {
 
 const Feature pedsFeature = {.settings = settings, .init = reset, .frame = frame};
 
-Page pedsPage = {.title = "Spawn peds & animals", .opened = openGroups, .keepsRows = true};
+Page pedsPage = {.title = "Choose who", .opened = openGroups, .keepsRows = true};
 
 const Rows animalRows = animalItems;

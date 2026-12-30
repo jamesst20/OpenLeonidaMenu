@@ -303,7 +303,7 @@ void appeared(const Vehicle &vehicle, VehicleResult /*result*/) {
     if (!vehicle) {
         isOn = false;
         giveUpAll();
-        showProblem("The car for your bodyguards did not load. Try another one.");
+        showProblem("The vehicle for your bodyguards did not load. Try another one.");
     } else if (!isOn || !cars.add(ConvoyCar(vehicle, false))) {
         vehicle.remove();
     } else if (newPartCount > 0) {
@@ -477,16 +477,16 @@ void addNearestCar() {
     constexpr float nearest = 1.0F; /* metres */
     ConvoyCar *const old = carToReplace();
     if (cars.isFull()) {
-        showProblem("The convoy has no room for another car.");
+        showProblem("The convoy has no room for another vehicle.");
         return;
     }
     if (!old && !hasGuardWithoutCar()) {
-        showProblem("You need another bodyguard for another car.");
+        showProblem("You need another bodyguard for another vehicle.");
         return;
     }
     const Vehicle vehicle = findParkedCar(nearest, isFreeForConvoy);
     if (!vehicle) {
-        showProblem("There is no empty car near.");
+        showProblem("There is no empty vehicle nearby.");
         return;
     }
     if (old) {
@@ -494,7 +494,7 @@ void addNearestCar() {
     }
     cars.add(ConvoyCar(vehicle, true));
     isOn = true;
-    showHelp("Your bodyguards take this car when you drive.");
+    showHelp("Your bodyguards take this vehicle when you drive.");
 }
 
 void think(const Player &player, const Vehicle &vehicle) {
@@ -554,21 +554,26 @@ constexpr auto convoyNeeds =
            menu::natives::pedLeaveVehicle, menu::natives::pedFollowVehicle, menu::natives::pedDriverSkill>;
 
 constexpr Item convoyItems[] = {
-    Toggle("Follow my car in their own", isOn)
+    Toggle("Follow me in their own vehicles", isOn)
         .onChange(change)
         .needs(needs<convoyNeeds>)
         .about("Your bodyguards drive behind you, and get out when you do"),
-    Choice("Car", model, modelNames).partOf(isOn).about("What they drive when the menu brings a car for them"),
-    Action("Take the nearest empty car", addNearestCar)
+    Choice("What they drive", model, modelNames).partOf(isOn).about("The menu brings these for them"),
+    Action("Take the nearest empty vehicle", addNearestCar)
         .partOf(isOn)
         .needs(needs<convoyNeeds, nearbyNeeds, Entity::moveNeeds>)
-        .about("They use a car from the street instead of a new one"),
-    Number("Guards per car", ridersPerCar, ridersRange).partOf(isOn),
-    Number("Distance between cars (m)", spacing, spacingRange).partOf(isOn),
+        .about("They use one from the street instead of a new one"),
+    Number("Guards in each vehicle", ridersPerCar, ridersRange)
+        .partOf(isOn)
+        .about("How many sit in one, with the driver"),
+    Number("Space between vehicles", spacing, spacingRange, " m").partOf(isOn).about("How far apart they drive"),
     Toggle("Catch up when they fall behind", catchesUp)
         .partOf(isOn)
         .about("Puts them on the road behind you when they are lost"),
-    Submenu("Choose from my garage", garagePage).partOf(isOn).shows(writeGarageSlot),
+    Submenu("Choose from my garage", garagePage)
+        .partOf(isOn)
+        .shows(writeGarageSlot)
+        .about("For From my garage: which of your saved vehicles they drive"),
 };
 
 } // namespace

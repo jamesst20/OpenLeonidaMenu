@@ -54,7 +54,7 @@ TEST(attackersComeInAHelicopter) {
     CHECK_EQUAL(Freeze::count, 2);
     CHECK_EQUAL(Freeze::args[2].u, 0);
 
-    CHECK(rows::choose("Delete attackers"));
+    CHECK(rows::choose("Remove attackers"));
     CHECK(Street::isGone(helicopter));
     CHECK(Street::isGone(pilot));
 }
@@ -70,7 +70,7 @@ TEST(attackersDoNotAppearBehindAWall) {
             std::memcpy(context->args[1].p, &hit, sizeof hit);
             context->result[0].u = 2;
         });
-    CHECK(rows::choose("Spawn attackers"));
+    CHECK(rows::choose("Attackers on foot"));
     test::frame();
     CHECK_EQUAL(rays, 5); /* until one was free, and one to the ground */
 }
@@ -82,7 +82,7 @@ TEST(nobodyGetsInAfterTheAttackersAreDeleted) {
         test::frame();
     }
     CHECK_EQUAL(Street::next, 3);
-    CHECK(rows::choose("Delete attackers"));
+    CHECK(rows::choose("Remove attackers"));
     const int32_t made = Street::next;
     test::frames(60);
     CHECK_EQUAL(Street::next, made);
@@ -98,7 +98,7 @@ TEST(theLastHelicopterStaysWhenAnotherDoesNotLoad) {
     test::frames(600);
     CHECK_EQUAL(test::game.message, "The helicopter did not load. Try again.");
     CHECK(!Street::isGone(helicopter));
-    CHECK(rows::choose("Delete attackers"));
+    CHECK(rows::choose("Remove attackers"));
 }
 
 TEST(whoeverAppearsAheadStandsOnTheGround) {
@@ -122,7 +122,7 @@ TEST(whoeverAppearsAheadStandsOnTheGround) {
             std::memcpy(context->args[2].p, &ground, sizeof ground);
             context->result[0].u = 2;
         });
-    CHECK(rows::choose("Sentry here"));
+    CHECK(rows::choose("Put a sentry here"));
     test::frames(5);
     CHECK_EQUAL(rays, 2);
     CHECK_EQUAL(place.z, ground.z + 1.0F);

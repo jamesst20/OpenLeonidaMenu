@@ -290,12 +290,12 @@ constexpr Item chauffeurItems[] = {
         .about("Takes the wheel of the vehicle you sit in and drives you"),
     Choice("Drive me", destinationKind, trip::names)
         .onChange([] { chauffeur.plan(); })
-        .about("To my waypoint: set one on the map first"),
+        .about("For To my waypoint, set one on the map first"),
     Choice("Driving style", style, styleNames)
         .onChange([] { chauffeur.plan(); })
         .about("Reckless goes through red lights and around others"),
-    Choice("My seat", seat, seatNames),
-    Action("Send away", [] { chauffeur.sendAway(); }).about("You take the wheel again"),
+    Choice("My seat", seat, seatNames).about("Where you sit while the chauffeur drives"),
+    Action("Send the chauffeur away", [] { chauffeur.sendAway(); }).about("You take the wheel again"),
 };
 
 } // namespace

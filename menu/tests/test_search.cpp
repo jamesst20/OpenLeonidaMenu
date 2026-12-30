@@ -80,8 +80,8 @@ TEST(findsTheEntriesOfTheLongLists) {
     checkGroups("Jumps & sights", sightGroups);
     checkGroups("All vehicles", vehicleGroups());
     checkGroups("Engine sound", vehicleGroups());
-    checkGroups("Pick model", peopleGroups);
-    checkGroups("Spawn peds & animals", peopleGroups);
+    checkGroups("Who they are", peopleGroups);
+    checkGroups("Choose who", peopleGroups);
 }
 
 /* Several lists have all vehicles. A make finds each vehicle once, among those to spawn and under its kind. */

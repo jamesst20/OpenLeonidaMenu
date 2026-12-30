@@ -77,7 +77,7 @@ TEST(marksSpawnedPeopleOnTheMap) {
     test::frames(aSecond);
     CHECK_EQUAL(Add::count, 0);
     CHECK(rows::choose("Animals"));
-    CHECK(rows::choose("Spawn animal"));
+    CHECK(rows::choose("Get a random one"));
     test::frames(aSecond * 2);
     CHECK_EQUAL(Add::count, 1);
     test::frames(aSecond * 2);
