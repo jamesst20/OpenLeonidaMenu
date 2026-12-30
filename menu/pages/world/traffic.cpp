@@ -1,5 +1,6 @@
 #include "world/world.hpp"
 
+#include "common/lowest_is.hpp"
 #include "vehicle/devices.hpp"
 #include "world/density.hpp"
 
@@ -105,6 +106,7 @@ constexpr const OffsetId *speedNeeds = needs<nearbyNeeds, Entity::velocityNeeds>
 
 constexpr Item trafficDensityItems[] = {
     Number("Amount of traffic", trafficPercent, trafficRange, "%")
+        .shows(percentOfNormal)
         .foundBy("density cars")
         .needs(needs<trafficDensityNeeds>)
         .about("100% is normal, 0% takes it all away"),
