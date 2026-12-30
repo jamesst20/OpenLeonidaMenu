@@ -1,6 +1,7 @@
 #pragma once
 
 #include "common/arranged.hpp"
+#include "common/fight.hpp"
 
 #include "ol/ol.hpp"
 
@@ -17,6 +18,12 @@ extern const ol::Feature bodyguardFeature;
 ol::Weapon guardWeapon();
 
 void eachGuard(void (*visit)(const ol::Person &guard));
+int32_t guardCount();
+
+/* Gets new ones until there are that many. Returns how many are missing. */
+int32_t bringGuards(int32_t total);
+inline constexpr auto newGuardNeeds =
+    ol::listOf<ol::personNeeds, fightNeeds, ol::Person::followNeeds, ol::natives::pedAccuracy>;
 
 /* Makes somebody a bodyguard, like the ones that the menu makes. */
 void addGuard(const ol::Person &person);
@@ -60,6 +67,7 @@ extern const Rows convoyRows;
 extern const ol::Feature convoyFeature;
 bool isInConvoy(const ol::Person &guard);
 bool isDrivingInConvoy(const ol::Person &guard);
+void renewConvoy(); /* after the player chose what they drive */
 
 /* Chauffeur: somebody who drives the player */
 extern const Rows chauffeurRows;

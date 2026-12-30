@@ -478,7 +478,7 @@ constexpr Item followerItems[] = {
 constexpr Item spawnGuardItems[] = {
     Action("Get bodyguards", [] { wanted = amount; })
         .foundBy("spawn")
-        .needs(needs<personNeeds, fightNeeds, Person::followNeeds, natives::pedAccuracy>)
+        .needs(needs<newGuardNeeds>)
         .about("As many as How many says; up to 50 at the same time"),
     Number("How many", amount, amountRange).about("How many come when you press Get bodyguards"),
     Submenu("Who they are", modelPage)
@@ -559,6 +559,16 @@ void eachGuard(void (*visit)(const Person &guard)) {
     for (const Person &guard : guards) {
         visit(guard);
     }
+}
+
+int32_t guardCount() {
+    guards.forgetGone();
+    return guards.size();
+}
+
+int32_t bringGuards(int32_t total) {
+    wanted = clamp(total - guardCount(), 0, mostGuards);
+    return wanted;
 }
 
 void addGuard(const Person &person) {
