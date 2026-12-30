@@ -91,12 +91,13 @@ constexpr CatalogGroup thingsToDo[] = {
 void doThing(const CatalogEntry &entry) {
     constexpr int32_t untilStopped = -1;
     constexpr float anyTime = -1.0F;
-    const List<const Person> people = animated::choosePeople();
+    animated::choosePeople();
+    const List<const Person> people = animated::readyPeople({.thing = entry.name});
     for (const Person &person : people) {
         menu::natives::pedDo.call(person, static_cast<uint32_t>(entry.id), untilStopped, 1, 0, anyTime, 0);
     }
     if (people.size() == 0) {
-        showProblem("There is nobody on foot to do it.");
+        animated::explainNobody();
     }
 }
 
@@ -104,7 +105,7 @@ void openThings(const Page & /*page*/) {
     static Catalog catalog;
     static constexpr Item stop = Action("Stop", animated::stopPeople)
                                      .needs(needs<natives::pedStopTasks>)
-                                     .about("Whoever does something moves normally again");
+                                     .about("Those you chose move normally again");
     catalog = {
         .groups = thingsToDo,
         .choose = doThing,

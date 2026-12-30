@@ -4,6 +4,7 @@
 #include "recorded.hpp"
 #include "rows.hpp"
 
+#include "animations/people.hpp"
 #include "bodyguard/bodyguard.hpp"
 #include "common/fight.hpp"
 #include "common/locked_choice.hpp"
@@ -14,7 +15,7 @@
 #include <array>
 #include <cstring>
 
-/* Whom a page is about, and the clothes of others. */
+/* Whom a page is about, and the clothes and animations of others. */
 
 using namespace ol;
 using test::FakeWardrobe;
@@ -674,4 +675,231 @@ TEST(nothingIsKeptForWhoIsGone) {
     Town::leave(man);
     settle();
     CHECK(town.wardrobe.loads < loads);
+}
+
+/* --- Animations of others -------------------------------------------------------------------- */
+
+namespace {
+
+using Handles = std::vector<uint64_t>;
+Handles busy;              /* who was told to do something, in turn */
+bool isDoingThing = false; /* as the game sees it, for everybody */
+
+void openAnimations() {
+    constexpr size_t originField = 0xe8;
+    constexpr uint32_t outInWorld = 0x4;
+    static uintptr_t emptyGroupTable = 0;
+    std::memcpy(fake::playerObject + originField, &outInWorld, sizeof outInWorld);
+    test::put(menu::addresses::personGroups, &emptyGroupTable);
+    test::put(menu::natives::pedDo, +[](NativeContext *context) { busy.push_back(context->args[0].u); });
+    test::putRest(needs<menu::natives::pedDo, natives::pedStopTasks, nearbyNeeds, fightNeeds, friendNeeds,
+                        Person::followNeeds, natives::pedAccuracy>);
+    static uint8_t tasks[0x700];
+    test::put(menu::addresses::personTasks, +[](uint32_t /*number*/) { return reinterpret_cast<uintptr_t>(tasks); });
+    test::put(
+        menu::addresses::taskFind, +[](uintptr_t /*first*/, uintptr_t /*second*/, uint32_t kind, bool /*inBoth*/) {
+            return static_cast<uintptr_t>(isDoingThing && kind == 0xa4 ? 1 : 0);
+        });
+    isDoingThing = false;
+    busy.clear();
+    test::openMenu();
+    CHECK(rows::choose("Animations"));
+}
+
+void openThingsToDo(int32_t whom, int32_t howMany = 0) {
+    turn("Who", whom);
+    if (howMany > 0) {
+        turn("Which ones", howMany);
+    }
+    CHECK(rows::choose("Things to do"));
+}
+
+void sitDown() {
+    CHECK(rows::choose("Sitting and lying (11)"));
+    CHECK(rows::choose("Sit on the ground"));
+    test::press(buttons::circle);
+}
+
+Handles handlesOf(std::initializer_list<Person> people) {
+    Handles handles;
+    for (const Person &person : people) {
+        handles.push_back(person.handle().lo);
+    }
+    return handles;
+}
+
+} // namespace
+
+TEST(thePlayerDoesTheAnimationsAtFirst) {
+    Town town;
+    town.meet(manOfTheHotel, 3.0F);
+    openAnimations();
+    openThingsToDo(0);
+    sitDown();
+    CHECK(busy == handlesOf({Player::current()}));
+}
+
+TEST(theNearestOnesDoTheAnimations) {
+    Town town;
+    const Person far = town.meet(manOfTheHotel, 9.0F);
+    const Person near = town.meet(womanOfTheHotel, 2.0F);
+    const Person next = town.meet(manOfTheHotel, 4.0F);
+    const Person farther = town.meet(manOfTheHotel, 20.0F);
+    openAnimations();
+    openThingsToDo(2, 1);
+    sitDown();
+    CHECK(busy == handlesOf({near, next, far}));
+    CHECK(!isChosen(farther));
+
+    Town::walkTo(farther, 1.0F); /* they stay the same */
+    busy.clear();
+    sitDown();
+    CHECK(busy == handlesOf({near, next, far}));
+}
+
+TEST(onlyBodyguardsDoTheAnimations) {
+    Town town;
+    town.meet(manOfTheHotel, 2.0F);
+    const Person guard = town.meet(manOfTheHotel, 5.0F);
+    openAnimations();
+    addGuard(guard);
+    openThingsToDo(3, 3);
+    sitDown();
+    CHECK(busy == handlesOf({guard}));
+    CHECK(rows::choose("Remove all bodyguards"));
+}
+
+TEST(whoeverSitsInACarDoesNoAnimations) {
+    Town town;
+    const Person driver = town.meet(manOfTheHotel, 2.0F);
+    const Person walker = town.meet(manOfTheHotel, 5.0F);
+    const Vehicle car = Street::addCar();
+    Street::sit(driver, car, seats::driver);
+    openAnimations();
+    openThingsToDo(2);
+    sitDown();
+    CHECK(busy == handlesOf({walker}));
+
+    Street::sit(walker, car, seats::driver); /* and later on neither */
+    busy.clear();
+    sitDown();
+    CHECK(busy.empty());
+    CHECK_EQUAL(test::game.message, "There is nobody on foot to do it.");
+}
+
+TEST(tellsWhatTheChosenOneDoes) {
+    Town town;
+    town.meet(manOfTheHotel, 2.0F);
+    openAnimations();
+    test::putRest(needs<menu::natives::animationProgress>);
+    openThingsToDo(2);
+    sitDown();
+    test::press(buttons::circle);
+    test::frames(2);
+    CHECK(test::shows("Sit on the ground"));
+    turn("Who", 2); /* around to the player, who does nothing */
+    test::frames(2);
+    CHECK(test::shows("Nothing"));
+
+    turn("Who", 2);
+    test::frames(2);
+    CHECK(test::shows("Sit on the ground"));
+    isDoingThing = true;
+    test::frames(2);
+    CHECK(test::shows("Sit on the ground"));
+    isDoingThing = false; /* they got up */
+    test::frames(2);
+    CHECK(test::shows("Nothing"));
+}
+
+TEST(tellsTheNextThingWhileTheLastOneEnds) {
+    Town town;
+    openAnimations();
+    test::putRest(needs<menu::natives::animationProgress>);
+    isDoingThing = true;
+    openThingsToDo(0);
+    sitDown();
+    test::press(buttons::circle);
+    test::frames(2);
+    isDoingThing = false; /* between the two */
+    test::frames(2);
+    CHECK(test::shows("Sit on the ground"));
+    isDoingThing = true;
+    test::frames(2);
+    CHECK(test::shows("Sit on the ground"));
+    isDoingThing = false;
+    test::frames(2);
+    CHECK(test::shows("Nothing"));
+}
+
+TEST(forgetsAThingThatNeverBegins) {
+    Town town;
+    openAnimations();
+    test::putRest(needs<menu::natives::animationProgress>);
+    openThingsToDo(0);
+    sitDown();
+    test::press(buttons::circle);
+    test::frames(610);
+    CHECK(test::shows("Nothing"));
+}
+
+TEST(stopsOnlyThoseWhoAreChosen) {
+    Town town;
+    const Person near = town.meet(manOfTheHotel, 2.0F);
+    town.meet(manOfTheHotel, 5.0F);
+    openAnimations();
+    openThingsToDo(0);
+    sitDown();
+    test::press(buttons::circle);
+    openThingsToDo(2);
+    Street::StopTasks::use();
+    sitDown();
+    CHECK_EQUAL(busy.size(), 2);
+    CHECK_EQUAL(Street::StopTasks::count, 0); /* the player is still sitting */
+    CHECK(rows::choose("Stop"));
+    CHECK_EQUAL(Street::StopTasks::count, 1);
+    CHECK_EQUAL(Street::StopTasks::args[0].u, near.handle().lo);
+
+    test::press(buttons::circle);
+    turn("Who", 2); /* around to the player */
+    CHECK(rows::choose("Stop animation"));
+    CHECK_EQUAL(Street::StopTasks::count, 2);
+    CHECK_EQUAL(Street::StopTasks::args[0].u, Player::current().handle().lo);
+}
+
+TEST(stopsEverybodyWhenTheMenuIsTakenOut) {
+    Town town;
+    town.meet(manOfTheHotel, 2.0F);
+    town.meet(manOfTheHotel, 5.0F);
+    openAnimations();
+    openThingsToDo(2, 1);
+    sitDown();
+    Street::StopTasks::use();
+    test::game.host.shared->leave.isAsked = 1;
+    test::frames(3);
+    CHECK_EQUAL(Street::StopTasks::count, 2);
+}
+
+TEST(hidesTheAnimationsThatAreOnlyForThePlayer) {
+    Town town;
+    town.meet(manOfTheHotel, 2.0F);
+    openAnimations();
+    openThingsToDo(2);
+    test::press(buttons::circle);
+    for (const char *const row : {"With somebody", "Face & walk", "Walk me to waypoint", "Adult"}) {
+        CHECK(!test::select(row));
+    }
+    turn("Who", 2); /* to the end and around to the player */
+    CHECK(who::isPlayer());
+    CHECK(test::select("Face & walk"));
+}
+
+TEST(nobodyIsThereForAnAnimation) {
+    Town town;
+    openAnimations();
+    turn("Who", 2);
+    CHECK_EQUAL(test::game.message, "There is nobody near you for this.");
+    CHECK(rows::select("Things to do"));
+    test::press(buttons::cross);
+    CHECK(!test::shows("Sitting and lying"));
 }
