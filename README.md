@@ -27,6 +27,10 @@ https://raw.githubusercontent.com/jamesst20/OpenLeonidaMenu/payloads/payloads.js
 Or download the file from the [latest release](https://github.com/jamesst20/OpenLeonidaMenu/releases/latest) and send
 it to the console yourself.
 
+Each time it is loaded, the menu asks GitHub once for the newest version, and a dot leads you to it. It
+downloads nothing and sends nothing about you or your console; GitHub only sees your IP address, as every website does.
+*Settings > Connections* has the switch to turn that off.
+
 ## What is in it
 
 | Menu | What it does |
