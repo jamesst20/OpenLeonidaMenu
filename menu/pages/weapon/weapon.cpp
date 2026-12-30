@@ -53,11 +53,11 @@ constexpr Item ammoItems[] = {
     Toggle("Infinite ammo", infiniteAmmo)
         .needs(needs<menu::natives::pedInfiniteAmmo>)
         .about("Your ammo never gets less, but you still have to reload"),
-    Toggle("No reload", noReload).needs(needs<menu::natives::pedInfiniteClip>).about("The clip never gets empty"),
+    Toggle("No reload", noReload).needs(needs<menu::natives::pedInfiniteClip>).about("The magazine never gets empty"),
     Action("Max ammo", fillHeldGun)
         .needs(needs<ammoNeeds>)
-        .about("Fills the ammo and the clip of the weapon in your hand"),
-    Action("Refill clip", refillClip)
+        .about("Fills the ammo and the magazine of the weapon in your hand"),
+    Action("Refill the magazine", refillClip)
         .needs(needs<ammoNeeds>)
         .about("Loads the gun in your hand without using your ammo"),
 };
@@ -65,7 +65,7 @@ constexpr Item ammoItems[] = {
 constexpr Item crosshairItems[] = {
     Choice("Crosshair style", crosshair, crosshairNames)
         .needs(needs<crosshairNeeds>)
-        .about("For the weapon in your hand; Game gives back its own"),
+        .about("For the weapon in your hand; Game's own gives back the normal one"),
 };
 
 } // namespace

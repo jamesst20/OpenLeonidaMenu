@@ -3,9 +3,8 @@
 using namespace ol;
 
 const char *const crosshairNames[] = {
-    "Game",       "None",    "Dot",    "Simple",          "Pistol",
-    "Automatic",  "Shotgun", "Sniper", "Rocket launcher", "Grenade launcher",
-    "Centre dot", nullptr,
+    "Game's own",       "None",       "Dot",   "Simple", "Pistol", "Automatic", "Shotgun", "Sniper", "Rocket launcher",
+    "Grenade launcher", "Centre dot", nullptr,
 };
 int32_t crosshair; /* 0 leaves it to the game */
 

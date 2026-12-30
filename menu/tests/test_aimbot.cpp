@@ -92,7 +92,7 @@ void openAimbot() {
 
 void openSilentAim() {
     openAimbot();
-    CHECK(rows::choose("Silent aim (shots find the target)"));
+    CHECK(rows::choose("Silent aim"));
 }
 
 /*
@@ -188,7 +188,7 @@ void startAiming(const char *help, int32_t framesPerSecond = 60) {
         });
     std::memset(isDead, 0, sizeof isDead);
     test::putRest(needs<aimbotNeeds>);
-    CHECK(rows::choose("Aimbot (hold L2)"));
+    CHECK(rows::choose("Aimbot"));
     if (std::strcmp(help, "Lock on") == 0) {
         CHECK(rows::select("Aim help"));
         test::press(buttons::padRight);
@@ -540,7 +540,7 @@ TEST(helpsPassengersButNotDrivers) {
 TEST(aimSnapTurnsAtOnceAndThenLetsGo) {
     startAiming("Lock on");
     test::openMenu();
-    CHECK(rows::choose("Aimbot (hold L2)")); /* off */
+    CHECK(rows::choose("Aimbot")); /* off */
     test::press(test::openCombo);
     addPersonAt(0, 12.0F);
     aimSnap = true;

@@ -261,11 +261,11 @@ TEST(maxAmmoFillsTheClipAndTheReserve) {
 TEST(refillingTheClipKeepsTheReserve) {
     startGiving();
     const GunWithAmmo gun(30, 16, 16 + 90);
-    chooseAmmo("Refill clip");
+    chooseAmmo("Refill the magazine");
     CHECK_EQUAL(gun.rounds(), 30);
     CHECK_EQUAL(gun.reserve(), 90);
 
-    CHECK(rows::choose("Refill clip"));
+    CHECK(rows::choose("Refill the magazine"));
     test::frames(15);
     CHECK_EQUAL(gun.reserve(), 90);
 }
@@ -273,7 +273,7 @@ TEST(refillingTheClipKeepsTheReserve) {
 TEST(anEmptyReserveStillFillsTheClip) {
     startGiving();
     const GunWithAmmo gun(200, 16, 16);
-    chooseAmmo("Refill clip");
+    chooseAmmo("Refill the magazine");
     CHECK_EQUAL(gun.rounds(), 200);
     CHECK_EQUAL(gun.reserve(), 0);
 }

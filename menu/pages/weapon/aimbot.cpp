@@ -2,6 +2,7 @@
 #include "weapon/weapon.hpp"
 
 #include "common/bullet.hpp"
+#include "common/lowest_is.hpp"
 #include "common/screen_box.hpp"
 #include "common/topple.hpp"
 #include "self/self.hpp"
@@ -326,7 +327,7 @@ bool needsTarget() {
 }
 
 constexpr Item items[] = {
-    Toggle("Aimbot (hold L2)", isOn).needs(needs<aimbotNeeds>).about("Helps you aim at people while you hold L2"),
+    Toggle("Aimbot", isOn).needs(needs<aimbotNeeds>).about("Helps you aim at people while you hold L2"),
     Choice("Aim help", help, helpNames)
         .partOf(isOn)
         .needs(needs<aimbotNeeds>)
@@ -335,7 +336,8 @@ constexpr Item items[] = {
         .partOf([] { return isOn && help == static_cast<int32_t>(Help::Assist); })
         .needs(needs<aimbotNeeds>)
         .about("How hard Assist pulls, and how much it slows the right stick near a target"),
-    Number("Lock on softness (0 = at once)", smoothness, smoothRange)
+    Number("Lock on softness", smoothness, smoothRange)
+        .shows(lowestIs<"At once">)
         .partOf(locksOn)
         .needs(needs<aimbotNeeds>)
         .about("Higher turns more slowly to a new target"),
@@ -344,7 +346,7 @@ constexpr Item items[] = {
         .needs(needs<aimbotNeeds>)
         .about("When off, push the right stick to choose the next one"),
     Section("Silent aim"),
-    Toggle("Silent aim (shots find the target)", isSilent)
+    Toggle("Silent aim", isSilent)
         .needs(needs<targetNeeds, shotNeeds, bulletNeeds>)
         .about("Every shot also hits the target closest to the crosshair"),
     Choice("Silent shots", silentShot, silentNames)
@@ -352,16 +354,22 @@ constexpr Item items[] = {
         .needs(needs<targetNeeds, shotNeeds, Topple::needs>)
         .about("Hit does damage, Knock down only makes the target fall"),
     Section("Targets"),
-    Choice("Aim at", targetRules.part, aimPartNames).partOf(needsTarget),
+    Choice("Aim at", targetRules.part, aimPartNames)
+        .partOf(needsTarget)
+        .about("The part of the body that the shots go for"),
     Choice("Area around the crosshair", field, fieldNames)
         .partOf(needsTarget)
         .withoutPosition()
         .about("How far from the crosshair a target may be; Assist never looks further than 6 degrees"),
-    Number("Max distance (m)", targetRules.reach, reachRange).partOf(needsTarget),
+    Number("Max distance", targetRules.reach, reachRange, " m")
+        .partOf(needsTarget)
+        .about("Whoever is further away is no target"),
     Toggle("Enemies only", targetRules.enemiesOnly).partOf(needsTarget).about("Only people who attack you"),
-    Toggle("Target police", targetRules.police).partOf(needsTarget),
-    Toggle("Target people in vehicles", targetRules.inVehicles).partOf(needsTarget),
-    Toggle("Target animals", targetRules.animals).partOf(needsTarget),
+    Toggle("Target police", targetRules.police).partOf(needsTarget).about("Police officers are targets too"),
+    Toggle("Target people in vehicles", targetRules.inVehicles)
+        .partOf(needsTarget)
+        .about("Drivers and passengers are targets too"),
+    Toggle("Target animals", targetRules.animals).partOf(needsTarget).about("Animals are targets too"),
 };
 
 constexpr Item steadyAimItems[] = {
