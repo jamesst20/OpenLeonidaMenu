@@ -197,12 +197,13 @@ struct FakeCamera {
     Vec3 right, forward, up, position;
     float unknown2[4];
     float fieldOfView;
+    float gameField; /* what the game wants to show */
 
     static void finish(void *camera) {
         auto &self = *static_cast<FakeCamera *>(camera);
         self.forward = {.y = 1.0F};
         self.position = {.x = 5.0F, .y = 5.0F, .z = 5.0F};
-        self.fieldOfView = normalField;
+        self.fieldOfView = self.gameField;
     }
 
     /* As the game does in each frame. */
@@ -217,6 +218,7 @@ struct FakeCamera {
         static const FakeCamera *pointer = &camera;
         normalTable[2 + 14] = finish;
         camera.functions = normalTable + 2;
+        camera.gameField = normalField;
         test::put(menu::addresses::gameCamera, &pointer);
         test::put(menu::addresses::gameCameraClass, normalTable + 2);
         test::put(menu::values::gameCameraView, viewField);
@@ -240,6 +242,31 @@ TEST(widensTheView) {
     camera.update();
     CHECK_EQUAL(camera.fieldOfView, 75.0F);
     CHECK_EQUAL(camera.position.y, 5.0F);
+}
+
+TEST(leavesTheViewThroughAScopeAlone) {
+    constexpr float scope = 18.0F;
+    for (const char *const percent : {"field_of_view=60", "field_of_view=200"}) {
+        test::start(percent);
+        FakeCamera &camera = FakeCamera::use();
+        camera.gameField = scope;
+        test::frame();
+        camera.update();
+        CHECK_EQUAL(camera.fieldOfView, scope);
+    }
+}
+
+TEST(theViewDoesNotJumpWhenAScopeGoesUp) {
+    test::start("field_of_view=200");
+    FakeCamera &camera = FakeCamera::use();
+    test::frame();
+    float before = 0.0F;
+    for (camera.gameField = 10.0F; camera.gameField < 50.0F; camera.gameField += 0.5F) {
+        camera.update();
+        CHECK(camera.fieldOfView > before);
+        CHECK(before == 0.0F || camera.fieldOfView - before < 3.0F);
+        before = camera.fieldOfView;
+    }
 }
 
 TEST(givesTheCameraBack) {
