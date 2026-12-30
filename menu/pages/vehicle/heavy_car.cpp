@@ -1,7 +1,6 @@
 #include "vehicle/heavy_car.hpp"
 #include "vehicle/plane_flight.hpp"
 #include "vehicle/stunts.hpp"
-#include "vehicle/tow_gear.hpp"
 
 #include "bodyguard/bodyguard.hpp"
 #include "common/entity_data.hpp"
@@ -98,7 +97,7 @@ bool canBePushed(const Entity &other) {
     constexpr float ahead = 0.2F; /* of the direction: also a long one that is hit near its end */
     const Vec3 way = (other.position() - crash.place).horizontal().normalized();
     return way.dot(crash.way) > ahead && kindOf(other) != VehicleKind::Train && !isAttached(other.object()) &&
-           !TowGear::of(crash.own).pulls(other.object()) && !TowGear::of(other).pulls(crash.own.object()) &&
+           !Towing::of(crash.own).pulls(other.object()) && !Towing::of(other).pulls(crash.own.object()) &&
            !hasGuard(other);
 }
 
@@ -221,7 +220,7 @@ constexpr Item items[] = {
     Choice("Heavy car", weight, weightNames)
         .foundBy("ram mass weight vehicle")
         .needs(needs<Entity::velocityNeeds, nearbyNeeds, menu::natives::entityTouching, menu::natives::pedSeat,
-                     menu::addresses::entityAttachment, TowGear::needs>)
+                     menu::addresses::entityAttachment, Towing::needs>)
         .about("In a crash other vehicles fly off and yours drives on; it handles as always"),
 };
 

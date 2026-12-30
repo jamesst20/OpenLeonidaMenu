@@ -37,7 +37,7 @@ template <typename T> class HeldValue {
 };
 
 /* The game lets go of a trailer that tips over, unless one of its missions put it there. */
-HeldValue<uint8_t> trailerStays(0x110, 1);
+HeldValue<uint8_t> trailerStays(Towing::trailerStays, 1);
 
 /* The game lets go of what hangs on a hook after an impact, near an explosion, and when it swings too far. */
 HeldValue<uint8_t> impactFrees(0x122, 0);
@@ -45,10 +45,10 @@ HeldValue<uint8_t> staysInExplosions(0x123, 1);
 HeldValue<float> farthestSwing(0xb8, 0.0F); /* 0 for any */
 
 Vehicle holder;
-TowGear held;
+Towing held;
 
 void release() {
-    const TowGear now = TowGear::of(holder);
+    const Towing now = Towing::of(holder);
     if (held.hitch && held.hitch == now.hitch) {
         trailerStays.release(held.hitch);
     }
@@ -67,7 +67,7 @@ void release() {
 
 void frame() {
     const Vehicle vehicle = holdsTow ? Player::current().vehicle() : Vehicle();
-    const TowGear gear = TowGear::of(vehicle);
+    const Towing gear = Towing::of(vehicle);
     if (holder.handle() && (holder != vehicle || held != gear)) {
         release();
     }
