@@ -11,10 +11,19 @@ namespace {
 class Meter {
   public:
     static constexpr int32_t mostItems = 48;
+    static constexpr int32_t full = 100;
 
     explicit constexpr Meter(const List<const CatalogEntry> &items) : items_(items) {}
 
-    void fill() { level_ = 1.0F; }
+    /* Shown on the page, where the player changes it too. */
+    [[nodiscard]] constexpr int32_t &shownPercent() { return shownPercent_; }
+
+    void fill() {
+        shownPercent_ = full;
+        usePercent();
+    }
+
+    void usePercent() { level_ = static_cast<float>(shownPercent_) / static_cast<float>(full); }
 
     /* What the next player already carries is not eaten. */
     void forgetItems() {
@@ -28,6 +37,7 @@ class Meter {
         const float left = level_ - (frameSeconds() / emptySeconds);
         level_ = left > 0.0F ? left : 0.0F;
         checkNext(player, portion);
+        shownPercent_ = percent();
     }
 
     /* Tells once when it falls below a level. */
@@ -59,10 +69,10 @@ class Meter {
     int32_t amounts_[mostItems] = {};
     int32_t next_ = 0;
     float level_ = 1.0F;
+    int32_t shownPercent_ = full;
     bool isLow_ = false;
 };
 
-bool isOn;
 int32_t foodMinutes; /* from full to empty */
 int32_t drinkMinutes;
 int32_t foodPortion; /* percent */
@@ -79,6 +89,11 @@ Player eater;
 void fill() {
     food.fill();
     drink.fill();
+}
+
+/* The meters stand still while nothing makes use of them. */
+bool isUsed() {
+    return isShown || hurts || warnBelow > 0;
 }
 
 /* This alone does not kill. */
@@ -148,7 +163,7 @@ void update(Meter &meter, const Player &player, int32_t minutes, int32_t portion
 
 void frame() {
     const Player player = Player::current();
-    if (!isOn || !player || !player.isAlive()) {
+    if (!isUsed() || !player || !player.isAlive()) {
         eater = {};
         return;
     }
@@ -171,47 +186,43 @@ void frame() {
 constexpr IntRange minuteRange = {.min = 10, .max = 240, .step = 10, .initial = 60};
 constexpr IntRange portionRange = {.min = 5, .max = 100, .step = 5, .initial = 35};
 constexpr IntRange harmRange = {.min = 1, .max = 20, .step = 1, .initial = 2};
-constexpr IntRange warnRange = {.min = 0, .max = 50, .step = 5, .initial = 20};
+constexpr IntRange warnRange = {.min = 0, .max = 50, .step = 5, .initial = 0};
+constexpr IntRange levelRange = {.min = 0, .max = Meter::full, .step = 5, .initial = Meter::full};
 
 constexpr Setting settings[] = {
-    {"hunger", isOn, false},
     {"hunger_minutes", foodMinutes, minuteRange},
     {"thirst_minutes", drinkMinutes, minuteRange},
     {"hunger_food_portion", foodPortion, portionRange},
     {"hunger_drink_portion", drinkPortion, portionRange},
-    {"hunger_hurts", hurts, true},
+    {"hunger_takes_health", hurts, false},
     {"hunger_harm", harm, harmRange},
-    {"hunger_warn_below", warnBelow, warnRange},
-    {"hunger_shown", isShown, true},
+    {"hunger_warning", warnBelow, warnRange},
+    {"hunger_on_screen", isShown, false},
 };
 
 constexpr Item items[] = {
-    Toggle("Hunger and thirst", isOn)
-        .onChange(fill)
-        .needs(needs<Inventory::itemNeeds>)
-        .about("Two meters run empty; food and drinks that you use fill them again"),
-    Action("Eat and drink", fill).partOf(isOn).about("Fills both meters without using any food"),
-    Toggle("Show it on the screen", isShown).partOf(isOn).about("Shows both meters beside the minimap"),
-    Number("Warn below (%, 0 = never)", warnBelow, warnRange)
-        .partOf(isOn)
-        .about("A message tells you when a meter falls below this"),
-    Section("How fast"),
-    Number("Hungry after (minutes)", foodMinutes, minuteRange).partOf(isOn).about("How long a full food meter lasts"),
-    Number("Thirsty after (minutes)", drinkMinutes, minuteRange)
-        .partOf(isOn)
-        .about("How long a full water meter lasts"),
-    Number("Food fills (%)", foodPortion, portionRange).partOf(isOn).about("How much of the food meter one item fills"),
-    Number("Drink fills (%)", drinkPortion, portionRange)
-        .partOf(isOn)
-        .about("How much of the water meter one item fills"),
-    Section("When empty"),
+    Number("Food", food.shownPercent(), levelRange, "%")
+        .onChange([] { food.usePercent(); })
+        .about("Runs down once one of the options below is on; what you eat fills it again"),
+    Number("Water", drink.shownPercent(), levelRange, "%")
+        .onChange([] { drink.usePercent(); })
+        .about("Runs down once one of the options below is on; what you drink fills it again"),
+    Section("What it does"),
     Toggle("Lose health when empty", hurts)
-        .partOf(isOn)
-        .needs(needs<Person::healthNeeds>)
+        .needs(needs<Inventory::itemNeeds, Person::healthNeeds>)
         .about("An empty meter takes health every 5 seconds, but never kills you"),
-    Number("Health lost every 5 seconds (%)", harm, harmRange)
-        .partOf([] { return isOn && hurts; })
-        .needs(needs<Person::healthNeeds>),
+    Number("Health lost every 5 seconds", harm, harmRange, "%").partOf(hurts).needs(needs<Person::healthNeeds>),
+    Number("Warn me below", warnBelow, warnRange, "%")
+        .needs(needs<Inventory::itemNeeds>)
+        .about("A message tells you when a meter falls below this; 0 for never"),
+    Toggle("Show it on the screen", isShown)
+        .needs(needs<Inventory::itemNeeds>)
+        .about("Shows both meters beside the minimap"),
+    Section("How fast"),
+    Number("Hungry after (minutes)", foodMinutes, minuteRange).about("How long a full food meter lasts"),
+    Number("Thirsty after (minutes)", drinkMinutes, minuteRange).about("How long a full water meter lasts"),
+    Number("Food fills", foodPortion, portionRange, "%").about("How much of the food meter one item fills"),
+    Number("Drink fills", drinkPortion, portionRange, "%").about("How much of the water meter one item fills"),
 };
 
 } // namespace
