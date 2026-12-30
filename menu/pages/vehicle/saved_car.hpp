@@ -1,13 +1,18 @@
 #pragma once
 
+#include "vehicle/plate.hpp"
+
 #include "ol/ol.hpp"
 
-/* A vehicle and all that it wears, as numbers for the settings: the two halves of its model, then the parts. */
+/* A vehicle and all that it wears, as numbers for the settings: the two halves of its model, then the parts. The text
+ * on its plate is a setting of its own. */
 class SavedCar {
   public:
     static constexpr int32_t partsStart = 2;
 
     constexpr ol::List<uint32_t> numbers() { return numbers_; }
+    constexpr plate::Text &plateText() { return plateText_; }
+    [[nodiscard]] constexpr const plate::Text &plateText() const { return plateText_; }
 
     [[nodiscard]] bool isEmpty() const { return model() == ol::VehicleModel::None; }
 
@@ -19,6 +24,7 @@ class SavedCar {
         for (uint32_t &number : numbers_) {
             number = 0;
         }
+        plateText_ = {};
     }
 
     void save(const ol::Vehicle &vehicle) {
@@ -30,6 +36,7 @@ class SavedCar {
         for (const ol::VehiclePart &part : vehicle.parts(room)) {
             numbers_[used++] = part.id;
         }
+        plateText_ = plate::textOf(vehicle);
     }
 
     [[nodiscard]] ol::List<ol::VehiclePart> parts(ol::List<ol::VehiclePart> room) const {
@@ -44,4 +51,5 @@ class SavedCar {
 
   private:
     uint32_t numbers_[partsStart + ol::mostWornParts] = {};
+    plate::Text plateText_;
 };

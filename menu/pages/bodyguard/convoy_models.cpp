@@ -125,16 +125,16 @@ Pick pick(const Vehicle &ofPlayer, int32_t number, bool (*isUsed)(VehicleModel m
     case Source::LikeMine:
         break;
     case Source::Mixed:
-        return {.model = randomCar(isUsed), .parts = {}};
+        return {.model = randomCar(isUsed), .parts = {}, .plateText = {}};
     case Source::Saved:
         if (const GarageVehicle saved = garageVehicle(number); isForRoads(saved.model)) {
-            return {.model = saved.model, .parts = saved.parts};
+            return {.model = saved.model, .parts = saved.parts, .plateText = saved.plateText};
         }
         break;
     case Source::Chosen:
-        return {.model = chosenModel(), .parts = {}};
+        return {.model = chosenModel(), .parts = {}, .plateText = {}};
     }
-    return {.model = modelLike(ofPlayer), .parts = {}};
+    return {.model = modelLike(ofPlayer), .parts = {}, .plateText = {}};
 }
 
 bool areSeveral() {

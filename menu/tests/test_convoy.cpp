@@ -1,4 +1,5 @@
 #include "check.hpp"
+#include "fake_plate.hpp"
 #include "fake_street.hpp"
 #include "groups.hpp"
 #include "rows.hpp"
@@ -219,9 +220,9 @@ TEST(guardsTakeACarFromTheStreet) {
 
 TEST(guardsTakeCarsFromTheGarage) {
     const std::string settings = "convoy_vehicles=2\ngarage_slot=2\ngarage0=" + saved(VehicleModel::Granger) +
-                                 "\ngarage1=" + saved(VehicleModel::Baller) + "\n";
+                                 "\ngarage1=" + saved(VehicleModel::Baller) + "\ngarage_plate1=GUARDS\n";
     driveWithGuards(4, settings.c_str());
-    test::put(addresses::vehicleLook, +[](uint32_t) -> uintptr_t { return 0; });
+    FakePlate::use("CC9  91A");
     test::putRest(needs<Vehicle::partNeeds>);
     CHECK(rows::choose("Convoy & chauffeur"));
     toggleConvoy();
@@ -229,6 +230,7 @@ TEST(guardsTakeCarsFromTheGarage) {
     CHECK_EQUAL(Street::carModels.size(), 2);
     CHECK_EQUAL(Street::carModels.at(0), static_cast<uint64_t>(VehicleModel::Baller));
     CHECK_EQUAL(Street::carModels.at(1), static_cast<uint64_t>(VehicleModel::Granger));
+    CHECK_EQUAL(FakePlate::kept(), "GUARDS");
     toggleConvoy();
     test::frames(60);
 }
