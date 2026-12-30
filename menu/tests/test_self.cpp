@@ -75,7 +75,7 @@ TEST(healsToTheMaximum) {
 TEST(setsAPartOfTheHealth) {
     openSelf();
     CHECK(rows::choose("Body condition"));
-    CHECK(rows::select("Health (%)"));
+    CHECK(rows::select("Amount of health"));
     test::press(buttons::padRight);
     CHECK(rows::choose("Set health"));
     CHECK_EQUAL(SetHealth::args[2].u, 110);
@@ -87,14 +87,14 @@ TEST(keepsTheBodyThinEveryFrame) {
     CHECK(rows::choose("Toughness"));
     test::frame();
     CHECK_EQUAL(Thickness::count, 0);
-    CHECK(rows::choose("Thin body (squeeze through gaps)"));
+    CHECK(rows::choose("Thin body"));
     const int32_t count = Thickness::count;
     test::frames(10);
     CHECK_EQUAL(Thickness::count, count + 10);
     CHECK_EQUAL(Thickness::args[2].f, 0.05F);
     CHECK_EQUAL(Thickness::args[3].u, 1);
 
-    CHECK(rows::choose("Thin body (squeeze through gaps)"));
+    CHECK(rows::choose("Thin body"));
     test::frame();
     CHECK_EQUAL(Thickness::args[2].f, 0.0F);
     CHECK_EQUAL(Thickness::args[3].u, 0);
@@ -147,7 +147,7 @@ TEST(lendsFocusToOtherModels) {
             others.all[place] = given[place];
         });
     CHECK(rows::choose("Toughness"));
-    CHECK(rows::choose("Focus with any model"));
+    CHECK(rows::choose("Focus with any character"));
     test::frames(60); /* the game first has to know the body */
     CHECK_EQUAL(given[0][0x78], 2);
     CHECK_EQUAL(given[1][0x78], 9);
@@ -161,16 +161,16 @@ TEST(lendsFocusToOtherModels) {
 
     given[0][0xb9] = 3;
     MeterActive::result = 1;
-    CHECK(rows::choose("Focus with any model"));
+    CHECK(rows::choose("Focus with any character"));
     test::frame();
     CHECK_EQUAL(StopMeter::count, 2);
     CHECK_EQUAL(given[0][0xb9] & 1, 0);
     CHECK_EQUAL(given[1][0xb9] & 1, 0);
 
-    CHECK(rows::choose("Focus with any model"));
+    CHECK(rows::choose("Focus with any character"));
     test::frame();
     CHECK_EQUAL(given[0][0xb9] & 1, 1);
-    CHECK(rows::choose("Focus with any model"));
+    CHECK(rows::choose("Focus with any character"));
 }
 
 TEST(leavesTheFocusOfAMainCharacterAlone) {
@@ -191,11 +191,11 @@ TEST(leavesTheFocusOfAMainCharacterAlone) {
     test::put(menu::values::meterState, 0xb9);
     test::put(menu::addresses::pedMeters, +[](uint32_t /*number*/) { return reinterpret_cast<uintptr_t>(&all); });
     CHECK(rows::choose("Toughness"));
-    CHECK(rows::choose("Focus with any model"));
+    CHECK(rows::choose("Focus with any character"));
     test::frame();
     own[0][0xb9] = own[1][0xb9] = 1; /* the game does this a bit after the player gets the body */
     test::frames(60);
-    CHECK(rows::choose("Focus with any model"));
+    CHECK(rows::choose("Focus with any character"));
     test::frame();
     CHECK_EQUAL(GiveMeter::count, 0);
     CHECK_EQUAL(StopMeter::count, 0);
@@ -320,7 +320,7 @@ TEST(keepsTheChosenSweatUntilItIsUnlocked) {
     SetSweat::use();
     CHECK(rows::choose("Body condition"));
     CHECK(rows::choose("Lock sweat"));
-    CHECK(rows::select("Sweat (%)"));
+    CHECK(rows::select("Sweat"));
     test::press(buttons::padRight);
     CHECK_EQUAL(SetSweat::args[2].f, 0.1F);
     CHECK(rows::choose("Lock sweat"));

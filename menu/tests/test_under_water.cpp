@@ -90,7 +90,7 @@ TEST(sinksToTheBottomAndWalksThere) {
     test::put(menu::natives::pedSwimming, +[](NativeContext *context) { context->result[0].u = water.flags == 0; });
     test::put(menu::natives::pedMaxBreath, +[](NativeContext * /*context*/) {});
     height = 20.0F;
-    CHECK(rows::choose("Sink in water (infinite breath)"));
+    CHECK(rows::choose("Sink in water"));
     test::frame();
     CHECK(Move::count > 0);
     CHECK_EQUAL(water.flags, 0);
@@ -109,7 +109,7 @@ TEST(sinksToTheBottomAndWalksThere) {
 
     height = 1.0F;
     test::frames(2);
-    CHECK(rows::choose("Sink in water (infinite breath)"));
+    CHECK(rows::choose("Sink in water"));
     test::frame();
     CHECK_EQUAL(water.flags, 0);
 }

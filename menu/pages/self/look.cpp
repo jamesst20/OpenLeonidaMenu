@@ -132,7 +132,7 @@ constexpr Item walkStyleItems[] = {
 };
 
 constexpr Item thinBodyItems[] = {
-    Toggle("Thin body (squeeze through gaps)", thin)
+    Toggle("Thin body", thin)
         .needs(needs<menu::natives::pedThickness>)
         .about("You look the same but fit through narrow gaps"),
 };

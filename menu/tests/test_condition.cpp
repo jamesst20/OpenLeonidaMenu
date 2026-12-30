@@ -111,7 +111,7 @@ TEST(keepsClothesWetUntilTheyShouldDry) {
 
 TEST(putsWoundsFromTheGameOnThePlayer) {
     openPage("Wet, wounded, on fire");
-    CHECK(rows::select("Kind (X puts it on)"));
+    CHECK(rows::select("Wound or stain"));
     test::press(buttons::cross);
     CHECK_EQUAL(Mark::args[2].u, cut.name);
     test::press(buttons::padRight);
