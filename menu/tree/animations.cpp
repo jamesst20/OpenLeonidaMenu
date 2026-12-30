@@ -4,22 +4,33 @@
 #include "animations/animations.hpp"
 #include "animations/behaviour.hpp"
 #include "animations/paired.hpp"
+#include "animations/people.hpp"
 #include "bodyguard/bodyguard.hpp"
+#include "who/who.hpp"
 
 using namespace ol;
 
 namespace {
 
 constexpr Part animationsParts[] = {
-    animationRows,      Submenu("With somebody", pairedPage).about("Moves for two: you and the nearest person"),
-    favouriteClipRows,  Submenu("Face & walk", facePage).about("The mood on your face, and how you walk"),
-    walkToWaypointRows, Submenu("Adult", adultAnimationsPage).icon(icons::person),
-    Section("Options"), clipOptionRows,
+    whoRows,
+    animationRows,
+    who::forPlayer(Submenu("With somebody", pairedPage).about("Moves for two: you and the nearest person")),
+    favouriteClipRows,
+    who::forPlayer(Submenu("Face & walk", facePage).about("The mood on your face, and how you walk")),
+    walkToWaypointRows,
+    who::forPlayer(Submenu("Adult", adultAnimationsPage).icon(icons::person)),
+    Section("Options"),
+    clipOptionRows,
 };
 
 } // namespace
 
-Page animationsTree = {.title = "Animations"};
+Page animationsTree = {
+    .title = "Animations",
+    .opened = [](const Page &page) { who::open(page, animated::mayPlay); },
+    .hasFixedRows = true,
+};
 
 namespace {
 
