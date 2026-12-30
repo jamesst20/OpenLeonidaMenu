@@ -3,6 +3,7 @@
 #include "adult/adult.hpp"
 #include "animations/animations.hpp"
 #include "animations/behaviour.hpp"
+#include "animations/expressions.hpp"
 #include "animations/paired.hpp"
 #include "animations/people.hpp"
 #include "bodyguard/bodyguard.hpp"
@@ -15,6 +16,7 @@ namespace {
 constexpr Part animationsParts[] = {
     whoRows,
     animationRows,
+    who::forEverybody(Submenu("Expressions", expressionsPage).about("What the face shows, also during an animation")),
     who::forPlayer(Submenu("With somebody", pairedPage).about("Moves for two: you and the nearest person")),
     favouriteClipRows,
     who::forPlayer(Submenu("Face & walk", facePage).about("The mood on your face, and how you walk")),
