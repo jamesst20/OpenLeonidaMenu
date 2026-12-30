@@ -3362,7 +3362,7 @@ letters = "chinese"
 "Allow external input" = "允许外部输入"
 "A program can play like a controller, on port {1}; not part of the HTTP API" = "程序可以像手柄一样操作，端口 {1}；不属于 HTTP API"
 "Ask GitHub for new versions" = "向 GitHub 查询新版本"
-"Now and each time the menu is loaded; tells you when there is one, and downloads nothing" = "现在以及每次加载菜单时查询；有新版本时会告诉你，不会下载任何内容"
+"Once each time the menu is loaded; a dot leads you to a newer one, nothing is downloaded" = "每次加载菜单时查询一次；有新版本时会用圆点提示，不会下载任何内容"
 
 # Main Menu > Settings > About
 "Newest version" = "最新版本"
@@ -3409,11 +3409,11 @@ letters = "chinese"
 "The change did not work. Try again." = "更换没有成功，请再试一次。"
 
 # In menu/pages/about/about.cpp
+"{1} is out" = "{1} 已发布"
 "Looking..." = "正在查找……"
 "GitHub can't be reached" = "无法连接 GitHub"
 "No answer" = "没有回应"
 "No version found" = "没有找到版本号"
-"{1}, newer than yours" = "{1}，比你的新"
 "{1}, you have it" = "{1}，你已在使用"
 
 # In menu/pages/adult/adult.cpp
