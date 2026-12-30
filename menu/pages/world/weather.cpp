@@ -166,15 +166,22 @@ constexpr Item items[] = {
     Action("Natural weather", World::resetWeather)
         .needs(needs<World::weatherNeeds>)
         .about("The game chooses the weather again"),
-    Toggle("Hold the picked weather", hold).about("The weather you pick stays; otherwise the game changes it later"),
+    Toggle("Keep the weather I pick", hold)
+        .about("It stays until you pick another; otherwise the game changes it later"),
     Choice("Ground", ground, groundNames).needs(groundNeeds).about("How wet the streets are"),
-    Toggle("Snow on the ground", snowyGround).needs(needs<snowyGroundNeeds>),
-    Choice("Snowfall", snowfall, snowfallNames).needs(needs<snowfallNeeds>),
+    Toggle("Snow on the ground", snowyGround)
+        .needs(needs<snowyGroundNeeds>)
+        .about("Everything is white, whatever the weather is"),
+    Choice("Snowfall", snowfall, snowfallNames)
+        .needs(needs<snowfallNeeds>)
+        .about("How much snow falls, whatever the weather is"),
     Choice("Wind", wind, windNames)
         .needs(needs<menu::natives::windSet>)
         .about("A strong wind of the weather itself stays"),
-    Choice("Clouds", clouds, cloudNames).needs(needs<weatherTable::offsets>),
-    Choice("Fog & haze", fog, fogNames).needs(needs<shownChangeNeeds>),
+    Choice("Kind of clouds", clouds, cloudNames)
+        .needs(needs<weatherTable::offsets>)
+        .about("Other clouds than those of the weather"),
+    Choice("Fog & haze", fog, fogNames).needs(needs<shownChangeNeeds>).about("On top of the weather that you have"),
     Section("Weather"),
     pick<Weather::Sunny>("Sunny"),
     pick<Weather::Clear>("Clear"),

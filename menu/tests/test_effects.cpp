@@ -131,10 +131,10 @@ TEST(givesBackTheBloodThatAnEarlierMenuTook) {
 TEST(letsMoneyRain) {
     constexpr int32_t rainFrames = 30;
     openWorld("Gravity & black hole");
-    CHECK(rows::choose("Money rain (to look at)"));
+    CHECK(rows::choose("Money rain"));
     test::frames(rainFrames);
     CHECK(StartAt::count >= 2);
-    CHECK(rows::choose("Money rain (to look at)"));
+    CHECK(rows::choose("Money rain"));
     const int32_t before = StartAt::count;
     test::frames(rainFrames);
     CHECK_EQUAL(StartAt::count, before);

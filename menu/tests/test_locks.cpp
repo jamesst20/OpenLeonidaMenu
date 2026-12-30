@@ -133,11 +133,11 @@ void putCode(int32_t group, int32_t place, uint32_t name) {
 
 TEST(opensLockedDoorsAndLocksThemAgain) {
     startWithDoors();
-    CHECK(rows::choose("Master key (opens locked doors)"));
+    CHECK(rows::choose("Master key"));
     test::frames(30);
     CHECK(!doors[0].locked());
     CHECK(!doors[1].locked());
-    CHECK(rows::choose("Master key (opens locked doors)"));
+    CHECK(rows::choose("Master key"));
     test::frame();
     CHECK(doors[0].locked());
     CHECK_EQUAL(doors[0].decides, 0);
@@ -147,11 +147,11 @@ TEST(givesAMissionItsLockBack) {
     startWithDoors();
     doors[0] = {.isLocked = false, .decides = 1, .answers = 1};
     doors[1] = {.isLocked = false};
-    CHECK(rows::choose("Master key (opens locked doors)"));
+    CHECK(rows::choose("Master key"));
     test::frames(30);
     CHECK(!doors[0].locked());
     CHECK_EQUAL(doors[1].decides, 0);
-    CHECK(rows::choose("Master key (opens locked doors)"));
+    CHECK(rows::choose("Master key"));
     test::frame();
     CHECK_EQUAL(doors[0].decides, 1);
     CHECK_EQUAL(doors[0].answers, 1);
