@@ -17,6 +17,8 @@ namespace {
 using Vehicles = test::FakeEntities<2>;
 using PedVehicle = test::Recorded<natives::pedVehicle>;
 
+float height; /* metres above the ground */
+
 constexpr int32_t truck = 0;
 constexpr int32_t load = 1;
 
@@ -53,6 +55,8 @@ void start(const char *settings) {
     std::memset(hook, 0, sizeof hook);
     Vehicles::use(EntityKind::Vehicle);
     PedVehicle::use();
+    height = 1.0F;
+    test::put(natives::entityHeight, +[](NativeContext *context) { context->result[0].f = height; });
     test::put(values::entityId, idField);
     test::put(
         addresses::vehicleTowing,
@@ -96,6 +100,18 @@ TEST(holdsWhatIsTowedUntilThePlayerGetsOut) {
 
     drive(load);
     checkIsNormal();
+}
+
+TEST(letsATrailerFall) {
+    start("tow_hook_holds=1\n");
+    drive(truck);
+    height = 30.0F;
+    test::frames(2);
+    CHECK_EQUAL(get<uint8_t>(hitch, staysField), 0);
+    CHECK_EQUAL(get<uint8_t>(hook, impactField), 0);
+    height = 1.0F;
+    test::frames(2);
+    CHECK_EQUAL(get<uint8_t>(hitch, staysField), 1);
 }
 
 TEST(givesTheTowHookBackWhenSwitchedOff) {

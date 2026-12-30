@@ -6,4 +6,4 @@
 extern bool holdsTow;
 extern const ol::Feature towHookFeature;
 
-inline constexpr auto towHookNeeds = ol::Towing::needs;
+inline constexpr auto towHookNeeds = ol::listOf<ol::Towing::needs, ol::natives::entityHeight>;
