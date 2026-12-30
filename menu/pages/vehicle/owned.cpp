@@ -6,6 +6,7 @@
 #include "common/script_memory.hpp"
 #include "teleport/teleport.hpp"
 #include "vehicle/delivery.hpp"
+#include "vehicle/fetch.hpp"
 
 using namespace ol;
 
@@ -69,12 +70,17 @@ struct MarkedVehicle {
 
 constexpr int32_t mostOnMap = 16;
 
+constexpr int32_t mostSearches = 3;
+int32_t searchesLeft; /* for the names of the vehicles on the map */
+
 int32_t wayChoice;
 constexpr const char *wayNames[] = {"Go to it", "Bring it to me", nullptr};
 
 FixedList<MarkedVehicle, mostOnMap> marked;
 FixedList<OwnedVehicle, OwnedVehicle::most> parked; /* in a garage */
 FixedList<Item, 4 + mostOnMap + OwnedVehicle::most> rows;
+
+void fillRows();
 
 void giveToItsMark(const OwnedVehicle &vehicle, const Vec3 &position) {
     constexpr float reach = 10.0F; /* metres */
@@ -113,46 +119,44 @@ void findWhichIsWhich() {
     }
 }
 
-/* The closest one there, of the right model when that is known. None while it is far away, as it is not in the world.
- */
-Vehicle vehicleAt(const MarkedVehicle &marked) {
-    constexpr float reach = 4.0F; /* metres */
+/* None while it is far away, as it is not in the world then. */
+Vehicle vehicleOf(const MarkedVehicle &marked) {
     const VehicleInfo *const info = infoOf(marked.vehicle);
-    float closest = reach * reach;
-    Vehicle found;
-    for (const uintptr_t object : EntityList(EntityKind::Vehicle)) {
-        const float distance = marked.mark.position.distanceSquared(objectPosition(object));
-        const Vehicle vehicle = Entity::of(object).asVehicle();
-        if (distance <= closest && (!info || static_cast<VehicleModel>(vehicle.model()) == info->model)) {
-            closest = distance;
-            found = vehicle;
+    return vehicleAt(marked.mark.position, info ? &info->model : nullptr);
+}
+
+/* One that is not in the world is delivered. That needs its name, so the player fetches one without. */
+void bring(const MarkedVehicle &marked) {
+    const VehicleInfo *const info = infoOf(marked.vehicle);
+    if (const Vehicle vehicle = vehicleOf(marked)) {
+        bringVehicle(vehicle);
+    } else if (info && areKnown(needs<deliveryNeeds>)) {
+        orderDelivery(marked.vehicle, info->model);
+    } else {
+        fetchVehicle(marked.mark.position);
+    }
+}
+
+/* A vehicle that was moved or delivered has another mark than before. */
+bool findMarkAgain(MarkedVehicle &chosen) {
+    if (const GameMark now = GameMarks().find(chosen.mark.number)) {
+        chosen.mark = now;
+        return true;
+    }
+    fillRows();
+    for (const MarkedVehicle &each : marked) {
+        if (chosen.vehicle.id != 0 && each.vehicle.id == chosen.vehicle.id) {
+            chosen.mark = each.mark;
+            return true;
         }
     }
-    return found;
+    return false;
 }
 
-/* One that is not in the world, as it is far away or in a garage, has to be delivered. */
-void haveDelivered(const OwnedVehicle &vehicle) {
-    const VehicleInfo *const info = infoOf(vehicle);
-    if (info && areKnown(needs<deliveryNeeds>)) {
-        orderDelivery(vehicle, info->model);
-    } else {
-        showProblem("It is too far away to bring. Go to it instead.");
-    }
-}
-
-void bring(const MarkedVehicle &marked) {
-    if (const Vehicle vehicle = vehicleAt(marked)) {
-        bringVehicle(vehicle);
-    } else {
-        haveDelivered(marked.vehicle);
-    }
-}
 void use(const Item &row) {
     MarkedVehicle chosen = row.context<MarkedVehicle>();
-    chosen.mark = GameMarks().find(chosen.mark.number);
-    if (!chosen.mark) {
-        showProblem("It is not on the map any more.");
+    if (!findMarkAgain(chosen)) {
+        showProblem("It has moved. Pick it again.");
     } else if (wayChoice == 0) {
         constexpr Vec3 beside = {.x = 3.0F};
         teleportToMark(chosen.mark.position + beside);
@@ -165,7 +169,7 @@ void writeLabel(MarkedVehicle &marked) {
     TextWriter label(marked.label);
     if (const char *const name = nameOf(marked.vehicle)) {
         label.append(name, marked.vehicle.user == lucia ? " (Lucia)" : " (Jason)");
-    } else if (const Vehicle vehicle = vehicleAt(marked)) {
+    } else if (const Vehicle vehicle = vehicleOf(marked)) {
         writeEntityName(label, vehicle);
     } else {
         const char *const kind = gameText(marked.mark.name);
@@ -194,7 +198,10 @@ void addThoseOnMap() {
 }
 
 void callOut(const Item &row) {
-    haveDelivered(row.context<OwnedVehicle>());
+    const auto &vehicle = row.context<OwnedVehicle>();
+    if (const VehicleInfo *const info = infoOf(vehicle)) {
+        orderDelivery(vehicle, info->model);
+    }
 }
 
 void addThoseInGarage() {
@@ -219,8 +226,7 @@ void addThoseInGarage() {
     }
 }
 
-void open(const Page & /*page*/) {
-    prepareDelivery();
+void fillRows() {
     rows.clear();
     rows.add(Choice("When I pick one", wayChoice, wayNames).about("What happens with the vehicle you choose below"));
     rows.add(Section("On the map"));
@@ -228,6 +234,41 @@ void open(const Page & /*page*/) {
     rows.add(Section("In the garage"));
     addThoseInGarage();
     ownedVehiclesPage.items = rows;
+}
+
+void open(const Page & /*page*/) {
+    prepareDelivery();
+    searchesLeft = mostSearches;
+    fillRows();
+}
+
+bool hasNewMarks() {
+    const GameMarks now;
+    int32_t found = 0;
+    for (const GameMark &mark : now) {
+        found += mark.style == markStyles::personalVehicle && found < mostOnMap ? 1 : 0;
+    }
+    bool isNew = found != marked.size();
+    for (const MarkedVehicle &each : marked) {
+        isNew = isNew || !now.find(each.mark.number);
+    }
+    return isNew;
+}
+
+/* The scripts take a moment to learn where a vehicle is that was just delivered. */
+bool isToSearchAgain() {
+    constexpr uint32_t framesBetween = 90;
+    if (searchesLeft == 0 || frameNumber() % framesBetween != 0) {
+        return false;
+    }
+    searchesLeft--;
+    // NOLINTNEXTLINE(readability-use-anyofallof): there is no standard library here
+    for (const MarkedVehicle &each : marked) {
+        if (each.vehicle.id == 0) {
+            return true;
+        }
+    }
+    return false;
 }
 
 int32_t countInGarage() {
@@ -245,8 +286,13 @@ void refresh() {
     if (selected < rows.begin() || selected >= rows.end() || frameNumber() % framesBetween != 0) {
         return;
     }
-    if (countInGarage() != parked.size()) {
-        open(ownedVehiclesPage);
+    if (countInGarage() != parked.size() || hasNewMarks()) {
+        searchesLeft = mostSearches;
+        fillRows();
+        return;
+    }
+    if (isToSearchAgain()) {
+        fillRows();
         return;
     }
     const GameMarks now;
