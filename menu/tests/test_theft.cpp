@@ -182,8 +182,8 @@ TEST(aSpawnedCarHasNoTracker) {
 
 TEST(tellsWhetherATrailerIsOn) {
     using LastVehicle = test::Recorded<natives::lastVehicle>;
-    using Attach = test::Recorded<menu::natives::vehicleAttachTrailer>;
-    using HasTrailer = test::Recorded<menu::natives::vehicleHasTrailer>;
+    using Attach = test::Recorded<natives::vehicleAttachTrailer>;
+    using HasTrailer = test::Recorded<natives::vehicleHasTrailer>;
     openProtection();
     LastVehicle::use();
     LastVehicle::result = Vehicles::handle(1).lo;

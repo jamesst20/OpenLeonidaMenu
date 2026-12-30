@@ -112,7 +112,7 @@ void wear(List<const VehiclePart> parts) {
 
 /* --- On the move ----------------------------------------------------------------------------- */
 
-constexpr auto keepDrivingNeeds = listOf<vehicleSwapNeeds, menu::natives::vehicleHasTrailer>;
+constexpr auto keepDrivingNeeds = listOf<vehicleSwapNeeds, natives::vehicleHasTrailer>;
 
 bool isFlying(const Vehicle &vehicle) {
     const VehicleInfo *const info = infoOf(static_cast<VehicleModel>(vehicle.model()));
@@ -145,8 +145,7 @@ bool isToBeLeft(const Vehicle &vehicle) {
 /* Why the vehicle of the player cannot be replaced now, or nullptr. */
 const char *reasonAgainst(const Vehicle &old, VehicleModel model) {
     const auto carrying = static_cast<carry::Mode>(carry::mode);
-    if (menu::natives::vehicleHasTrailer.call<bool>(old) || carrying == carry::Mode::Roof ||
-        carrying == carry::Mode::Behind) {
+    if (old.hasTrailer() || carrying == carry::Mode::Roof || carrying == carry::Mode::Behind) {
         return "Let go of what you pull or carry first.";
     }
     if (!canTakeOver(old, model, startsInAir(model))) {
