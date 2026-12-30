@@ -87,7 +87,7 @@ void openHandling() {
 
 TEST(turnsTheWheelsFurther) {
     openHandling();
-    rows::select("Steering lock");
+    rows::select("Steering angle");
     for (int32_t i = 0; i < 10; i++) {
         test::press(buttons::padRight);
     }

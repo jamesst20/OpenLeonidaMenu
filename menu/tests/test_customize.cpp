@@ -163,7 +163,7 @@ TEST(changesAPartInPlace) {
 
 TEST(showsWhatTheGameTookOff) {
     openCustomize();
-    rows::choose("Lights & Windows");
+    rows::choose("Lights & windows");
     CHECK(test::shows("Window tint 1"));
     rows::select("Window shade");
     wearFirst(wornParts - 1); /* the game takes the tint off for a shade */

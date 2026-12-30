@@ -127,8 +127,8 @@ int32_t stepOf(int32_t measure, Axle axle, uint32_t part) {
 constexpr auto tyreColourSlot = PartSlot{0xf3bd038d};
 
 constexpr const char *tyreColourNames[] = {
-    "Stock", "Grey",   "White",    "Red",          "Orange",       "Yellow",       "Lime",  "Dark green",
-    "Blue",  "Purple", "Hot pink", "Like paint 1", "Like paint 2", "Like paint 3", nullptr,
+    "Its own", "Grey",   "White",    "Red",          "Orange",       "Yellow",       "Lime",  "Dark green",
+    "Blue",    "Purple", "Hot pink", "Like paint 1", "Like paint 2", "Like paint 3", nullptr,
 };
 constexpr uint32_t tyreColours[] = {
     0,          0x0f52db0c, 0xfdd197a6, 0xfd9abd13, 0x42371e24, 0xc36f122a, 0x3da81f6b,
@@ -314,14 +314,17 @@ constexpr Item items[] = {
         .onChange(showValues)
         .needs(partNeeds)
         .about("The wheels that the rows below change"),
-    measureItem("Ride height", 0),
+    measureItem("Ride height", 0).about("How high your vehicle stands above the road"),
     measureItem("Camber", 1).about("How far the wheels lean in or out"),
     measureItem("Track width", 2).about("How far apart the left and right wheels are"),
     measureItem("Rim size", 3).about("The metal part of the wheel, without the tyre"),
-    measureItem("Wheel size", 4),
-    measureItem("Wheel width", widthMeasure),
+    measureItem("Wheel size", 4).about("The whole wheel, with the tyre"),
+    measureItem("Wheel width", widthMeasure).about("How wide each wheel is"),
     Section("Tyres"),
-    Choice("Tyre colour", tyreColour, tyreColourNames).onChange(changeTyreColour).needs(needs<Vehicle::partNeeds>),
+    Choice("Tyre colour", tyreColour, tyreColourNames)
+        .onChange(changeTyreColour)
+        .needs(needs<Vehicle::partNeeds>)
+        .about("Like paint takes a colour of your vehicle"),
     Section("Back to normal"),
     Action("Reset stance & tyres", reset).needs(partNeeds).about("As your vehicle was before you changed it here"),
 };
@@ -330,4 +333,4 @@ constexpr Item items[] = {
 
 const Feature stanceFeature = {.frame = frame};
 
-const Page stancePage = {.title = "Stance & Wheels", .items = items, .opened = open, .hasFixedRows = true};
+const Page stancePage = {.title = "Stance & wheels", .items = items, .opened = open, .hasFixedRows = true};
