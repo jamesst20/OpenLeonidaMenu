@@ -80,7 +80,7 @@ TEST(showsTheAdultClipGroups) {
     openAdult();
     CHECK(test::shows("Stop animation"));
     CHECK(test::shows("People nearby"));
-    CHECK(test::shows("Sexy (22)"));
+    CHECK(test::shows("Sexy (24)"));
     CHECK(test::shows("Strip club (34)"));
     CHECK(test::shows("Twerk (24)"));
     CHECK(test::shows("Private dance (3)"));
@@ -93,7 +93,7 @@ TEST(playsAClipFromTheAdultMenu) {
     std::memset(fake::playerObject + originField, 0xff, sizeof(uint32_t));
     test::putRest(needs<clipNeeds, natives::pedStopTasks, nearbyNeeds>);
     openAdult();
-    CHECK(rows::choose("Sexy (22)"));
+    CHECK(rows::choose("Sexy (24)"));
     CHECK(rows::choose("Sexy latin"));
     test::frame();
     CHECK_EQUAL(played.size(), 1U);
@@ -112,7 +112,7 @@ TEST(showsAnAdultClipInAnimationsPlayingNow) {
     CHECK(rows::choose("Animations"));
     CHECK(test::shows("Nothing"));
     CHECK(rows::choose("Adult"));
-    CHECK(rows::choose("Sexy (22)"));
+    CHECK(rows::choose("Sexy (24)"));
     CHECK(rows::choose("Sexy latin"));
     test::frame();
     CHECK_EQUAL(played.size(), 1U);
@@ -128,6 +128,7 @@ TEST(adultIsUnderPlayerModelMenu) {
     openPlayerAdult();
     CHECK(test::shows("Naked"));
     CHECK(test::shows("Put clothes back"));
+    CHECK(test::shows("Allow partial nudity"));
     CHECK(!test::shows("People nearby"));
 }
 
@@ -137,7 +138,7 @@ TEST(adultIsUnderBodyguardMenu) {
     CHECK(rows::choose("People"));
     CHECK(rows::choose("Adult"));
     CHECK(test::shows("Naked"));
-    CHECK(!test::shows("Put clothes back"));
+    CHECK(test::shows("Put clothes back"));
     CHECK(!test::shows("People nearby"));
 }
 
@@ -149,7 +150,7 @@ TEST(stopsTheDanceFromTheAdultMenu) {
     std::memset(fake::playerObject + originField, 0xff, sizeof(uint32_t));
     test::putRest(needs<clipNeeds, natives::pedStopTasks, nearbyNeeds>);
     openAdult();
-    CHECK(rows::choose("Sexy (22)"));
+    CHECK(rows::choose("Sexy (24)"));
     CHECK(rows::choose("Sexy latin"));
     test::frame();
     CHECK_EQUAL(played.size(), 1U);
@@ -266,21 +267,47 @@ TEST(stripsTheMarkedPersonNearby) {
     test::putRest(needs<nearbyPick::needed, Clothes::needs, nearbyNeeds>);
     openAdult();
     CHECK(rows::choose("People nearby"));
-    CHECK(rows::choose("Naked"));
+    CHECK(rows::choose("Strip"));
     test::frames(3);
     CHECK(wardrobe.worn().empty());
+    CHECK(rows::choose("Put clothes back"));
+    test::frames(3);
+    CHECK(wardrobe.worn() == (std::vector<uint32_t>{1, 2}));
+}
+
+TEST(stripLoopDoesNotReStripAlreadyNakedPed) {
+    test::start();
+    Health::use();
+    Health::result = 100;
+    FakeStreet::use();
+    FakeStreet::addPerson();
+    FakeStreet::Entities::listAs(EntityKind::Person);
+    test::FakeWardrobe wardrobe;
+    wardrobe.sell(1, ClothesSlot::TShirts, test::FakeWardrobe::men);
+    wardrobe.sell(2, ClothesSlot::Trousers, test::FakeWardrobe::men);
+    wardrobe.wear({1, 2});
+    test::putRest(needs<nearbyPick::needed, Clothes::needs, nearbyNeeds>);
+    openAdult();
+    CHECK(rows::choose("People nearby"));
+    CHECK(rows::choose("Strip (loop)"));
+    test::frames(5);
+    CHECK(wardrobe.worn().empty());
+    const int32_t draftsBefore = wardrobe.drafts;
+    test::frames(90);
+    CHECK_EQUAL(wardrobe.drafts, draftsBefore);
+    CHECK(rows::choose("Strip (loop)"));
 }
 
 /* --- Twerk ----------------------------------------------------------------------------------- */
 
-TEST(twerksTheMarkedPerson) {
+TEST(twerksTheMarkedPersonAndCanBeStopped) {
     test::start();
     FakeStreet::use();
     const Person person = FakeStreet::addPerson(east(5.0F));
     FakeStreet::Entities::listAs(EntityKind::Person);
     prepareAnimations();
     test::put(values::entityOrigin, originField);
-    test::putRest(needs<nearbyNeeds, nearbyPick::needed, clipNeeds>);
+    test::putRest(needs<nearbyNeeds, nearbyPick::needed, clipNeeds, natives::pedStopTasks>);
     openAdult();
     CHECK(rows::choose("People nearby"));
     CHECK(rows::choose("Twerk"));
@@ -290,6 +317,38 @@ TEST(twerksTheMarkedPerson) {
     CHECK_EQUAL(played[0].file, 0x2bab5202U);
     CHECK_EQUAL(played[0].clip, baseClip);
     CHECK((played[0].flags & 1U) != 0); /* loop */
+    test::press(buttons::circle);
+    CHECK(rows::choose("Stop animation"));
+    CHECK(FakeStreet::StopTasks::count > 0);
+}
+
+TEST(allowPartialNudityLetsTakeOffBottomsInWardrobe) {
+    test::start();
+    Health::use();
+    Health::result = 100;
+    test::FakeWardrobe wardrobe;
+    wardrobe.sell(1, ClothesSlot::TShirts, test::FakeWardrobe::men);
+    wardrobe.sell(2, ClothesSlot::Trousers, test::FakeWardrobe::men);
+    wardrobe.sell(3, ClothesSlot::Underwear, test::FakeWardrobe::men);
+    wardrobe.name(1, "Plain tee", "Red");
+    wardrobe.name(2, "Chinos", "Beige");
+    wardrobe.name(3, "Boxers", "Black");
+    wardrobe.wear({1, 2});
+    test::putRest(needs<Clothes::needs>);
+    openPlayerAdult();
+    CHECK(rows::choose("Allow partial nudity"));
+    test::press(buttons::circle);
+    CHECK(rows::choose("Clothes"));
+    CHECK(rows::choose("Take off"));
+    CHECK(rows::choose("Chinos"));
+    test::frames(3);
+    CHECK(wardrobe.worn() == (std::vector<uint32_t>{1}));
+    test::press(buttons::circle);
+    CHECK(rows::choose("Lingerie & underwear"));
+    CHECK(rows::choose("Underwear"));
+    CHECK(rows::choose("Boxers"));
+    test::frames(3);
+    CHECK(wardrobe.worn() == (std::vector<uint32_t>{1, 3}));
 }
 
 } // namespace
