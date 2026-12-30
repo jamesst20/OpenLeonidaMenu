@@ -43,6 +43,70 @@ Person partnerNearby() {
     return found;
 }
 
+/* --- What looks different -------------------------------------------------------------------- */
+
+/* What a colour looks like from afar. */
+namespace shade {
+constexpr uint32_t light = 1U << 0U;
+constexpr uint32_t dark = 1U << 1U;
+constexpr uint32_t earth = 1U << 2U;
+constexpr uint32_t green = 1U << 3U;
+constexpr uint32_t blue = 1U << 4U;
+constexpr uint32_t red = 1U << 5U;
+constexpr uint32_t yellow = 1U << 6U;
+} // namespace shade
+
+/* 0 for a garment without a colour, or of many. */
+uint32_t shadesOf(ClothesColour colour) {
+    switch (colour) {
+    case ClothesColour::White:
+    case ClothesColour::Silver:
+        return shade::light;
+    case ClothesColour::Grey:
+    case ClothesColour::HeatherGrey:
+        return shade::light | shade::dark;
+    case ClothesColour::Cream:
+    case ClothesColour::Beige:
+    case ClothesColour::Khaki:
+        return shade::light | shade::earth;
+    case ClothesColour::Black:
+        return shade::dark;
+    case ClothesColour::Navy:
+        return shade::dark | shade::blue;
+    case ClothesColour::Brown:
+        return shade::earth;
+    case ClothesColour::Olive:
+        return shade::earth | shade::green;
+    case ClothesColour::Green:
+        return shade::green;
+    case ClothesColour::Blue:
+        return shade::blue;
+    case ClothesColour::Purple:
+        return shade::blue | shade::red;
+    case ClothesColour::Pink:
+    case ClothesColour::Red:
+        return shade::red;
+    case ClothesColour::Orange:
+        return shade::red | shade::yellow;
+    case ClothesColour::Yellow:
+    case ClothesColour::Gold:
+        return shade::yellow;
+    default:
+        return 0;
+    }
+}
+
+/* What something else should not look like. A garment without a colour can be anything, but most are plain. */
+uint32_t shadesToAvoid(const ClothesPiece &worn) {
+    const uint32_t shades = shadesOf(likelyColourOf(worn));
+    return shades != 0 ? shades : shade::light | shade::dark | shade::earth;
+}
+
+bool looksDifferent(const ClothesPiece &piece, uint32_t avoided) {
+    const uint32_t shades = shadesOf(mainColourOf(piece));
+    return shades != 0 && (shades & avoided) == 0;
+}
+
 /* --- Other clothes --------------------------------------------------------------------------- */
 
 class OtherClothes {
@@ -115,18 +179,28 @@ void OtherClothes::start() {
     isWorn_ = false;
 }
 
-/* Something for the same place on the body, so that it goes with the rest. Empty when there is nothing. */
+/* Something for the same place on the body, so that it goes with the rest. It looks different when there is such a
+ * piece, and never leaves somebody bare. Empty when there is nothing. */
 ClothesPiece OtherClothes::otherThan(const Swap &swap) {
     static ClothesPiece room[mostClothesInSlot];
+    const Clothes clothes = swap.wearer.clothes();
     const List<ClothesPiece> pieces = clothesFor(swap.known.slot, fitOf(swap.wearer), room);
     const int32_t first = pieces.size() > 0 ? randomBelow(pieces.size()) : 0;
+    const uint32_t avoided = shadesToAvoid(swap.known);
+    ClothesPiece similar;
     for (int32_t i = 0; i < pieces.size(); i++) {
         const ClothesPiece &piece = pieces[(first + i) % pieces.size()];
-        if (piece != swap.known && !isKnownToPolice(swap.wearer, piece)) {
+        const bool isBest = looksDifferent(piece, avoided);
+        if ((similar && !isBest) || piece == swap.known || isKnownToPolice(swap.wearer, piece) ||
+            !clothes.isCoveredBy(piece)) {
+            continue;
+        }
+        if (isBest) {
             return piece;
         }
+        similar = piece;
     }
-    return {};
+    return similar;
 }
 
 void OtherClothes::frame() {
