@@ -2,6 +2,7 @@
 
 #include "common/game_lists.hpp"
 #include "weapon/carried.hpp"
+#include "weapon/weapon_card.hpp"
 
 using namespace ol;
 
@@ -211,6 +212,10 @@ void give(const CatalogEntry &entry) {
     }
 }
 
+void writeFacts(PictureFacts &out, const CatalogEntry &entry) {
+    WeaponCard::of(weaponOf(entry)).write(out);
+}
+
 void openGroups(const Page & /*page*/) {
     static Catalog weapons;
     weapons = {
@@ -220,6 +225,7 @@ void openGroups(const Page & /*page*/) {
         .above = &pickupItem,
         .extra = specialItems,
         .lastUsed = &lastWeapons,
+        .factsOf = writeFacts,
     };
     weapons.open(givePage);
 }
