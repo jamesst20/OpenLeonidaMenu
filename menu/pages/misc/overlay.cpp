@@ -1,5 +1,7 @@
 #include "misc/misc.hpp"
 
+#include "common/police_sight.hpp"
+
 using namespace ol;
 
 namespace {
@@ -180,7 +182,7 @@ void drawSensors() {
 /* Above the sensors. */
 void drawPolice() {
     constexpr TextBox box = {.x = 688.0F, .y = 1550.0F, .width = 760.0F, .height = 50.0F};
-    constexpr float lostSight = 0.5F; /* seconds; shorter gaps come and go during a chase */
+    constexpr float lostSight = 0.5F; /* seconds; 0 when they have not seen the player yet */
     const Player player = Player::current();
     if (!showPolice || !player) {
         return;
@@ -189,19 +191,19 @@ void drawPolice() {
     char status[96];
     ShownWriter out(status);
     uint32_t color = good;
-    if (stars == 0 && !menu::natives::policeActive.call<bool>(player, 0, 1)) {
+    if (stars == 0) {
         out.write("Calm");
     } else {
-        if (stars > 0) {
-            out.write(stars == 1 ? "{1} star" : "{1} stars", stars).append(", ");
-        }
+        out.write(stars == 1 ? "{1} star" : "{1} stars", stars).append(", ");
         const auto hidden = menu::natives::policeHiddenTime.call<float>(player, 0, 1);
-        if (hidden > lostSight) {
-            out.write("searching for you, {1} s", static_cast<int32_t>(hidden));
-            color = fair;
-        } else {
+        color = fair;
+        if (isSeenByPolice(player)) {
             out.write("chasing you");
             color = poor;
+        } else if (hidden > lostSight) {
+            out.write("searching for you, {1} s", static_cast<int32_t>(hidden));
+        } else {
+            out.write("on their way");
         }
     }
     const TextSpan spans[] = {
@@ -252,7 +254,7 @@ constexpr Setting settings[] = {
     {"temperature_unit", degreeUnit, degreeNames, 0},
 };
 
-constexpr auto policeNeeds = needs<natives::wantedLevel, menu::natives::policeActive, menu::natives::policeHiddenTime>;
+constexpr auto policeNeeds = needs<policeSightNeeds, menu::natives::policeHiddenTime>;
 
 constexpr Item items[] = {
     Toggle("FPS", showRate).about("How many pictures the game shows in each second"),

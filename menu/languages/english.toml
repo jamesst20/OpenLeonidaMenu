@@ -3679,8 +3679,9 @@ name = "English"
 "GPU  " = "GPU  "
 "{1} star" = "{1} star"
 "{1} stars" = "{1} stars"
-"searching for you, {1} s" = "searching for you, {1} s"
 "chasing you" = "chasing you"
+"searching for you, {1} s" = "searching for you, {1} s"
+"on their way" = "on their way"
 "POLICE  " = "POLICE  "
 
 # In menu/pages/misc/police_call.cpp
