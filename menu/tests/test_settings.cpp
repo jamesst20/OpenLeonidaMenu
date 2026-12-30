@@ -276,6 +276,30 @@ TEST(disablingAllModsEndsTheSpeedLimit) {
     CHECK(test::game.saved.find("throttle_boost=0\n") != std::string::npos);
 }
 
+TEST(disablingAllModsMakesThePictureAndTheWaterNormal) {
+    test::start("effect_grain=20\neffect_shadows=70\nwater_level=-5\n");
+    test::putRest(
+        needs<menu::natives::pictureEffectOn, menu::natives::pictureEffectStart, menu::natives::pictureEffectStop,
+              menu::natives::pictureEffectSide, menu::natives::pictureEffectStrength, menu::natives::waterHeight>);
+    switchAllOff();
+    test::openMenu();
+    CHECK(rows::choose("Screen & sound"));
+    CHECK(rows::choose("Picture"));
+    CHECK(rows::select("Grain"));
+    CHECK(test::shows(">Off"));
+    CHECK(rows::select("Shadows"));
+    CHECK(test::shows(">Normal"));
+    test::press(test::openCombo);
+    CHECK(test::game.saved.find("effect_shadows=50\n") != std::string::npos);
+    CHECK(test::game.saved.find("water_level=0\n") != std::string::npos);
+    undoAllOff();
+    test::press(test::openCombo);
+    test::press(test::openCombo);
+    CHECK(test::game.saved.find("effect_grain=20\n") != std::string::npos);
+    CHECK(test::game.saved.find("effect_shadows=70\n") != std::string::npos);
+    CHECK(test::game.saved.find("water_level=-5\n") != std::string::npos);
+}
+
 TEST(theFirstRowsOfQuickAccessAreInTheMenu) {
     test::start();
     test::frame();
