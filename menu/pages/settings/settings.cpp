@@ -15,7 +15,7 @@ constexpr Item allOffItems[] = {
 constexpr Item lookSettingItems[] = {
     Choice("Theme", config.theme.accent, themeNames)
         .icon(icons::brush)
-        .color([](const Item & /*item*/) { return colorOf(config.theme, ColoredPart::SelectionLeft); })
+        .color([](const Item & /*item*/) { return colorOf(config.theme, ColoredPart::Message); })
         .about("Your own ones go into the folder \"themes\" beside the settings on the console"),
     Submenu("Colours & fonts", colorsPage)
         .icon(icons::brush)
