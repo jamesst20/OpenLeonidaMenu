@@ -156,7 +156,7 @@ TEST(findsVehiclesByTheirMake) {
 /* They only look up their values when they are opened. */
 TEST(findsRowsOfPagesThatShowTheGame) {
     test::start();
-    for (const char *label : {"Launch vehicle up", "Rainbow paint", "Clean me"}) {
+    for (const char *label : {"Launch my vehicle into the sky", "Rainbow paint", "Clean me"}) {
         const Page &found = search(menuDefinition.firstPage, label);
         CHECK(found.items.size() >= 2);
         CHECK_EQUAL(std::string(found.items[1].label()), label);

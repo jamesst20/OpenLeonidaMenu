@@ -36,18 +36,18 @@ constexpr Item items[] = {
     Action("Teleport forward", goForward)
         .needs(needs<Player::teleportNeeds>)
         .about("Through walls too, at the height where you are"),
-    Number("Forward distance (m)", distance, distanceRange),
+    Number("How far forward", distance, distanceRange, " m").about("For Teleport forward"),
     Action("Teleport up", [] { goUpTo(static_cast<float>(altitude)); })
         .needs(needs<Player::teleportNeeds>)
         .about("You fall down again, so have a parachute or an aircraft"),
-    Number("Teleport up altitude (m)", altitude, altitudeRange),
-    Action("Teleport to space (4 km)", [] { goUpTo(4000.0F); })
+    Number("How high up", altitude, altitudeRange, " m").about("For Teleport up: the height above the sea"),
+    Action("Teleport to space", [] { goUpTo(4000.0F); })
         .needs(needs<Player::teleportNeeds>)
-        .about("You fall down again, so have a parachute or an aircraft"),
+        .about("4 km up; you fall down again, so have a parachute or an aircraft"),
 };
 
 } // namespace
 
 const Feature heightFeature = {.settings = settings};
 
-const Page heightPage = {.title = "A few steps", .items = items};
+const Page heightPage = {.title = "Forward & up", .items = items};
