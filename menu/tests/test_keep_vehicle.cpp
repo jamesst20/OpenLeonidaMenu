@@ -125,9 +125,12 @@ void start(const char *settings = nullptr) {
     CHECK(test::shows(addRow));
 }
 
-void pressTwice() {
+/* Answers Yes, unless there is a reason not to ask. */
+void agreeToAdd() {
     CHECK(rows::choose(addRow));
-    test::press(buttons::cross);
+    if (test::shows(">Add it to your garage?<")) {
+        CHECK(test::choose("Yes"));
+    }
     test::frames(3);
 }
 
@@ -138,7 +141,7 @@ bool isTold(const char *text) {
 /* Tries to add it, and checks that the game was not asked to. */
 bool isRefusedWith(const char *text) {
     const auto before = FakeOwned::bytes(2);
-    pressTwice();
+    agreeToAdd();
     const bool isRight = isTold(text) && added.empty() && FakeOwned::bytes(3) == [&] {
         auto same = before;
         same.resize(before.size() / 2 * 3);
@@ -153,10 +156,11 @@ bool isRefusedWith(const char *text) {
 TEST(asksBeforeAVehicleBecomesThePlayersOwn) {
     start();
     CHECK(rows::choose(addRow));
-    CHECK(isTold("saved with your game"));
+    CHECK(test::shows(">Add it to your garage?<"));
+    CHECK(test::shows((std::string(">The ") + car->englishName + " becomes yours. This is saved").c_str()));
     test::frames(200);
     CHECK_EQUAL(Objects::calls, 0);
-    test::press(buttons::cross); /* too late, so this only asks again */
+    CHECK(test::choose("No"));
     test::frames(5);
     CHECK_EQUAL(Objects::calls, 0);
 }
@@ -164,7 +168,7 @@ TEST(asksBeforeAVehicleBecomesThePlayersOwn) {
 TEST(letsTheGameAddTheVehicle) {
     start();
     const auto before = FakeOwned::bytes(2);
-    pressTwice();
+    agreeToAdd();
     const std::vector<uint64_t> question = {asked[0], carHandle.lo, carHandle.hi, 0x2a9, 0};
     CHECK(asked == question);
     const std::vector<uint64_t> order = {added[0], carHandle.lo, carHandle.hi, 0, 0, 0, 1, 0, 1, 1, 1, 0,
@@ -183,7 +187,7 @@ TEST(letsTheGameAddTheVehicle) {
 
 TEST(saysWhenTheGameDidNotAddIt) {
     start();
-    pressTwice();
+    agreeToAdd();
     CHECK(!added.empty());
     test::frames(400);
     CHECK(isTold("did not add it"));
@@ -228,7 +232,7 @@ TEST(refusesWhenTheGarageIsFull) {
     CHECK(isRefusedWith("garage is full"));
     start();
     places = 4;
-    pressTwice();
+    agreeToAdd();
     CHECK(!added.empty());
 }
 
@@ -262,7 +266,7 @@ TEST(refusesAGameThatIsNotAsExpected) {
     for (uint32_t id = 100; id < 140; id++) {
         FakeOwned::add(id, jason, 1, 1);
     }
-    pressTwice();
+    agreeToAdd();
     CHECK(isTold("not as expected"));
     CHECK_EQUAL(Objects::calls, 0);
 
@@ -293,7 +297,7 @@ TEST(refusesALookThatCannotBeSaved) {
 TEST(removesOnlyWhatTheMenuAdded) {
     start();
     CHECK(!test::shows(removeTitle));
-    pressTwice();
+    agreeToAdd();
     FakeOwned::add(newId, jason, 0, car->textKey);
     test::frames(20);
     CHECK(test::shows(removeTitle));
@@ -308,9 +312,9 @@ TEST(removesOnlyWhatTheMenuAdded) {
     CHECK(isTold("Get out"));
     isInside = false;
     test::press(buttons::cross);
-    CHECK(isTold("saved with your game"));
+    CHECK(test::shows(">Remove it from your garage?<"));
     CHECK(removed.empty());
-    test::press(buttons::cross);
+    CHECK(test::choose("Yes"));
     test::frames(3);
     const std::vector<uint64_t> order = {removed[0], newId, 2};
     CHECK(removed == order);
@@ -322,7 +326,7 @@ TEST(removesOnlyWhatTheMenuAdded) {
 
 TEST(remembersWhatItAddedAfterARestart) {
     start();
-    pressTwice();
+    agreeToAdd();
     FakeOwned::add(newId, jason, 0, car->textKey);
     test::frames(5);
     test::press(test::openCombo);
@@ -343,7 +347,7 @@ TEST(remembersWhatItAddedAfterARestart) {
 
 TEST(doesNotTakeAVehicleOfAnotherSaveForItsOwn) {
     start();
-    pressTwice();
+    agreeToAdd();
     CHECK(!added.empty());
     FakeOwned::use(); /* another save */
     FakeOwned::add(77, jason, 0, car->textKey);
