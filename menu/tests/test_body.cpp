@@ -414,10 +414,10 @@ TEST(slidersAddToTheNormalBody) {
 TEST(fineSlidersGoBothWays) {
     openBody();
     change("Controls", buttons::padRight);
-    change("Belly fat (%)", buttons::padLeft, 2);
+    change("Belly fat", buttons::padLeft, 2);
     CHECK_EQUAL(shapes[thinBelly], 0.1F);
     CHECK_EQUAL(shapes[fatBelly], 0.1F);
-    change("Body fat (%)", buttons::padRight, 6);
+    change("Body fat", buttons::padRight, 6);
     CHECK_EQUAL(shapes[thinBelly], 0.0F);
     CHECK_EQUAL(shapes[fatBelly], 0.3F);
     CHECK(rows::choose("Reset body"));
@@ -426,7 +426,7 @@ TEST(fineSlidersGoBothWays) {
 
 TEST(makesTheWholeBodyLarger) {
     openBody();
-    change("Body size (%)", buttons::padRight, 2);
+    change("Body size", buttons::padRight, 2);
     CHECK_EQUAL(bodySize(), 0.1F);
     CHECK(rows::choose("Reset body"));
     test::frames(3);
@@ -481,7 +481,7 @@ TEST(savesABodyAndUsesItAgain) {
     openBody();
     change("Muscle", buttons::padRight);
     change("Biceps", buttons::padRight, 4);
-    change("Body size (%)", buttons::padRight, 2);
+    change("Body size", buttons::padRight, 2);
     openSavedBodies();
     CHECK(test::shows(">1/1<"));
     CHECK(rows::choose("Save the body I have now"));
@@ -506,7 +506,7 @@ TEST(savesABodyAndUsesItAgain) {
 TEST(keepsNegativeSlidersInASavedBody) {
     openBody();
     change("Controls", buttons::padRight);
-    change("Belly fat (%)", buttons::padLeft, 2);
+    change("Belly fat", buttons::padLeft, 2);
     openSavedBodies();
     CHECK(rows::choose("Save the body I have now"));
     resetBody();
