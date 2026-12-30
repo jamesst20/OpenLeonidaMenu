@@ -146,7 +146,7 @@ TEST(changesTheSkinToneAndBack) {
     slide("Skin tone", buttons::padRight, 1);
     test::frames(3);
     CHECK(mirror.wardrobe.worn() == std::vector<uint32_t>({darkerTone}));
-    CHECK(rows::choose("Own skin tone"));
+    CHECK(rows::choose("My own skin tone"));
     test::frames(3);
     CHECK(mirror.wardrobe.worn() == std::vector<uint32_t>({ownTone}));
 }
