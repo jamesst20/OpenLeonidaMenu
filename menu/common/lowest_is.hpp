@@ -24,3 +24,13 @@ template <Word word> void lowestIs(ol::TextWriter &out, const ol::Item &item) {
         out.append(*value, unit);
     }
 }
+
+/* For Number(...).shows(): a word in place of the number that leaves the game as it is, such as firstIs<"Normal">. */
+template <Word word> void firstIs(ol::TextWriter &out, const ol::Item &item) {
+    const auto &[value, range, unit] = item.number();
+    if (*value == range->initial) {
+        out.append(static_cast<const char *>(word.text));
+    } else {
+        out.append(*value, unit);
+    }
+}
