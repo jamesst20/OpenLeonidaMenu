@@ -5,6 +5,7 @@
 #include "animations/expressions.hpp"
 #include "animations/paired.hpp"
 #include "bodyguard/bodyguard.hpp"
+#include "bodyguard/convoy_models.hpp"
 #include "misc/colours.hpp"
 #include "misc/crash_camera.hpp"
 #include "misc/minimap_shape.hpp"
@@ -198,6 +199,7 @@ const Feature *const features[] = {
     &otherPedsFeature,
     &playerActionsFeature,
     &convoyFeature,
+    &convoyModels::feature,
     &chauffeurFeature,
     &guardLooksFeature,
     &companionsFeature,
