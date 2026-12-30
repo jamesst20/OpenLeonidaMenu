@@ -283,8 +283,8 @@ constexpr Item items[] = {
     Section("Driving"),
     Action("Drive to me", withRiders<driveToPlayer>).needs(needs<driverNeeds>).about("Only for vehicles with a driver"),
     Action("Drive away", withRiders<driveAway>).needs(needs<driverNeeds>).about("Only for vehicles with a driver"),
-    Action("Driver out", withRiders<ejectDriver>).needs(needs<getOutNeeds>),
-    Action("Everyone out", withRiders<getOut>).needs(needs<getOutNeeds>),
+    Action("Driver out", withRiders<ejectDriver>).needs(needs<getOutNeeds>).about("The driver gets out"),
+    Action("Everyone out", withRiders<getOut>).needs(needs<getOutNeeds>).about("The driver and all passengers get out"),
     act<speedUp>("Speed up", moveNeeds),
     act<stopAtOnce>("Stop at once", moveNeeds),
     Choice("Trick", trick, stunts::trickNames)
@@ -299,7 +299,7 @@ constexpr Item items[] = {
     action<pick, nearbyActs::putOut>("Put out the fire", needs<nearbyActs::burnNeeds>),
     act<launch>("Launch into the sky", moveNeeds),
     act<crash>("Crash it", moveNeeds).about("Shoots it forward very fast"),
-    act<killEngine>("Kill the engine", needs<needed, natives::vehicleSetEngineHealth>),
+    act<killEngine>("Break the engine", needs<needed, natives::vehicleSetEngineHealth>),
     act<devices::burstTyres>("Burst the tyres", needs<needed, menu::natives::vehicleBreak>),
     act<devices::smashWindows>("Smash the windows", needs<needed, menu::natives::vehicleSmashWindow>),
     act<devices::wreckBody>("Wreck the body", needs<needed, menu::natives::vehicleBreak>),
@@ -311,7 +311,7 @@ constexpr Item items[] = {
     Section("Look"),
     act<paintRandomly>("Random colour", partNeeds),
     act<customise>("Random look", partNeeds).about("Random parts, a random colour and the best performance"),
-    act<maxOut>("Max out (chrome)", partNeeds).about("The best parts and chrome"),
+    act<maxOut>("Max out", partNeeds).about("The best parts and chrome"),
     Choice("Neon underglow", neon, devices::neonNames)
         .color(devices::neonColorOf)
         .onConfirm([] { pick.each(withVehicle<useNeon>); })
@@ -339,7 +339,7 @@ constexpr Item items[] = {
     NearbySwitch::item<spinning>("Spin", moveNeeds),
     NearbySwitch::item<pulled>("Pull to me", moveNeeds).about("It flies to you and stops 5 m away"),
     Section("Other"),
-    action<pick, nearbyActs::remove>("Delete", needs<needed, Entity::removeNeeds>),
+    action<pick, nearbyActs::remove>("Remove", needs<needed, Entity::removeNeeds>).about("Takes it out of the world"),
 };
 
 void frame() {

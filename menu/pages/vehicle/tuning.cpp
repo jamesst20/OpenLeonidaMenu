@@ -150,8 +150,8 @@ constexpr Item items[] = {
     Section("Rainbow"),
     Toggle("Rainbow paint", rainbow)
         .needs(needs<Vehicle::partNeeds>)
-        .about("The car you drive changes colour all the time; it keeps the last one"),
-    Number("Rainbow speed", rainbowSpeed, speedRange).partOf(rainbow),
+        .about("The vehicle you drive changes colour all the time; it keeps the last one"),
+    Number("Rainbow speed", rainbowSpeed, speedRange).partOf(rainbow).about("How fast the colours change"),
 };
 
 } // namespace

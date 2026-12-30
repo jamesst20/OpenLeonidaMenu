@@ -194,8 +194,8 @@ TEST(quickAccessShowsWhatIsOnNow) {
     test::openMenu();
     CHECK(rows::choose("Quick access"));
     CHECK(test::shows(">On now<"));
-    CHECK_EQUAL(quickAccessRowsUnder("On now") == Labels({"God mode", "Car gravity"}), true);
-    CHECK(rows::select("Car gravity"));
+    CHECK_EQUAL(quickAccessRowsUnder("On now") == Labels({"God mode", "Vehicle gravity"}), true);
+    CHECK(rows::select("Vehicle gravity"));
     CHECK(rows::choose("God mode"));
     test::press(test::openCombo);
     CHECK(test::game.saved.find("god_mode=0\n") != std::string::npos);
@@ -248,7 +248,7 @@ TEST(undoesWhatTheUserDidNotChangeSince) {
     test::openMenu();
     CHECK(rows::choose("Vehicles"));
     CHECK(rows::choose("Boost, jump & fly"));
-    CHECK(rows::select("Car gravity"));
+    CHECK(rows::select("Vehicle gravity"));
     test::press(buttons::padRight); /* now it is 1 */
     undoAllOff();
     test::press(test::openCombo);

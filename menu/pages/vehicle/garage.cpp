@@ -85,7 +85,7 @@ constexpr Item bankItems[] = {
     Number("Garage bank", bank, banks)
         .about("The guards use one bank: 10 of your vehicles, in the order you saved them"),
     Number("Garage slot", slot, slots).about("The vehicle of the bank that comes first"),
-    Info("In this slot", writeChosen),
+    Info("In this slot", writeChosen).about("The first vehicle that your guards take"),
     savedItem,
 };
 

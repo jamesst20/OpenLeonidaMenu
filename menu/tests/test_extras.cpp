@@ -124,7 +124,7 @@ void fireFlare() {
     constexpr int32_t flare = 5;
     static int32_t waitFrames; /* the menu remembers when an earlier test fired */
     waitFrames += 30;
-    CHECK(rows::select("Car weapons (hold R3)"));
+    CHECK(rows::select("Vehicle weapons"));
     press(buttons::padRight, flare);
     test::frames(waitFrames);
     test::frame(buttons::r3);
@@ -146,7 +146,7 @@ bool isNear(float value, float expected) {
 
 TEST(carriesTheNearestCar) {
     openPage();
-    CHECK(rows::select("Carry nearest car"));
+    CHECK(rows::select("Carry the nearest vehicle"));
     press(buttons::padRight, 1);
     test::frame();
     CHECK_EQUAL(Attach::count, 0);
@@ -177,7 +177,7 @@ TEST(carriesTheNearestCar) {
 TEST(needsAVehicleToCarryACarOn) {
     openPage();
     isDriving = false;
-    CHECK(rows::select("Carry nearest car"));
+    CHECK(rows::select("Carry the nearest vehicle"));
     press(buttons::padLeft, 1); /* the last one */
     test::frame();
     CHECK_EQUAL(Attach::count, 0);
@@ -233,7 +233,7 @@ TEST(holdsAFrozenVehicleInPlace) {
 TEST(firesAMachineGun) {
     constexpr int32_t weaponPlace = 6;
     openPage();
-    CHECK(rows::select("Car weapons (hold R3)"));
+    CHECK(rows::select("Vehicle weapons"));
     press(buttons::padRight, 1);
     test::frame();
     CHECK_EQUAL(Bullet::count, 0);
@@ -282,7 +282,7 @@ TEST(setsFireToWhatAFlareHits) {
 
 TEST(dropsBombsFromHighUpOnly) {
     openPage();
-    CHECK(rows::select("Car weapons (hold R3)"));
+    CHECK(rows::select("Vehicle weapons"));
     press(buttons::padLeft, 1); /* the last one */
     rayHits = true;
     test::frame(buttons::r3);
@@ -355,7 +355,7 @@ TEST(disablingAllModsGivesTheLightsBack) {
 
 TEST(letsGoOfTheCarThatThePlayerGetsIn) {
     openPage();
-    CHECK(rows::select("Carry nearest car"));
+    CHECK(rows::select("Carry the nearest vehicle"));
     press(buttons::padRight, 1);
     test::frame();
     CHECK_EQUAL(SetVelocity::args[0].u, Cars::handle(other).lo);
@@ -368,7 +368,7 @@ TEST(letsGoOfTheCarThatThePlayerGetsIn) {
 
 TEST(neverAttachesACarToItself) {
     openPage();
-    CHECK(rows::select("Carry nearest car"));
+    CHECK(rows::select("Carry the nearest vehicle"));
     press(buttons::padRight, 2); /* on the roof */
     test::frame();
     CHECK_EQUAL(Attach::count, 1);
@@ -387,7 +387,7 @@ TEST(doesNotCarryTheCarThatHoldsThePlayers) {
         menu::natives::entityAttached,
         +[](NativeContext *context) { context->result[0].u = context->args[0].u == Cars::handle(own).lo ? 1 : 0; });
     parent = Cars::handle(other);
-    CHECK(rows::select("Carry nearest car"));
+    CHECK(rows::select("Carry the nearest vehicle"));
     press(buttons::padRight, 2); /* on the roof */
     test::frames(2);
     CHECK_EQUAL(Attach::count, 0);

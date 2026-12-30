@@ -1,4 +1,5 @@
 #include "common/fixed_list.hpp"
+#include "common/lowest_is.hpp"
 #include "self/face_editor.hpp"
 #include "self/wardrobe.hpp"
 #include "settings/settings.hpp"
@@ -46,16 +47,9 @@ bool canBeOff(const Item::ChoiceValue &choice) {
     return false;
 }
 
-/* Whether 0 switches it off, which its label tells. */
+/* Whether 0 switches it off. */
 bool canBeZero(const Item &item) {
-    constexpr const char *note = "0 = off)";
-    // NOLINTNEXTLINE(readability-use-anyofallof): there is no standard library here
-    for (const char *rest = item.label(); *rest != '\0'; rest++) {
-        if (sameText(rest, note)) {
-            return true;
-        }
-    }
-    return false;
+    return item.shownText() == TextFunction(lowestIs<"Off">);
 }
 
 /* A value that is not off at first is about how something works too, until the user changes it. */

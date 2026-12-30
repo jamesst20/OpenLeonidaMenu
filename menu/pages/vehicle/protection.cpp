@@ -69,9 +69,13 @@ constexpr Item items[] = {
         .needs(needs<menu::natives::vehicleDents, menu::natives::vehicleSolid, menu::natives::vehicleBreakable,
                      menu::natives::vehicleSolidParts, menu::natives::vehicleSoft>)
         .about("No dents, and no parts that fall off"),
-    Toggle("Bulletproof tyres", bulletproofTyres).needs(needs<menu::natives::vehicleTyresBurst>),
-    Toggle("Infinite fuel", infiniteFuel).needs(needs<natives::vehicleSetFuel>),
-    Toggle("Auto flip", autoFlip)
+    Toggle("Bulletproof tyres", bulletproofTyres)
+        .needs(needs<menu::natives::vehicleTyresBurst>)
+        .about("Nothing can burst them"),
+    Toggle("Infinite fuel", infiniteFuel)
+        .needs(needs<natives::vehicleSetFuel>)
+        .about("The tank or charge never gets empty"),
+    Toggle("Flip upright by itself", autoFlip)
         .needs(needs<uprightNeeds>)
         .about("Puts your vehicle on its wheels when it lies on its side or roof"),
     Section("When you get in a vehicle"),
@@ -80,8 +84,10 @@ constexpr Item items[] = {
         .about("Every vehicle is as good as new, also one you take from the street"),
     Toggle("Fill it up when I get in", fillsOnEntering)
         .needs(needs<natives::vehicleSetFuel>)
-        .about("A full tank or charger; Infinite fuel keeps it full as you drive"),
-    Toggle("Wash it when I get in", washesOnEntering).needs(needs<natives::vehicleWash>),
+        .about("A full tank or charge; Infinite fuel keeps it full as you drive"),
+    Toggle("Wash it when I get in", washesOnEntering)
+        .needs(needs<natives::vehicleWash>)
+        .about("Every vehicle you get in is clean"),
 };
 
 constexpr Item stealItems[] = {
@@ -103,7 +109,7 @@ constexpr Item vehicleGodItems[] = {
 };
 
 constexpr Item carForcefieldItems[] = {
-    Toggle("Car forcefield (keep speed)", crowd::forcefield)
+    Toggle("Vehicle forcefield", crowd::forcefield)
         .needs(needs<crowdNeeds>)
         .about("Vehicles in front of you fly out of the way while you drive"),
 };
