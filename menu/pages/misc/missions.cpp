@@ -1,6 +1,7 @@
 #include "misc/misc.hpp"
 
 #include "common/map_mark.hpp"
+#include "misc/mission_control.hpp"
 #include "misc/mission_list.hpp"
 #include "misc/mission_replay.hpp"
 #include "teleport/teleport.hpp"
@@ -38,6 +39,7 @@ MissionList list; /* of the group that is open */
 Mission chosen;
 MapMark startMark;
 MissionReplay replay;
+MissionControl control;
 
 void startReplay() {
     static SecondPress press;
@@ -199,11 +201,35 @@ template <int32_t index> constexpr Item groupItem() {
     return Submenu(groups[index].name, groupPages[index]).icon(groups[index].icon).needs(needs<missionNeeds>);
 }
 
+template <MissionCommand command> constexpr const char *whyNot() {
+    return control.reasonAgainst(command);
+}
+
 constexpr Item items[] = {
     groupItem<0>(),
     groupItem<1>(),
     groupItem<2>(),
     groupItem<3>(),
+    Section("Current mission"),
+    Action("Restart from checkpoint",
+           [] { control.use(MissionCommand::RestartCheckpoint, "Press again to go back to the last checkpoint."); })
+        .icon(icons::clock)
+        .needs(needs<missionControlNeeds>)
+        .disabledFor(whyNot<MissionCommand::RestartCheckpoint>)
+        .about("Goes back to the last checkpoint of the mission"),
+    Action("Restart mission",
+           [] { control.use(MissionCommand::Restart, "Press again to start the mission from its beginning."); })
+        .needs(needs<missionControlNeeds>)
+        .disabledFor(whyNot<MissionCommand::Restart>)
+        .about("Starts the mission from its beginning"),
+    Action("Skip this section", [] { control.use(MissionCommand::Skip, "Press again to skip this section."); })
+        .needs(needs<missionControlNeeds>)
+        .disabledFor(whyNot<MissionCommand::Skip>)
+        .about("Only when the game offers it, such as after failing it several times"),
+    Action("Quit mission", [] { control.use(MissionCommand::Quit, "Press again to leave the mission."); })
+        .needs(needs<missionControlNeeds>)
+        .disabledFor(whyNot<MissionCommand::Quit>)
+        .about("Leaves the mission, which you can start again later"),
     Section("Replay"),
     Info("Replayed mission", [](TextWriter &out) { replay.writeStatus(out); })
         .needs(needs<replayNeeds>)
@@ -221,6 +247,7 @@ static_assert(count(groups) == 4, "each group has its row");
 
 void init() {
     wayToStart.reset();
+    control.reset();
     for (int32_t i = 0; i < count(groups); i++) {
         groupPages[i] = {.title = groups[i].name, .items = nothing, .opened = openGroup};
     }
@@ -235,10 +262,19 @@ void frame() {
     if (areKnown(needs<replayNeeds>)) {
         replay.update();
     }
+    if (areKnown(needs<missionControlNeeds>)) {
+        control.update();
+    }
+}
+
+void render() {
+    if (areKnown(needs<missionControlNeeds>)) {
+        control.send();
+    }
 }
 
 } // namespace
 
-const Feature missionsFeature = {.settings = settings, .init = init, .frame = frame};
+const Feature missionsFeature = {.settings = settings, .init = init, .frame = frame, .render = render};
 
 const Page missionsPage = {.title = "Missions", .items = items};

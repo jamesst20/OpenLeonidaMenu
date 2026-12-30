@@ -1,0 +1,40 @@
+#pragma once
+
+#include "common/script_data.hpp"
+#include "misc/mission_list.hpp"
+
+enum class MissionCommand : uint8_t { None, RestartCheckpoint, Restart, Skip, Quit };
+
+/* Does what the game's pause menu can do in the middle of a mission, in the same way. */
+class MissionControl {
+  public:
+    /* Asks the player to press again first. */
+    void use(MissionCommand command, const char *question);
+
+    /* Why the game would not do it now, or nullptr. */
+    [[nodiscard]] const char *reasonAgainst(MissionCommand command) const;
+
+    void update();
+
+    /* On the thread that draws the HUD, where the pause menu does it too. */
+    void send();
+
+    void reset();
+
+  private:
+    static constexpr int32_t commandCount = static_cast<int32_t>(MissionCommand::Quit) + 1;
+
+    void read();
+
+    /* Returns the one from before. */
+    MissionCommand exchangeWanted(MissionCommand command);
+
+    const char *reasons_[commandCount] = {};
+    ol::SecondPress press_;
+    MissionCommand wanted_ = MissionCommand::None; /* both threads use it */
+    bool isWaiting_ = false;                       /* for the other thread */
+    int32_t waited_ = 0;
+};
+
+inline constexpr auto missionControlNeeds =
+    ol::listOf<missionNeeds, scriptDataNeeds, menu::addresses::menuEvents, menu::addresses::menuEventSend>;
