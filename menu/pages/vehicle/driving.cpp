@@ -1,6 +1,5 @@
 #include "vehicle/vehicle.hpp"
 
-#include "common/slow_motion.hpp"
 #include "vehicle/crowd.hpp"
 #include "vehicle/diving.hpp"
 #include "vehicle/handling.hpp"
@@ -152,7 +151,7 @@ bool driveWithoutGround(const Vehicle &vehicle) {
 void changeJump(const Vehicle &vehicle) {
     constexpr float slowHeight = 2.5F; /* metres */
     if (slowJumps && vehicle.height() > slowHeight) {
-        slowMotion::useNow();
+        World::slowDown(0.5F);
     }
     if (stickToGround) {
         pushDown(vehicle);
@@ -268,7 +267,7 @@ constexpr Item boostItems[] = {
         .needs(speedNeeds)
         .about("How fast your car falls when it is in the air"),
     Toggle("Slow-mo jumps", slowJumps)
-        .needs(needs<menu::natives::timeScale, natives::entityHeight>)
+        .needs(needs<World::slowMotionNeeds, natives::entityHeight>)
         .about("Slows the game down while your car is in the air"),
 };
 
