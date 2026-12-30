@@ -100,6 +100,16 @@ TEST(opensALockedCarAndLocksItAgain) {
     CHECK_EQUAL(SetSeal::count, 0);
 }
 
+TEST(opensAParkedCarWithoutBreakingIn) {
+    openProtection();
+    setData<uint32_t>(lockField, 7);
+    CHECK(rows::choose("Steal locked vehicles"));
+    test::frames(20);
+    CHECK_EQUAL(Lock::args[2].u, 1);
+    CHECK(rows::choose("Steal locked vehicles"));
+    CHECK_EQUAL(Lock::args[2].u, 7);
+}
+
 TEST(opensASealedCar) {
     openProtection();
     setData<uint32_t>(lockField, 20);
