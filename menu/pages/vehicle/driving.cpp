@@ -4,6 +4,7 @@
 #include "vehicle/crowd.hpp"
 #include "vehicle/diving.hpp"
 #include "vehicle/handling.hpp"
+#include "vehicle/plane_flight.hpp"
 #include "vehicle/speedometer.hpp"
 
 using namespace ol;
@@ -18,6 +19,7 @@ bool nitro;
 bool endlessNitro;
 bool jump;
 bool flying;
+int32_t flyingStyle;
 int32_t flyingSpeed; /* km/h */
 int32_t throttleSpeed;
 bool stickToGround;
@@ -30,6 +32,9 @@ Diving diving;
 int32_t lift;
 
 constexpr const OffsetId *nitrousNeeds = needs<menu::natives::vehicleHasNitrous, menu::natives::vehicleSetNitrous>;
+
+constexpr const char *flyingNames[] = {"Like a plane", "Where you look", nullptr};
+constexpr int32_t likePlane = 0;
 
 constexpr const char *gravityNames[] = {"Normal", "Moon", "Mars", "Low", "Heavy", nullptr};
 constexpr float gravities[] = {1.0F, 0.165F, 0.378F, 0.5F, 2.0F};
@@ -125,11 +130,12 @@ void driveAt(const Vehicle &vehicle, float height) {
     vehicle.setSpin(-nose.z, vehicle.right().z, -turn);
 }
 
+Vehicle inAir; /* the one that keeps its height */
+
 /* Keeps the height it had when it started, or floats on top of water. Returns false for a normal drive. */
 bool driveWithoutGround(const Vehicle &vehicle) {
     constexpr float waterReach = 1.2F;  /* above the water: higher is on a bridge or in the air */
     constexpr float floatHeight = 0.6F; /* of the middle of the vehicle */
-    static Vehicle inAir;
     static float startHeight;
     const Vec3 position = vehicle.position();
     if (airDrive) {
@@ -169,14 +175,26 @@ void updateDiving() {
     diving.update(player, info && info->kind == VehicleKind::Boat ? Vehicle() : vehicle);
 }
 
+/* Returns false while it drives as always. */
+bool flyAlong(const Vehicle &vehicle) {
+    if (flyingStyle == likePlane) {
+        return planeFlight::update(vehicle, static_cast<float>(flyingSpeed) / kmh);
+    }
+    if (!padInput().isHeld(buttons::r1)) {
+        return false;
+    }
+    fly(vehicle);
+    return true;
+}
+
 void drive() {
     constexpr float jumpSpeed = 8.0F; /* metres per second */
     const bool isAnyOn = nitro || endlessNitro || jump || flying || throttleSpeed != 0 || stickToGround ||
                          gravityChoice != 0 || slowJumps || airDrive || waterDrive;
-    if (!isAnyOn) {
-        return;
+    const Vehicle vehicle = isAnyOn ? Player::current().vehicle() : Vehicle();
+    if (!vehicle || !flying || flyingStyle != likePlane) {
+        planeFlight::end();
     }
-    const Vehicle vehicle = Player::current().vehicle();
     if (!vehicle) {
         return;
     }
@@ -189,11 +207,11 @@ void drive() {
     if (jump && padInput().isPressed(buttons::l3) && vehicle.height() < onGround) {
         vehicle.push(up, jumpSpeed);
     }
-    if (throttleSpeed != 0) {
+    if (throttleSpeed != 0 && !planeFlight::isFlying()) {
         helpThrottle(vehicle);
     }
-    if (flying && padInput().isHeld(buttons::r1)) {
-        fly(vehicle);
+    if (flying && flyAlong(vehicle)) {
+        inAir = {};
     } else if (!driveWithoutGround(vehicle)) {
         changeJump(vehicle);
     }
@@ -215,6 +233,7 @@ const Setting settings[] = {
     {"endless_nitro", endlessNitro, false},
     {"vehicle_jump", jump, false},
     {"flying_car", flying, false},
+    {"flying_style", flyingStyle, flyingNames, likePlane},
     {"flying_speed", flyingSpeed, flyingRange},
     {"throttle_boost", throttleSpeed, throttleRange},
     {"stick_to_ground", stickToGround, false},
@@ -254,11 +273,17 @@ constexpr Item boostItems[] = {
         .about("Hold L3 for as long as you like; the vehicle's own nitrous stays full too"),
     Action("Boost now", boost).needs(speedNeeds).about("One push forward"),
     Toggle("Jump", jump).needs(speedNeeds).about("Press L3 while the wheels are on the ground"),
-    Toggle("Flying vehicle", flying).foundBy("car").needs(speedNeeds).about("Hold R1 to fly where the camera looks"),
+    Toggle("Flying vehicle", flying)
+        .foundBy("car plane")
+        .needs(needs<planeFlight::needed>)
+        .about("Drive fast and pull the left stick back to take off like a plane"),
+    Choice("How it flies", flyingStyle, flyingNames)
+        .partOf(flying)
+        .about("Plane: R2 faster, L2 slower, L1 and R1 turn. Where you look: hold R1"),
     Number("Flying top speed", flyingSpeed, flyingRange, " km/h")
         .partOf(flying)
         .needs(speedNeeds)
-        .about("How fast it flies"),
+        .about("How fast it flies; a plane gets faster than that in a dive"),
     Toggle("Drive in the air", airDrive)
         .needs(needs<Entity::velocityNeeds, natives::entitySpin>)
         .about("The vehicle stays at its height; R2 and L2 drive, the left stick turns"),
