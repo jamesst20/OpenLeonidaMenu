@@ -1,5 +1,6 @@
 #include "vehicle/plane_flight.hpp"
 
+#include "common/camera_turn.hpp"
 #include "vehicle/flight_model.hpp"
 
 using namespace ol;
@@ -8,7 +9,48 @@ namespace planeFlight {
 
 namespace {
 
+/* The camera of a car stays where it looked while the wheels are in the air. This one flies behind it. */
+class ChaseCamera {
+  public:
+    void update(const Vec3 &velocity) {
+        constexpr float leftAlone = 1.0F;  /* seconds since the player last turned it */
+        constexpr float leastSpeed = 5.0F; /* metres per second, to have a direction */
+        constexpr float follows = 2.5F;    /* per second */
+        constexpr float fromAbove = 8.0F * degree;
+        constexpr float highest = 25.0F * degree; /* or else a climb shows only the sky */
+        constexpr float lowest = -60.0F * degree;
+        const bool isTurned = isStickHeld() || padInput().isHeld(buttons::r3);
+        untouched_ = isTurned ? 0.0F : untouched_ + frameSeconds();
+        if (untouched_ < leftAlone || velocity.horizontalLength() < leastSpeed ||
+            !areKnown(needs<menu::natives::cameraAim, addresses::cameraForward>)) {
+            return;
+        }
+        const Vec3 look = cameraForward();
+        const float heading = headingOf(look.x, look.y);
+        const float pitch = pitchOf(look);
+        const float left = withinHalfTurn(headingOf(velocity.x, velocity.y) - heading);
+        const float up = clamp(withinHalfTurn(pitchOf(velocity)) - fromAbove, lowest, highest) - withinHalfTurn(pitch);
+        const float way = follows * frameSeconds();
+        const float part = way / (1.0F + way);
+        turnCameraTo(heading + (left * part), withinHalfTurn(pitch) + (up * part));
+    }
+
+    void reset() { untouched_ = 1.0F; }
+
+  private:
+    static bool isStickHeld() {
+        constexpr float rest = 15.0F; /* of 128; it is never quite in the middle */
+        const Stick stick = padInput().rightStick;
+        const auto x = static_cast<float>(stick.x);
+        const auto y = static_cast<float>(stick.y);
+        return (x * x) + (y * y) > rest * rest;
+    }
+
+    float untouched_ = 1.0F;
+};
+
 constinit flight::Flight current;
+constinit ChaseCamera camera;
 Vehicle flown;
 
 bool canFly(const Vehicle &vehicle) {
@@ -89,8 +131,10 @@ bool update(const Vehicle &vehicle, float topSpeed) {
     };
     flight::Motion motion;
     if (!current.update(body, readControls(), flight::speedsFor(topSpeed), frameSeconds(), motion)) {
+        camera.reset();
         return false;
     }
+    camera.update(motion.velocity);
     hideButtons(buttons::l1 | buttons::r1);
     vehicle.setVelocity(motion.velocity);
     vehicle.setSpin(motion.spin.pitch, motion.spin.roll, motion.spin.yaw);
