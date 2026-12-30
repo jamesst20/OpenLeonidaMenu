@@ -637,7 +637,7 @@ void giveBackOwnClothes() {
     }
 }
 
-/* --- Saved outfits --------------------------------------------------------------------------- */
+/* --- My outfits ------------------------------------------------------------------------------ */
 
 /* An outfit as numbers for the settings: who it is for, and then the pieces. */
 class SavedOutfit {
@@ -760,7 +760,7 @@ constinit SavedList<count(outfits)> outfitList({
 });
 
 constexpr Page savedOutfitsPage = {
-    .title = "Saved outfits",
+    .title = "My outfits",
     .items = outfitList.rows(),
     .opened = [](const Page & /*page*/) { outfitList.open(); },
     .hasFixedRows = true,
@@ -902,7 +902,8 @@ template <int32_t index> constexpr Item groupItem() {
 
 constexpr Item randomOutfitItems[] = {
     who::forEverybody(Action("Random outfit", [] { who::isPlayer() ? wearRandomOutfit() : randomOthers.start(); })
-                          .needs(clothesNeeds)),
+                          .needs(clothesNeeds)
+                          .about("Any clothes from the shops, from head to toe")),
     who::forEverybody(Action("Undo last change", fitting::undo)
                           .needs(clothesNeeds)
                           .about("Puts back on what was worn before the last change")),
@@ -922,7 +923,10 @@ constexpr Item hairItems[] = {
 };
 
 constexpr Item tattooItems[] = {
-    who::forEverybody(Submenu("Tattoos", tattoosPage).icon(icons::named("blip_store_tattoo")).needs(clothesNeeds)),
+    who::forEverybody(Submenu("Tattoos", tattoosPage)
+                          .icon(icons::named("blip_store_tattoo"))
+                          .needs(clothesNeeds)
+                          .about("All tattoos of the game, by part of the body")),
 };
 
 constexpr Item outfitOptionItems[] = {
@@ -947,12 +951,13 @@ constexpr Item clothesItems[] = {
 
 constexpr Item faceItems[] = {
     groupItem<faceGroup>(),
-    who::forPlayer(Submenu("Shape of the face", faceEditorPage).icon(icons::person)),
+    who::forPlayer(Submenu("Shape of the face", faceEditorPage)
+                       .icon(icons::person)
+                       .about("The size of the head and the ears, and your skin tone")),
 };
 
 constexpr Item savedOutfitItems[] = {
-    who::forEverybody(Submenu("Saved outfits", savedOutfitsPage)
-                          .id("all_saved_outfits")
+    who::forEverybody(Submenu("My outfits", savedOutfitsPage)
                           .needs(clothesNeeds)
                           .about("Up to 20 outfits, kept in the settings of the menu")),
 };

@@ -63,10 +63,10 @@ inline constexpr auto cameraNeeds =
 extern bool wardrobeCam;
 
 inline constexpr ol::Item wardrobeCamItem =
-    ol::Toggle("Wardrobe cam (right stick)", wardrobeCam)
+    ol::Toggle("Wardrobe camera", wardrobeCam)
         .onChange(chooseView)
         .needs(ol::needs<cameraNeeds, menu::natives::cameraLookAt, ol::rayNeeds>)
-        .about("Shows you from the front; the stick turns the camera and zooms in");
+        .about("Shows you from the front; the right stick turns the camera and zooms in");
 
 /* Effects Menu: colours and light of the picture */
 extern const Rows pictureRows;
