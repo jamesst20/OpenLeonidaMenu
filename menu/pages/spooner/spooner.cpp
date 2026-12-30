@@ -23,7 +23,7 @@ void appeared(const Entity &prop) {
         showProblem("The object did not load. Try again.");
         return;
     }
-    natives::entityKeep.call(prop, true, 0);
+    prop.keep();
     hold(prop);
     placed.add(prop);
 }
