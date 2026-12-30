@@ -51,6 +51,10 @@ extern const Rows explodeMyselfRows;
 extern const ol::Feature abilitiesFeature;
 extern bool hulk; /* god mode, super jump and super punch at once */
 
+/* Blocking in fist fights */
+extern const Rows blockRows;
+extern const ol::Feature blockFeature;
+
 /* Walk on water / air, flight */
 extern const Rows walkOnWaterRows;
 extern const Rows floatingCarRows;
