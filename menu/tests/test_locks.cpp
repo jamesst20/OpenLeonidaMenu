@@ -162,10 +162,10 @@ TEST(learnsAllSafeCodesAfterAskingOnce) {
     putCode(0, 3, 0x111);
     putCode(1, 15, 0x222);
     learned.push_back(0x111);
-    CHECK(rows::choose("Learn all safe codes (for good)"));
+    CHECK(rows::choose("Learn all safe codes"));
     test::frames(20);
     CHECK_EQUAL(learned.size(), 1U);
-    CHECK(rows::choose("Learn all safe codes (for good)"));
+    CHECK(rows::choose("Learn all safe codes"));
     test::frames(20);
     CHECK_EQUAL(learned.size(), 2U);
     CHECK_EQUAL(learned.back(), 0x222U);

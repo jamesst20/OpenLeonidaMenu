@@ -324,22 +324,22 @@ template <Sheet &sheet, Skill skill> constexpr Item level(const char *label) {
 }
 
 template <Sheet &sheet, Skill skill> constexpr Item progress(const char *label) {
-    const Item item = Number(label, sheet[skill].progress, percentRange);
+    const Item item = Number(label, sheet[skill].progress, percentRange, "%");
     return skillBadge(item.onChange([] { sheet.changeProgress(skill); }).needs(skillNeeds), skill);
 }
 
 template <Sheet &sheet, Skill skill> constexpr Item window(const char *label) {
-    const Item item = Number(label, sheet[skill].window, percentRange);
+    const Item item = Number(label, sheet[skill].window, percentRange, "%");
     return skillBadge(item.onChange([] { sheet.changeWindow(skill); }).needs(skillNeeds), skill);
 }
 
 template <Sheet &sheet> constexpr Item muscleRating() {
     if constexpr (&sheet == &lucia) {
         return Choice("Muscle rating", sheet.body.muscle, luciaMuscleNames)
-            .about("Keeps this rating and its body until set to Game. Max Enhanced always has Low body fat");
+            .about("Keeps this rating and its body; Max Enhanced always has a low body fat rating");
     } else {
         return Choice("Muscle rating", sheet.body.muscle, bodyRatingNames)
-            .about("Keeps this rating and its body. Game stops keeping it: it stays until training changes it");
+            .about("Keeps this rating and its body; with Game's own, training can change it again");
     }
 }
 
@@ -360,31 +360,33 @@ constexpr Item sheetItems[] = {
         .needs(profileNeeds)
         .about("Gives back the usual profile and switches Lock profile off"),
     Section("Attributes"),
-    healthBadge(attribute<sheet, 0>("Max health")),
-    staminaBadge(attribute<sheet, 1>("Max stamina")),
-    staminaBadge(attribute<sheet, 2>("Max melee stamina")),
-    focusBadge(attribute<sheet, 3>("Max focus")),
+    healthBadge(attribute<sheet, 0>("Max health").about("The most health this character can have")),
+    staminaBadge(attribute<sheet, 1>("Max stamina").about("The most stamina this character can have")),
+    staminaBadge(attribute<sheet, 2>("Max fighting stamina")
+                     .about("The most stamina this character can have in fights without a gun")),
+    focusBadge(attribute<sheet, 3>("Max focus").about("The most focus this character can have")),
     Section("Fitness"),
     level<sheet, Skill::Strength>("Strength level").about("Only Lucia can have level 5"),
-    progress<sheet, Skill::Strength>("Strength progress").about("How far it is to the next level, in percent"),
-    window<sheet, Skill::Strength>("Strength window")
+    progress<sheet, Skill::Strength>("Strength progress").about("How much of the way to the next level is done"),
+    window<sheet, Skill::Strength>("Strength time left")
         .about("How long you can wait with training before you lose progress"),
-    level<sheet, Skill::Cardio>("Cardio level"),
-    progress<sheet, Skill::Cardio>("Cardio progress").about("How far it is to the next level, in percent"),
-    window<sheet, Skill::Cardio>("Cardio window").about("How long you can wait with training before you lose progress"),
-    level<sheet, Skill::Focus>("Focus level"),
-    progress<sheet, Skill::Focus>("Focus progress").about("How far it is to the next level, in percent"),
+    level<sheet, Skill::Cardio>("Cardio level").about("From 1 to 4"),
+    progress<sheet, Skill::Cardio>("Cardio progress").about("How much of the way to the next level is done"),
+    window<sheet, Skill::Cardio>("Cardio time left")
+        .about("How long you can wait with training before you lose progress"),
+    level<sheet, Skill::Focus>("Focus level").about("From 1 to 4"),
+    progress<sheet, Skill::Focus>("Focus progress").about("How much of the way to the next level is done"),
     Section("Body & nutrition"),
     muscleRating<sheet>().icon(icons::weights).needs(skillNeeds),
     Choice("Body fat rating", sheet.body.fat, bodyRatingNames)
         .icon(icons::weights)
         .needs(skillNeeds)
-        .about("Keeps this rating and its body. Game stops keeping it: it stays until meals change it"),
+        .about("Keeps this rating and its body; with Game's own, meals can change it again"),
     Section("Training"),
     Toggle("Lock fitness", sheet.lockFitness)
         .icon(icons::lock)
         .needs(skillNeeds)
-        .about("The levels, progress and windows above stay as they are"),
+        .about("The levels, progress and time left above stay as they are"),
     Toggle("No training cooldown", sheet.noCooldown)
         .icon(icons::weights)
         .needs(skillNeeds)
@@ -392,7 +394,7 @@ constexpr Item sheetItems[] = {
     healthBadge(Choice("Condition", sheet.condition, condition::names)
                     .needs(skillNeeds)
                     .about("Good health: never tired or hungry")),
-    Action("Max all", [] { sheet.maxAll(); })
+    Action("Max out everything", [] { sheet.maxAll(); })
         .icon(icons::arrowUp)
         .needs(attributeNeeds)
         .about("All attributes and fitness of this character"),
