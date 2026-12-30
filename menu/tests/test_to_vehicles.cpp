@@ -163,13 +163,9 @@ struct FakeWall {
     }
 };
 
-void openOwned(const char *way) {
+void openOwned() {
     CHECK(rows::choose("Vehicles"));
     CHECK(rows::choose("Garage"));
-    for (int32_t i = 0; i < 2 && !test::shows(way); i++) {
-        test::press(buttons::padRight);
-    }
-    CHECK(test::shows(way));
 }
 
 } // namespace
@@ -236,20 +232,20 @@ TEST(goesToAVehicleOfTheGameOrBringsIt) {
     FakeScripts::use();
     test::putRest(needs<ownedVehiclesNeeds, bringVehicleNeeds>);
     FakeMarks::put(1, markStyles::personalVehicle, 0, north(2000.0F));
-    openOwned("Go to it");
+    openOwned();
     CHECK(test::shows("Vehicle, 2000 m"));
+    CHECK(test::shows("Bring it"));
+    test::press(buttons::padRight);
+    CHECK(test::shows("Go to it"));
     FakeMarks::put(1, markStyles::personalVehicle, 0, north(1500.0F));
     test::frames(16);
     CHECK(test::shows("Vehicle, 1500 m"));
     FakeMarks::put(1, markStyles::personalVehicle, 0, north(2000.0F));
-    test::press(buttons::padDown);
     test::press(buttons::cross);
     test::frames(20);
     CHECK_EQUAL(Place::count, 1);
 
-    test::press(buttons::padUp);
     test::press(buttons::padRight);
-    test::press(buttons::padDown);
     putCar(2, north(2000.0F), VehicleKind::Sedan);
     test::press(buttons::cross);
     CHECK_EQUAL(Place::count, 2);
@@ -264,8 +260,7 @@ TEST(fetchesAVehicleThatTheGameDoesNotName) {
     test::putRest(needs<ownedVehiclesNeeds, bringVehicleNeeds>);
     FakeMarks::put(1, markStyles::personalVehicle, 0, north(2000.0F));
     test::put(natives::entityHealth, +[](NativeContext *context) { context->result[0].i = 200; });
-    openOwned("Bring it to me");
-    test::press(buttons::padDown);
+    openOwned();
     test::press(buttons::cross);
     test::frames(20);
     CHECK_EQUAL(Place::count, 1);
@@ -294,7 +289,13 @@ TEST(findsAVehicleAgainThatGotAnotherMark) {
     FakeScripts::use();
     test::putRest(needs<ownedVehiclesNeeds, bringVehicleNeeds>);
     FakeMarks::put(1, markStyles::personalVehicle, 0, north(2000.0F));
-    openOwned("Go to it");
+    openOwned();
+    test::press(buttons::padRight);
+    FakeMarks::put(3, markStyles::personalVehicle, 0, north(700.0F));
+    test::frames(16);
+    CHECK(test::shows("Vehicle, 700 m"));
+    CHECK(test::shows("Vehicle, 2000 m"));
+    CHECK(test::shows("Go to it")); /* still, although there are new rows */
     FakeMarks::use();
     FakeMarks::put(3, markStyles::personalVehicle, 0, north(700.0F));
     test::frames(16);
@@ -314,13 +315,12 @@ TEST(knowsWhichVehicleIsWhichFromFarAway) {
     test::putRest(needs<ownedVehiclesNeeds, bringVehicleNeeds>);
     FakeMarks::put(1, markStyles::personalVehicle, 0, north(2001.0F));
     FakeMarks::put(2, markStyles::personalVehicle, 0, north(3000.0F));
-    openOwned("Bring it to me");
+    openOwned();
     CHECK(test::shows((std::string(sedan.englishName) + " (Lucia), 2001 m").c_str()));
     CHECK(test::shows("Vehicle, 3000 m"));
 
     putCar(0, north(2001.0F), VehicleKind::Boat);
     putCar(1, north(2003.0F), VehicleKind::Sedan);
-    test::press(buttons::padDown);
     test::press(buttons::cross);
     CHECK_EQUAL(Place::count, 1);
     CHECK_EQUAL(Place::args[0].u, Cars::handle(1).lo);
@@ -393,7 +393,7 @@ TEST(callsAVehicleOutOfTheGarage) {
             std::memcpy(order, data, sizeof order);
         });
     test::putRest(needs<ownedVehiclesNeeds, bringVehicleNeeds>);
-    openOwned("Go to it");
+    openOwned();
     test::frames(5);
     CHECK(rows::choose(sedan.englishName));
     CHECK_EQUAL(orders, 1);
