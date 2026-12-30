@@ -13,7 +13,7 @@ constinit NearbyPick pick(EntityKind::Object);
 /* The game leaves objects asleep until something touches them. */
 void push(const Entity &object, const Vec3 &velocity) {
     menu::natives::entityHold.call(object, false);
-    menu::natives::entityWake.call(object);
+    object.wake();
     object.setVelocity(velocity);
 }
 
@@ -125,8 +125,7 @@ NearbySwitch *const switches[] = {
 using nearbyPick::action;
 using nearbyPick::needed;
 
-constexpr const OffsetId *moveNeeds =
-    needs<nearbyActs::moveNeeds, menu::natives::entityHold, menu::natives::entityWake>;
+constexpr const OffsetId *moveNeeds = needs<nearbyActs::moveNeeds, menu::natives::entityHold, Entity::wakeNeeds>;
 
 constexpr Item items[] = {
     nearbyPick::amountItem,
