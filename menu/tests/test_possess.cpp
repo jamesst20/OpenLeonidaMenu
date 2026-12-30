@@ -462,6 +462,54 @@ void chooseFrom(int32_t group) {
     test::press(buttons::circle);
 }
 
+/* What the game knows about Jason, Lucia and one more. */
+struct ModelInfo {
+    uint32_t unknown = 0;
+    uint32_t body = 0; /* what it is drawn with */
+};
+
+struct ModelTable {
+    uint32_t unknown1 = 0;
+    uint32_t buckets = 1; /* the table starts here */
+    uint32_t unknown2 = 0;
+    uint32_t count = 0;
+    const uint64_t *models = nullptr;
+    uint64_t unknown3 = 0;
+    const uint32_t *places = nullptr;
+    uint8_t unknown4[0x38] = {};
+};
+
+struct ModelList {
+    const ModelInfo *const *start = nullptr;
+    uint32_t stride = sizeof(void *);
+    uint32_t room = 0;
+};
+
+constexpr uint32_t bodyOfJason = 1;
+constexpr uint32_t bodyOfLucia = 2;
+constexpr uint32_t bodyOfNobodyElse = 3;
+
+void giveBody(uint64_t model, uint32_t body) {
+    constexpr int32_t size = 3;
+    static constexpr uint32_t places[size] = {1, 2, 3};
+    static uint64_t models[size];
+    static ModelInfo infos[size];
+    static const ModelInfo *const pointers[size + 1] = {nullptr, &infos[0], &infos[1], &infos[2]};
+    static ModelTable table;
+    static ModelList list;
+    models[0] = jason;
+    models[1] = lucia;
+    models[2] = model;
+    infos[0].body = bodyOfJason;
+    infos[1].body = bodyOfLucia;
+    infos[2].body = body;
+    table = {.count = size, .models = models, .places = places};
+    list = {.start = pointers, .room = size + 1};
+    test::put(addresses::modelTable, &table.buckets);
+    test::put(addresses::modelList, &list);
+    test::put(menu::values::archetypeDrawable, offsetof(ModelInfo, body));
+}
+
 void openSwapping() {
     openModelsAs(jason);
     dead.clear();
@@ -541,6 +589,23 @@ TEST(theOwnModelNeedsNoOtherBody) {
     chooseMainCharacter("Jason Duval");
     CHECK_EQUAL(Become::count, 0);
     CHECK_EQUAL(Wear::count, 1);
+}
+
+TEST(wearsSomebodyOfTheStoryWithTheSameBody) {
+    constexpr int32_t story = 1;
+    const uint64_t somebody = peopleGroups[story].entries[0].id;
+    CHECK(sexOf(somebody) == Sex::Unknown);
+    for (const uint32_t body : {bodyOfJason, bodyOfLucia, bodyOfNobodyElse}) {
+        for (const uint64_t own : {jason, lucia}) {
+            openModelsAs(own);
+            giveBody(somebody, body);
+            chooseFrom(story);
+            test::frames(10);
+            const bool isSame = body == (own == jason ? bodyOfJason : bodyOfLucia);
+            CHECK_EQUAL(Become::count, isSame ? 0 : 1);
+            CHECK_EQUAL(Wear::count, isSame ? 1 : 0);
+        }
+    }
 }
 
 TEST(backToMyCharacterStopsABodyThatStillLoads) {

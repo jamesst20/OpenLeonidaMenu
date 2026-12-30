@@ -238,11 +238,11 @@ void wearLoaded() {
     loading = {};
 }
 
-/* A whole body fits every model, so also one that may be of either sex, such as most of the story. */
+/* The list does not say the sex of most of the story. They share the body of Jason or Lucia, or have their own. */
 bool needsWholeBody(uint64_t model) {
     const uint64_t own = characterModel();
     const Sex sex = sexOf(model);
-    const bool fits = sex != Sex::Unknown && sex == sexOf(own);
+    const bool fits = sex != Sex::Unknown ? sex == sexOf(own) : haveSameBody(model, own);
     return model != own && (swapsBody || !fits) && areKnown(playAsWholeNeeds);
 }
 
