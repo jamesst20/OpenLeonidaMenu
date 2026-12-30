@@ -98,17 +98,17 @@ TEST(readyPaintsShowTheirColour) {
 }
 
 TEST(themesShowTheirColour) {
-    test::start("accent=0\n");
+    test::start();
     test::openMenu();
     rows::choose("Settings");
     CHECK(rows::select("Theme"));
-    CHECK_EQUAL(selectedSample(), accents[0].left);
-    CHECK_EQUAL(nextSample(), accents[1].left);
+    CHECK_EQUAL(selectedSample(), builtInThemes[0].look.colors.message);
+    CHECK_EQUAL(nextSample(), builtInThemes[1].look.colors.message);
 
     rows::choose("Colours & fonts");
     rows::choose("Own colours");
     CHECK(rows::select("Colour"));
-    CHECK_EQUAL(selectedSample(), accents[1].left);
+    CHECK_EQUAL(selectedSample(), builtInThemes[1].look.colors.titleBar);
     CHECK(rows::select("Red"));
     CHECK_EQUAL(selectedSample(), noColor);
 }
