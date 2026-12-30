@@ -34,9 +34,13 @@ class Fitness {
     /* Searches a part of the game's memory, until the fitness of both characters is found. Call it every frame before
      * using of(). */
     static void search();
+    static void forget();
 
     /* Empty before it is found. */
     static Fitness of(Character who);
+
+    /* The one with the controller; the other one does not get hungry meanwhile. */
+    static Fitness ofPlayed();
 
     explicit operator bool() const { return data_ != 0; }
 
@@ -44,6 +48,12 @@ class Fitness {
     void setLevel(Skill skill, int32_t level) const;
     void setProgress(Skill skill, int32_t percent) const;
     void setWindow(Skill skill, int32_t percent) const;
+
+    /* What is left of the last meal and the last sleep, in percent. At 0 the game makes them hungry or tired. */
+    [[nodiscard]] int32_t food() const;
+    [[nodiscard]] int32_t rest() const;
+    void setFood(int32_t percent) const;
+    void setRest(int32_t percent) const;
 
     void setCondition(bool isTired, bool isHungry) const;
     void skipTrainingCooldown() const;
@@ -65,6 +75,8 @@ class Fitness {
     [[nodiscard]] int32_t readWindow(Skill skill) const;
     void logTraining(Skill skill, int32_t points) const;
     void setTimer(uint32_t timer, uint32_t time) const;
+    [[nodiscard]] int32_t leftOf(uint32_t timer, uint32_t seconds) const;
+    void setLeft(uint32_t timer, uint32_t seconds, int32_t percent) const;
 
     uintptr_t object_;
     uintptr_t data_;
