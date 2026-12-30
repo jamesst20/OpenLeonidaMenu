@@ -1,12 +1,16 @@
 #pragma once
 
-#include "misc/mission_list.hpp"
+#include "misc/mission_conditions.hpp"
 
 /* Lets the game offer a finished mission again. It starts and ends the mission itself, as it did the first time, so
  * until then the mission counts as not done. */
 class MissionReplay {
   public:
     void start(const MissionPart &part);
+
+    /* Why it could not be offered again now, or nullptr. */
+    [[nodiscard]] const char *reasonAgainst(const MissionPart &part) const;
+
     void putBack();
 
     /* Notices when the mission is over. */
@@ -30,5 +34,5 @@ class MissionReplay {
     bool hasRun_ = false;
 };
 
-inline constexpr auto replayNeeds = ol::listOf<missionNeeds, menu::natives::missionScriptSwitch,
+inline constexpr auto replayNeeds = ol::listOf<missionConditionNeeds, menu::natives::missionScriptSwitch,
                                                menu::natives::missionFlagSet, menu::natives::missionFlagClear>;
