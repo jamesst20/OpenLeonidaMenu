@@ -1,7 +1,7 @@
 #include "self/self.hpp"
 
-#include "common/entity_data.hpp"
 #include "common/fixed_list.hpp"
+#include "common/tasks.hpp"
 
 using namespace ol;
 
@@ -35,17 +35,7 @@ struct Move {
 };
 
 Move moveOf(uintptr_t person) {
-    constexpr uintptr_t firstList = 0x650;
-    constexpr uintptr_t secondList = 0x660;
-    constexpr uint32_t meleeMove = 0x8b;
-    auto *const find =
-        menu::addresses::taskFind.function<uintptr_t(uintptr_t first, uintptr_t second, uint32_t kind, bool inBoth)>();
-    const uintptr_t tasks = dataOf(person, menu::addresses::personTasks);
-    if (!find || tasks == 0) {
-        return {};
-    }
-    const uintptr_t task =
-        find(memory::readPointer(tasks + firstList), memory::readPointer(tasks + secondList), meleeMove, true);
+    const uintptr_t task = findTask(person, TaskKind::MeleeMove);
     const uintptr_t state = task != 0 ? memory::readPointer(task + menu::values::meleeState.get()) : 0;
     if (state == 0) {
         return {};
@@ -404,10 +394,9 @@ constexpr Setting settings[] = {
 constexpr Item items[] = {
     Toggle("Auto block", autoBlock)
         .foundBy("fight punch kick dodge parry")
-        .needs(needs<nearbyNeeds, Entity::turnNeeds, Person::healthNeeds, menu::addresses::personTasks,
-                     menu::addresses::taskFind, menu::natives::pedMeleeTarget, menu::natives::controlPress,
-                     menu::natives::controlValue, menu::natives::playerHasControl, menu::natives::pedIsDown,
-                     menu::natives::pedSwimming>)
+        .needs(needs<nearbyNeeds, Entity::turnNeeds, Person::healthNeeds, taskNeeds, menu::natives::pedMeleeTarget,
+                     menu::natives::controlPress, menu::natives::controlValue, menu::natives::playerHasControl,
+                     menu::natives::pedIsDown, menu::natives::pedSwimming>)
         .about("You block fists by yourself, and blows cost you no health"),
     Toggle("Hit back", hitBack).partOf([] { return autoBlock; }).about("You strike right after each block"),
 };

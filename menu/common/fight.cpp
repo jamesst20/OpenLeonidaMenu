@@ -77,6 +77,19 @@ void makeBrave(const Person &person) {
     menu::natives::pedIgnoreEvents.call(person, true);
 }
 
+void calmDown(const Entity &entity) {
+    const Person person = entity.asPerson();
+    if (groupOf(person) == PersonGroup::HatesPlayer) {
+        setGroup(person, PersonGroup::None);
+    }
+    menu::natives::pedIgnoreEvents.call(person, false);
+    person.stop();
+}
+
+bool fightsPlayer(const Person &person) {
+    return menu::natives::pedInCombat.call<bool>(person, Player::current());
+}
+
 void killEntity(const Entity &entity) {
     if (entity.health() <= 0) {
         return;
