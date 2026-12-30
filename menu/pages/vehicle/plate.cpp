@@ -1,5 +1,7 @@
 #include "vehicle/plate.hpp"
 
+#include "common/fixed_list.hpp"
+
 using namespace ol;
 
 namespace {
@@ -19,11 +21,21 @@ constexpr int32_t plateKind = 9;
 constexpr uintptr_t shownGlyphs = 0x1e8;
 constexpr uintptr_t plateFont = 0x148 + 0x88;
 
+/* In what a vehicle wears. The game makes the plate from this text whenever it draws the vehicle anew. When there is
+ * none, it writes the one that it makes up here. */
+constexpr uintptr_t keptText = 0x508;
+constexpr uintptr_t lookFlags = 0x510;
+constexpr uint8_t hasNewText = 1;
+
+/* Without a zero at its end when it has eight letters. */
+struct KeptText {
+    char letters[characters];
+};
+
 /* Which picture each character has. */
 struct Font {
     uint8_t firstDigit;
     uint8_t firstLetter;
-    uint8_t unknown;
     uint8_t space;
 };
 
@@ -81,30 +93,54 @@ template <typename Visit> void eachPlatePiece(uintptr_t drawing, Visit visit) {
     }
 }
 
+/* What the game keeps about a vehicle in one of its lists, or 0. */
+uintptr_t findFor(const Vehicle &vehicle, uintptr_t (*find)(uint32_t number)) {
+    const uintptr_t object = vehicle.object();
+    return find && object ? find(memory::read<uint32_t>(object + ol::values::entityId.get())) : 0;
+}
+
+uintptr_t lookOf(const Vehicle &vehicle) {
+    return findFor(vehicle, addresses::vehicleLook.function<uintptr_t(uint32_t number)>());
+}
+
 uintptr_t drawingOf(const Vehicle &vehicle) {
     constexpr uintptr_t flagBits = 0xf;
-    auto *const find = menu::addresses::vehicleDrawing.function<uintptr_t(uint32_t number)>();
-    const uintptr_t object = vehicle.object();
-    const uintptr_t data = find && object ? find(memory::read<uint32_t>(object + ol::values::entityId.get())) : 0;
+    const uintptr_t data = findFor(vehicle, menu::addresses::vehicleDrawing.function<uintptr_t(uint32_t number)>());
     const uintptr_t owner = data ? memory::read<uintptr_t>(data + 8) & ~flagBits : 0;
     return owner ? memory::readPointer(owner + 0x28) : 0;
 }
 
+/* 0 for a drawing without a plate. */
+uintptr_t fontIn(uintptr_t drawing) {
+    uintptr_t font = 0;
+    if (drawing) {
+        eachPlatePiece(drawing, [&font](uintptr_t piece) {
+            const uintptr_t kind = memory::readPointer(piece);
+            if (kind && memory::read<int32_t>(kind - 0x14) == plateKind) {
+                font = fontOf(piece);
+            }
+            return font == 0;
+        });
+    }
+    return font;
+}
+
 /* Only what a plate can show. A letter that it does not have becomes a space. */
-void fitToPlate(char (&out)[characters + 1], const char *text) {
+plate::Text fitToPlate(const char *text) {
+    plate::Text fitting;
     int32_t used = 0;
     for (; *text != '\0' && used < characters; text++) {
         const char letter = *text >= 'a' && *text <= 'z' ? static_cast<char>(*text - 'a' + 'A') : *text;
         const bool isShown = (letter >= '0' && letter <= '9') || (letter >= 'A' && letter <= 'Z');
         const bool isInsideLetter = (static_cast<uint8_t>(letter) & 0xC0U) == 0x80U;
         if (!isInsideLetter) {
-            out[used++] = isShown ? letter : ' ';
+            fitting.letters[used++] = isShown ? letter : ' ';
         }
     }
-    out[used] = '\0';
+    return fitting;
 }
 
-char ownText[characters + 1];
+plate::Text ownText;
 
 void useText(const char *text) {
     if (!plate::write(Player::current().lastVehicle(), text)) {
@@ -112,8 +148,38 @@ void useText(const char *text) {
     }
 }
 
+/* --- New vehicles ---------------------------------------------------------------------------- */
+
+struct Waiting {
+    Vehicle vehicle;
+    plate::Text text;
+    uint32_t since = 0; /* a paced frame */
+};
+
+constexpr int32_t mostWaiting = 8;
+FixedList<Waiting, mostWaiting> waiting;
+
+/* A part may bring a text of its own, and the game needs a moment to show it. */
+bool isOver(const Waiting &one) {
+    constexpr uint32_t framesForParts = 10;
+    constexpr uint32_t patience = 300;
+    const uint32_t frames = pacedFrames() - one.since;
+    if (!one.vehicle || frames > patience) {
+        return true;
+    }
+    return frames >= framesForParts && plate::write(one.vehicle, one.text.letters);
+}
+
+void frame() {
+    for (int32_t i = waiting.size() - 1; i >= 0; i--) {
+        if (isOver(waiting[i])) {
+            waiting.remove(i);
+        }
+    }
+}
+
 constexpr Setting settings[] = {
-    {"own_plate", ownText},
+    {"own_plate", ownText.letters},
 };
 
 } // namespace
@@ -128,24 +194,48 @@ const char *const texts[] = {
     "4 SALE", "NOT MINE", "OOPS",    "BYE BYE",  "NO PLATE", "00000000", nullptr,
 };
 
-bool write(const Vehicle &vehicle, const char *text) {
-    const uintptr_t drawing = drawingOf(vehicle);
-    uintptr_t font = 0;
-    if (drawing) {
-        eachPlatePiece(drawing, [&font](uintptr_t piece) {
-            const uintptr_t kind = memory::readPointer(piece);
-            if (kind && memory::read<int32_t>(kind - 0x14) == plateKind) {
-                font = fontOf(piece);
-            }
-            return font == 0;
-        });
+Text textOf(const Vehicle &vehicle) {
+    Text text;
+    if (const uintptr_t look = lookOf(vehicle)) {
+        const auto kept = memory::read<KeptText>(look + keptText);
+        for (int32_t i = 0; i < characters && kept.letters[i] != '\0'; i++) {
+            text.letters[i] = kept.letters[i];
+        }
     }
-    if (!font) {
+    return text;
+}
+
+bool write(const Vehicle &vehicle, const char *text) {
+    const uintptr_t look = lookOf(vehicle);
+    const uintptr_t drawing = drawingOf(vehicle);
+    const uintptr_t font = fontIn(drawing);
+    if (!look || !font) {
         return false;
     }
-    const Glyphs glyphs = glyphsOf(memory::read<Font>(font), text);
+    const Text fitting = fitToPlate(text);
+    if (fitting.isEmpty() || textOf(vehicle) == fitting) {
+        return true;
+    }
+    menu::natives::vehicleRandomPlate.call(vehicle); /* takes off a part with a text of its own, which would win */
+    KeptText kept = {};
+    for (int32_t i = 0; i < characters; i++) {
+        kept.letters[i] = fitting.letters[i];
+    }
+    memory::write<KeptText>(look + keptText, kept);
+    memory::write<uint8_t>(look + lookFlags, memory::read<uint8_t>(look + lookFlags) | hasNewText);
+    const Glyphs glyphs = glyphsOf(memory::read<Font>(font), fitting.letters);
     eachPlatePiece(drawing, [&glyphs](uintptr_t piece) { return memory::write<Glyphs>(piece + shownGlyphs, glyphs); });
     return true;
+}
+
+void writeWhenReady(const Vehicle &vehicle, const Text &text) {
+    if (text.isEmpty() || !vehicle) {
+        return;
+    }
+    if (waiting.isFull()) {
+        waiting.remove(0);
+    }
+    waiting.add({.vehicle = vehicle, .text = text, .since = pacedFrames()});
 }
 
 void useChoice() {
@@ -153,9 +243,9 @@ void useChoice() {
 }
 
 void typeOwn() {
-    typeText("License plate", ownText, [](const char *text) {
-        fitToPlate(ownText, text);
-        useText(ownText);
+    typeText("License plate", ownText.letters, [](const char *text) {
+        ownText = fitToPlate(text);
+        useText(ownText.letters);
     });
 }
 
@@ -165,4 +255,4 @@ void useRandom() {
 
 } // namespace plate
 
-const Feature plateFeature = {.settings = settings};
+const Feature plateFeature = {.settings = settings, .init = [] { waiting.clear(); }, .frame = frame};
