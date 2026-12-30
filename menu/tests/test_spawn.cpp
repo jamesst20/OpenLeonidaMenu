@@ -9,6 +9,7 @@
 #include "common/bring_vehicle.hpp"
 #include "fake_entities.hpp"
 #include "fake_natives.hpp"
+#include "fake_plate.hpp"
 #include "recorded.hpp"
 #include "row_path_text.hpp"
 
@@ -234,6 +235,30 @@ TEST(getsASavedVehicle) {
     CHECK_EQUAL(requests, 2);
 }
 
+TEST(aSavedVehicleGetsItsPlateBack) {
+    const auto getIt = [](const char *settings) {
+        openVehicles(settings);
+        FakePlate::use("CC9  91A");
+        FakePlate::isThere(false);
+        test::putRest(needs<Vehicle::partNeeds>);
+        CHECK(rows::choose("Personal vehicles"));
+        CHECK(rows::choose("Saved vehicles"));
+        test::press(buttons::cross);
+        waitForVehicle(101);
+        test::frames(100);
+        CHECK_EQUAL(FakePlate::kept(), "CC9  91A");
+        FakePlate::isThere(true); /* it comes late */
+        test::frames(30);
+    };
+    getIt("garage12=000005000001\ngarage_plate12=TOO FAST\n");
+    CHECK_EQUAL(FakePlate::kept(), "TOO FAST");
+    CHECK_EQUAL(FakePlate::shown(), "TOO_FAST");
+
+    getIt("garage12=000005000001\ngarage_plate13=TOO FAST\n");
+    CHECK_EQUAL(FakePlate::kept(), "CC9  91A");
+    CHECK_EQUAL(FakePlate::Random::count, 0);
+}
+
 TEST(aSavedVehicleOnTheWheelStaysWithItsSlot) {
     openVehicles("garage12=000005000001\ngarage_name12=Sunday car\n");
     test::putRest(needs<Vehicle::partNeeds>);
@@ -280,7 +305,8 @@ TEST(aClearedVehicleStaysOnQuickAccess) {
 
 TEST(bringsThePersonalVehicleAfterARestart) {
     using AddMark = test::Recorded<menu::natives::markAddFor>;
-    openVehicles("personal_vehicle=000005000001\n");
+    openVehicles("personal_vehicle=000005000001\npersonal_vehicle_plate=MINE\n");
+    FakePlate::use("CC9  91A");
     AddMark::use();
     AddMark::result = 7;
     test::putRest(needs<personalNeeds, Vehicle::partNeeds, bringVehicleNeeds>);
@@ -291,14 +317,16 @@ TEST(bringsThePersonalVehicleAfterARestart) {
     CHECK_EQUAL(AddMark::count, 1);
     CHECK_EQUAL(AddMark::args[1].u, Vehicles::handle(spawned).lo);
     CHECK(rows::choose("Bring my personal vehicle")); /* it is there now */
-    test::frames(5);
+    test::frames(100);
     CHECK_EQUAL(requests, 1);
+    CHECK_EQUAL(FakePlate::kept(), "MINE");
 
     CHECK(rows::choose("Forget my personal vehicle"));
     CHECK(rows::choose("Bring my personal vehicle"));
     CHECK_EQUAL(test::game.message, "You have no personal vehicle.");
     test::press(test::openCombo);
     CHECK(test::game.saved.find("personal_vehicle=\n") != std::string::npos);
+    CHECK(test::game.saved.find("personal_vehicle_plate=\n") != std::string::npos);
 }
 
 TEST(leavesThePlayerOutOfATrailer) {

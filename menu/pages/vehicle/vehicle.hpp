@@ -1,6 +1,7 @@
 #pragma once
 
 #include "common/arranged.hpp"
+#include "vehicle/plate.hpp"
 
 #include "ol/ol.hpp"
 
@@ -22,13 +23,13 @@ extern const Rows deleteSpawnRows;
 extern const ol::Feature spawnFeature;
 
 /* Makes a vehicle in front of the player, some frames later. The parts are what it wears instead of what comes with its
- * look, and must stay where they are until then. */
+ * look, and must stay where they are until then. Without a text for its plate, the game chooses one. */
 void spawnVehicle(ol::VehicleModel model, const ol::VehicleVariant &look = {},
-                  ol::List<const ol::VehiclePart> parts = {});
+                  ol::List<const ol::VehiclePart> parts = {}, const plate::Text &plateText = {});
 
 /* The same for one that the player picked: when they want to keep driving, it takes the place of theirs. */
-void getVehicle(ol::VehicleModel model, const ol::VehicleVariant &look = {},
-                ol::List<const ol::VehiclePart> parts = {});
+void getVehicle(ol::VehicleModel model, const ol::VehicleVariant &look = {}, ol::List<const ol::VehiclePart> parts = {},
+                const plate::Text &plateText = {});
 
 /* A trailer: the player and their vehicle stay where they are. */
 void spawnTrailer(ol::VehicleModel model);
