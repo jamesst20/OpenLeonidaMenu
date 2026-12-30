@@ -1,5 +1,6 @@
 #include "world/world.hpp"
 
+#include "common/lowest_is.hpp"
 #include "common/picture_change.hpp"
 #include "world/density.hpp"
 
@@ -106,6 +107,7 @@ void frame() {
 
 constexpr Item densityItems[] = {
     Number("Amount of people", peoplePercent, peopleRange, "%")
+        .shows(percentOfNormal)
         .foundBy("density peds pedestrians")
         .needs(needs<peopleDensityNeeds>)
         .about("100% is normal; more also raises the game's limit for people, which can cost frames"),

@@ -104,6 +104,22 @@ TEST(turnsTheWheelsFurther) {
     CHECK_EQUAL(cars[1].wheels.steering, 0.5F);
 }
 
+/* The next build would take the changed numbers for the normal ones. */
+TEST(leavesTheCarAsItWas) {
+    openHandling();
+    rows::select("Grip");
+    test::press(buttons::padRight);
+    test::frames(20);
+    CHECK(cars[0].axles[0][grip] > 1.0F);
+    for (const Feature *feature : menuDefinition.features) {
+        if (feature->stop) {
+            feature->stop();
+        }
+    }
+    test::frames(20);
+    CHECK_EQUAL(cars[0].axles[0][grip], 1.0F);
+}
+
 TEST(changesTheTopSpeedAndBack) {
     openHandling();
     rows::select("Top speed");

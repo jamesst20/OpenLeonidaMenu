@@ -1,5 +1,6 @@
 #include "misc/colours.hpp"
 
+#include "common/lowest_is.hpp"
 #include "common/picture_change.hpp"
 
 using namespace ol;
@@ -99,12 +100,15 @@ constexpr Item items[] = {
     Action("Reset colours", reset).about("The picture has its normal colours again"),
     Choice("Look", look, lookNames).needs(needs<colourNeeds>).about("The three rows below change it further"),
     Number("Red", red, percentRange, "%")
+        .shows(percentOfNormal)
         .needs(needs<colourNeeds>)
         .about("How much red the picture has; 100% is normal"),
     Number("Green", green, percentRange, "%")
+        .shows(percentOfNormal)
         .needs(needs<colourNeeds>)
         .about("How much green the picture has; 100% is normal"),
     Number("Blue", blue, percentRange, "%")
+        .shows(percentOfNormal)
         .needs(needs<colourNeeds>)
         .about("How much blue the picture has; 100% is normal"),
 };
