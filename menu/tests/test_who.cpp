@@ -1,4 +1,5 @@
 #include "check.hpp"
+#include "fake_script.hpp"
 #include "fake_street.hpp"
 #include "fake_wardrobe.hpp"
 #include "recorded.hpp"
@@ -841,6 +842,29 @@ TEST(forgetsAThingThatNeverBegins) {
     test::press(buttons::circle);
     test::frames(610);
     CHECK(test::shows("Nothing"));
+}
+
+TEST(onlyThoseWhoAreChosenGetAFace) {
+    using Face = test::Recorded<menu::natives::pedFace>;
+    using ClearFace = test::Recorded<menu::natives::pedClearFace>;
+    Town town;
+    const Person near = town.meet(manOfTheHotel, 2.0F);
+    fake::MainScript::use();
+    Face::use();
+    ClearFace::use();
+    test::putRest(needs<menu::natives::pedFaceClip, menu::natives::animationLoad, menu::natives::animationLoaded,
+                        menu::natives::animationFree>);
+    openAnimations();
+    turn("Who", 2);
+    CHECK(rows::choose("Expressions"));
+    CHECK(rows::choose("Angry (7)"));
+    CHECK(rows::choose("Furious"));
+    test::press(buttons::circle);
+    CHECK_EQUAL(Face::count, 1);
+    CHECK_EQUAL(Face::args[0].u, near.handle().lo);
+    CHECK(rows::choose("Normal face"));
+    CHECK_EQUAL(ClearFace::count, 1);
+    CHECK_EQUAL(ClearFace::args[0].u, near.handle().lo);
 }
 
 TEST(stopsOnlyThoseWhoAreChosen) {

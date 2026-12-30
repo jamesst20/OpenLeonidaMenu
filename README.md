@@ -40,7 +40,7 @@ it to the console yourself.
 | World | Weather, time, water, gravity, traffic, chaos and zombies |
 | People | Bodyguards with formations and weapons, a convoy, attackers, pets, and the people near you |
 | Clothes & looks | Clothes, hair, tattoos, body and face shape, saved outfits and other characters, for you and for others |
-| Animations | Dances, moves, things to do, and moves with somebody |
+| Animations | Dances, moves, things to do, expressions of the face, and moves with somebody |
 | Story & progress | Missions, cash, bank, relationship, and the profile and fitness of Jason and Lucia |
 | Objects & effects | Add, move and remove objects, and play effects |
 | Screen & sound | Camera, HUD, ESP, picture, screen effects, radio and your own music |
