@@ -66,6 +66,7 @@ class FakeCar {
     static constexpr size_t archetypeField = 0x20;
     static constexpr size_t modelField = 0x60;
     static constexpr size_t lookParts = 0x304;
+    static constexpr size_t plateText = 0x508;
 
     struct PartData {
         uint8_t unknown[0xc];
@@ -132,5 +133,5 @@ class FakeCar {
     static inline const Table *variantsPointer = &noVariants;
     static inline uintptr_t assetMemory;
     alignas(8) static inline uint8_t archetype[modelField + sizeof model];
-    alignas(8) static inline uint8_t look[lookParts + 0x10];
+    alignas(8) static inline uint8_t look[plateText + 0x10];
 };
