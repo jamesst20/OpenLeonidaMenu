@@ -18,7 +18,7 @@ SavedCar cars[banks.max * slots.max];
 
 void spawn(int32_t place) {
     static VehiclePart room[mostWornParts];
-    getVehicle(cars[place].model(), {}, cars[place].parts(room));
+    getVehicle(cars[place].model(), {}, cars[place].parts(room), cars[place].plateText());
 }
 
 bool hasVehicle() {
@@ -70,6 +70,7 @@ void writeChosen(TextWriter &out) {
 
 constexpr SlotKeys<count(cars)> keys("garage");
 constexpr SlotKeys<count(cars)> nameKeys("garage_name");
+constexpr SlotKeys<count(cars)> plateKeys("garage_plate");
 
 template <typename T, T... i> struct Settings {
     // NOLINTNEXTLINE(readability-identifier-naming): a constant, which the linter does not see in a template
@@ -78,6 +79,7 @@ template <typename T, T... i> struct Settings {
         {"garage_slot", slot, slots},
         {keys.text[i], cars[i].numbers()}...,
         {nameKeys.text[i], list.name(i)}...,
+        {plateKeys.text[i], cars[i].plateText().letters}...,
     };
 };
 
@@ -120,7 +122,7 @@ GarageVehicle garageVehicle(int32_t turn) {
         return {};
     }
     const SavedCar &car = *filled[turn % filledCount];
-    return {.model = car.model(), .parts = car.parts(room)};
+    return {.model = car.model(), .parts = car.parts(room), .plateText = car.plateText()};
 }
 
 void writeGarageSlot(TextWriter &out) {

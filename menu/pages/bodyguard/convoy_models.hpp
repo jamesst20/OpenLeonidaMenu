@@ -1,5 +1,7 @@
 #pragma once
 
+#include "vehicle/plate.hpp"
+
 #include "ol/ol.hpp"
 
 /* What the guards of the convoy drive. */
@@ -8,6 +10,7 @@ namespace convoyModels {
 struct Pick {
     ol::VehicleModel model = ol::VehicleModel::None;
     ol::List<const ol::VehiclePart> parts; /* until the next one is asked for */
+    plate::Text plateText;
 };
 
 /* For the vehicle with this number, from 0. `isUsed` says which models the convoy has, for one that is mixed. */

@@ -27,6 +27,7 @@ bool keepsDriving;
 Vehicle lastSpawned;
 VehiclePart savedParts[mostWornParts]; /* for the vehicle that is loading */
 int32_t savedPartCount;
+plate::Text savedPlate;
 Task dressing;
 VehicleSwap swap;
 Spawned<Vehicle, 8> shots;
@@ -80,6 +81,7 @@ void dress(const Vehicle &vehicle) {
     } else if (randomStyle) {
         paintRandomly(vehicle);
     }
+    plate::writeWhenReady(vehicle, savedPlate);
 }
 
 void spawned(const Vehicle &vehicle, VehicleResult result) {
@@ -103,7 +105,8 @@ void spawned(const Vehicle &vehicle, VehicleResult result) {
     }
 }
 
-void wear(List<const VehiclePart> parts) {
+void wear(List<const VehiclePart> parts, const plate::Text &plateText) {
+    savedPlate = plateText;
     savedPartCount = 0;
     for (const VehiclePart &part : parts) {
         savedParts[savedPartCount++] = part;
@@ -165,7 +168,8 @@ void replaced(const VehicleSwap::Order &order, const Vehicle &vehicle, VehicleSw
     lastSpawned = vehicle;
 }
 
-void replace(const Player &player, VehicleModel model, const VehicleVariant &look, List<const VehiclePart> parts) {
+void replace(const Player &player, VehicleModel model, const VehicleVariant &look, List<const VehiclePart> parts,
+             const plate::Text &plateText) {
     const Vehicle old = player.vehicle();
     if (const char *const reason = reasonAgainst(old, model)) {
         showProblem(reason);
@@ -183,7 +187,7 @@ void replace(const Player &player, VehicleModel model, const VehicleVariant &loo
     });
     if (isOrdered) {
         dressing.cancel();
-        wear(parts);
+        wear(parts, plateText);
     }
 }
 
@@ -265,16 +269,18 @@ constexpr Item deleteSpawnItems[] = {
 
 } // namespace
 
-void getVehicle(VehicleModel model, const VehicleVariant &look, List<const VehiclePart> parts) {
+void getVehicle(VehicleModel model, const VehicleVariant &look, List<const VehiclePart> parts,
+                const plate::Text &plateText) {
     const Player player = Player::current();
     if (keepsDriving && spawnInside && !ufoOn && areKnown(needs<keepDrivingNeeds>) && isDriving(player)) {
-        replace(player, model, look, parts);
+        replace(player, model, look, parts, plateText);
     } else {
-        spawnVehicle(model, look, parts);
+        spawnVehicle(model, look, parts, plateText);
     }
 }
 
-void spawnVehicle(VehicleModel model, const VehicleVariant &look, List<const VehiclePart> parts) {
+void spawnVehicle(VehicleModel model, const VehicleVariant &look, List<const VehiclePart> parts,
+                  const plate::Text &plateText) {
     constexpr float distance = 6.0F; /* metres */
     constexpr Vec3 sky = {.z = 100.0F};
     VehicleRequest request = requestAhead(model, distance);
@@ -288,7 +294,7 @@ void spawnVehicle(VehicleModel model, const VehicleVariant &look, List<const Veh
     }
     dressing.cancel();
     swap.cancel();
-    wear(parts);
+    wear(parts, plateText);
     if (deletePrevious) {
         lastSpawned.remove();
     }
