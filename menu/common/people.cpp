@@ -2777,6 +2777,20 @@ Sex sexOf(uint64_t model) {
     return Sex::Unknown;
 }
 
+bool mayChangeClothesOf(uint64_t model) {
+    constexpr uint64_t young[] = {
+        hashOf("cs_tomas_kid"),       hashOf("cs_tomas_cousin_00"), hashOf("cs_tomas_cousin_01"),
+        hashOf("cs_tomas_cousin_02"), hashOf("cs_phil_jr"),         hashOf("ie_vnldr_f_00"),
+    };
+    for (const uint64_t other : young) {
+        if (model == other) {
+            return false;
+        }
+    }
+    const char *const name = nameIn({peopleGroups.begin(), peopleGroup::firstAnimals}, model);
+    return name && !hasWord(name, "Nudist");
+}
+
 bool isAnimalModel(uint64_t model) {
     for (int32_t group = 0; group < peopleGroup::animals; group++) {
         for (const CatalogEntry &entry : all[peopleGroup::firstAnimals + group].entries) {

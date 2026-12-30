@@ -19,7 +19,7 @@ class Lookalike {
     void load();
     void finish();
 
-    FixedList<ol::Person, 16> waiting_;
+    FixedList<ol::Person, 50> waiting_;
     PartList list_; /* open while the look loads */
     ol::Outfit look_;
     uint32_t since_ = 0;

@@ -19,6 +19,10 @@ enum class Sex : uint8_t { Unknown, Female, Male };
 /* Unknown for animals, and for the story characters other than Lucia and Jason. */
 Sex sexOf(uint64_t model);
 
+/* Whether the menu may change what they wear: not for the few models that are young or may be, not for who wears
+ * nothing by nature, and not for who is on no page of people. */
+bool mayChangeClothesOf(uint64_t model);
+
 /* The model of somebody in it. */
 uint64_t randomModel(const ol::CatalogGroup &group);
 

@@ -1,11 +1,17 @@
 #include "self/wardrobe.hpp"
 
+#include "bodyguard/bodyguard.hpp"
+#include "bodyguard/lookalike.hpp"
 #include "common/slot_changes.hpp"
 #include "common/slot_names.hpp"
 #include "misc/misc.hpp"
+#include "self/body_sliders.hpp"
 #include "self/dresser.hpp"
 #include "self/face_editor.hpp"
+#include "self/fitting.hpp"
+#include "self/others_dresser.hpp"
 #include "self/shelf.hpp"
+#include "who/who.hpp"
 
 using namespace ol;
 
@@ -173,6 +179,9 @@ constexpr Group groups[] = {
     },
 };
 
+constexpr int32_t hairGroup = 0;
+constexpr int32_t faceGroup = 1;
+
 /* --- Slots with names ------------------------------------------------------------------------ */
 
 constexpr int32_t slotCount = [] {
@@ -201,9 +210,9 @@ const Slot &slotOf(const Page &page) {
 
 void openSlot(const Page &page) {
     const Slot &slot = slotOf(page);
-    const MadeFor wearer = Dresser::clothes().madeFor();
-    const bool canBeEmpty =
-        slot.emptied == Emptied::Always || (slot.emptied == Emptied::ByMen && wearer == MadeFor::Men);
+    const MadeFor wearer = fitting::madeFor();
+    const bool canBeEmpty = who::isPlayer() && (slot.emptied == Emptied::Always ||
+                                                (slot.emptied == Emptied::ByMen && wearer == MadeFor::Men));
     shelf.fill(clothesFor(slot.slot, wearer, shelf.room()));
     const List<const Item> rows = shelf.rows(canBeEmpty ? slot.slot : ClothesSlot::None);
     slotPages[&page - slotPages].items = rows.size() > 0 ? rows : List<const Item>(noClothes);
@@ -217,7 +226,7 @@ class NumberedPieces {
     void show(const NumberedSlot &slot) {
         slot_ = &slot;
         ids_.clear();
-        const uint32_t worn = dresser.pieceIn(slot.slot).id;
+        const uint32_t worn = fitting::pieceIn(slot.slot).id;
         const int32_t first = slot.emptied == Emptied::Never ? 1 : 0;
         chosen_ = first;
         for (const ClothesPiece &piece : clothesFor(slot.slot, MadeFor::Anyone, shelf.room())) {
@@ -239,9 +248,9 @@ class NumberedPieces {
 
     void putOnChosen() const {
         if (chosen_ > 0) {
-            dresser.putOn({.id = ids_[chosen_ - 1], .slot = slot_->slot});
+            fitting::putOn({.id = ids_[chosen_ - 1], .slot = slot_->slot});
         } else {
-            dresser.takeOff(slot_->slot);
+            fitting::takeOff({.slot = slot_->slot});
         }
     }
 
@@ -354,7 +363,7 @@ TieChoice tieChoice;
 void openGroup(const Page &page) {
     const auto index = static_cast<int32_t>(&page - groupPages);
     const Group &group = groups[index];
-    const MadeFor wearer = Dresser::clothes().madeFor();
+    const MadeFor wearer = fitting::madeFor();
     int32_t used = 0;
     int32_t slotIndex = 0;
     for (int32_t i = 0; i < index; i++) {
@@ -373,11 +382,11 @@ void openGroup(const Page &page) {
     }
     for (const StoryPiece &story : group.storyPieces) {
         StoryPieceSwitch &control = storySwitches[&story - fromStory];
-        if (control.show(story, wearer)) {
+        if (who::isPlayer() && control.show(story, wearer)) {
             groupItems[used++] = control.item();
         }
     }
-    if (group.hasTies && tieChoice.show(wearer)) {
+    if (who::isPlayer() && group.hasTies && tieChoice.show(wearer)) {
         groupItems[used++] = tieChoice.item();
     }
     groupPages[index].items = {groupItems, used};
@@ -395,10 +404,20 @@ void openArea(const Page &page) {
 }
 
 void removeTattoos() {
-    for (const ClothesPiece &piece : Dresser::clothes().pieces(shelf.room())) {
-        if (tattooAreaOf(piece) != TattooArea::None) {
-            dresser.takeOff(piece.slot);
+    static ClothesPiece room[mostClothesOnPerson];
+    const auto visitTattoos = [](const Clothes &clothes, auto visit) {
+        for (const ClothesPiece &piece : clothes.pieces(room)) {
+            if (tattooAreaOf(piece) != TattooArea::None) {
+                visit(piece);
+            }
         }
+    };
+    if (who::isPlayer()) {
+        visitTattoos(Dresser::clothes(), [](const ClothesPiece &piece) { dresser.takeOff(piece.slot); });
+        return;
+    }
+    for (const Person &person : who::others()) {
+        visitTattoos(person.clothes(), [&](const ClothesPiece &piece) { othersDresser.clear(person, piece); });
     }
 }
 
@@ -434,6 +453,13 @@ const Slot *findSlot(ClothesSlot wanted) {
         }
     }
     return nullptr;
+}
+
+/* Not for hair, make-up and the like. */
+bool isGarment(ClothesSlot wanted) {
+    const Slot *const slot = findSlot(wanted);
+    const auto isIn = [slot](const Group &group) { return slot >= group.slots.begin() && slot < group.slots.end(); };
+    return slot && !isIn(groups[hairGroup]) && !isIn(groups[faceGroup]);
 }
 
 bool hasNumbers(ClothesSlot wanted) {
@@ -510,19 +536,23 @@ constexpr ClothesSlot randomExtras[] = {
     ClothesSlot::Hats, ClothesSlot::Sunglasses, ClothesSlot::Watches, ClothesSlot::Necklaces, ClothesSlot::Jackets,
 };
 
-/* Puts on something from one of the slots, and takes off what is in the others. Without anything to put on, the old
- * clothes stay. */
-void putOnRandom(List<const ClothesSlot> slots) {
+/* Something from one of the slots, or an empty one. */
+ClothesPiece randomPiece(List<const ClothesSlot> slots, MadeFor wearer) {
     static ClothesPiece room[mostClothesInSlot]; /* not the shelf, as this also happens while a page is open */
-    const ClothesSlot slot = slots[randomBelow(slots.size())];
-    const List<ClothesPiece> pieces = clothesFor(slot, Dresser::clothes().madeFor(), room);
-    if (pieces.size() == 0) {
+    const List<ClothesPiece> pieces = clothesFor(slots[randomBelow(slots.size())], wearer, room);
+    return pieces.size() > 0 ? pieces[randomBelow(pieces.size())] : ClothesPiece();
+}
+
+/* Also takes off what is in the other slots. Without anything to put on, the old clothes stay. */
+void putOnRandom(List<const ClothesSlot> slots) {
+    const ClothesPiece piece = randomPiece(slots, Dresser::clothes().madeFor());
+    if (!piece) {
         return;
     }
     for (const ClothesSlot other : slots) {
         dresser.takeOff(other);
     }
-    dresser.putOn(pieces[randomBelow(pieces.size())]);
+    dresser.putOn(piece);
 }
 
 void wearRandomOutfit() {
@@ -535,6 +565,76 @@ void wearRandomOutfit() {
         } else {
             dresser.takeOff(slot);
         }
+    }
+}
+
+/* Random outfits for others, who only get something in the place of what they wear. Going through the shops takes long,
+ * so there is one person in each frame. */
+class RandomOthers {
+  public:
+    void start() { waiting_ = who::others(); }
+
+    void frame() {
+        if (waiting_.isEmpty()) {
+            return;
+        }
+        const Person person = waiting_[0];
+        waiting_.remove(0);
+        if (!person) {
+            return;
+        }
+        const MadeFor wearer = fitOf(person);
+        const auto putOnOne = [&](List<const ClothesSlot> slots) {
+            if (const ClothesPiece piece = randomPiece(slots, wearer)) {
+                othersDresser.putOn(person, piece);
+            }
+        };
+        putOnOne(randomTops);
+        putOnOne(randomBottoms);
+        putOnOne(randomShoes);
+        for (const ClothesSlot &slot : randomExtras) {
+            if (randomBelow(2) == 0) {
+                putOnOne({&slot, 1});
+            }
+        }
+        showWorking();
+    }
+
+    void forget() { waiting_.clear(); }
+
+  private:
+    who::People waiting_;
+};
+
+RandomOthers randomOthers;
+
+/* --- Only for others ------------------------------------------------------------------------- */
+
+/* So that nobody is left without clothes by looking like the player. */
+bool isPlayerBare() {
+    static ClothesPiece room[mostClothesOnPerson];
+    const Clothes clothes = Dresser::clothes();
+    return clothes.garments(room).size() == 0 || (isPlayerCharacter() && !clothes.isDressed());
+}
+
+void makeOthersLookLikeMe() {
+    if (isPlayerBare()) {
+        showProblem("Put some clothes on first.");
+        return;
+    }
+    for (const Person &person : who::others()) {
+        othersDresser.rememberOwn(person);
+        dressLikePlayer(person);
+    }
+}
+
+void giveBackOwnClothes() {
+    bool isAnyChanged = false;
+    for (const Person &person : who::others()) {
+        isAnyChanged |= othersDresser.giveBackOwn(person);
+    }
+    if (!isAnyChanged) {
+        showProblem("There is nothing to give back.");
     }
 }
 
@@ -582,6 +682,16 @@ class SavedOutfit {
             const int32_t tie = LentTies::numberOf(saved);
             if (const ClothesPiece piece = tie > 0 ? LentTies::at(tie) : pieceOf(saved.id)) {
                 dresser.putOn(piece);
+            }
+        }
+    }
+
+    /* Those that the game knows by itself, so no lent ties. */
+    template <typename Visit> void visitPieces(Visit visit) const {
+        for (int32_t i = 0; i < size(); i++) {
+            const ClothesPiece piece = pieceOf(numbers_[i + 1]);
+            if (piece && LentTies::numberOf(piece) == 0) {
+                visit(piece);
             }
         }
     }
@@ -646,6 +756,28 @@ void wearOutfit(const SavedOutfit &outfit) {
     }
 }
 
+/* Only the garments and accessories, in the place of what they wear: the rest is about the player's own body. */
+void dressOthersIn(const SavedOutfit &outfit) {
+    if (outfit.isEmpty()) {
+        showProblem("This slot is empty.");
+        return;
+    }
+    bool isAnyDressed = false;
+    for (const Person &person : who::others()) {
+        if (fitOf(person) != outfit.madeFor()) {
+            continue;
+        }
+        outfit.visitPieces([&](const ClothesPiece &piece) {
+            if (isGarment(piece.slot)) {
+                isAnyDressed |= othersDresser.putOn(person, piece);
+            }
+        });
+    }
+    if (!isAnyDressed) {
+        showProblem("This outfit does not fit anybody you chose.");
+    }
+}
+
 /* A row for each slot, with an ID that stays whatever is in it. */
 constexpr SlotKeys<count(outfits)> slotIds("slot_", 1);
 char slotLabels[count(outfits)][sizeof(SlotName)];
@@ -655,7 +787,11 @@ struct OutfitRows {
 
     constexpr OutfitRows() {
         for (int32_t i = 0; i < count(outfits); i++) {
-            items[i] = Action(slotLabels[i], [](const Item &item) { wearOutfit(item.context<SavedOutfit>()); })
+            items[i] = Action(slotLabels[i],
+                              [](const Item &item) {
+                                  const auto &outfit = item.context<SavedOutfit>();
+                                  who::isPlayer() ? wearOutfit(outfit) : dressOthersIn(outfit);
+                              })
                            .with(&outfits[i])
                            .id(slotIds.text[i])
                            .needs(needs<Clothes::needs>);
@@ -814,37 +950,48 @@ using AllSettings = __make_integer_seq<Settings, int32_t, count(outfits)>;
 constexpr const OffsetId *clothesNeeds = needs<Clothes::needs>;
 
 template <int32_t index> constexpr Item groupItem() {
-    return Submenu(groups[index].label, groupPages[index]).icon(groups[index].icon).needs(clothesNeeds);
+    return who::forEverybody(
+        Submenu(groups[index].label, groupPages[index]).icon(groups[index].icon).needs(clothesNeeds));
 }
 
 constexpr Item randomOutfitItems[] = {
-    Action("Random outfit", wearRandomOutfit).needs(clothesNeeds),
-    Action("Undo last change", [] { dresser.undo(); })
-        .needs(clothesNeeds)
-        .about("Puts on what you wore before the last change"),
+    who::forEverybody(Action("Random outfit", [] { who::isPlayer() ? wearRandomOutfit() : randomOthers.start(); })
+                          .needs(clothesNeeds)),
+    who::forEverybody(Action("Undo last change", fitting::undo)
+                          .needs(clothesNeeds)
+                          .about("Puts back on what was worn before the last change")),
+};
+
+constexpr Item othersOutfitItems[] = {
+    who::forOthers(Action("Their own clothes", giveBackOwnClothes)
+                       .needs(needs<Clothes::needs, outfitNeeds>)
+                       .about("Gives back all that they wore before you changed anything")),
+    who::forOthers(Action("Look like me", makeOthersLookLikeMe)
+                       .needs(needs<Clothes::needs, Lookalike::needs>)
+                       .about("Gives them your body and clothes")),
 };
 
 constexpr Item hairItems[] = {
-    groupItem<0>(),
+    groupItem<hairGroup>(),
 };
 
 constexpr Item tattooItems[] = {
-    Submenu("Tattoos", tattoosPage).icon(icons::named("blip_store_tattoo")).needs(clothesNeeds),
+    who::forEverybody(Submenu("Tattoos", tattoosPage).icon(icons::named("blip_store_tattoo")).needs(clothesNeeds)),
 };
 
 constexpr Item outfitOptionItems[] = {
-    Toggle("Lock outfit", lock.isOn())
-        .needs(clothesNeeds)
-        .about("Puts your clothes back on when the game changes them, such as after a mission"),
-    Choice("Random outfit every", surprises.chosen(), surpriseNames)
-        .withoutPosition()
-        .needs(clothesNeeds)
-        .about("Changes your clothes again and again; Off gives back what you wore before"),
-    wardrobeCamItem,
+    who::forPlayer(Toggle("Lock outfit", lock.isOn())
+                       .needs(clothesNeeds)
+                       .about("Puts your clothes back on when the game changes them, such as after a mission")),
+    who::forPlayer(Choice("Random outfit every", surprises.chosen(), surpriseNames)
+                       .withoutPosition()
+                       .needs(clothesNeeds)
+                       .about("Changes your clothes again and again; Off gives back what you wore before")),
+    who::forPlayer(wardrobeCamItem),
 };
 
 constexpr Item clothesItems[] = {
-    Submenu("Take off", wornPage).needs(clothesNeeds).about("Shows what you wear; Cross takes it off"),
+    who::forPlayer(Submenu("Take off", wornPage).needs(clothesNeeds).about("Shows what you wear; Cross takes it off")),
     groupItem<2>(),
     groupItem<3>(),
     groupItem<4>(),
@@ -853,30 +1000,35 @@ constexpr Item clothesItems[] = {
 };
 
 constexpr Item faceItems[] = {
-    groupItem<1>(),
-    Submenu("Shape of the face", faceEditorPage).icon(icons::person),
+    groupItem<faceGroup>(),
+    who::forPlayer(Submenu("Shape of the face", faceEditorPage).icon(icons::person)),
 };
 
 constexpr Item savedOutfitItems[] = {
-    Number("Slot", outfitNumber, outfitRange).about("20 places for outfits, kept in the settings of the menu"),
-    Info("In this slot", writeOutfit),
-    Action("Save current outfit here", saveOutfit).needs(clothesNeeds).about("Asks before it replaces another outfit"),
-    Action("Wear saved outfit", [] { wearOutfit(chosenOutfit()); })
-        .needs(clothesNeeds)
-        .addedAs(writeChosenRow)
-        .about("An outfit for women only fits a woman, and one for men only a man"),
-    Action("Name this slot", [] { typeSlotName(outfitNames[outfitNumber - 1]); })
-        .needs(needs<typingNeeds>)
-        .about("The slot shows this name as long as there is an outfit in it"),
-    Action("Clear this slot", clearOutfit),
-    Submenu("All saved outfits", allOutfitsPage)
-        .needs(clothesNeeds)
-        .about("Triangle adds one of them to the wheel and the like, as on Wear saved outfit"),
+    who::forPlayer(
+        Number("Slot", outfitNumber, outfitRange).about("20 places for outfits, kept in the settings of the menu")),
+    who::forPlayer(Info("In this slot", writeOutfit)),
+    who::forPlayer(Action("Save current outfit here", saveOutfit)
+                       .needs(clothesNeeds)
+                       .about("Asks before it replaces another outfit")),
+    who::forPlayer(Action("Wear saved outfit", [] { wearOutfit(chosenOutfit()); })
+                       .needs(clothesNeeds)
+                       .addedAs(writeChosenRow)
+                       .about("An outfit for women only fits a woman, and one for men only a man")),
+    who::forPlayer(Action("Name this slot", [] { typeSlotName(outfitNames[outfitNumber - 1]); })
+                       .needs(needs<typingNeeds>)
+                       .about("The slot shows this name as long as there is an outfit in it")),
+    who::forPlayer(Action("Clear this slot", clearOutfit)),
+    who::forEverybody(Submenu("All saved outfits", allOutfitsPage)
+                          .needs(clothesNeeds)
+                          .about("Triangle adds one of them to the wheel and the like, as on Wear saved outfit")),
 };
 
 void init() {
     surprises.forget();
     dresser.forget();
+    othersDresser.forget();
+    randomOthers.forget();
     lentTies.forget();
     tieChoice.forget();
     for (int32_t i = 0; i < count(groups); i++) {
@@ -915,15 +1067,20 @@ const Feature wardrobeFeature = {
             tieChoice.frame();
             dresser.frame();
             lock.frame();
+            randomOthers.frame();
+            othersDresser.frame();
         },
     .stop =
         [] {
             dresser.takeBackTies();
-            return !dresser.isWaiting() && !lentTies.isAnyLent();
+            randomOthers.forget();
+            const bool isDoneWithOthers = othersDresser.stop();
+            return isDoneWithOthers && !dresser.isWaiting() && !lentTies.isAnyLent();
         },
 };
 
 const Rows randomOutfitRows = randomOutfitItems;
+const Rows othersOutfitRows = othersOutfitItems;
 const Rows hairRows = hairItems;
 const Rows tattooRows = tattooItems;
 const Rows outfitOptionRows = outfitOptionItems;
