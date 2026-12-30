@@ -72,11 +72,11 @@ void setProgress(float progress) {
 TEST(keepsFavouriteClips) {
     openAnimations();
     test::putRest(needs<clipNeeds, natives::pedStopTasks, nearbyNeeds>);
-    CHECK(rows::choose("Add or remove the last clip as favourite"));
-    CHECK_EQUAL(test::game.message, "Play a clip first.");
+    CHECK(rows::choose("Add or remove as favourite"));
+    CHECK_EQUAL(test::game.message, "Play an animation first.");
     playBarRock();
     CHECK_EQUAL(played.file, barFile);
-    CHECK(rows::choose("Add or remove the last clip as favourite"));
+    CHECK(rows::choose("Add or remove as favourite"));
     test::press(test::openCombo);
 
     const std::string saved = test::game.saved;
@@ -90,7 +90,7 @@ TEST(keepsFavouriteClips) {
     CHECK_EQUAL(played.name, usualClip);
 
     test::press(buttons::circle);
-    CHECK(rows::choose("Add or remove the last clip as favourite"));
+    CHECK(rows::choose("Add or remove as favourite"));
     CHECK_EQUAL(favouriteClips::size(), 0);
 }
 

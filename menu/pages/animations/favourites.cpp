@@ -51,7 +51,7 @@ int32_t size() {
 void change(const Clip &clip) {
     const int32_t place = find(clip);
     if (!clip) {
-        showProblem("Play a clip first.");
+        showProblem("Play an animation first.");
     } else if (place < size()) {
         remove(place);
         showHelp("It is not a favourite any more.");

@@ -11,8 +11,8 @@ using namespace ol;
 namespace {
 
 constexpr Part animationsParts[] = {
-    animationRows,      Submenu("With somebody", pairedPage),
-    favouriteClipRows,  Submenu("Face & walk", facePage),
+    animationRows,      Submenu("With somebody", pairedPage).about("Moves for two: you and the nearest person"),
+    favouriteClipRows,  Submenu("Face & walk", facePage).about("The mood on your face, and how you walk"),
     walkToWaypointRows, Submenu("Adult", adultAnimationsPage).icon(icons::person),
     Section("Options"), clipOptionRows,
 };
