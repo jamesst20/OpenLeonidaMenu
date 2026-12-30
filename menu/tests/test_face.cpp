@@ -201,13 +201,13 @@ TEST(disablingAllModsGivesTheOwnFaceBack) {
     CHECK_EQUAL(mirror.shapes[smallHead], 0.05F);
 }
 
-TEST(aFaceIsNotListedAmongTheActiveMods) {
+TEST(aFaceIsNotListedAsOnNow) {
     test::start("face_right_ear_size=100\n");
     FakeShapes shapes;
     shapes.make(FakeShapes::jason, usual);
     test::openMenu();
-    CHECK(rows::choose("Settings"));
-    CHECK(rows::choose("Active mods"));
+    CHECK(rows::choose("Quick access"));
+    CHECK(!test::shows(">On now<"));
     CHECK(!test::shows(">Right ear size<"));
     test::press(test::openCombo);
 }
