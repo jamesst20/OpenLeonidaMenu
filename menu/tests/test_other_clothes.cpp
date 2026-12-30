@@ -25,7 +25,7 @@ using Street = FakeStreet;
 using Ids = std::vector<uint32_t>;
 using Stars = test::Recorded<natives::wantedLevel>;
 using Active = test::Recorded<menu::natives::policeActive>;
-using Hidden = test::Recorded<menu::natives::policeHiddenTime>;
+using CaseState = test::Recorded<menu::natives::policeCaseState>;
 
 enum PieceId : uint32_t {
     Cap = 10,
@@ -95,7 +95,7 @@ class Town : RunningGame {
         wardrobe.wear({Cap, Tee, Chinos, Sneakers});
         Stars::use();
         Active::use();
-        Hidden::use();
+        CaseState::use();
         test::put(
             menu::natives::policeKnowGarment, +[](NativeContext *context) {
                 const NativeSlot *const args = context->args;
@@ -175,18 +175,31 @@ TEST(keepsOverallsOnOverAnotherShirt) {
     CHECK(sorted(town.wardrobe.worn()) == Ids({Shirt, Sneakers, Overall}));
 }
 
-TEST(waitsUntilThePoliceLoseSight) {
+TEST(waitsWhileThePoliceSeeThePlayer) {
+    constexpr uint32_t seen = 1;
     Town town;
     Town::known = {Cap};
     const Ids before = town.wardrobe.worn();
     Stars::result = 2;
+    CaseState::result = seen;
     change();
     CHECK(town.wardrobe.worn() == before);
 
-    Hidden::result = __builtin_bit_cast(uint32_t, 4.0F);
+    Stars::result = 0; /* the stars are gone, but the police still search */
     test::frame();
     change();
     CHECK(town.wardrobe.worn() != before);
+}
+
+TEST(changesWithStarsWhileThePoliceDoNotSeeThePlayer) {
+    for (const uint32_t state : {0U, 2U, 3U}) { /* on their way, and searching */
+        Town town;
+        Town::known = {Cap};
+        Stars::result = 2;
+        CaseState::result = state;
+        change();
+        CHECK(sorted(town.wardrobe.worn()) == Ids({Beret, Tee, Chinos, Sneakers}));
+    }
 }
 
 TEST(leavesThePartnerAloneUnlessAsked) {
