@@ -61,6 +61,7 @@ class BuildingVisit {
     bool tryNext(const Building &building);
     bool findSpot(const Building &building, const Room &room, float x, float y, Search search);
     void finish(const ol::Vec3 &target);
+    void put(const ol::Vec3 &place) const;
 
     bool isRunning_ = false;
     uint32_t started_ = 0; /* frames */
