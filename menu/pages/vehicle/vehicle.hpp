@@ -39,6 +39,9 @@ void shootVehicle(ol::VehicleModel model, const ol::Vec3 &from, const ol::Vec3 &
 /* Ready-made versions: every ready-made look of every vehicle */
 extern const ol::Page looksPage;
 
+/* Standout vehicles: the looks that the game has a name for */
+extern ol::Page standoutsPage;
+
 extern const Rows neonRows;
 void showNeon(const ol::Page &page); /* for the `opened` of their page */
 extern const Rows doorAndLightRows;
