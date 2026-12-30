@@ -272,7 +272,7 @@ TEST(fetchesAVehicleThatTheGameDoesNotName) {
     CHECK_EQUAL(Place::count, 1);
     CHECK_EQUAL(Enter::count, 0);
 
-    putCar(2, north(2000.0F), VehicleKind::Sedan);
+    putCar(2, north(2006.0F), VehicleKind::Sedan); /* pushed away from its mark */
     test::frames(5);
     CHECK_EQUAL(Enter::count, 1);
     CHECK_EQUAL(Enter::args[2].u, Cars::handle(2).lo);
