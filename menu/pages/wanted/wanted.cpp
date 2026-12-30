@@ -219,19 +219,23 @@ constexpr Setting settings[] = {
     {"police_on_map", policeOnMap, false}, {"incognito", incognito, false},
 };
 
-constexpr const char *difficultyNames[] = {"Game", "Very easy", "Easy", "Normal", "Hard", "Very hard", nullptr};
-constexpr const char *limitNames[] = {"Game", "0/6", "1/6", "2/6", "3/6", "4/6", "5/6", "6/6", nullptr};
+constexpr const char *difficultyNames[] = {"Game's own", "Very easy", "Easy", "Normal", "Hard", "Very hard", nullptr};
+constexpr const char *limitNames[] = {"Game's own", "0/6", "1/6", "2/6", "3/6", "4/6", "5/6", "6/6", nullptr};
 constexpr IntRange starRange = {.min = 0, .max = Player::mostStars, .step = 1, .initial = 0};
 
 constexpr const OffsetId *levelNeeds = needs<Player::wantedNeeds>;
 
 constexpr Item wantedItems[] = {
-    Number("Wanted level", stars, starRange, "/6").icon(icons::star).onChange(setStars).needs(levelNeeds),
+    Number("Wanted level", stars, starRange, "/6")
+        .icon(icons::star)
+        .onChange(setStars)
+        .needs(levelNeeds)
+        .about("Your stars now; Left and Right change them"),
     Toggle("Never wanted", neverWanted)
         .icon(icons::cctvOff)
         .needs(needs<Player::wantedNeeds, menu::natives::policeActive>)
         .about("You lose your stars at once whenever you get any"),
-    Action("Clear wanted level", clear).icon(icons::starOutline).needs(levelNeeds),
+    Action("Clear wanted level", clear).icon(icons::starOutline).needs(levelNeeds).about("Takes away all your stars"),
     Toggle("Police ignore me", ignored)
         .icon(icons::policeStation)
         .needs(needs<menu::natives::policeIgnore, menu::natives::crimesIgnore>)
@@ -239,10 +243,10 @@ constexpr Item wantedItems[] = {
 };
 
 constexpr Item policeItems[] = {
-    Toggle("Freeze wanted level", frozen)
+    Toggle("Lock wanted level", frozen)
         .icon(icons::cctv)
         .needs(levelNeeds)
-        .about("Keeps the number of stars that you have now"),
+        .about("You keep the number of stars that you have now"),
     Toggle("Crimes add no stars", noCrimes)
         .needs(needs<menu::natives::crimesIgnore>)
         .about("New crimes give you no stars; the ones you have stay"),
@@ -250,7 +254,7 @@ constexpr Item policeItems[] = {
         .withoutPosition()
         .needs(needs<natives::wantedMax, natives::wantedPoints, natives::wantedSetMaxPoints>)
         .about("You never get more stars than this"),
-    Toggle("Police on map", policeOnMap)
+    Toggle("Police on the map", policeOnMap)
         .needs(needs<mapMarkNeeds, nearbyNeeds, menu::natives::pedGroup, natives::entityHealth>)
         .about("Marks up to 16 police officers within 250 m"),
     Choice("Police difficulty", difficulty, difficultyNames)

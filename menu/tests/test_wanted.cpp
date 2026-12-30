@@ -234,7 +234,7 @@ void openWantedNear(uint64_t group) {
 
 TEST(marksThePoliceOnTheMap) {
     openWantedNear(static_cast<uint64_t>(PersonGroup::Police));
-    CHECK(rows::choose("Police on map"));
+    CHECK(rows::choose("Police on the map"));
     test::frames(8);
     CHECK_EQUAL(AddMark::count, 1);
     CHECK(MoveMark::count > 0);
@@ -245,17 +245,17 @@ TEST(marksThePoliceOnTheMap) {
     test::frames(8);
     CHECK(AddMark::count > 1);
 
-    CHECK(rows::choose("Police on map"));
+    CHECK(rows::choose("Police on the map"));
     CHECK_EQUAL(removedMark, newMark);
     CHECK_EQUAL(mapLockDepth, 0);
 }
 
 TEST(marksNobodyElse) {
     openWantedNear(0x1234);
-    CHECK(rows::choose("Police on map"));
+    CHECK(rows::choose("Police on the map"));
     test::frames(8);
     CHECK_EQUAL(AddMark::count, 0);
-    CHECK(rows::choose("Police on map"));
+    CHECK(rows::choose("Police on the map"));
 }
 
 TEST(incognitoLeavesNobodyAroundAware) {

@@ -266,7 +266,7 @@ TEST(makesTheStepsAsQuietAsChosen) {
     test::frame();
     CHECK_EQUAL(presence.heard, 20.0F);
 
-    CHECK(rows::select("Noise of my steps (%)"));
+    CHECK(rows::select("Noise of my steps"));
     for (int32_t i = 0; i < 5; ++i) {
         test::press(buttons::padLeft);
     }

@@ -57,17 +57,17 @@ constexpr Item invisibleItems[] = {
     Toggle("Invisible", invisible)
         .needs(alphaNeeds)
         .about("Only changes how you look; use Incognito mode so that nobody notices you"),
-    Number("Invisible alpha (%)", visibility, visibilityRange)
+    Number("How visible", visibility, visibilityRange, "%")
         .partOf(invisible)
         .needs(alphaNeeds)
-        .about("How much of you can still be seen: 0 is nothing"),
+        .about("How much of you can still be seen; 0% is nothing"),
 };
 
 constexpr Item stepNoiseItems[] = {
-    Number("Noise of my steps (%)", stepNoise, noiseRange)
+    Number("Noise of my steps", stepNoise, noiseRange, "%")
         .needs(needs<addresses::entityObject, menu::addresses::pedPresence, menu::values::presenceHeard,
                      menu::values::presenceNoise>)
-        .about("How far away others hear you walk and run: 100 is normal, 0 next to nothing"),
+        .about("How far away others hear you walk and run; 100% is normal, 0% next to nothing"),
 };
 
 } // namespace
