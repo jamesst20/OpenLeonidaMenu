@@ -1,4 +1,5 @@
 #include "check.hpp"
+#include "common/bring_vehicle.hpp"
 #include "fake_entities.hpp"
 #include "fake_marks.hpp"
 #include "fake_natives.hpp"
@@ -16,11 +17,13 @@ namespace {
 
 using Enter = test::Recorded<natives::pedIntoVehicle>;
 using Place = test::Recorded<natives::entitySetPosition>;
-using Move = test::Recorded<natives::entityMove>;
+using RayStart = test::Recorded<natives::rayStart>;
+using Spin = test::Recorded<natives::entitySpin>;
 using Cars = test::FakeEntities<3>;
 
 constexpr size_t placeField = 0x70;
 constexpr size_t archetypeField = 0x20;
+constexpr size_t rightField = 0x40;
 constexpr size_t modelField = 0x60;
 constexpr size_t seatsField = 0x84;
 constexpr size_t layoutField = 0x10;
@@ -55,6 +58,7 @@ void openPage() {
     std::memcpy(data + layoutField, &itsLayout, sizeof itsLayout);
     layout[layoutSeats] = 4;
     test::put(values::entityPlace, placeField);
+    test::put(values::entityRight, rightField);
     test::put(values::entityCell, 0x7c);
     test::put(values::entityArchetype, archetypeField);
     test::put(values::archetypeModel, modelField);
@@ -143,13 +147,30 @@ class FakeScripts {
     static inline Place place_ = {.start = words_, .unknown = {}, .size = sizeof words_};
 };
 
+/* Something that rays meet when they end further north than this. */
+struct FakeWall {
+    static inline float distance;
+
+    static void use(float itsDistance) {
+        distance = itsDistance;
+        RayStart::use();
+        test::put(
+            natives::rayResult, +[](NativeContext *context) {
+                const int32_t hit = RayStart::argument<Vec3>(2).y - fake::playerPosition.y > distance ? 1 : 0;
+                std::memcpy(context->args[1].p, &hit, sizeof hit);
+                context->result[0].u = 2;
+            });
+    }
+};
+
 void openOwned(const char *way) {
     CHECK(rows::choose("Vehicles"));
     CHECK(rows::choose("My vehicles"));
     CHECK(rows::choose("Owned in the game"));
-    while (!test::shows(way)) {
+    for (int32_t i = 0; i < 2 && !test::shows(way); i++) {
         test::press(buttons::padRight);
     }
+    CHECK(test::shows(way));
 }
 
 } // namespace
@@ -214,9 +235,8 @@ TEST(goesToAVehicleOfTheGameOrBringsIt) {
     test::press(buttons::circle);
     FakeOwned::use();
     FakeScripts::use();
-    test::putRest(needs<ownedVehiclesNeeds, natives::vehicleOnGround>);
+    test::putRest(needs<ownedVehiclesNeeds, bringVehicleNeeds>);
     FakeMarks::put(1, markStyles::personalVehicle, 0, north(2000.0F));
-    Move::use();
     openOwned("Go to it");
     CHECK(test::shows("Vehicle, 2000 m"));
     FakeMarks::put(1, markStyles::personalVehicle, 0, north(1500.0F));
@@ -235,8 +255,8 @@ TEST(goesToAVehicleOfTheGameOrBringsIt) {
     CHECK(test::game.message.find("too far away") != std::string::npos);
     putCar(2, north(2000.0F), VehicleKind::Sedan);
     test::press(buttons::cross);
-    CHECK_EQUAL(Move::count, 1);
-    CHECK_EQUAL(Move::args[0].u, Cars::handle(2).lo);
+    CHECK_EQUAL(Place::count, 2);
+    CHECK_EQUAL(Place::args[0].u, Cars::handle(2).lo);
 }
 
 TEST(knowsWhichVehicleIsWhichFromFarAway) {
@@ -248,10 +268,9 @@ TEST(knowsWhichVehicleIsWhichFromFarAway) {
     FakeOwned::add(1, lucia, 0, sedan.textKey);
     FakeScripts::use();
     FakeScripts::add(lucia, 1, north(2000.0F));
-    test::putRest(needs<ownedVehiclesNeeds, natives::vehicleOnGround>);
+    test::putRest(needs<ownedVehiclesNeeds, bringVehicleNeeds>);
     FakeMarks::put(1, markStyles::personalVehicle, 0, north(2001.0F));
     FakeMarks::put(2, markStyles::personalVehicle, 0, north(3000.0F));
-    Move::use();
     openOwned("Bring it to me");
     CHECK(test::shows((std::string(sedan.englishName) + " (Lucia), 2001 m").c_str()));
     CHECK(test::shows("Vehicle, 3000 m"));
@@ -260,8 +279,54 @@ TEST(knowsWhichVehicleIsWhichFromFarAway) {
     putCar(1, north(2003.0F), VehicleKind::Sedan);
     test::press(buttons::padDown);
     test::press(buttons::cross);
-    CHECK_EQUAL(Move::count, 1);
-    CHECK_EQUAL(Move::args[0].u, Cars::handle(1).lo);
+    CHECK_EQUAL(Place::count, 1);
+    CHECK_EQUAL(Place::args[0].u, Cars::handle(1).lo);
+}
+
+TEST(bringsAVehicleToAFreePlace) {
+    openPage();
+    test::putRest(needs<bringVehicleNeeds>);
+    putCar(0, north(2000.0F), VehicleKind::Sedan);
+    const Vehicle car = Entity(Cars::handle(0)).asVehicle();
+
+    FakeWall::use(100.0F);
+    bringVehicle(car);
+    CHECK_EQUAL(Place::count, 1);
+    CHECK_EQUAL(Place::argument<Vec3>(2).y, north(5.0F).y);
+
+    FakeWall::use(4.0F);
+    bringVehicle(car);
+    CHECK_EQUAL(Place::count, 2);
+    CHECK_EQUAL(Place::argument<Vec3>(2).y, fake::playerPosition.y);
+    CHECK(Place::argument<Vec3>(2).x != fake::playerPosition.x);
+
+    FakeWall::use(-1000.0F);
+    bringVehicle(car);
+    test::frames(2);
+    CHECK_EQUAL(Place::count, 2);
+    CHECK(test::game.message.find("no room") != std::string::npos);
+}
+
+TEST(standsAFallenVehicleUp) {
+    constexpr Vec3 up = {.z = 1.0F};
+    constexpr Vec3 east = {.x = 1.0F};
+    constexpr Vec3 northwards = {.y = 1.0F};
+    openPage();
+    test::putRest(needs<bringVehicleNeeds>);
+    FakeWall::use(100.0F);
+    putCar(0, north(2000.0F), VehicleKind::Sedan);
+    Cars::set(0, fake::forwardField, northwards);
+    Cars::set(0, rightField, east);
+    const Vehicle car = Entity(Cars::handle(0)).asVehicle();
+    Spin::use();
+    bringVehicle(car);
+    test::frames(3);
+    const int32_t standing = Spin::count;
+
+    Cars::set(0, rightField, up);
+    bringVehicle(car);
+    test::frames(3);
+    CHECK(Spin::count > standing + 1);
 }
 
 TEST(freeDeliveriesNeverRunOut) {
