@@ -38,7 +38,7 @@ void writeNewest(TextWriter &out) {
 }
 
 constexpr Item items[] = {
-    Info(version::menuName, [](TextWriter &out) { out.append(version::menu); }),
+    Info(Name{version::menuName}, [](TextWriter &out) { out.append(version::menu); }),
     Info("Newest version", writeNewest).shownWhile([] { return newestVersion() != newest::notAsked; }),
     Info("Build ID", [](TextWriter &out) { out.append(version::build); }),
     Info("Base", [](TextWriter &out) { out.append(version::base); }),
