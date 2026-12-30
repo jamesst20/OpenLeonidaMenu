@@ -19,7 +19,7 @@ namespace {
 using ModelLoaded = test::Recorded<natives::modelLoaded>;
 using Visible = test::Recorded<natives::entityVisible>;
 using Attach = test::Recorded<menu::natives::entityAttach>;
-using Detach = test::Recorded<menu::natives::entityDetach>;
+using Detach = test::Recorded<natives::entityDetach>;
 using Things = test::FakeEntities<3>;
 
 constexpr int32_t car = 0;
