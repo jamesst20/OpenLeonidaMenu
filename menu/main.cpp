@@ -81,6 +81,7 @@ const Feature *const features[] = {
     &consumablesFeature,
     &movementFeature,
     &abilitiesFeature,
+    &blockFeature,
     &lookFeature,
     &possessFeature,
     &whoFeature,
