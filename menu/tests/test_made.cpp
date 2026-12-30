@@ -125,8 +125,10 @@ TEST(asksBeforeItDeletesEverythingItMade) {
     openPage();
     CHECK(rows::choose("Everything I added"));
     CHECK(rows::choose("Remove all of them"));
+    CHECK(test::shows(">Remove all of them?<"));
+    CHECK(test::shows("in this list: 2."));
     CHECK((deleted == std::array{0, 0, 0}));
-    test::press(buttons::cross);
+    CHECK(test::choose("Yes"));
     CHECK((deleted == std::array{1, 1, 0}));
 }
 

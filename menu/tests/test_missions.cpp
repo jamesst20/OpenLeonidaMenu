@@ -218,16 +218,17 @@ TEST(offersADoneMissionAgainAndPutsItBack) {
     const uint32_t mission = missions.add("Stranger", FakeMissions::story, doneFlags);
     openMission("Stranger");
     CHECK(rows::choose("Offer it again"));
-    CHECK(helpHas("press again"));
+    CHECK(test::shows(">Replay this mission?<"));
     CHECK(!missions.isOffered(mission));
-    CHECK(rows::choose("Offer it again"));
+    CHECK(test::choose("Yes"));
     CHECK(missions.isOffered(mission));
     CHECK_EQUAL(missions.flags(mission), FakeMissions::open);
 
     test::frames(60);
     backToMissions();
     CHECK(rows::choose("Put it back as it was"));
-    test::press(buttons::cross);
+    CHECK(test::shows(">Mark the mission as done?<"));
+    CHECK(test::choose("Yes"));
     CHECK(!missions.isOffered(mission));
     CHECK_EQUAL(missions.flags(mission), doneFlags);
     CHECK(test::shows("none"));
@@ -240,7 +241,7 @@ TEST(replayIsOverWhenTheMissionIsDoneAgain) {
     const uint32_t mission = missions.add("Stranger", FakeMissions::story, doneFlags);
     openMission("Stranger");
     CHECK(rows::choose("Offer it again"));
-    test::press(buttons::cross);
+    CHECK(test::choose("Yes"));
     CHECK_EQUAL(missions.flags(mission), FakeMissions::open);
     test::frames(60);
 
@@ -249,8 +250,7 @@ TEST(replayIsOverWhenTheMissionIsDoneAgain) {
     test::frames(60);
     backToMissions();
     CHECK(test::shows("running"));
-    CHECK(rows::choose("Put it back as it was"));
-    test::press(buttons::cross);
+    CHECK(rows::choose("Put it back as it was")); /* it would only be refused, so there is no question */
     CHECK(helpHas("Leave the mission first"));
     missions.flags(mission) = doneFlags;
     missions.offer(mission, false);
@@ -269,7 +269,7 @@ TEST(saysWhoAndWhenAMissionNeeds) {
     openMission("Stranger");
     CHECK(test::shows("Lucia, 17:00 to 10:00"));
     CHECK(rows::choose("Offer it again"));
-    test::press(buttons::cross);
+    CHECK(test::choose("Yes"));
     CHECK(helpHas("needs Lucia, opens at 17:00"));
     CHECK(rows::choose("Set the clock for it"));
     CHECK_EQUAL(now.hour, 17);
@@ -306,7 +306,7 @@ TEST(gameStopsOfferingAReplayThatIsOver) {
     const uint32_t mission = missions.add("Stranger", FakeMissions::story, doneFlags);
     openMission("Stranger");
     CHECK(rows::choose("Offer it again"));
-    test::press(buttons::cross);
+    CHECK(test::choose("Yes"));
     missions.setState(mission, 1);
     test::frames(60);
     missions.flags(mission) = doneFlags;
@@ -332,7 +332,7 @@ TEST(undoneMissionCanBePutBackAfterARestart) {
     CHECK(rows::choose("Missions"));
     CHECK(rows::choose("Put it back as it was"));
     CHECK_EQUAL(missions.flags(mission), FakeMissions::open);
-    test::press(buttons::cross);
+    CHECK(test::choose("Yes"));
     CHECK_EQUAL(missions.flags(mission), doneFlags);
     CHECK(!missions.isOffered(mission));
 }

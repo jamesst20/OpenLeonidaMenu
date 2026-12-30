@@ -126,13 +126,10 @@ static_assert(sizeof(SafeGroup) == 0x890, "a group must match the game");
 /* Tells the character all codes, over some frames. */
 class SafeCodes {
   public:
-    void press() {
-        if (isRunning_ || !question_.confirms("This stays in your save. Press again to learn all safe codes.")) {
-            return;
+    void askToStart() {
+        if (!isRunning_) {
+            ask("Learn all safe codes?", "It is saved with your game and can't be undone.", [this] { start(); });
         }
-        isRunning_ = true;
-        next_ = 0;
-        learned_ = 0;
     }
 
     void update() {
@@ -156,6 +153,12 @@ class SafeCodes {
     }
 
   private:
+    void start() {
+        isRunning_ = true;
+        next_ = 0;
+        learned_ = 0;
+    }
+
     void learn(uintptr_t first, int32_t place) {
         const uintptr_t group = first + (static_cast<uintptr_t>(place / SafeGroup::places) * sizeof(SafeGroup));
         const int32_t index = place % SafeGroup::places;
@@ -172,7 +175,6 @@ class SafeCodes {
         learned_++;
     }
 
-    SecondPress question_;
     bool isRunning_ = false;
     int32_t next_ = 0;
     int32_t learned_ = 0;
@@ -198,9 +200,9 @@ constexpr Item safeCodeItems[] = {
     Action("Learn this safe's code", learnThisSafe)
         .needs(needs<thisSafeNeeds>)
         .about("Shows the code of the safe within 3 m, and keeps it in your save"),
-    Action("Learn all safe codes", [] { safeCodes.press(); })
+    Action("Learn all safe codes", [] { safeCodes.askToStart(); })
         .needs(needs<menu::natives::safeCodeKnown, menu::natives::safeCodeLearn, menu::addresses::safeCodes>)
-        .about("It stays in your save, so you have to press it twice"),
+        .about("It stays in your save"),
 };
 
 } // namespace
