@@ -1,0 +1,137 @@
+#pragma once
+
+#include "common/slot_changes.hpp"
+#include "common/slot_names.hpp"
+
+/*
+ * A page with what the player saved, which works the same for places, vehicles and all other things. It has a row for
+ * each slot with something in it, and below them one that saves what the player has now. Cross uses a row. Left and
+ * Right change what Cross does: replace it, rename it or clear it.
+ *
+ *     constinit SavedList<10> places({.useName = "Go there", .use = goTo, ...});
+ *
+ *     const Page placesPage = {
+ *         .title = "My places",
+ *         .items = places.rows(),
+ *         .opened = [](const Page &) { places.open(); },
+ *         .hasFixedRows = true,
+ *     };
+ */
+
+/* What one kind of thing does. The feature keeps the things, by the number of their slot from 0 on. */
+struct SavedKind {
+    const char *useName = "";
+    const char *saveName = ""; /* such as "Save the place I am at now" */
+    const char *saveAbout = nullptr;
+
+    void (*use)(int32_t slot) = nullptr;
+    void (*save)(int32_t slot) = nullptr;
+    void (*clear)(int32_t slot) = nullptr;
+    bool (*isEmpty)(int32_t slot) = nullptr;
+
+    /* Tells the player why there is nothing to save now, and returns false. nullptr when there always is something. */
+    bool (*canSave)() = nullptr;
+
+    /* What it is called until the player gives it a name. */
+    void (*write)(ol::TextWriter &out, int32_t slot) = nullptr;
+
+    const ol::OffsetId *useNeeds = nullptr;
+    const ol::OffsetId *saveNeeds = nullptr;
+};
+
+/* All but the size of a list. */
+class SavedSlots {
+  public:
+    SavedSlots(const SavedSlots &) = delete;
+    SavedSlots &operator=(const SavedSlots &) = delete;
+
+    /* Call it when the page opens. */
+    void open();
+
+    /* The name of what is in a slot, or "Empty". */
+    void write(ol::TextWriter &out, int32_t slot) const;
+
+  protected:
+    enum Act : uint8_t { Use, Replace, Rename, Clear, ActCount };
+
+    struct Slot {
+        SavedSlots *list = nullptr;
+        int32_t number = 0;
+        int32_t act = Use;
+        SlotName name = {};
+        char label[sizeof(SlotName)] = {};
+    };
+
+    explicit constexpr SavedSlots(const SavedKind &kind) : kind_(kind) {}
+    constexpr ~SavedSlots() = default;
+
+    constexpr ol::Item rowOf(Slot &slot, const char *id) const {
+        return ol::Choice(slot.label, slot.act, actNames_)
+            .withoutPosition()
+            .onConfirm([](const ol::Item &item) {
+                const Slot &chosen = item.context<Slot>();
+                chosen.list->confirm(chosen.number);
+            })
+            .with(&slot)
+            .thereWhile(isFull)
+            .id(id)
+            .needs(kind_.useNeeds)
+            .about("Left and right: replace it with what you have now, rename it or clear it");
+    }
+
+    constexpr ol::Item saveRow(const Slot &first) const {
+        return ol::Action(kind_.saveName, [](const ol::Item &item) { item.context<Slot>().list->saveNew(); })
+            .with(&first)
+            .needs(kind_.saveNeeds)
+            .about(kind_.saveAbout);
+    }
+
+    constexpr void setSlots(ol::List<Slot> slots) { slots_ = slots; }
+
+  private:
+    static bool isFull(const ol::Item &item) {
+        const Slot &slot = item.context<Slot>();
+        return !slot.list->kind_.isEmpty(slot.number);
+    }
+
+    void confirm(int32_t number);
+    void replace(Slot &slot);
+    void rename(Slot &slot);
+    void clear(Slot &slot);
+    void saveNew();
+    void writeLabels();
+
+    /* Behind the others, so that the newest is the last one. Without room there, the first one that is empty, or the
+     * number of slots when none is. */
+    [[nodiscard]] int32_t freeSlot() const;
+
+    ol::List<Slot> slots_;
+    SavedKind kind_;
+    const char *actNames_[ActCount + 1] = {kind_.useName, "Replace", "Rename", "Clear", nullptr};
+    SlotChanges changes_;
+};
+
+template <int32_t size> class SavedList : public SavedSlots {
+  public:
+    explicit constexpr SavedList(const SavedKind &kind) : SavedSlots(kind) {
+        for (int32_t i = 0; i < size; i++) {
+            room_[i].list = this;
+            room_[i].number = i;
+            rows_[i] = rowOf(room_[i], ids.text[i]);
+        }
+        rows_[size] = saveRow(room_[0]);
+        setSlots(room_);
+    }
+
+    /* The same ones each time, so that the player can add one of them to something. */
+    [[nodiscard]] constexpr ol::List<const ol::Item> rows() const { return rows_; }
+
+    /* For the settings. */
+    constexpr SlotName &name(int32_t slot) { return room_[slot].name; }
+
+  private:
+    static constexpr SlotKeys<size> ids = SlotKeys<size>("slot_", 1);
+
+    Slot room_[size];
+    ol::Item rows_[size + 1];
+};

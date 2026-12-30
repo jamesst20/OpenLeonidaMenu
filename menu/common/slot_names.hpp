@@ -6,8 +6,9 @@
 
 using SlotName = char[48];
 
-/* Asks for a name with the keyboard. Without any letters, the slot has no name again. `named` runs after that. */
-void typeSlotName(SlotName &name, void (*named)() = nullptr);
+/* Asks for a name with the keyboard. Without any letters, the slot has no name again. `named` runs after that. Returns
+ * false when the keyboard cannot open now. */
+bool typeSlotName(SlotName &name, void (*named)() = nullptr);
 
 /* Changes the label of a slot's row. The menu may be drawing it, so one that is the same is left alone. */
 template <size_t size> void setSlotLabel(char (&label)[size], const char *text) {
