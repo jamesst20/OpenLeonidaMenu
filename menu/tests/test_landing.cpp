@@ -3,6 +3,7 @@
 #include "groups.hpp"
 #include "rows.hpp"
 
+#include "common/bring_vehicle.hpp"
 #include "teleport/teleport.hpp"
 
 /* Vehicles come down where they have room. */
@@ -52,6 +53,35 @@ TEST(aCarGoesNextToAMarkThatIsTaken) {
     const float distance = goThere();
     CHECK(distance > 2.0F);
     CHECK(distance < 10.0F);
+}
+
+TEST(bringsAVehicleToAFreePlace) {
+    const auto wayTo = [](const Vehicle &car) { return car.position() - fake::playerPosition; };
+    start();
+    test::putRest(needs<bringVehicleNeeds>);
+    const Vehicle car = Road::addCar(VehicleModel::None, Road::car);
+    const Vec3 far = fake::playerPosition + Vec3{.y = 2000.0F};
+    car.setPosition(far);
+    bringVehicle(car);
+    CHECK_EQUAL(wayTo(car).x, 0.0F);
+    CHECK_EQUAL(wayTo(car).y, 5.0F);
+    CHECK_EQUAL(car.position().z, Road::groundHeight + 0.5F);
+
+    /* From here to the north. */
+    const Vec3 corner = fake::playerPosition + Vec3{.x = -100.0F, .y = 4.0F, .z = -10.0F};
+    Road::walls.push_back({.min = corner, .max = corner + Vec3{.x = 200.0F, .y = 100.0F, .z = 20.0F}});
+    bringVehicle(car);
+    CHECK(wayTo(car).y < 4.0F);
+    CHECK(wayTo(car).length() < 10.0F);
+    CHECK(wayTo(car).length() > 1.5F); /* not on the player */
+
+    car.setPosition(far);
+    Road::walls.push_back(
+        {.min = corner - Vec3{.y = 200.0F}, .max = corner + Vec3{.x = 200.0F, .y = 10.0F, .z = 20.0F}});
+    bringVehicle(car);
+    test::frames(2);
+    CHECK_EQUAL(car.position().y, far.y);
+    CHECK(test::game.message.find("no room") != std::string::npos);
 }
 
 TEST(aNewCarDoesNotFallThroughTheGround) {
