@@ -27,7 +27,8 @@ constexpr Part settingsParts[] = {
     shortcutRows,
     Section("More"),
     slowMenuRows,
-    Submenu("Connections", connectionsPage).about("Other apps and controllers that may use the menu"),
+    Submenu("Connections", connectionsPage)
+        .about("Apps and controllers that may use the menu, and asking for new versions"),
     Submenu("About", aboutPage).about("The version of the menu and of the game"),
 };
 
