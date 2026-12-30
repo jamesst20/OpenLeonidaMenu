@@ -86,7 +86,6 @@
     "ped_mute_pain": { "uid": "0x6bf04f17565be3e1", "address": "0x6df21e0" },
     "entity_hold": { "uid": "0x294e68ab82610485", "address": "0x6e85ba0", "note": "keeps it in place, also when somebody drives it" },
     "entity_attach": { "uid": "0x54f86920946442c7", "address": "0x6e85580", "note": "to another one: part or -1, offset, rotation, four switches, 2" },
-    "entity_wake": { "uid": "0xf1df8cf8efcee52", "address": "0x6faba00", "note": "moves again after standing still" },
     "entity_pass_through": { "uid": "0x7ddc3c721fc840f9", "address": "0x6e8f0f0", "note": "two that do not touch each other: 20 for each entity; the last argument ends it after a frame or two without contact" },
     "entity_pass_through_none": { "uid": "0xfb9cdd3093f62e7c", "address": "0x6e91fb0", "note": "ends all of them for one entity" },
     "entity_bone_position": { "uid": "0x7f9a6e15a1debeed", "address": "0x6e90800", "note": "from the middle of the entity and along its axes, for a number from entity_bone" },

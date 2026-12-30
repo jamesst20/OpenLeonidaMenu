@@ -94,7 +94,7 @@ class PulledObjects {
             }
         }
         for (const Pulled &each : objects_) {
-            menu::natives::entityWake.call(each.entity); /* the game leaves them asleep until something touches them */
+            each.entity.wake(); /* the game leaves them asleep until something touches them */
             pull(each.entity);
         }
     }
@@ -325,7 +325,7 @@ constexpr Setting settings[] = {
 
 constexpr const OffsetId *moveNeeds = needs<nearbyNeeds, Entity::velocityNeeds, natives::entityHeight>;
 constexpr const OffsetId *holeNeeds =
-    needs<nearbyNeeds, Entity::velocityNeeds, menu::addresses::entityAttachment, menu::natives::entityWake>;
+    needs<nearbyNeeds, Entity::velocityNeeds, menu::addresses::entityAttachment, Entity::wakeNeeds>;
 
 constexpr Item gravityItems[] = {
     Toggle("No gravity", noGravity)

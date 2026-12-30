@@ -375,7 +375,7 @@ TEST(clearsObjectsButNotDoors) {
 }
 
 TEST(theBlackHolePullsObjectsThatNobodyHolds) {
-    using Wake = test::Recorded<menu::natives::entityWake>;
+    using Wake = test::Recorded<natives::entityWake>;
     static uint8_t attachment[0x150];
     attachment[0x14c] = 1;
     openPage(EntityKind::Object, "World", "Gravity & black hole");
