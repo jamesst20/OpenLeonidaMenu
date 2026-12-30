@@ -2,8 +2,7 @@
 
 #include "bodyguard/bodyguard.hpp"
 #include "bodyguard/lookalike.hpp"
-#include "common/slot_changes.hpp"
-#include "common/slot_names.hpp"
+#include "common/saved_list.hpp"
 #include "misc/misc.hpp"
 #include "self/body_sliders.hpp"
 #include "self/dresser.hpp"
@@ -702,54 +701,12 @@ class SavedOutfit {
     uint32_t numbers_[mostPieces + 1] = {};
 };
 
-constexpr IntRange outfitRange = {.min = 1, .max = 20, .step = 1, .initial = 1};
-
-int32_t outfitNumber;
-SavedOutfit outfits[outfitRange.max];
-SlotName outfitNames[count(outfits)];
-
-SavedOutfit &chosenOutfit() {
-    return outfits[outfitNumber - 1];
-}
-
-void writeSlot(TextWriter &out, int32_t index) {
-    const SavedOutfit &outfit = outfits[index];
-    if (outfit.isEmpty()) {
-        out.append("Empty");
-    } else if (const char *name = outfitNames[index]; *name != '\0') {
-        out.append(name);
-    } else {
-        out.append(outfit.madeFor() == MadeFor::Women ? "For women, " : "For men, ", outfit.size(), " pieces");
-    }
-}
-
-void writeOutfit(TextWriter &out) {
-    writeSlot(out, outfitNumber - 1);
-}
+SavedOutfit outfits[20];
 
 SavedOutfit remembered;
 
-SlotChanges changes;
-
-void saveOutfit() {
-    if (changes.canSave(chosenOutfit().isEmpty(), outfitNumber)) {
-        chosenOutfit().save();
-        showHelp("Outfit saved.");
-    }
-}
-
-void clearOutfit() {
-    if (changes.canClear(chosenOutfit().isEmpty(), outfitNumber)) {
-        chosenOutfit().clear();
-        outfitNames[outfitNumber - 1][0] = '\0';
-        showHelp("The slot is empty now.");
-    }
-}
-
 void wearOutfit(const SavedOutfit &outfit) {
-    if (outfit.isEmpty()) {
-        showProblem("This slot is empty.");
-    } else if (outfit.madeFor() != Dresser::clothes().madeFor()) {
+    if (outfit.madeFor() != Dresser::clothes().madeFor()) {
         showProblem("This outfit does not fit this character.");
     } else {
         outfit.load();
@@ -758,10 +715,6 @@ void wearOutfit(const SavedOutfit &outfit) {
 
 /* Only the garments and accessories, in the place of what they wear: the rest is about the player's own body. */
 void dressOthersIn(const SavedOutfit &outfit) {
-    if (outfit.isEmpty()) {
-        showProblem("This slot is empty.");
-        return;
-    }
     bool isAnyDressed = false;
     for (const Person &person : who::others()) {
         if (fitOf(person) != outfit.madeFor()) {
@@ -778,46 +731,40 @@ void dressOthersIn(const SavedOutfit &outfit) {
     }
 }
 
-/* A row for each slot, with an ID that stays whatever is in it. */
-constexpr SlotKeys<count(outfits)> slotIds("slot_", 1);
-char slotLabels[count(outfits)][sizeof(SlotName)];
-
-struct OutfitRows {
-    Item items[count(outfits)];
-
-    constexpr OutfitRows() {
-        for (int32_t i = 0; i < count(outfits); i++) {
-            items[i] = Action(slotLabels[i],
-                              [](const Item &item) {
-                                  const auto &outfit = item.context<SavedOutfit>();
-                                  who::isPlayer() ? wearOutfit(outfit) : dressOthersIn(outfit);
-                              })
-                           .with(&outfits[i])
-                           .id(slotIds.text[i])
-                           .needs(needs<Clothes::needs>);
-        }
+bool isAboutPlayer() {
+    if (!who::isPlayer()) {
+        showProblem("Only your own outfit can be saved. Choose yourself first.");
+        return false;
     }
-};
-constexpr OutfitRows outfitRows;
+    return true;
+}
 
-constexpr Page allOutfitsPage = {
-    .title = "All saved outfits",
-    .items = outfitRows.items,
-    .opened =
-        [](const Page & /*page*/) {
-            for (int32_t i = 0; i < count(outfits); i++) {
-                char label[sizeof slotLabels[i]];
-                TextWriter out(label);
-                writeSlot(out, i);
-                setSlotLabel(slotLabels[i], label);
-            }
-        },
+void writeSavedOutfit(TextWriter &out, int32_t slot) {
+    const SavedOutfit &outfit = outfits[slot];
+    out.append("Outfit ", slot + 1, outfit.madeFor() == MadeFor::Women ? " (for women, " : " (for men, ");
+    out.append(outfit.size(), " pieces)");
+}
+
+constinit SavedList<count(outfits)> outfitList({
+    .useName = "Wear it",
+    .saveName = "Save the outfit I have now",
+    .saveAbout = "An outfit for women only fits a woman, and one for men only a man",
+    .use = [](int32_t slot) { who::isPlayer() ? wearOutfit(outfits[slot]) : dressOthersIn(outfits[slot]); },
+    .save = [](int32_t slot) { outfits[slot].save(); },
+    .clear = [](int32_t slot) { outfits[slot].clear(); },
+    .isEmpty = [](int32_t slot) { return outfits[slot].isEmpty(); },
+    .canSave = isAboutPlayer,
+    .write = writeSavedOutfit,
+    .useNeeds = needs<Clothes::needs>,
+    .saveNeeds = needs<Clothes::needs>,
+});
+
+constexpr Page savedOutfitsPage = {
+    .title = "Saved outfits",
+    .items = outfitList.rows(),
+    .opened = [](const Page & /*page*/) { outfitList.open(); },
     .hasFixedRows = true,
 };
-
-void writeChosenRow(TextWriter &out) {
-    out.append("all_saved_outfits/", slotIds.text[outfitNumber - 1]);
-}
 
 /* --- A new outfit every few seconds ---------------------------------------------------------- */
 
@@ -937,9 +884,8 @@ constexpr SlotKeys<count(outfits)> nameKeys("outfit_name");
 template <typename T, T... i> struct Settings {
     // NOLINTNEXTLINE(readability-identifier-naming): a constant, which the linter does not see in a template
     static constexpr Setting table[] = {
-        {"outfit_slot", outfitNumber, outfitRange},
         {keys.text[i], outfits[i].numbers()}...,
-        {nameKeys.text[i], outfitNames[i]}...,
+        {nameKeys.text[i], outfitList.name(i)}...,
     };
 };
 
@@ -1005,23 +951,10 @@ constexpr Item faceItems[] = {
 };
 
 constexpr Item savedOutfitItems[] = {
-    who::forPlayer(
-        Number("Slot", outfitNumber, outfitRange).about("20 places for outfits, kept in the settings of the menu")),
-    who::forPlayer(Info("In this slot", writeOutfit)),
-    who::forPlayer(Action("Save current outfit here", saveOutfit)
-                       .needs(clothesNeeds)
-                       .about("Asks before it replaces another outfit")),
-    who::forPlayer(Action("Wear saved outfit", [] { wearOutfit(chosenOutfit()); })
-                       .needs(clothesNeeds)
-                       .addedAs(writeChosenRow)
-                       .about("An outfit for women only fits a woman, and one for men only a man")),
-    who::forPlayer(Action("Name this slot", [] { typeSlotName(outfitNames[outfitNumber - 1]); })
-                       .needs(needs<typingNeeds>)
-                       .about("The slot shows this name as long as there is an outfit in it")),
-    who::forPlayer(Action("Clear this slot", clearOutfit)),
-    who::forEverybody(Submenu("All saved outfits", allOutfitsPage)
+    who::forEverybody(Submenu("Saved outfits", savedOutfitsPage)
+                          .id("all_saved_outfits")
                           .needs(clothesNeeds)
-                          .about("Triangle adds one of them to the wheel and the like, as on Wear saved outfit")),
+                          .about("Up to 20 outfits, kept in the settings of the menu")),
 };
 
 void init() {
