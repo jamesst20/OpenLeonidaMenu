@@ -1,6 +1,7 @@
 #include "self/self.hpp"
 
 #include "common/entity_data.hpp"
+#include "common/lowest_is.hpp"
 #include "wanted/wanted.hpp"
 
 using namespace ol;
@@ -66,6 +67,7 @@ constexpr Item invisibleItems[] = {
 
 constexpr Item stepNoiseItems[] = {
     Number("Noise of my steps", stepNoise, noiseRange, "%")
+        .shows(percentOfNormal)
         .needs(needs<addresses::entityObject, menu::addresses::pedPresence, menu::values::presenceHeard,
                      menu::values::presenceNoise>)
         .about("How far away others hear you walk and run; 100% is normal, 0% next to nothing"),
