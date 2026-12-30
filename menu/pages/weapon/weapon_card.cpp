@@ -55,10 +55,10 @@ void WeaponCard::write(PictureFacts &out) const {
     if (!info) {
         return;
     }
-    TextWriter caption(out.caption);
-    caption.append(kindNames[static_cast<int32_t>(info->kind)]);
+    ShownWriter caption(out.caption);
+    caption.append(MenuText{kindNames[static_cast<int32_t>(info->kind)]});
     if (rounds > 0 && hasMagazine(info->kind)) {
-        caption.append(", ", rounds, rounds == 1 ? " round" : " rounds");
+        caption.append(", ").write(rounds == 1 ? "{1} round" : "{1} rounds", rounds);
     }
     const GunPower power = GunPower::of(weapon);
     if (!power) {

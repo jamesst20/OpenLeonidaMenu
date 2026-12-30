@@ -17,9 +17,9 @@ void SavedSlots::open() {
 
 void SavedSlots::write(TextWriter &out, int32_t slot) const {
     if (kind_.isEmpty(slot)) {
-        out.append("Empty");
+        out.write("Empty");
     } else if (slots_[slot].name[0] != '\0') {
-        out.append(slots_[slot].name);
+        out.append(Name{slots_[slot].name});
     } else {
         kind_.write(out, slot);
     }
@@ -31,6 +31,8 @@ void SavedSlots::writeLabels() {
         TextWriter out(label);
         write(out, slot.number);
         setSlotLabel(slot.label, label);
+        ol::Item &row = rows_[slot.number];
+        row = row.named(slot.name[0] != '\0' ? RowText(Name{slot.label}) : slot.label);
     }
 }
 
@@ -55,15 +57,14 @@ void SavedSlots::askToReplace(int32_t number) {
     if (kind_.canSave && !kind_.canSave()) {
         return;
     }
-    char text[128];
-    TextWriter(text).append(slots_[number].label, " is gone for good. What you have now takes its place.");
-    ask("Replace what is saved here?", text, [this, number] { replace(slots_[number]); });
+    ask("Replace what is saved here?",
+        {"{1} is gone for good. What you have now takes its place.", rows_[number].labelText()},
+        [this, number] { replace(slots_[number]); });
 }
 
 void SavedSlots::askToClear(int32_t number) {
-    char text[96];
-    TextWriter(text).append(slots_[number].label, " is gone for good.");
-    ask("Clear what is saved here?", text, [this, number] { clear(slots_[number]); });
+    ask("Clear what is saved here?", {"{1} is gone for good.", rows_[number].labelText()},
+        [this, number] { clear(slots_[number]); });
 }
 
 void SavedSlots::replace(Slot &slot) {
@@ -118,7 +119,5 @@ void SavedSlots::saveNew() {
     kind_.save(slot);
     slots_[slot].name[0] = '\0';
     writeLabels();
-    char text[sizeof(SlotName) + 16];
-    TextWriter(text).append("Saved: ", slots_[slot].label);
-    showHelp(text);
+    showHelp({"Saved: {1}", rows_[slot].labelText()});
 }

@@ -59,7 +59,7 @@ void draw() {
     box.y -= static_cast<float>(height) * step;
     const TextSpan spans[] = {
         {.text = number, .size = 110, .color = white},
-        {.text = speed.unit, .size = 48, .color = grey},
+        {.text = shownText(speed.unit), .size = 48, .color = grey},
     };
     showOverlayText(box, spans);
 }

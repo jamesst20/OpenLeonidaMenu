@@ -261,12 +261,12 @@ void addThoseInGarage() {
     }
     for (const OwnedVehicle &vehicle : parked) {
         if (infoOf(vehicle)) {
-            rows.add(Action(nameOf(vehicle), callOut)
+            rows.add(Action(Name{nameOf(vehicle)}, callOut)
                          .with(&vehicle)
                          .needs(needs<deliveryNeeds>)
                          .about("Cross has it delivered to you for free, like a call with your phone"));
         } else {
-            rows.add(Info(nameOf(vehicle), nullptr));
+            rows.add(Info(Name{nameOf(vehicle)}, nullptr));
         }
     }
     if (parked.size() == 0) {
@@ -286,7 +286,7 @@ void addKeptOnes() {
     }
     rows.add(Section("Remove from my garage"));
     for (const OwnedVehicle &vehicle : kept) {
-        rows.add(Action(nameOf(vehicle), giveUpVehicle)
+        rows.add(Action(Name{nameOf(vehicle)}, giveUpVehicle)
                      .with(&vehicle)
                      .needs(needs<keepVehicleNeeds>)
                      .about("Only vehicles that you added with this menu are here"));

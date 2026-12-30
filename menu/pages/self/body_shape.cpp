@@ -413,8 +413,8 @@ void useBody(int32_t slot) {
 }
 
 void writeBody(TextWriter &out, int32_t slot) {
-    constexpr const char *owners[characterCount] = {" (for women)", " (for men)"};
-    out.append("Body ", slot + 1, owners[savedBodies[slot].character()]);
+    constexpr const char *labels[characterCount] = {"Body {1} (for women)", "Body {1} (for men)"};
+    out.write(labels[savedBodies[slot].character()], slot + 1);
 }
 
 constexpr const OffsetId *bodyNeeds = needs<outfitNeeds, partListNeeds, shapeNeeds>;

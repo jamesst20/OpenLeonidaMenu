@@ -481,16 +481,16 @@ void writeWorn(TextWriter &out, const Item &item) {
     const auto &slot = item.context<Slot>();
     const VehiclePart worn = garage.partIn(slot.slot);
     if (const char *const name = worn ? nameOf(worn) : nullptr) {
-        out.append(name);
+        out.append(Name{name});
     } else if (!slot.isRemovable && worn == garage.standardIn(slot.slot)) {
-        out.append("Standard");
+        out.write("Standard");
     } else if (!worn) {
-        out.append("None");
+        out.write("None");
     } else if (const int32_t number = garage.numberOf(worn);
                number > 0 && worn.slot == slot.slot && offerOf(slot) == Offer::Fitting) {
-        out.append(slot.label, " ", number);
+        out.append(MenuText{slot.label}, " ", number);
     } else {
-        out.append("Unnamed");
+        out.write("Unnamed");
     }
 }
 
@@ -753,7 +753,7 @@ List<const Item> writeStyles() {
     int32_t used = 0;
     for (const VehicleLook &look : looksOf(garage.vehicle().model())) {
         if (look.variant.detail == VehicleVariant::whole && used < mostStyles) {
-            styleItems[used++] = Action(look.name, wear).with(&look).needs(needs<Vehicle::partNeeds>);
+            styleItems[used++] = Action(Name{look.name}, wear).with(&look).needs(needs<Vehicle::partNeeds>);
         }
     }
     return {styleItems, used};

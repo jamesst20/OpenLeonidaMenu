@@ -261,7 +261,7 @@ void writePicked(TextWriter &out) {
     if (people.size() == 1) {
         writeEntityName(out, people[0]);
     } else if (!people.isEmpty()) {
-        out.append(people.size(), " people");
+        out.write("{1} people", people.size());
     }
 }
 

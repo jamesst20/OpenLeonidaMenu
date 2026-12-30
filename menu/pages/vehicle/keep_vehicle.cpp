@@ -121,11 +121,9 @@ void endWith(const char *problem) {
     showProblem(problem);
 }
 
-void endWell(const char *name, const char *rest) {
+void endWell(const Message &message) {
     work = Work::None;
-    char text[128];
-    TextWriter(text).append("The ", name, rest);
-    showHelp(text);
+    showHelp(message);
 }
 
 bool canBeKept(VehicleKind kind) {
@@ -279,7 +277,7 @@ void lookForNewOne() {
     for (const OwnedVehicle &vehicle : now) {
         if (now.size() == before.size() + 1 && vehicle.nameKey == chosen.nameKey && !has(before, vehicle.id)) {
             remember({.id = vehicle.id, .nameKey = vehicle.nameKey});
-            endWell(nameOf(vehicle), " is yours now.");
+            endWell({"The {1} is yours now.", nameOf(vehicle)});
             return;
         }
     }
@@ -294,8 +292,7 @@ void askToKeep() {
         showProblem(reason);
         return;
     }
-    char text[128];
-    TextWriter(text).append("The ", nameOf(*infoOf(vehicle)), " becomes yours. This is saved with your game.");
+    const Message text = {"The {1} becomes yours. This is saved with your game.", nameOf(*infoOf(vehicle))};
     ask("Add it to your garage?", text, [vehicle] {
         if (!isBusy()) {
             added = vehicle;
@@ -365,7 +362,7 @@ void wait() {
     if (work == Work::Add) {
         lookForNewOne();
     } else if (!isStillOwned(chosen)) {
-        endWell(nameOf(chosen), " is no longer yours.");
+        endWell({"The {1} is no longer yours.", nameOf(chosen)});
     }
     if (work != Work::None && pacedFrames() - stepAt > framesToWait) {
         endWith(work == Work::Add ? "The game did not add it." : "The game did not remove it.");
@@ -413,8 +410,7 @@ void giveUpVehicle(const Item &row) {
         showProblem(reason);
         return;
     }
-    char text[128];
-    TextWriter(text).append("The ", nameOf(vehicle), " is no longer yours then. This is saved with your game.");
+    const Message text = {"The {1} is no longer yours then. This is saved with your game.", nameOf(vehicle)};
     ask("Remove it from your garage?", text, [vehicle] {
         if (!isBusy()) {
             chosen = vehicle;

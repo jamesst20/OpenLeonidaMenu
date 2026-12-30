@@ -6,8 +6,8 @@
 inline void writeDistance(ol::TextWriter &out, float metres) {
     constexpr float kilometre = 1000.0F;
     if (metres < kilometre) {
-        out.append(static_cast<int32_t>(metres), " m");
+        out.append(static_cast<int32_t>(metres), ol::MenuText{" m"});
     } else {
-        out.appendFixed(metres / kilometre, 1).append(" km");
+        out.appendFixed(metres / kilometre, 1).append(ol::MenuText{" km"});
     }
 }

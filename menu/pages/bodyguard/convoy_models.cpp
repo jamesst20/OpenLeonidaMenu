@@ -61,11 +61,10 @@ VehicleModel randomCar(bool (*isUsed)(VehicleModel model)) {
 
 void use(Source next) {
     source = static_cast<int32_t>(next);
-    char text[96];
-    TextWriter out(text);
-    out.append("They drive: ");
-    convoyModels::write(out);
-    showHelp(text);
+    showHelp([](TextWriter &out) {
+        out.write("They drive: ");
+        convoyModels::write(out);
+    });
     renewConvoy();
 }
 
@@ -99,6 +98,7 @@ void openGroups(const Page & /*page*/) {
         .choose = chooseModel,
         .needs = needs<vehicleNeeds>,
         .extra = sourceItems,
+        .areNames = true,
         .lastUsed = &lastModels,
     };
     models.open(convoyModels::page);
@@ -149,7 +149,7 @@ Page page = {.title = "What they drive", .opened = openGroups, .keepsRows = true
 
 void write(TextWriter &out) {
     const VehicleInfo *const info = chosenSource() == Source::Chosen ? infoOf(chosenModel()) : nullptr;
-    out.append(info ? nameOf(*info) : sourceNames[source]);
+    out.append(info ? RowText(Name{nameOf(*info)}) : RowText(sourceNames[source]));
 }
 
 const Feature feature = {.settings = settings, .init = init};

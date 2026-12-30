@@ -47,17 +47,15 @@ void MissionReplay::start(const MissionPart &part) {
     }
     menu::natives::missionFlagClear.call(part_.record, doneFlag);
     pending_[UndoneField] = readPart().isDone() ? 0 : 1;
-    char problem[40] = {};
-    TextWriter problemWriter(problem);
-    MissionConditions::of(part_).writeProblem(problemWriter);
-    char text[96];
-    TextWriter answer(text);
-    answer.append("The game offers it again. Go to its start");
-    if (problem[0] != '\0') {
-        answer.append(", but it ", static_cast<const char *>(problem));
-    }
-    answer.append(".");
-    showHelp(text);
+    showHelp([conditions = MissionConditions::of(part_)](TextWriter &out) {
+        if (conditions.fitsCharacter() && conditions.fitsHour()) {
+            out.write("The game offers it again. Go to its start.");
+        } else {
+            out.write("The game offers it again. Go to its start, but it ");
+            conditions.writeProblem(out);
+            out.append(".");
+        }
+    });
 }
 
 void MissionReplay::putBack() {
@@ -107,17 +105,17 @@ void MissionReplay::update() {
 
 void MissionReplay::writeStatus(TextWriter &out) {
     if (!isPending()) {
-        out.append("none");
+        out.write("none");
         return;
     }
     const MissionPart &part = readPart();
     const MissionConditions conditions = MissionConditions::of(part);
     if (part.isRunning) {
-        out.append("running");
+        out.write("running");
     } else if (!conditions.fitsCharacter() || !conditions.fitsHour()) {
         conditions.writeProblem(out);
     } else {
-        out.append(part.isWaiting ? "waits at its start" : "not now");
+        out.write(part.isWaiting ? "waits at its start" : "not now");
     }
 }
 

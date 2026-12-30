@@ -224,6 +224,7 @@ void openGroups(const Page & /*page*/) {
         .needs = needs<Inventory::weaponNeeds>,
         .above = &pickupItem,
         .extra = specialItems,
+        .areNames = true,
         .lastUsed = &lastWeapons,
         .factsOf = writeFacts,
     };
