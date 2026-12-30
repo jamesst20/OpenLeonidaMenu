@@ -103,7 +103,7 @@ constexpr Item customizeItems[] = {
 };
 
 constexpr Item plateItems[] = {
-    Choice("Plate text", plate::choice, plate::texts)
+    Choice("Plate text", plate::choice, Names::asTheyAre(plate::texts))
         .onConfirm(plate::useChoice)
         .needs(needs<plateNeeds>)
         .about("Cross puts it on the plates of your vehicle"),

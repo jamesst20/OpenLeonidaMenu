@@ -58,7 +58,7 @@ class MadeRows {
                 Choice(row.label, row.act, acts).with(&row).onConfirm(use).needs(needs<madeNeeds, natives::entityMove>);
         }
         if (rows_.isEmpty()) {
-            items_[used++] = Info("Nothing", [](TextWriter &out) { out.append("added yet"); });
+            items_[used++] = Info("Nothing", [](TextWriter &out) { out.write("added yet"); });
         }
         items_[used++] = Action("Look again", collectAgain).needs(needs<madeNeeds>).about("Fills this list again");
         items_[used++] = Action("Remove all of them", askToRemoveAll)
@@ -103,9 +103,8 @@ class MadeRows {
             showProblem("There is nothing to remove.");
             return;
         }
-        char text[96];
-        TextWriter(text).append("Objects, people and vehicles in this list: ", size, ". This can't be undone.");
-        ask("Remove all of them?", text, removeAll);
+        ask("Remove all of them?", {"Objects, people and vehicles in this list: {1}. This can't be undone.", size},
+            removeAll);
     }
 
     static void removeAll() {

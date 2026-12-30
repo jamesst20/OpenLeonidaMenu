@@ -154,9 +154,7 @@ class MyMusic {
             return true;
         }
         if (Music::stationCount() == 0) {
-            char text[96];
-            TextWriter(text).append("Put songs into ", files::music, " first.");
-            showProblem(text);
+            showProblem({"Put songs into {1} first.", files::music});
             return false;
         }
         if (state_ == State::Off) {
@@ -495,14 +493,14 @@ Page songsPage = {.title = "Choose a song", .opened = openSongs};
 
 void openSongs(const Page & /*page*/) {
     static constexpr Item none[] = {
-        Info("No songs", [](TextWriter &out) { out.append("in the folder"); }),
+        Info("No songs", [](TextWriter &out) { out.write("in the folder"); }),
     };
     const auto count = clamp<int32_t>(Music::songCount(), 0, mostSongRows);
     for (int32_t i = 0; i < count; i++) {
         const char *const artist = Music::songArtist(i);
-        songRowItems[i] = Action(Music::songTitle(i), playSong).id(Music::songName(i));
+        songRowItems[i] = Action(Name{Music::songTitle(i)}, playSong).id(Music::songName(i));
         if (artist[0] != '\0') {
-            songRowItems[i] = songRowItems[i].about(artist).foundBy(artist);
+            songRowItems[i] = songRowItems[i].about(Name{artist}).foundBy(artist);
         }
     }
     songsPage.items = count > 0 ? List<const Item>(songRowItems, count) : List<const Item>(none);
@@ -510,7 +508,7 @@ void openSongs(const Page & /*page*/) {
 
 constexpr Item items[] = {
     Toggle("My music on the radio", isOn).onChange(turnOnOrOff).about("Puts your own stations on the radio wheel"),
-    Choice("Station", stationChoice, stationNames)
+    Choice("Station", stationChoice, Names::asTheyAre(stationNames))
         .onChange([] { music.chooseStation(stationChoice); })
         .about("Each folder with songs is a station of its own"),
     Submenu("Choose a station", myStationsPage).about("With their pictures"),

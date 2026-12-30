@@ -81,6 +81,7 @@ void openGroups(const Page & /*page*/) {
                 spawnPed(entry.id);
             },
         .needs = needs<personNeeds>,
+        .areNames = true,
         .lastUsed = &lastPeds,
         .gameNameOf = guideNameOf,
     };

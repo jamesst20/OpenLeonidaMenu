@@ -597,6 +597,7 @@ void openModels(const Page & /*page*/) {
     models = {
         .groups = {peopleGroups.begin(), areKnown(playAsWholeNeeds) ? peopleGroups.size() : modelGroups},
         .choose = choose,
+        .areNames = true,
         .lastUsed = &lastCharacters,
         .gameNameOf = guideNameOf,
     };
@@ -705,6 +706,7 @@ void openFavourites(const Page & /*page*/) {
     catalog = {
         .groups = {&group, 1},
         .choose = choose,
+        .areNames = true,
     };
     catalog.openGroup(favouritesPage, 0);
     if (size == 0) {
@@ -753,6 +755,7 @@ void openOutfits(const Page & /*page*/) {
     outfits = {
         .groups = {&group, 1},
         .choose = wearReadyMade,
+        .areNames = true,
     };
     outfits.openGroup(outfitsPage, 0);
 }

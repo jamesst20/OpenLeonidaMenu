@@ -121,6 +121,7 @@ constexpr Setting settings[] = {
 namespace plate {
 
 int32_t choice;
+/* The texts here are the same in every language. */
 const char *const texts[] = {
     "HELLO",  "BOSS",     "KING",    "QUEEN",    "TURBO",    "DRIFT",    "TOO FAST",
     "SLOW",   "LATE",     "LUCKY 7", "NUMBER 1", "SUNSHINE", "BEACH",    "HOLIDAY",

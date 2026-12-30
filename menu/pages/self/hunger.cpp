@@ -37,9 +37,9 @@ void show() {
     TextWriter(foodText).append(food).append("%");
     TextWriter(restText).append(rest).append("%");
     const TextSpan spans[] = {
-        {.text = "Food  ", .size = small, .color = gray},
+        {.text = shownText("Food  "), .size = small, .color = gray},
         {.text = foodText, .size = large, .color = colorOf(food)},
-        {.text = "    Rest  ", .size = small, .color = gray},
+        {.text = shownText("    Rest  "), .size = small, .color = gray},
         {.text = restText, .size = large, .color = colorOf(rest)},
     };
     showOverlayText(box, spans);

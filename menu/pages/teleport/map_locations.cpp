@@ -195,7 +195,7 @@ void MapLocations::go(const Item &item) {
     locations.isLeaving_ = teleportToMark(isSame ? now.position : chosen.position());
 }
 
-const Item nothing[] = {Info("Nothing", [](TextWriter &out) { out.append("on the map"); })};
+const Item nothing[] = {Info("Nothing", [](TextWriter &out) { out.write("on the map"); })};
 
 } // namespace
 

@@ -80,7 +80,7 @@ void openGroup(const Page &page) {
     eachStandout(
         *shownGroups[&page - groupPages], namesOfLooks(), [](int32_t row, const VehicleLook &look, const char *name) {
             TextWriter(labels[row]).append(name);
-            standoutItems[row] = Action(labels[row], spawn).id(look.name).with(&look).needs(needs<vehicleNeeds>);
+            standoutItems[row] = Action(Name{labels[row]}, spawn).id(look.name).with(&look).needs(needs<vehicleNeeds>);
         });
 }
 

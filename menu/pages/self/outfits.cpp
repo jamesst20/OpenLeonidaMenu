@@ -2,6 +2,8 @@
 
 namespace {
 
+/* The names here are the same in every language. */
+
 /* `variant` is the game's own name for it. */
 constexpr OutfitName outfit(const char *name, const char *variant) {
     return {.name = name, .variant = ol::textKeyOf(variant)};

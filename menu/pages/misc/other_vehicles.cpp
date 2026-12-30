@@ -132,6 +132,7 @@ void openGroups(const Page & /*page*/) {
         .groups = {vehicleGroups().begin(), static_cast<int32_t>(lastOnRoads) + 1},
         .choose = choose,
         .above = &randomItem,
+        .areNames = true,
         .factsOf = [](PictureFacts &out,
                       const CatalogEntry &entry) { VehicleCard{.model = vehicleOf(entry)}.write(out); },
     };
@@ -144,7 +145,7 @@ Page newVehiclePage = {.title = "Their new vehicle", .opened = openGroups, .keep
 
 void writeNewVehicle(TextWriter &out) {
     const VehicleInfo *const info = infoOf(chosen);
-    out.append(info ? nameOf(*info) : "Random");
+    out.append(info ? RowText(Name{nameOf(*info)}) : "Random");
 }
 
 void changeVehicles(NearbyPick &pick) {

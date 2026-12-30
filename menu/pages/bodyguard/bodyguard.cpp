@@ -445,18 +445,24 @@ void chooseModel(const CatalogEntry &entry) {
     model = &entry;
     putModel(savedModel, 0, entry.id);
     randomModels = false;
-    showHelp(personName(entry.id));
+    showHelp(Name{personName(entry.id)});
 }
 
 void writeModel(TextWriter &out) {
-    out.append(model && !randomModels ? personName(model->id) : "Random");
+    out.append(model && !randomModels ? RowText(Name{personName(model->id)}) : "Random");
 }
 
 extern Page modelPage;
 
 void openModels(const Page & /*page*/) {
     static Catalog models;
-    models = {.groups = peopleGroups, .choose = chooseModel, .lastUsed = &lastModels, .gameNameOf = guideNameOf};
+    models = {
+        .groups = peopleGroups,
+        .choose = chooseModel,
+        .areNames = true,
+        .lastUsed = &lastModels,
+        .gameNameOf = guideNameOf,
+    };
     models.open(modelPage);
 }
 

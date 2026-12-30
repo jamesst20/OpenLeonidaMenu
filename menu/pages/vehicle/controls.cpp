@@ -146,9 +146,9 @@ void frame() {
 
 void writeDoor(TextWriter &out) {
     if (door == 0) {
-        out.append("All doors");
+        out.write("All doors");
     } else {
-        out.append("Door ", door);
+        out.write("Door {1}", door);
     }
 }
 

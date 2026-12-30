@@ -128,17 +128,15 @@ bool teach(CodeName code) {
 }
 
 void tell(const Safe &safe, const char *news) {
-    char text[160];
-    TextWriter out(text);
-    if (const char *const name = nameOfSafeAt(objectPosition(safe.object))) {
-        out.append(name, ": ");
-    }
-    out.append("The code is ");
+    const char *const name = nameOfSafeAt(objectPosition(safe.object));
+    char code[16];
+    TextWriter digits(code);
     for (int32_t i = 0; i < safe.digits.count; i++) {
-        out.append(safe.digits.digits[i]);
+        digits.append(safe.digits.digits[i]);
     }
-    out.append(". ", news);
-    showHelp(text);
+    showHelp([&](TextWriter &out) {
+        out.append(name ? name : "", name ? ": " : "").write("The code is {1}.", code).append(" ", MenuText{news});
+    });
 }
 
 } // namespace

@@ -7,6 +7,8 @@
 
 namespace jumps {
 
+/* The names here are the same in every language. */
+
 inline constexpr ol::CatalogEntry stunt[] = {
     place("7777 Ocean Beach Parking", 1422.0F, 1313.3F, 37.0F),
     place("Abandoned Radio Station", -7453.8F, 3245.6F, 42.6F),

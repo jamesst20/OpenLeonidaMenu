@@ -148,7 +148,7 @@ void openGroup(const Page &page) {
     const MapGroup &group = mapGroups[static_cast<int32_t>(&page - groupPages)];
     for (int32_t i = 0; i < group.count; i++) {
         const HiddenMap &map = hiddenMaps[group.first + i];
-        mapItems[i] = Action(map.name, load).with(&map).needs(mapNeeds);
+        mapItems[i] = Action(Name{map.name}, load).with(&map).needs(mapNeeds);
     }
 }
 
