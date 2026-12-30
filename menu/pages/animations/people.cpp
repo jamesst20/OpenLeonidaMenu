@@ -1,103 +1,218 @@
 #include "animations/people.hpp"
 
-#include "bodyguard/bodyguard.hpp"
+#include "common/entity_data.hpp"
 #include "common/fixed_list.hpp"
+#include "who/who.hpp"
 
 using namespace ol;
 
 namespace animated {
 
-int32_t playOn;
-int32_t radius;
-
 namespace {
 
-FixedList<Person, 32> people; /* who plays one */
+who::People chosen;
+FixedList<Person, 2> pair;
 
-void addPerson(const Person &person) {
-    if (person.isOut() && !person.vehicle() && !person.isAnimal() && person.isAlive()) {
-        people.add(person);
+/* Whether somebody does one of the things to do, which may be one of their own. */
+bool doesThing(const Person &person) {
+    constexpr uintptr_t firstList = 0x650;
+    constexpr uintptr_t secondList = 0x660;
+    constexpr uint32_t thingToDo = 0xa4;
+    auto *const find =
+        menu::addresses::taskFind.function<uintptr_t(uintptr_t first, uintptr_t second, uint32_t kind, bool inBoth)>();
+    const uintptr_t tasks = person ? dataOf(person, menu::addresses::personTasks) : 0;
+    return find && tasks &&
+           find(memory::readPointer(tasks + firstList), memory::readPointer(tasks + secondList), thingToDo, true) != 0;
+}
+
+/* Everybody who got an animation and was not stopped yet. */
+class Players {
+  public:
+    /* Whoever plays one already stops first. */
+    void add(const Person &person, const Doing &doing) {
+        stop(person);
+        if (people_.isFull()) {
+            forgetGone();
+        }
+        if (people_.isFull()) {
+            people_.remove(0);
+        }
+        people_.add({
+            .person = person,
+            .doing = doing,
+            .askedAt = frameNumber(),
+            .isEndingLast = doesThing(person),
+        });
     }
-}
 
-void addNear(float distance) {
-    eachNear(EntityKind::Person, distance, [](const Entity &entity) { addPerson(entity.asPerson()); });
-}
+    void stop(const Person &person) {
+        const int32_t place = placeOf(person);
+        if (place >= 0) {
+            person.stop();
+            people_.remove(place);
+        }
+    }
 
-void keepNearest() {
-    const Vec3 center = Player::current().position();
-    Person nearest;
-    float best = 0.0F;
-    for (const Person &person : people) {
-        const float distance = center.distanceSquared(person.position());
-        if (!nearest || distance < best) {
+    void stopAll() {
+        for (const Playing &each : people_) {
+            if (each.person) {
+                each.person.stop();
+            }
+        }
+        forget();
+    }
+
+    void forget() { people_.clear(); }
+
+    /* Call it in every frame. */
+    void update() {
+        for (Playing &each : people_) {
+            if (each.doing.thing) {
+                each.update();
+            }
+        }
+    }
+
+    [[nodiscard]] Doing doingOf(const Person &person) const {
+        const int32_t index = placeOf(person);
+        return index < 0 || people_[index].isOver ? Doing{} : people_[index].doing;
+    }
+
+  private:
+    struct Playing {
+        Person person;
+        Doing doing;
+        uint32_t askedAt = 0;
+        bool isEndingLast = false; /* they still get up from what they did before */
+        bool hasBegun = false;
+        bool isOver = false;
+
+        void update() {
+            constexpr uint32_t longestStart = 600; /* frames; it takes them some seconds to begin */
+            const bool isBusy = doesThing(person);
+            isEndingLast = isEndingLast && isBusy;
+            hasBegun = hasBegun || (isBusy && !isEndingLast);
+            isOver = !isBusy && (hasBegun || frameNumber() - askedAt > longestStart);
+        }
+    };
+
+    /* -1 for somebody who has none. */
+    [[nodiscard]] int32_t placeOf(const Person &person) const {
+        for (int32_t i = 0; i < people_.size(); i++) {
+            if (people_[i].person == person) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    void forgetGone() {
+        for (int32_t i = people_.size() - 1; i >= 0; i--) {
+            const Person &person = people_[i].person;
+            if (!person || !person.isAlive()) {
+                people_.remove(i);
+            }
+        }
+    }
+
+    FixedList<Playing, 2 * LockedChoice::most> people_;
+};
+
+Players players;
+
+Person nearestPerson() {
+    constexpr float reach = 15.0F; /* metres */
+    static Person nearest;
+    static float best;
+    nearest = {};
+    best = reach;
+    eachNear(EntityKind::Person, reach, [](const Entity &entity) {
+        const Person person = entity.asPerson();
+        const float distance = person.distanceTo(Player::current());
+        if (mayPlay(person) && distance <= best) {
             nearest = person;
             best = distance;
         }
-    }
-    people.clear();
-    if (nearest) {
-        people.add(nearest);
-    }
+    });
+    return nearest;
 }
 
 } // namespace
 
-void stopPeople() {
-    for (const Person &person : people) {
-        if (person) {
-            person.stop();
+bool mayPlay(const Person &person) {
+    return person.isOut() && !person.vehicle() && !person.isAnimal() && person.isAlive();
+}
+
+void choosePeople() {
+    chosen = who::others();
+    if (who::isPlayer()) {
+        chosen.add(Player::current());
+    }
+}
+
+List<const Person> readyPeople(const Doing &next) {
+    for (int32_t i = chosen.size() - 1; i >= 0; i--) {
+        if (!mayPlay(chosen[i])) {
+            chosen.remove(i);
         }
     }
-    people.clear();
-}
-
-List<const Person> choosePeople() {
-    constexpr float nearestRadius = 50.0F;
-    stopPeople();
-    switch (playOn) {
-    case target::me:
-        addPerson(Player::current());
-        break;
-    case target::nearest:
-        addNear(nearestRadius);
-        keepNearest();
-        break;
-    case target::everybody:
-        addNear(static_cast<float>(radius));
-        break;
-    case target::guards:
-        eachGuard(addPerson);
-        break;
-    default:
-        break;
+    for (const Person &person : chosen) {
+        players.add(person, next);
     }
-    return {people.begin(), people.size()};
+    return {chosen.begin(), chosen.size()};
 }
 
-List<const Person> choosePair() {
-    constexpr float pairRadius = 15.0F;
-    stopPeople();
-    addNear(pairRadius);
-    keepNearest();
+List<const Person> readyPair() {
     const Person player = Player::current();
-    if (people.isEmpty() || player.vehicle()) {
-        people.clear();
+    const Person partner = nearestPerson();
+    pair.clear();
+    if (!partner || !mayPlay(player)) {
         return {};
     }
-    const Person partner = people[0];
-    people.clear();
-    addPerson(player);
-    addPerson(partner);
-    return {people.begin(), people.size()};
+    const Person both[] = {player, partner};
+    for (const Person &person : both) {
+        pair.add(person);
+        players.add(person, {});
+    }
+    return {pair.begin(), pair.size()};
 }
 
-Person firstOfPeople() {
-    return people.isEmpty() ? Person() : people[0];
+Doing doingOf(const Person &person) {
+    return players.doingOf(person);
 }
 
-void forgetPeople() {
-    people.clear();
+void explainNobody() {
+    showProblem(who::isNobody ? "Nobody is chosen." : "There is nobody on foot to do it.");
+}
+
+void stopPeople() {
+    if (who::isPlayer()) {
+        players.stop(Player::current());
+    }
+    for (const Person &person : who::others()) {
+        players.stop(person);
+    }
+}
+
+void stopPair() {
+    for (const Person &person : pair) {
+        players.stop(person);
+    }
+    pair.clear();
+}
+
+void update() {
+    players.update();
+}
+
+void stopEverybody() {
+    players.stopAll();
+}
+
+void forgetEverybody() {
+    players.forget();
+    pair.clear();
+    chosen.clear();
 }
 
 } // namespace animated
