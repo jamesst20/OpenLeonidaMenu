@@ -25,9 +25,11 @@ static_assert(count(waveNames) == count(waveChanges) + 2, "one name for each, an
 /* --- The color ------------------------------------------------------------------------------- */
 
 int32_t color;
+uint32_t ownColor;
 
 constexpr const char *colorNames[] = {
-    "Natural", "Crystal clear", "Turquoise", "Deep blue", "Green", "Muddy", "Red", "Purple", "Milky", "Black", nullptr,
+    "Natural", "Crystal clear", "Turquoise", "Deep blue", "Green",      "Muddy",
+    "Red",     "Purple",        "Milky",     "Black",     "Own colour", nullptr,
 };
 
 /* How much of red, green and blue the water swallows, and how much it throws back. */
@@ -47,11 +49,30 @@ constexpr WaterColor colors[] = {
     {.swallowed = {1.0F, 1.0F, 1.0F}, .scattered = {400.0F, 400.0F, 400.0F}},
     {.swallowed = {400.0F, 400.0F, 400.0F}, .scattered = {1.0F, 1.0F, 1.0F}},
 };
-static_assert(count(colorNames) == count(colors) + 2, "one name for each, and Natural");
+constexpr int32_t ownChoice = count(colors) + 1;
+static_assert(count(colorNames) == ownChoice + 2, "one name for each, and Natural");
+
+/* Water that throws back as much of each channel as the color has of it. */
+WaterColor waterOf(uint32_t shown) {
+    constexpr float thickness = 200.0F; /* so that little of the ground is seen */
+    constexpr float least = 1.0F;
+    const auto [red, green, blue] = channelsOf(shown);
+    const auto scatter = [](uint8_t channel) { return least + (thickness * static_cast<float>(channel) / 255.0F); };
+    const auto swallow = [](uint8_t channel) {
+        return least + (thickness * static_cast<float>(255 - channel) / 255.0F);
+    };
+    return {
+        .swallowed = {swallow(red), swallow(green), swallow(blue)},
+        .scattered = {scatter(red), scatter(green), scatter(blue)},
+    };
+}
 
 /* About how it looks: the part of the light that comes back out of deep water. Clear water has no color of its own. */
 uint32_t waterSample(const Item & /*item*/) {
     constexpr int32_t clear = 1;
+    if (color == ownChoice) {
+        return ownColor;
+    }
     if (color <= clear) {
         return noColor;
     }
@@ -146,7 +167,7 @@ void frame() {
         waveChanges[i].update(waves == i + 1);
     }
     if (color != 0) {
-        showColor(colors[color - 1]);
+        showColor(color == ownChoice ? waterOf(ownColor) : colors[color - 1]);
     } else {
         colorChange.hide(waterNumber(0, 0.0F));
     }
@@ -155,6 +176,7 @@ void frame() {
 constexpr Setting settings[] = {
     {"waves", waves, waveNames, 0},
     {"water_color", color, colorNames, 0},
+    {"water_own_color", ownColor, 0x00A0C8},
     {"water_level", height, heightRange},
     {"water_field_size", fieldSize, fieldRange},
 };
@@ -164,6 +186,10 @@ constexpr const OffsetId *waterNeeds = needs<borrowedChangeNeeds, menu::values::
 constexpr Item items[] = {
     Choice("Waves", waves, waveNames).needs(waterNeeds).about("How high the waves are"),
     Choice("Water colour", color, colorNames).color(waterSample).needs(waterNeeds).about("How the water looks"),
+    ColorPicker("Own water colour", ownColor)
+        .partOf([] { return color == ownChoice; })
+        .needs(waterNeeds)
+        .about("In the sun and from above it may look a little different"),
     Number("Water level", height, heightRange, " m")
         .shows(firstIs<"Normal">)
         .needs(needs<menu::natives::waterHeight>)

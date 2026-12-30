@@ -91,6 +91,7 @@ bool repeat;
 float repeatEvery; /* seconds */
 int32_t scale;     /* percent */
 int32_t color;
+uint32_t ownColor;
 int32_t bodyEffect;
 int32_t wheelEffect;
 int32_t exhaustEffect;
@@ -109,6 +110,16 @@ Entity aimed;       /* the last person, vehicle or object the player aimed at */
 bool isBurstWanted; /* it is shown when its file is there */
 bool isPlaceWanted;
 float sinceBurst;
+
+/* Those of the base and one more. */
+constexpr const char *colorNames[] = {
+    "Natural", "Red", "Green", "Blue", "Purple", "Gold", "Rainbow", "Own colour", nullptr,
+};
+constexpr int32_t ownChoice = count(colorNames) - 2;
+
+uint32_t shownOwnColor() {
+    return color == ownChoice ? ownColor : noColor;
+}
 
 const Particle *chosen(int32_t choice) {
     return choice > 0 ? &loops[choice - 1] : nullptr;
@@ -179,7 +190,7 @@ void popExhaust(const Vehicle &vehicle) {
 
 void updateExhaust(const Vehicle &vehicle) {
     const bool isOn = exhaustEffect > backfire && (exhaustEffect != coalRoll || padInput().isHeld(buttons::r2));
-    exhaustLoop.update(isOn ? &exhausts[exhaustEffect - 1] : nullptr, vehicle, effectScale(), color);
+    exhaustLoop.update(isOn ? &exhausts[exhaustEffect - 1] : nullptr, vehicle, effectScale(), color, shownOwnColor());
     if (exhaustEffect == backfire && vehicle) {
         popExhaust(vehicle);
     }
@@ -190,7 +201,7 @@ class PlacedEffects {
   public:
     void add(const Particle &particle, const Vec3 &position) {
         stopParticle(numbers_[next_]);
-        numbers_[next_] = placeParticle(particle, position, effectScale(), color);
+        numbers_[next_] = placeParticle(particle, position, effectScale(), color, shownOwnColor());
         next_ = (next_ + 1) % count(numbers_);
     }
 
@@ -234,11 +245,11 @@ void frame() {
         placeHere();
     }
     const Vehicle vehicle = player.vehicle();
-    bodyLoop.update(chosen(bodyEffect), player, effectScale(), color);
-    riderLoop.update(ghostRider ? &fire : nullptr, player, effectScale(), color);
-    wheelLoop.update(ghostRider ? &fire : chosen(wheelEffect), vehicle, effectScale(), color);
-    vehicleLoop.update(chosen(vehicleEffect), vehicle, effectScale(), color);
-    aimedLoop.update(chosen(aimedEffect), aimed, effectScale(), color);
+    bodyLoop.update(chosen(bodyEffect), player, effectScale(), color, shownOwnColor());
+    riderLoop.update(ghostRider ? &fire : nullptr, player, effectScale(), color, shownOwnColor());
+    wheelLoop.update(ghostRider ? &fire : chosen(wheelEffect), vehicle, effectScale(), color, shownOwnColor());
+    vehicleLoop.update(chosen(vehicleEffect), vehicle, effectScale(), color, shownOwnColor());
+    aimedLoop.update(chosen(aimedEffect), aimed, effectScale(), color, shownOwnColor());
     updateExhaust(vehicle);
 }
 
@@ -255,7 +266,8 @@ const Setting settings[] = {
     {"fx_vehicle", vehicleEffect, loopNames, 0},
     {"fx_size", scale, scaleRange},
     {"fx_seconds", repeatEvery, repeatRange},
-    {"fx_color", color, particleColors, 0},
+    {"fx_color", color, colorNames, 0},
+    {"fx_own_color", ownColor, 0x00E5FF},
 };
 
 constexpr const OffsetId *effectNeeds = needs<particleNeeds>;
@@ -275,10 +287,14 @@ constexpr Item moreParticleItems[] = {
         .foundBy("looped fx car")
         .needs(effectNeeds)
         .about("Stays on it until you choose Off"),
-    Choice("Colour of the effects", color, particleColors)
-        .color([](const Item & /*item*/) { return particleColorAt(color); })
+    Choice("Colour of the effects", color, colorNames)
+        .color([](const Item & /*item*/) { return color == ownChoice ? ownColor : particleColorAt(color); })
         .needs(needs<natives::particleColor>)
         .about("For effects that stay; not every one can change its colour"),
+    ColorPicker("Own effect colour", ownColor)
+        .partOf([] { return color == ownChoice; })
+        .needs(needs<natives::particleColor>)
+        .about("Effects that you left somewhere keep the one they had"),
     Choice("Leave an effect here", placedEffect, loopNames)
         .foundBy("place looped fx")
         .onConfirm([] { isPlaceWanted = true; })

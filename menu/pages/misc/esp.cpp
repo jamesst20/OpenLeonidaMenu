@@ -23,6 +23,7 @@ bool showHealth;
 bool showWeapons;
 int32_t linesFrom;
 int32_t color;
+uint32_t ownColor;
 int32_t thickness; /* on the stage */
 int32_t range;     /* metres */
 int32_t mostMarks = 1;
@@ -30,7 +31,7 @@ int32_t mostMarks = 1;
 constexpr const char *lineNames[] = {"Off", "From the top", "From the middle", "From the bottom", nullptr};
 
 constexpr const char *colorNames[] = {
-    "By kind", "Friend or enemy", "White", "Red", "Green", "Blue", "Yellow", "Pink", nullptr,
+    "By kind", "Friend or enemy", "White", "Red", "Green", "Blue", "Yellow", "Pink", "Own colour", nullptr,
 };
 constexpr uint32_t colors[] = {
     0xF2F2F2, 0xFF4040, 0x40E060, 0x4090FF, 0xFFD040, 0xFF60C0,
@@ -40,10 +41,11 @@ namespace colorChoice {
 
 constexpr int32_t bySide = 1;
 constexpr int32_t firstColor = 2;
+constexpr int32_t own = firstColor + count(colors);
 
 } // namespace colorChoice
 
-static_assert(count(colorNames) == count(colors) + colorChoice::firstColor + 1, "one name for each colour");
+static_assert(count(colorNames) == colorChoice::own + 2, "one name for each colour");
 
 /* --- What to mark ---------------------------------------------------------------------------- */
 
@@ -84,11 +86,17 @@ Vec3 center;
 
 /* Only for a choice that is the same for all. */
 uint32_t chosenColor(const Item & /*item*/) {
+    if (color == colorChoice::own) {
+        return ownColor;
+    }
     return color >= colorChoice::firstColor ? colors[color - colorChoice::firstColor] : noColor;
 }
 
 /* `usual` is the colour for its kind. */
 uint32_t colorOf(const Entity &entity, uint32_t usual) {
+    if (color == colorChoice::own) {
+        return ownColor;
+    }
     if (color >= colorChoice::firstColor) {
         return colors[color - colorChoice::firstColor];
     }
@@ -246,7 +254,7 @@ constexpr Setting settings[] = {
     {"esp_weapons", showWeapons, false},    {"esp_lines", linesFrom, lineNames, 0},
     {"esp_color", color, colorNames, 0},    {"esp_thickness", thickness, thicknessRange},
     {"esp_most", mostMarks, mostRange},     {"esp_glow", showGlow, false},
-    {"esp_glow_hidden", onlyHidden, false},
+    {"esp_glow_hidden", onlyHidden, false}, {"esp_own_color", ownColor, 0x00E5FF},
 };
 
 constexpr const OffsetId *barNeeds = needs<screenBoxNeeds>;
@@ -258,6 +266,10 @@ bool marksSomething() {
 
 bool isGlowOn() {
     return marksSomething() && showGlow;
+}
+
+bool hasOwnColor() {
+    return marksSomething() && color == colorChoice::own;
 }
 
 constexpr Item items[] = {
@@ -314,6 +326,7 @@ constexpr Item items[] = {
         .partOf(marksSomething)
         .color(chosenColor)
         .about("By kind: another colour for people, animals and vehicles"),
+    ColorPicker("Own colour", ownColor).partOf(hasOwnColor).about("For everything that is marked"),
     Number("Thickness", thickness, thicknessRange)
         .partOf(marksSomething)
         .needs(barNeeds)
