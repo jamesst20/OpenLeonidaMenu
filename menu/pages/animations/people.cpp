@@ -61,6 +61,18 @@ class Players {
         }
     }
 
+    int32_t activeCount() {
+        forgetGone();
+        return people_.size();
+    }
+
+    [[nodiscard]] Active activeAt(int32_t index) const {
+        if (index < 0 || index >= people_.size()) {
+            return {};
+        }
+        return {.person = people_[index].person, .doing = people_[index].doing};
+    }
+
     [[nodiscard]] Doing doingOf(const Person &person) const {
         const int32_t index = placeOf(person);
         return index < 0 || people_[index].isOver ? Doing{} : people_[index].doing;
@@ -97,14 +109,16 @@ class Players {
     void forgetGone() {
         for (int32_t i = people_.size() - 1; i >= 0; i--) {
             const Person &person = people_[i].person;
-            if (!person || !person.isAlive()) {
+            if (!person || !person.isAlive() || people_[i].isOver) {
                 people_.remove(i);
             }
         }
     }
 
-    FixedList<Playing, 2 * LockedChoice::most> people_;
+    FixedList<Playing, mostActive> people_;
 };
+
+static_assert(mostActive >= 2 * LockedChoice::most, "room for everyone in who");
 
 Players players;
 
@@ -138,6 +152,41 @@ void choosePeople() {
     }
 }
 
+void chooseThese(List<const Person> people) {
+    chosen.clear();
+    for (const Person &person : people) {
+        if (!chosen.add(person)) {
+            break;
+        }
+    }
+}
+
+void addPlaying(const Person &person, const Doing &doing) {
+    players.add(person, doing);
+}
+
+void stopThese(List<const Person> people) {
+    for (const Person &person : people) {
+        players.stop(person);
+    }
+}
+
+void stopOne(const Person &person) {
+    players.stop(person);
+}
+
+int32_t activeCount() {
+    return players.activeCount();
+}
+
+Active activeAt(int32_t index) {
+    return players.activeAt(index);
+}
+
+Person nearestPersonOnFoot() {
+    return nearestPerson();
+}
+
 List<const Person> readyPeople(const Doing &next) {
     for (int32_t i = chosen.size() - 1; i >= 0; i--) {
         if (!mayPlay(chosen[i])) {
@@ -150,9 +199,12 @@ List<const Person> readyPeople(const Doing &next) {
     return {chosen.begin(), chosen.size()};
 }
 
-List<const Person> readyPair() {
+List<const Person> readyPairWith(const Person &preferred) {
+    constexpr float reach = 15.0F; /* metres */
     const Person player = Player::current();
-    const Person partner = nearestPerson();
+    const bool usePreferred =
+        preferred && preferred != player && mayPlay(preferred) && preferred.distanceTo(player) <= reach;
+    const Person partner = usePreferred ? preferred : nearestPerson();
     pair.clear();
     if (!partner || !mayPlay(player)) {
         return {};
@@ -163,6 +215,10 @@ List<const Person> readyPair() {
         players.add(person, {});
     }
     return {pair.begin(), pair.size()};
+}
+
+List<const Person> readyPair() {
+    return readyPairWith({});
 }
 
 Doing doingOf(const Person &person) {

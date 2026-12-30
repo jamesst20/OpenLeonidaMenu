@@ -1,3 +1,4 @@
+#include "adult/adult.hpp"
 #include "common/arming.hpp"
 #include "common/fight.hpp"
 #include "common/people.hpp"
@@ -243,7 +244,39 @@ void follow(const Entity &entity, bool on) {
     }
 }
 
+void stripPeople() {
+    adult::beginStripBatch();
+    pick.each([](const Entity &entity) { adult::stripEntity(entity, true); });
+    adult::finishStripBatch();
+}
+
+void dressPeople() {
+    const NearbyPick::Entities chosen = pick.chosen();
+    if (chosen.isEmpty()) {
+        showProblem("There is nothing nearby to use this on.");
+        return;
+    }
+    int32_t restored = 0;
+    for (const Entity &entity : chosen) {
+        if (adult::dressEntity(entity)) {
+            restored++;
+        }
+    }
+    if (restored == 0) {
+        showProblem("There are no clothes to put back.");
+    }
+}
+
+void stripSwitch(const Entity &entity, bool on) {
+    if (on) {
+        adult::stripEntityForLoop(entity);
+    } else {
+        adult::clearLoopStripHistory();
+    }
+}
+
 constexpr uint32_t walkFrames = 45;
+constexpr uint32_t stripFrames = 30;
 
 constinit NearbySwitch frozen(pick, [](const Entity &entity, bool on) { entity.setFrozen(on); });
 constinit NearbySwitch invincible(pick, [](const Entity &entity, bool on) { entity.setInvincible(on); });
@@ -251,8 +284,9 @@ constinit NearbySwitch invisible(pick, nearbyActs::setInvisible);
 constinit NearbySwitch ducking(pick, duck, NearbySwitch::onlyOnce);
 constinit NearbySwitch coming(pick, comeToPlayer, walkFrames);
 constinit NearbySwitch following(pick, follow, NearbySwitch::onlyOnce);
+constinit NearbySwitch stripping(pick, stripSwitch, stripFrames);
 
-NearbySwitch *const switches[] = {&frozen, &invincible, &invisible, &ducking, &coming, &following};
+NearbySwitch *const switches[] = {&frozen, &invincible, &invisible, &ducking, &coming, &following, &stripping};
 
 /* --- The page -------------------------------------------------------------------------------- */
 
@@ -316,6 +350,15 @@ constexpr Item items[] = {
     action<pick, bring>("Teleport to me",
                         needs<nearbyPick::needed, natives::entitySetPosition, menu::natives::pedLeaveVehicle>),
     action<pick, revive>("Revive", needs<nearbyPick::needed, Person::reviveNeeds>).about("The dead stand up again"),
+    Action("Strip", stripPeople)
+        .foundBy("naked")
+        .needs(needs<nearbyPick::needed, Clothes::needs>)
+        .about("Takes off all clothes of the marked person or of all nearby people"),
+    Action("Put clothes back", dressPeople)
+        .needs(needs<nearbyPick::needed, Clothes::needs>)
+        .about("Puts back the clothes worn before Strip"),
+    NearbySwitch::item<stripping>("Strip (loop)", needs<nearbyPick::needed, Clothes::needs>)
+        .about("Strips them as they appear, so they stay undressed"),
     action<pick, nearbyActs::remove>("Remove", needs<nearbyPick::needed, Entity::removeNeeds>)
         .about("Takes them out of the world"),
 };

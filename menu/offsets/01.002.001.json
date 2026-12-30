@@ -183,6 +183,17 @@
     "relationship_set_tier": { "uid": "0x3f29bc097139e9e0", "address": "0x70ae8e0" },
     "relationship_set_max": { "uid": "0xb73a05abff4ed420", "address": "0x70af240" },
     "relationship_set_min": { "uid": "0x2a5fb5ebf1cd7145", "address": "0x70af1e0" },
+    "relationship_state": { "uid": "0x079cc8acd422f8fd", "address": "0x70af730" },
+    "relationship_gain": { "uid": "0x47843b2f01e68d8c", "address": "0x70ade50" },
+    "condition_active": { "uid": "0xd0d3fdb70a5fee95", "address": "0x6f25b40" },
+    "condition_clear": { "uid": "0x622c67ff3c2bdb16", "address": "0x6f25e50" },
+    "location_closest": { "uid": "0xd55cef67e43d72eb", "address": "0x6f39500", "note": "coords, radius, type, flag" },
+    "location_place": { "uid": "0x47bc079321f54746", "address": "0x6f358b0" },
+    "stat_mode_active": { "uid": "0x964673ca0a45364f", "address": "0x70bec10" },
+    "ped_drunk_level": { "uid": "0xbc408ba01ca9b0aa", "address": "0x703db70" },
+    "ped_clear_drunk": { "uid": "0x11f9f41c1a1c8e20", "address": "0x703a050" },
+    "partner_ped": { "uid": "0xda47d31e9be29968", "address": "0x707c390", "note": "Jason or Lucia, whoever is not played" },
+    "set_waypoint": { "uid": "0x43d5f41aed047ff0", "address": "0x71165a0", "note": "x, y, z, 0" },
     "ped_set_focus": { "uid": "0x74c5d2daf356c98e", "address": "0x7087cb0", "note": "from 0 to 1" },
     "ped_set_sweat": { "uid": "0xa69c82e0d84fbfa0", "address": "0x7036ad0", "note": "from 0 to 1, or -1 for the game's own" },
     "part_list_open": { "uid": "0xf3c87e2f9f2ff6b1", "address": "0x6faefa0", "note": "a list of clothes and body parts to put on" },
@@ -264,7 +275,14 @@
     "radio_headphones_on": { "uid": "0x5b3f2fc4b516fabc", "address": "0x6eda010", "note": "whether the radio that the player carries plays" },
     "radio_request_for": { "uid": "0x334fa1e99a0a0520", "address": "0x6edc610", "note": "a vehicle; the same as radio_request for that one" },
     "vehicle_item": { "uid": "0xde8970004f3df5de", "address": "0x71a72f0", "note": "how a vehicle is known as an item, or 0" },
-    "item_variant": { "uid": "0x3b68cceb6494ceb8", "address": "0x71bd650", "note": "from such an item to the look that is saved of it, or 0" }
+    "item_variant": { "uid": "0x3b68cceb6494ceb8", "address": "0x71bd650", "note": "from such an item to the look that is saved of it, or 0" },
+    "interaction_group_add": { "uid": "0x4c941fa2c85614fe", "address": "0x709f050", "note": "registers a group of L2 prompt options on an entity" },
+    "interaction_group_remove": { "uid": "0xd00bbc05ba38c563", "address": "0x709f650" },
+    "interaction_option_add": { "uid": "0xa484b343073abc02", "address": "0x709e180", "note": "group, verb hash; gives an option handle" },
+    "interaction_option_text": { "uid": "0xda932caee92f54fb", "address": "0x70a7ff0", "note": "option, text holder whose +0x18 vtable[8](1) returns the label" },
+    "interaction_option_enable": { "uid": "0x1e2183cfa8476a5b", "address": "0x70a4220" },
+    "interaction_option_exists": { "uid": "0xbf3072e0cffae89e", "address": "0x709d9d0" },
+    "interaction_option_done": { "uid": "0xbbcac00c33d6cc3c", "address": "0x709fff0" }
   },
 
   "addresses": {

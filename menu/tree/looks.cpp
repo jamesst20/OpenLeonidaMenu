@@ -38,7 +38,7 @@ constexpr Part looksParts[] = {
     savedOutfitRows,
     who::forPlayer(
         Submenu("Be somebody else", modelPage).foundBy("model ped swap").about("Play as any other person or animal")),
-    who::forPlayer(Submenu("Adult", playerAdultPage).icon(icons::person)),
+    who::forEverybody(Submenu("Adult", playerAdultPage).icon(icons::person)),
     who::forPlayer(Section("Options")),
     outfitOptionRows,
     resetOutfitRows,

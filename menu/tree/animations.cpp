@@ -21,7 +21,7 @@ constexpr Part animationsParts[] = {
     favouriteClipRows,
     who::forPlayer(Submenu("Face & walk", facePage).about("The mood on your face, and how you walk")),
     walkToWaypointRows,
-    who::forPlayer(Submenu("Adult", adultAnimationsPage).icon(icons::person)),
+    who::forEverybody(Submenu("Adult", adultAnimationsPage).icon(icons::person)),
     Section("Options"),
     clipOptionRows,
 };

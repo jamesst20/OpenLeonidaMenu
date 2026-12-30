@@ -118,15 +118,15 @@ void openThings(const Page & /*page*/) {
 /* --- Face and walk --------------------------------------------------------------------------- */
 
 constexpr const char *faceNames[] = {
-    "Normal",  "Angry",    "Furious", "Agitated", "Anxious", "Brave", "Curious",   "Excited",
-    "Nervous", "Panicked", "Sad",     "Scared",   "Shocked", "Tired", "Exhausted", nullptr,
+    "Normal",   "Angry", "Furious", "Agitated", "Anxious", "Brave",     "Curious",      "Excited", "Nervous",
+    "Panicked", "Sad",   "Scared",  "Shocked",  "Tired",   "Exhausted", "Sexy (Lucia)", nullptr,
 };
 constexpr uint32_t faces[] = {
     textKeyOf("default_angry"),   textKeyOf("default_furious"),   textKeyOf("default_agitated"),
     textKeyOf("default_anxious"), textKeyOf("default_brave"),     textKeyOf("default_curious"),
     textKeyOf("default_excited"), textKeyOf("default_nervous"),   textKeyOf("default_panic"),
     textKeyOf("default_sad"),     textKeyOf("default_scared"),    textKeyOf("default_shocked"),
-    textKeyOf("default_tired"),   textKeyOf("default_exhausted"),
+    textKeyOf("default_tired"),   textKeyOf("default_exhausted"), 0xd089ddca,
 };
 static_assert(count(faceNames) == count(faces) + 2, "one name for each face");
 
