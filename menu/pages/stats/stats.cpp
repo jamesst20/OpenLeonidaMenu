@@ -127,8 +127,8 @@ constexpr Setting settings[] = {
 constexpr const OffsetId *moneyNeeds = needs<Player::moneyNeeds>;
 
 constexpr Item characterItems[] = {
-    Submenu("Jason", jasonPage).icon(icons::letterJ),
-    Submenu("Lucia", luciaPage).icon(icons::letterL),
+    Submenu("Jason", jasonPage).icon(icons::letterJ).about("Health, stamina, fitness, body and profile"),
+    Submenu("Lucia", luciaPage).icon(icons::letterL).about("Health, stamina, fitness, body and profile"),
     Choice("Relationship", relationship::tier, relationship::tierNames)
         .icons(relationship::tierIcons)
         .onChange(relationship::changeTier)
@@ -161,17 +161,17 @@ constexpr Item cashItems[] = {
 };
 
 constexpr Item bankItems[] = {
-    Choice("Add bank", amount, amountNames)
+    Choice("Add to the bank", amount, amountNames)
         .withoutPosition()
         .onConfirm([] { deposit.start(Account::Bank, amounts[amount]); })
         .needs(moneyNeeds)
         .about("Cross adds this much; large amounts come in parts"),
-    Choice("Remove bank", amount, amountNames)
+    Choice("Remove from the bank", amount, amountNames)
         .withoutPosition()
         .onConfirm([] { take(Account::Bank, bank); })
         .needs(moneyNeeds)
         .about("Cross takes this much away"),
-    Toggle("Lock bank (BuckMe)", lockBank).needs(moneyNeeds).about("Gives back what you spend"),
+    Toggle("Lock bank", lockBank).needs(moneyNeeds).about("Gives back what you spend from your BuckMe account"),
 };
 
 } // namespace
