@@ -18,7 +18,9 @@ constexpr Item items[] = {
     Number("Header height", config.theme.header, layout::header)
         .shows(orOfTheme)
         .about("Of the picture at the top of the menu"),
-    Number("Row height", config.theme.row, layout::row).about("Higher rows are easier to read from far away"),
+    Number("Row height", config.theme.row, layout::row)
+        .shows(orOfTheme)
+        .about("Higher rows are easier to read from far away"),
     Number("Round corners", config.theme.radius, layout::radius)
         .foundBy("radius")
         .shows(orOfTheme)
