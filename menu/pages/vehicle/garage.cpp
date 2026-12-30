@@ -18,7 +18,7 @@ SavedCar cars[banks.max * slots.max];
 
 void spawn(int32_t place) {
     static VehiclePart room[mostWornParts];
-    spawnVehicle(cars[place].model(), {}, cars[place].parts(room));
+    getVehicle(cars[place].model(), {}, cars[place].parts(room));
 }
 
 bool hasVehicle() {

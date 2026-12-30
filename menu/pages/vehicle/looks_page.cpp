@@ -32,7 +32,7 @@ int32_t shownVehicles(const CatalogGroup &group) {
 }
 
 void spawn(const Item &item) {
-    spawnVehicle(shownModel, item.context<VehicleLook>().variant);
+    getVehicle(shownModel, item.context<VehicleLook>().variant);
 }
 
 void openVehicle(const Page &page) {
