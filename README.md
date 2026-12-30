@@ -4,7 +4,7 @@ A complete in-game menu for **Miami Simulator 6** story mode on a jailbroken PS5
 [OpenLeonidaMenu base](https://github.com/jamesst20/OpenLeonidaMenu) can do. It loads into the running game and
 draws its menu with the game's own fonts and icons.
 
-![The main menu, the vehicle page and the world page](menu/docs/menu.png)
+![The main menu, the time page and the weapons page](menu/docs/menu.png)
 
 - **Supported:** `PPSA01547` and `PPSA38500`, game versions `01.002.001` and `01.003.001`.
 - **License:** MIT, see `LICENSE`.
