@@ -5,14 +5,20 @@
 /* One of the game's hash tables. The low 7 bits of a key are its tag, and the bits above choose the group it is in. */
 template <typename Slot> class GameTable {
   public:
-    explicit GameTable(ol::AddressId address) {
-        const auto header = ol::memory::read<Header>(address.get());
-        const bool isValid = header.groups <= mostGroups && (header.groups & (header.groups - 1)) == 0;
-        if (isValid && ol::memory::isReadable(header.first, header.groups * sizeof(Group))) {
-            groups_ = header.groups;
-            first_ = header.first;
+    static constexpr uintptr_t usualFirstField = 0x8;
+
+    /* `firstField` is where its header has the pointer to the groups. */
+    explicit GameTable(uintptr_t header, uintptr_t firstField = usualFirstField) {
+        const auto groups = ol::memory::read<uint32_t>(header);
+        const uintptr_t first = ol::memory::readPointer(header + firstField);
+        const bool isValid = groups <= mostGroups && (groups & (groups - 1)) == 0;
+        if (isValid && ol::memory::isReadable(first, groups * sizeof(Group))) {
+            groups_ = groups;
+            first_ = first;
         }
     }
+
+    explicit GameTable(ol::AddressId address) : GameTable(address.get()) {}
 
     /* An empty slot when it is not there. */
     template <typename Key> [[nodiscard]] Slot find(Key key) const {
@@ -48,12 +54,6 @@ template <typename Slot> class GameTable {
     static constexpr uint32_t mostGroups = 0x1000;
     static constexpr uint8_t empty = 0x80; /* and those above it are not in use either */
 
-    struct Header {
-        uint32_t groups; /* a power of two */
-        uint32_t slots;
-        uintptr_t first;
-    };
-
     struct Group {
         uint8_t tags[slotsPerGroup];
         Slot slots[slotsPerGroup];
@@ -63,6 +63,6 @@ template <typename Slot> class GameTable {
         return reinterpret_cast<const Group *>(first_)[group & (groups_ - 1)];
     }
 
-    uint32_t groups_ = 0;
+    uint32_t groups_ = 0; /* a power of two */
     uintptr_t first_ = 0;
 };
