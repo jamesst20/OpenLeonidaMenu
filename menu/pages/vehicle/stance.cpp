@@ -290,7 +290,7 @@ void frame() {
         return;
     }
     if (isSettling) {
-        menu::natives::entityWake.call(shown);
+        shown.wake();
         isSettling = frameNumber() - changedAt < settleFrames;
     }
     if (isMenuOpen() && Player::current().lastVehicle() != shown) {
@@ -300,7 +300,7 @@ void frame() {
     }
 }
 
-constexpr const OffsetId *partNeeds = needs<Vehicle::partNeeds, menu::natives::entityWake>;
+constexpr const OffsetId *partNeeds = needs<Vehicle::partNeeds, Entity::wakeNeeds>;
 
 constexpr Item measureItem(const char *label, int32_t measure) {
     return Number(label, steps[measure], ranges[measure])
