@@ -88,7 +88,6 @@ enum class Step : uint8_t { Start, Wait };
 
 constexpr uint32_t framesToStart = 60; /* paced frames */
 constexpr uint32_t framesToWait = 300;
-constexpr int32_t placesToLeave = 2;
 
 Work work;
 Step step;
@@ -212,9 +211,8 @@ const char *askGame(const Garage &garage, const Vehicle &vehicle) {
     if (all < 1 || all > OwnedVehicle::most || taken < 0 || taken > ownedVehicles().size()) {
         return unexpected;
     }
-    if (all - taken < placesToLeave) {
-        /* For the last place, the game would hand one of the others to somebody else. */
-        return "Your garage is full. It needs two free places.";
+    if (taken >= all) {
+        return "Your garage is full.";
     }
     const auto item = menu::natives::vehicleItem.call<uint32_t>(vehicle);
     if (item == 0 || menu::natives::itemVariant.call<uint32_t>(item) == 0) {
