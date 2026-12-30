@@ -67,13 +67,13 @@ inline bool isAll() {
     return amount != 0;
 }
 
-inline constexpr auto needed = ol::listOf<ol::nearbyNeeds, screenBoxNeeds, menu::addresses::entityAttachment>;
+inline constexpr auto needed = ol::listOf<ol::nearbyNeeds, arrowNeeds, menu::addresses::entityAttachment>;
 
 /* Only for all of them, as the row "Which one" shows who the marked one is. */
 template <NearbyPick &pick>
 inline constexpr ol::Item who = ol::Info("Marked", [](ol::TextWriter &out) { pick.write(out); })
                                     .shownWhile(isAll)
-                                    .about("The yellow boxes in the world show you who or what it is");
+                                    .about("The arrows in the world show you who or what it is");
 
 inline constexpr ol::Item amountItem = ol::Choice("Use on", amount, amountNames)
                                            .needs(ol::needs<needed>)
@@ -92,7 +92,7 @@ inline constexpr ol::Item placeItem = ol::Submenu("Which one", listPage<pick>)
                                           .shows([](ol::TextWriter &out) { pick.write(out); })
                                           .shownWhile([] { return !isAll(); })
                                           .needs(ol::needs<needed>)
-                                          .about("The yellow box in the world shows you who or what it is");
+                                          .about("The arrow in the world shows you who or what it is");
 
 inline constexpr ol::Item radiusItem = ol::Number("How far", radius, radiusRange, " m")
                                            .needs(ol::needs<needed>)

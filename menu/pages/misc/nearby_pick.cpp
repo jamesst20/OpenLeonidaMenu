@@ -138,14 +138,11 @@ void NearbyPick::write(TextWriter &out) const {
 
 void NearbyPick::mark() const {
     if (!nearbyPick::isAll()) {
-        markNear(one_);
+        showArrow(one_);
         return;
     }
     for (const Entity &entity : around_) {
-        ScreenBox box;
-        if (entity && findOnScreen(entity, box)) {
-            drawOutline(box, nearColor);
-        }
+        showArrow(entity);
     }
 }
 

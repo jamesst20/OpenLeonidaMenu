@@ -410,7 +410,8 @@
     "radio_play": { "address": "0x47d4650", "note": "a station that is held, a request, 0" },
     "sound_categories": { "address": "0xe0cca08", "note": "pointer to the controls that turn a kind of sound up and down" },
     "sound_control_add": { "address": "0x3abb0d0", "note": "that, the name of the kind; 0 when there is no room" },
-    "sound_control_remove": "0x86b8f40"
+    "sound_control_remove": "0x86b8f40",
+    "marker_show": { "address": "0x84e5ed0", "note": "a shape in the world for one frame, from a description of it" }
   },
 
   "values": {

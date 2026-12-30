@@ -1,10 +1,11 @@
 #include "spooner/around.hpp"
 
 #include "common/catalog_name.hpp"
-#include "common/entity_box.hpp"
 #include "common/entity_data.hpp"
 #include "common/fixed_list.hpp"
 #include "common/model_name.hpp"
+#include "common/near_list.hpp"
+#include "common/screen_box.hpp"
 #include "ol/box.hpp"
 #include "spooner/objects.hpp"
 #include "spooner/spooner.hpp"
@@ -21,15 +22,13 @@ float distanceOf(uintptr_t object) {
 
 /* --- Showing where they are ------------------------------------------------------------------ */
 
-constexpr uint32_t nearestColor = 0xFFC83C;
-constexpr uint32_t otherColor = 0xF2F2F2;
-
 /* At the bottom, for one that the camera does not show. The sides may be under the menu. */
 void pointTo(const Entity &object) {
     constexpr float y = 1960.0F;
     constexpr float width = 500.0F;
     constexpr float height = 80.0F;
     constexpr int32_t size = 56;
+    constexpr uint32_t white = 0xFFFFFF;
     const Vec3 forward = cameraForward();
     const Vec3 right = {.x = forward.y, .y = -forward.x};
     const bool isRight = right.dot(objectPosition(object.object()) - cameraPosition()) > 0.0F;
@@ -44,49 +43,22 @@ void pointTo(const Entity &object) {
         .height = height,
         .align = Align::Center,
     };
-    const TextSpan spans[] = {{.text = text, .size = size, .color = nearestColor}};
+    const TextSpan spans[] = {{.text = text, .size = size, .color = white}};
     showOverlayText(place, spans);
 }
 
-void markNearest(const Entity &object) {
-    constexpr float line = 8.0F;
-    ScreenBox box;
-    if (!findOnScreen(object, box)) {
-        pointTo(object);
-        return;
-    }
-    char text[24];
-    TextWriter(text).append(static_cast<int32_t>(distanceOf(object.object())), " m");
-    drawOutline(box, nearestColor, line);
-    writeBelow(box, text, nearestColor);
-}
-
-/* Around all objects of a kind, with the nearest one in another colour. */
-void markAll(uint64_t model) {
-    constexpr int32_t most = 24;
+/* All objects of a kind, with the nearest one in another color. */
+void pointAtAll(uint64_t model) {
     static uint64_t wanted;
-    static FixedList<Entity, most> found;
     wanted = model;
-    found.clear();
-    eachObjectNear(EntityKind::Object, reach, [](uintptr_t object) {
-        if (modelOf(object) == wanted && !isAttached(object) && !found.isFull()) {
-            found.add(Entity::of(object));
-        }
-    });
-    Entity nearest;
+    const NearEntities found = findNear(
+        EntityKind::Object, reach, [](uintptr_t object) { return modelOf(object) == wanted && !isAttached(object); });
     for (const Entity &object : found) {
-        if (!nearest || distanceOf(object.object()) < distanceOf(nearest.object())) {
-            nearest = object;
-        }
+        showArrow(object, object == found[0] ? Arrow::Chosen : Arrow::Other);
     }
-    for (const Entity &object : found) {
-        ScreenBox box;
-        if (object != nearest && findOnScreen(object, box)) {
-            drawOutline(box, otherColor);
-        }
-    }
-    if (nearest) {
-        markNearest(nearest);
+    ScreenPoint point;
+    if (!found.isEmpty() && !findPoint(objectPosition(found[0].object()), point)) {
+        pointTo(found[0]);
     }
 }
 
@@ -112,7 +84,7 @@ class ObjectKinds {
         const Item *const selected = selectedItem();
         for (int32_t i = 0; i < kinds_.size(); i++) {
             if (selected == &items_[i]) {
-                markAll(kinds_[i].model);
+                pointAtAll(kinds_[i].model);
             }
         }
     }
@@ -249,7 +221,7 @@ class ObjectKinds {
 };
 
 void frame() {
-    if (areKnown(needs<nearbyNeeds, screenBoxNeeds, menu::addresses::entityAttachment>)) {
+    if (areKnown(needs<nearbyNeeds, arrowNeeds, menu::natives::screenPosition, menu::addresses::entityAttachment>)) {
         ObjectKinds::found().markSelected();
     }
 }
