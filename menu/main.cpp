@@ -43,6 +43,7 @@
 #include "vehicle/owned.hpp"
 #include "vehicle/personal.hpp"
 #include "vehicle/plate.hpp"
+#include "vehicle/soft_body.hpp"
 #include "vehicle/stance.hpp"
 #include "vehicle/theft.hpp"
 #include "vehicle/tow_hook.hpp"
@@ -106,6 +107,7 @@ const Feature *const features[] = {
     &spawnFeature,
     &controlsFeature,
     &protectionFeature,
+    &softBodyFeature,
     &theftFeature,
     &towHookFeature,
     &uprightFeature,

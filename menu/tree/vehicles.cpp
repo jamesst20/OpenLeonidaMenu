@@ -6,6 +6,7 @@
 #include "vehicle/garage.hpp"
 #include "vehicle/handling.hpp"
 #include "vehicle/owned.hpp"
+#include "vehicle/soft_body.hpp"
 #include "vehicle/vehicle.hpp"
 #include "vehicle/vehicle_card.hpp"
 
@@ -80,7 +81,7 @@ constexpr Part helpParts[] = {
 Page helpPage = {.title = "Driving help"};
 
 constexpr Part troubleParts[] = {
-    carWeaponRows, carForcefieldRows, crowdRows, troubleRows, Section("Break it"), breakVehicleRows,
+    carWeaponRows, carForcefieldRows, crowdRows, softBodyRows, troubleRows, Section("Break it"), breakVehicleRows,
 };
 Page troublePage = {.title = "Weapons & trouble"};
 
