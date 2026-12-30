@@ -9,7 +9,7 @@ namespace speedometer {
 namespace {
 
 constexpr int32_t off = 0;
-constexpr int32_t inKmh = 1;
+constexpr int32_t inMph = 2;
 constexpr float mph = 2.237F;
 
 constexpr TextBox boxes[] = {
@@ -33,6 +33,14 @@ static_assert(count(placeNames) == count(boxes) + 1, "one name for each place");
 
 int32_t height;
 
+Speed inUnit(float metresPerSecond) {
+    const bool isMph = unit == inMph;
+    return {
+        .number = static_cast<int32_t>(metresPerSecond * (isMph ? mph : kmh)),
+        .unit = isMph ? " mph" : " km/h",
+    };
+}
+
 void draw() {
     constexpr float step = 30.0F; /* how far one step of the height moves it */
     constexpr uint32_t white = 0xffffff;
@@ -45,12 +53,13 @@ void draw() {
         return;
     }
     char number[16];
-    TextWriter(number).append(static_cast<int32_t>(vehicle.speed() * (unit == inKmh ? kmh : mph)));
+    const Speed speed = inUnit(vehicle.speed());
+    TextWriter(number).append(speed.number);
     TextBox box = boxes[place];
     box.y -= static_cast<float>(height) * step;
     const TextSpan spans[] = {
         {.text = number, .size = 110, .color = white},
-        {.text = unit == inKmh ? " km/h" : " mph", .size = 48, .color = grey},
+        {.text = speed.unit, .size = 48, .color = grey},
     };
     showOverlayText(box, spans);
 }

@@ -2,6 +2,7 @@
 
 #include "common/game_lists.hpp"
 #include "vehicle/looks.hpp"
+#include "vehicle/vehicle_card.hpp"
 
 using namespace ol;
 
@@ -56,6 +57,10 @@ void openGroup(const Page &page) {
     }
 }
 
+void writeFacts(PictureFacts &out, const Item &item) {
+    VehicleCard{.model = vehicleOf(item.context<CatalogEntry>())}.write(out);
+}
+
 void openGroups(const Page & /*page*/) {
     groups = vehicleGroups();
     for (int32_t i = 0; i < groups.size(); i++) {
@@ -65,6 +70,7 @@ void openGroups(const Page & /*page*/) {
             .items = {vehicleItems, shownVehicles(group)},
             .opened = openGroup,
             .picture = [](const Item &item) { return item.context<CatalogEntry>().picture; },
+            .facts = writeFacts,
         };
         groupItems[i] = Submenu(group.name, groupPages[i]).icon(group.icon);
     }

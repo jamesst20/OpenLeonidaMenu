@@ -3,6 +3,7 @@
 #include "common/saved_list.hpp"
 #include "vehicle/saved_car.hpp"
 #include "vehicle/vehicle.hpp"
+#include "vehicle/vehicle_card.hpp"
 
 using namespace ol;
 
@@ -47,10 +48,17 @@ constinit SavedList<count(cars)> list({
     .saveNeeds = needs<Vehicle::partNeeds>,
 });
 
+VehicleCard cardOf(const Item &row) {
+    const int32_t place = SavedSlots::slotOf(row);
+    return {.model = place >= 0 ? cars[place].model() : VehicleModel::None};
+}
+
 constexpr Page savedVehiclesPage = {
     .title = "Saved vehicles",
     .items = list.rows(),
     .opened = [](const Page & /*page*/) { list.open(); },
+    .picture = [](const Item &row) { return cardOf(row).picture(); },
+    .facts = [](PictureFacts &out, const Item &row) { cardOf(row).write(out); },
     .hasFixedRows = true,
 };
 
