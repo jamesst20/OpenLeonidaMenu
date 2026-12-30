@@ -136,6 +136,10 @@ void forget() {
     saved.clear();
 }
 
+VehicleCard card() {
+    return vehicle ? VehicleCard::of(vehicle) : VehicleCard{.model = saved.model()};
+}
+
 } // namespace personal
 
 const Feature personalFeature = {

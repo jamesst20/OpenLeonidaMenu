@@ -11,6 +11,7 @@
 #include "vehicle/stance.hpp"
 #include "vehicle/tuning.hpp"
 #include "vehicle/ufo.hpp"
+#include "vehicle/vehicle_card.hpp"
 
 using namespace ol;
 
@@ -77,13 +78,16 @@ constexpr Item getVehicleItems[] = {
 
 constexpr Item personalVehicleItems[] = {
     Action("Make this my personal vehicle", personal::choose)
+        .with(&lastVehicleCard)
         .foundBy("car")
         .needs(needs<personalNeeds>)
         .about("Marks your vehicle on the map, so that you can bring it to you"),
     Action("Bring my personal vehicle", personal::bring)
+        .with(&personal::cardSource)
         .needs(needs<personalNeeds, bringVehicleNeeds>)
         .about("Puts it on a free place near you; when it is gone, you get the same one anew"),
     Action("Forget my personal vehicle", personal::forget)
+        .with(&personal::cardSource)
         .needs(needs<personalNeeds>)
         .about("Removes the mark; the vehicle stays where it is"),
 };

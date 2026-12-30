@@ -4,8 +4,34 @@
 
 /* What the game keeps about how a vehicle drives. Vehicles of one model may share it. */
 
-/* The part of a vehicle's handling with these numbers, or 0. */
-uintptr_t handlingSection(uintptr_t vehicle, ol::AddressId kind);
+/* The parts of a handling, each of its own kind. A vehicle or model that the game does not have has none. */
+class HandlingSections {
+  public:
+    /* With what its parts and the menu changed. */
+    static HandlingSections of(uintptr_t vehicle);
+
+    /* What each new vehicle starts with. */
+    static HandlingSections of(ol::VehicleModel model);
+
+    /* Or 0. */
+    [[nodiscard]] uintptr_t find(ol::AddressId kind) const;
+
+  private:
+    HandlingSections(uintptr_t sections, uint32_t count) : sections_(sections), count_(count) {}
+
+    uintptr_t sections_;
+    uint32_t count_;
+};
+
+inline constexpr auto modelHandlingNeeds =
+    ol::listOf<ol::modelInfoNeeds, menu::addresses::handlingList, menu::values::modelHandling>;
+
+/* Where the axles are in the section with the wheels, and how much each one takes. */
+struct HandlingAxles {
+    static constexpr uintptr_t list = 0x1f8;
+    static constexpr uintptr_t count = 0x200;
+    static constexpr uintptr_t size = 0x34;
+};
 
 /* Grip, brakes and steering, which any vehicle can take over from another one. */
 class WheelHandling {
@@ -30,15 +56,13 @@ class WheelHandling {
         uint32_t others[0x41];
     };
 
-    static constexpr uintptr_t axleList = 0x1f8;
-    static constexpr uintptr_t axleSize = 0x34;
     static constexpr uintptr_t axlePlace = 0x8;
     struct Axle {
         uint32_t numbers[0xb];
     };
 
     static_assert(sharedPlace + offsetof(Shared, others) == 0xb4, "the first number after it that a slider changes");
-    static_assert(sharedPlace + sizeof(Shared) == 0x1b8 && axlePlace + sizeof(Axle) == axleSize,
+    static_assert(sharedPlace + sizeof(Shared) == 0x1b8 && axlePlace + sizeof(Axle) == HandlingAxles::size,
                   "handling must match the game");
 
     static int32_t axlesIn(uintptr_t section);

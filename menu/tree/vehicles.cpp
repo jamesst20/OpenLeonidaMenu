@@ -7,6 +7,7 @@
 #include "vehicle/handling.hpp"
 #include "vehicle/owned.hpp"
 #include "vehicle/vehicle.hpp"
+#include "vehicle/vehicle_card.hpp"
 
 using namespace ol;
 
@@ -23,7 +24,11 @@ Page getVehiclePage = {.title = "Get a vehicle"};
 constexpr Part personalVehiclesParts[] = {
     savedVehicleRows, Section("Marked on the map"), personalVehicleRows, Section("Last vehicle"), lastCarRows,
 };
-Page personalVehiclesPage = {.title = "Personal vehicles"};
+Page personalVehiclesPage = {
+    .title = "Personal vehicles",
+    .picture = [](const Item &row) { return VehicleCardSource::cardOf(row).picture(); },
+    .facts = [](PictureFacts &out, const Item &row) { VehicleCardSource::cardOf(row).write(out); },
+};
 
 constexpr Part glowParts[] = {
     neonRows,

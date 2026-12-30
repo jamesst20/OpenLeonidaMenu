@@ -51,6 +51,11 @@ class SavedSlots {
     /* The name of what is in a slot, or "Empty". */
     void write(ol::TextWriter &out, int32_t slot) const;
 
+    /* The one that a row of any list stands for, or -1 for the row that saves something new. */
+    static int32_t slotOf(const ol::Item &row) {
+        return row.kind() == ol::ItemKind::Choice ? row.context<Slot>().number : -1;
+    }
+
   protected:
     enum Act : uint8_t { Use, Replace, Rename, Clear, ActCount };
 
