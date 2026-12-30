@@ -2794,6 +2794,15 @@ Sex sexOf(const Person &person) {
     }
 }
 
+bool haveSameBody(uint64_t model, uint64_t other) {
+    const auto bodyOf = [](uint64_t of) {
+        const uintptr_t info = modelInfo(of);
+        return info ? memory::read<uint32_t>(info + menu::values::archetypeDrawable.get()) : 0;
+    };
+    const uint32_t body = bodyOf(model);
+    return body != 0 && body == bodyOf(other);
+}
+
 bool isYoung(uint64_t model) {
     constexpr uint64_t young[] = {
         hashOf("cs_tomas_kid"),       hashOf("cs_tomas_cousin_00"), hashOf("cs_tomas_cousin_01"),
