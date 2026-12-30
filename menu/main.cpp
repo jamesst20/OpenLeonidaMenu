@@ -52,6 +52,7 @@
 #include "weapon/no_limits.hpp"
 #include "weapon/quiet_explosions.hpp"
 #include "weapon/recoil.hpp"
+#include "weapon/sleep_bullets.hpp"
 #include "weapon/special_bullets.hpp"
 #include "weapon/weapon.hpp"
 #include "who/who.hpp"
@@ -130,6 +131,7 @@ const Feature *const features[] = {
     &recoilFeature,
     &quietExplosionsFeature,
     &specialBulletsFeature,
+    &sleepBulletsFeature,
     &flamethrowerFeature,
     &crosshairFeature,
     &gunModesFeature,
