@@ -16,6 +16,9 @@ void bring();
 /* Takes the mark off the map, and out of the settings. The vehicle stays where it is. */
 void forget();
 
+/* Whether this one is it. */
+bool isIt(const ol::Vehicle &other);
+
 /* What it is, also while it is gone. */
 VehicleCard card();
 inline constexpr VehicleCardSource cardSource = {card};
