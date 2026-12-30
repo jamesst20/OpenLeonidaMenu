@@ -336,23 +336,28 @@ constexpr Setting settings[] = {
 };
 
 constexpr Item cameraItems[] = {
-    Toggle("Free cam (Square: land there)", freeCam)
+    Toggle("Free camera", freeCam)
         .onChange(chooseView)
         .needs(needs<cameraNeeds, menu::natives::cameraSetRotation, natives::sceneFocus, Player::teleportNeeds>)
-        .about("Left stick moves, right stick turns, R1 up, L1 down, L3 fast; you stay"),
-    Toggle("Top-down cam", topDown)
+        .about("Left stick moves, right stick turns, R1 up, L1 down, L3 fast; Square takes you there"),
+    Toggle("Top-down camera", topDown)
         .onChange(chooseView)
         .needs(needs<cameraNeeds, menu::natives::cameraSetRotation, menu::natives::cameraAttach,
                      menu::addresses::gameCamera, menu::values::gameCameraView>)
         .about("Looks at you from straight above; the right stick turns the view"),
-    Number("Top-down height (m)", height, heightRange).partOf(topDown).onChange([] { views.changeHeight(); }),
-    Toggle("Orbit cam (360)", orbit)
+    Number("Top-down height", height, heightRange, " m")
+        .partOf(topDown)
+        .onChange([] { views.changeHeight(); })
+        .about("How high above you the camera is"),
+    Toggle("Orbit camera", orbit)
         .onChange(chooseView)
         .needs(needs<cameraNeeds, menu::natives::cameraLookAt>)
-        .about("The camera circles around you"),
-    Number("Orbit distance (m)", distance, distanceRange).partOf(orbit),
-    Number("Orbit speed (deg/s)", turnSpeed, speedRange).partOf(orbit).about("Less than 0 turns the other way"),
-    Toggle("Invert up and down", isInverted).partOf(freeCam).about("In the free cam, the right stick down looks up"),
+        .about("The camera goes around you in a circle"),
+    Number("Orbit distance", distance, distanceRange, " m").partOf(orbit).about("How far from you the camera is"),
+    Number("Orbit speed", turnSpeed, speedRange)
+        .partOf(orbit)
+        .about("How many degrees it turns in a second; less than 0 turns the other way"),
+    Toggle("Invert up and down", isInverted).partOf(freeCam).about("In the free camera, the right stick down looks up"),
 };
 
 } // namespace
