@@ -10,9 +10,10 @@ namespace {
 
 /* What somebody can go without, next to tattoos. */
 constexpr ClothesSlot freeSlots[] = {
-    ClothesSlot::Beard,     ClothesSlot::Moustache,  ClothesSlot::ChinBeard,  ClothesSlot::Chops,
-    ClothesSlot::Stubble,   ClothesSlot::FullMakeup, ClothesSlot::Blush,      ClothesSlot::Eyeliner,
-    ClothesSlot::Eyeshadow, ClothesSlot::Lipstick,   ClothesSlot::BrowMakeup,
+    ClothesSlot::Beard,      ClothesSlot::Moustache,  ClothesSlot::ChinBeard,  ClothesSlot::Chops,
+    ClothesSlot::Stubble,    ClothesSlot::FullMakeup, ClothesSlot::Blush,      ClothesSlot::Eyeliner,
+    ClothesSlot::Eyeshadow,  ClothesSlot::Lipstick,   ClothesSlot::BrowMakeup, ClothesSlot::Hats,
+    ClothesSlot::Sunglasses, ClothesSlot::Masks,      ClothesSlot::FaceCloths,
 };
 
 bool canGoWithout(const ClothesPiece &piece) {

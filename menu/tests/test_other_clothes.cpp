@@ -37,6 +37,10 @@ enum PieceId : uint32_t {
     Shirt = 23,
     Chinos = 30,
     Jeans = 31,
+    Shades = 15,
+    Aviators = 16,
+    CatEyes = 17,
+    Balaclava = 18,
     Sneakers = 40,
     Overall = 50,
     Blouse = 70,
@@ -73,6 +77,7 @@ class Town : RunningGame {
   public:
     Town() {
         known.clear();
+        knownFaces.clear();
         archetypes_[0].model = jason;
         const Archetype *const own = archetypes_.data();
         std::memcpy(fake::playerObject + archetypeField, &own, sizeof own);
@@ -92,6 +97,12 @@ class Town : RunningGame {
         wardrobe.sell(Top, ClothesSlot::Shirts, FakeWardrobe::women);
         wardrobe.sell(Skirt, ClothesSlot::Skirts, FakeWardrobe::women);
         wardrobe.sell(Kilt, ClothesSlot::Skirts, FakeWardrobe::women);
+        for (const uint32_t glasses : {Shades, Aviators}) {
+            wardrobe.sell(glasses, ClothesSlot::Sunglasses, FakeWardrobe::men);
+        }
+        wardrobe.sell(CatEyes, ClothesSlot::Sunglasses, FakeWardrobe::women);
+        wardrobe.sell(Balaclava, ClothesSlot::Masks);
+        wardrobe.setTagsOf(Balaclava, {static_cast<uint32_t>(HeadPart::Face)});
         wardrobe.wear({Cap, Tee, Chinos, Sneakers});
         Stars::use();
         Active::use();
@@ -103,6 +114,13 @@ class Town : RunningGame {
                 CHECK(args[4].u != 0 && args[6].u != 0 && args[7].u == 0);
                 const bool isKnown = known.contains(static_cast<uint32_t>(args[2].u));
                 context->result[0].f = isKnown ? 1.0F : 0.0F;
+            });
+        test::put(
+            menu::natives::policeKnowFace, +[](NativeContext *context) {
+                const NativeSlot *const args = context->args;
+                CHECK_EQUAL(args[2].u, 0);
+                CHECK(args[3].u != 0 && args[5].u != 0 && args[6].u == 0);
+                context->result[0].u = knownFaces.contains(args[0].u) ? 3 : 1;
             });
         test::openMenu();
         CHECK(rows::choose("Police & stealth"));
@@ -118,7 +136,10 @@ class Town : RunningGame {
         return person;
     }
 
+    static uint64_t handleOf(const Person &person) { return person.handle().lo; }
+
     static inline std::set<uint32_t> known; /* to the police */
+    static inline std::set<uint64_t> knownFaces;
     FakeMissions missions;
     FakeWardrobe wardrobe;
 
@@ -137,6 +158,11 @@ void change() {
     test::frames(150);
 }
 
+void undo() {
+    CHECK(rows::choose("Wear the old clothes again"));
+    test::frames(150);
+}
+
 } // namespace
 
 TEST(replacesOnlyWhatThePoliceKnow) {
@@ -145,8 +171,7 @@ TEST(replacesOnlyWhatThePoliceKnow) {
     change();
     CHECK(sorted(town.wardrobe.worn()) == Ids({Beret, Vest, Chinos, Sneakers}));
 
-    CHECK(rows::choose("Wear the old clothes again"));
-    test::frames(150);
+    undo();
     CHECK(sorted(town.wardrobe.worn()) == Ids({Cap, Tee, Chinos, Sneakers}));
     CHECK(rows::choose("Wear the old clothes again"));
     CHECK_EQUAL(test::game.message, "There is nothing to undo.");
@@ -156,7 +181,7 @@ TEST(changesNothingThatThePoliceDoNotKnow) {
     Town town;
     const Ids before = town.wardrobe.worn();
     change();
-    CHECK_EQUAL(test::game.message, "The police do not know these clothes.");
+    CHECK_EQUAL(test::game.message, "The police know neither your face nor your clothes.");
     CHECK(town.wardrobe.worn() == before);
 }
 
@@ -183,8 +208,7 @@ TEST(picksSomethingThatLooksDifferent) {
     for (int32_t i = 0; i < 8; i++) {
         change();
         CHECK(sorted(town.wardrobe.worn()) == Ids({Cap, Vest, Chinos, Sneakers}));
-        CHECK(rows::choose("Wear the old clothes again"));
-        test::frames(150);
+        undo();
     }
 }
 
@@ -202,8 +226,7 @@ TEST(picksAClearColourForSomethingWithoutOne) {
     for (int32_t i = 0; i < 8; i++) {
         change();
         CHECK(sorted(town.wardrobe.worn()) == Ids({Cap, Vest, Chinos, Sneakers}));
-        CHECK(rows::choose("Wear the old clothes again"));
-        test::frames(150);
+        undo();
     }
 }
 
@@ -222,8 +245,7 @@ TEST(knowsAColourByItsText) {
     for (int32_t i = 0; i < 8; i++) {
         change();
         CHECK(sorted(town.wardrobe.worn()) == Ids({Cap, inGreen, Chinos, Sneakers}));
-        CHECK(rows::choose("Wear the old clothes again"));
-        test::frames(150);
+        undo();
     }
 }
 
@@ -258,6 +280,67 @@ TEST(neverLeavesSomebodyBare) {
     town.wardrobe.wear({Polo, Chinos, Sneakers});
     change();
     CHECK(sorted(town.wardrobe.worn()) == Ids({Polo, Chinos, Sneakers}));
+}
+
+TEST(hidesAKnownFaceBehindAHatAndSunglasses) {
+    Town town;
+    town.wardrobe.wear({Tee, Chinos});
+    Town::knownFaces = {Town::handleOf(Player::current())};
+    Town::known = {Beret, Shades};
+    change();
+    CHECK(sorted(town.wardrobe.worn()) == Ids({Cap, Aviators, Tee, Chinos}));
+
+    undo();
+    CHECK(sorted(town.wardrobe.worn()) == Ids({Tee, Chinos}));
+}
+
+TEST(keepsAHatThatThePoliceDoNotKnow) {
+    Town town;
+    Town::knownFaces = {Town::handleOf(Player::current())};
+    Town::known = {Aviators, Tee};
+    change();
+    CHECK(sorted(town.wardrobe.worn()) == Ids({Cap, Shades, Vest, Chinos, Sneakers}));
+
+    undo();
+    CHECK(sorted(town.wardrobe.worn()) == Ids({Cap, Tee, Chinos, Sneakers}));
+}
+
+TEST(replacesAKnownHatAndGlasses) {
+    Town town;
+    town.wardrobe.wear({Cap, Shades, Tee, Chinos});
+    Town::knownFaces = {Town::handleOf(Player::current())};
+    Town::known = {Cap, Shades};
+    change();
+    CHECK(sorted(town.wardrobe.worn()) == Ids({Beret, Aviators, Tee, Chinos}));
+
+    undo();
+    CHECK(sorted(town.wardrobe.worn()) == Ids({Cap, Shades, Tee, Chinos}));
+}
+
+TEST(takesAMaskOffAKnownFace) {
+    Town town;
+    town.wardrobe.wear({Balaclava, Cap, Shades, Tee, Chinos});
+    Town::known = {Balaclava};
+    Town::knownFaces = {Town::handleOf(Player::current())};
+    change();
+    CHECK(sorted(town.wardrobe.worn()) == Ids({Cap, Shades, Tee, Chinos}));
+
+    undo();
+    CHECK(sorted(town.wardrobe.worn()) == Ids({Cap, Shades, Balaclava, Tee, Chinos}));
+}
+
+TEST(hidesTheFaceOfThePartner) {
+    Town town;
+    const Person partner = town.meet(lucia, 10.0F, {Blouse, Skirt});
+    Town::knownFaces = {Town::handleOf(partner)};
+    CHECK(rows::choose("My partner too"));
+    change();
+    CHECK(sorted(town.wardrobe.worn(partner)) == Ids({Bonnet, CatEyes, Blouse, Skirt}));
+    CHECK(sorted(town.wardrobe.worn()) == Ids({Cap, Tee, Chinos, Sneakers}));
+
+    undo();
+    CHECK(sorted(town.wardrobe.worn(partner)) == Ids({Blouse, Skirt}));
+    CHECK(rows::choose("My partner too"));
 }
 
 TEST(keepsOverallsOnOverAnotherShirt) {
@@ -310,8 +393,7 @@ TEST(leavesThePartnerAloneUnlessAsked) {
     CHECK(sorted(town.wardrobe.worn(partner)) == Ids({Top, Skirt}));
     CHECK(town.wardrobe.worn(stranger) == Ids({Tee, Chinos}));
 
-    CHECK(rows::choose("Wear the old clothes again"));
-    test::frames(150);
+    undo();
     CHECK(sorted(town.wardrobe.worn(partner)) == own);
     CHECK(rows::choose("My partner too"));
 }
