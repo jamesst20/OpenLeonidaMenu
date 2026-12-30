@@ -36,7 +36,7 @@ void write(TextWriter &out, int32_t place) {
 constinit SavedList<count(cars)> list({
     .useName = "Get it",
     .saveName = "Save the vehicle I have now",
-    .saveAbout = "Keeps the model and its parts in the settings of the menu",
+    .saveAbout = "Keeps it with its parts and paint in the settings of the menu",
     .use = spawn,
     .save = [](int32_t place) { cars[place].save(Player::current().lastVehicle()); },
     .clear = [](int32_t place) { cars[place].clear(); },

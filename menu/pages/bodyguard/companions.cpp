@@ -63,7 +63,7 @@ void deleteClones() {
 
 /* --- Passengers ------------------------------------------------------------------------------ */
 
-constexpr const char *riderNames[] = {"Pedestrians", "Gang members", "Police", nullptr};
+constexpr const char *riderNames[] = {"Passers-by", "Gang members", "Police", nullptr};
 
 int32_t riderKind;
 bool alsoOutside; /* they hold on to the roof and the hood */
@@ -245,17 +245,17 @@ constexpr Item cloneOfMeItems[] = {
     Choice("Clone of me", role, roleNames)
         .onConfirm(makeClone)
         .needs(needs<personNeeds, fightNeeds, natives::pedAccuracy, Person::followNeeds, Lookalike::needs>)
-        .about("Cross puts somebody with your model and clothes in front of you"),
+        .about("Cross puts somebody who looks just like you in front of you"),
 };
 
 constexpr Item deleteCloneItems[] = {
-    Action("Delete clones", deleteClones).needs(needs<Entity::removeNeeds>),
+    Action("Remove clones", deleteClones).needs(needs<Entity::removeNeeds>).about("Everybody made with Clone of me"),
 };
 
 constexpr Item passengerItems[] = {
-    Choice("Who rides along", riderKind, riderNames),
+    Choice("Who rides along", riderKind, riderNames).about("Who takes the seats with the row below"),
     Toggle("Also on the roof and hood", alsoOutside).about("Some vehicles have places outside to hold on to"),
-    Action("Passengers in my car", [] { passengers.fillSeats(); })
+    Action("Fill my vehicle with passengers", [] { passengers.fillSeats(); })
         .needs(needs<personNeeds, fightNeeds, Person::enterNeeds, Vehicle::seatNeeds, natives::pedVehicle,
                      Entity::removeNeeds, Entity::moveNeeds, natives::pedStopTasks, menu::natives::pedSeat,
                      menu::natives::pedLeaveVehicle, menu::natives::pedWander>)
@@ -268,7 +268,8 @@ constexpr Item passengerItems[] = {
                passengers.letOut();
            })
         .needs(needs<Vehicle::seatNeeds, Entity::moveNeeds, natives::pedStopTasks, menu::natives::pedSeat,
-                     menu::natives::pedLeaveVehicle, menu::natives::pedWander>),
+                     menu::natives::pedLeaveVehicle, menu::natives::pedWander>)
+        .about("Your passengers get out and walk away"),
 };
 
 } // namespace

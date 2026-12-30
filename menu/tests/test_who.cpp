@@ -424,7 +424,7 @@ TEST(allBodyguardsAreChosenWhereverTheyAre) {
     CHECK(rows::choose("Clothes"));
     putOn("Hats, masks & glasses", "Hats", "Baseball cap");
     CHECK(town.wardrobe.worn(guard) == Ids({Cap, Tee, Chinos}));
-    CHECK(rows::choose("Delete all bodyguards"));
+    CHECK(rows::choose("Remove all bodyguards"));
 }
 
 TEST(someAreNeverOffered) {

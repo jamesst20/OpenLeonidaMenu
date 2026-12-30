@@ -35,7 +35,7 @@ Person meet(PersonGroup group) {
     test::putRest(needs<personNeeds, fightNeeds, friendNeeds, Person::followNeeds, natives::pedAccuracy>);
     test::openMenu();
     CHECK(rows::choose("People"));
-    CHECK(rows::choose("Spawn bodyguard(s)"));
+    CHECK(rows::choose("Get bodyguards"));
     test::frames(10);
     groups[Street::person(0).handle().lo] = PersonGroup::Player;
     const Person other = Street::addPerson();
@@ -57,7 +57,7 @@ void nextChoice() {
 }
 
 void leave() {
-    CHECK(rows::choose("Delete all bodyguards"));
+    CHECK(rows::choose("Remove all bodyguards"));
 }
 
 } // namespace
@@ -68,23 +68,23 @@ TEST(theRowShowsWhichModelNewGuardsGet) {
     CHECK(rows::choose("People"));
     CHECK(rows::choose("Bodyguards"));
     CHECK(test::shows(">Random<"));
-    CHECK(rows::choose("Pick model"));
+    CHECK(rows::choose("Who they are"));
     test::press(buttons::cross);
     const char *const name = peopleGroups[0].entries[0].name;
     CHECK(rows::choose(name));
     test::press(buttons::circle);
     test::press(buttons::circle);
     test::frame();
-    CHECK(test::shows(">Pick model<"));
+    CHECK(test::shows(">Who they are<"));
     CHECK(test::shows((">" + std::string(name) + "<").c_str()));
-    CHECK(rows::choose("Random model per guard"));
+    CHECK(rows::choose("Everyone different"));
     test::frame();
     CHECK(test::shows(">Random<"));
-    CHECK(rows::choose("Pick model")); /* disabled, so nothing opens */
+    CHECK(rows::choose("Who they are")); /* disabled, so nothing opens */
     test::frame();
     CHECK(test::shows(">Bodyguards<"));
-    CHECK(rows::choose("Random model per guard"));
-    CHECK(rows::choose("Pick model"));
+    CHECK(rows::choose("Everyone different"));
+    CHECK(rows::choose("Who they are"));
     test::frame();
     CHECK(!test::shows(">Random model per guard<"));
 }
@@ -94,7 +94,7 @@ TEST(thePickedModelIsStillThereNextTime) {
     test::openMenu();
     CHECK(rows::choose("People"));
     CHECK(rows::choose("Bodyguards"));
-    CHECK(rows::choose("Pick model"));
+    CHECK(rows::choose("Who they are"));
     test::press(buttons::cross);
     const char *const name = peopleGroups[0].entries[1].name;
     CHECK(rows::choose(name));
@@ -126,7 +126,7 @@ TEST(guardsAttackEnemiesOnce) {
 TEST(aGuardWhoComesDuringTheFightAttacksToo) {
     const Person enemy = meet(PersonGroup::HatesPlayer);
     CHECK_EQUAL(attacks(), 1);
-    CHECK(rows::choose("Spawn bodyguard(s)"));
+    CHECK(rows::choose("Get bodyguards"));
     test::frames(10);
     CHECK_EQUAL(attacks(), 1); /* the first one goes on */
     CHECK(Street::Attack::args[0].u != Street::person(0).handle().lo);
@@ -202,7 +202,7 @@ void openLooks() {
     meet(PersonGroup::None);
     test::put(addresses::inventoryOf, +[](uint32_t) -> uintptr_t { return 0; });
     test::putRest(needs<outfitNeeds, Inventory::weaponNeeds, Gun::partNeeds>);
-    CHECK(rows::choose("Spawn bodyguard(s)"));
+    CHECK(rows::choose("Get bodyguards"));
     test::frames(10);
     test::put(addresses::outfitFind, findOutfit);
     Load::use();
@@ -220,11 +220,11 @@ void closeLooks() {
 
 TEST(oneGuardGetsOtherClothes) {
     openLooks();
-    CHECK(rows::choose("Other clothes"));
+    CHECK(rows::choose("Random clothes"));
     test::frames(20);
     CHECK_EQUAL(Wear::count, 2);
 
-    CHECK(rows::select("Guard (0 = all)"));
+    CHECK(rows::select("Which guard"));
     test::press(buttons::padRight);
     test::press(buttons::padRight);
     Wear::use();
@@ -234,11 +234,11 @@ TEST(oneGuardGetsOtherClothes) {
     CHECK_EQUAL(Wear::args[0].u, Street::person(2).handle().lo);
     CHECK_EQUAL(static_cast<uint32_t>(Wear::args[3].u), outfitNames[1].variant);
 
-    CHECK(rows::select("Guard (0 = all)"));
+    CHECK(rows::select("Which guard"));
     test::press(buttons::padRight);
-    CHECK(rows::choose("Other clothes"));
+    CHECK(rows::choose("Random clothes"));
     CHECK_EQUAL(test::game.message, "There is no bodyguard with this number.");
-    CHECK(rows::select("Guard (0 = all)"));
+    CHECK(rows::select("Which guard"));
     for (int32_t i = 0; i < 3; i++) {
         test::press(buttons::padLeft);
     }
@@ -249,16 +249,16 @@ TEST(aNewGuardCanWearARandomOutfit) {
     openLooks();
     test::press(buttons::circle);
     Wear::use();
-    CHECK(rows::choose("Spawn bodyguard(s)"));
+    CHECK(rows::choose("Get bodyguards"));
     test::frames(30);
     CHECK_EQUAL(Wear::count, 0);
-    CHECK(rows::choose("Random outfit per guard"));
-    CHECK(rows::choose("Spawn bodyguard(s)"));
+    CHECK(rows::choose("Random clothes"));
+    CHECK(rows::choose("Get bodyguards"));
     test::frames(30);
     CHECK_EQUAL(Wear::count, 1);
     const auto variant = static_cast<uint32_t>(Wear::args[3].u);
     CHECK(variant == outfitNames[1].variant || variant == outfitNames[2].variant);
-    CHECK(rows::choose("Random outfit per guard"));
+    CHECK(rows::choose("Random clothes"));
     CHECK(rows::choose("Guns & clothes"));
     closeLooks();
 }
@@ -268,7 +268,7 @@ TEST(theGunsOfAllGuardsChangeTogether) {
     test::FakeGun gun(Weapon::KloseK17);
     gun.sell(sight, rail, test::FakeGun::attachment, {test::FakeGun::optional, test::FakeGun::optic});
     test::put(natives::pedCurrentWeapon, currentWeapon);
-    CHECK(rows::choose("Weapon Editor"));
+    CHECK(rows::choose("Customize their weapon"));
     CHECK(test::shows("Klose K17"));
     CHECK(rows::choose("Fully equip"));
     test::frames(12);
@@ -276,9 +276,9 @@ TEST(theGunsOfAllGuardsChangeTogether) {
     CHECK_EQUAL(gun.commits, 2); /* once for each guard */
     test::press(buttons::circle);
 
-    CHECK(rows::select("Guard (0 = all)"));
+    CHECK(rows::select("Which guard"));
     test::press(buttons::padRight);
-    CHECK(rows::choose("Weapon Editor"));
+    CHECK(rows::choose("Customize their weapon"));
     CHECK(rows::choose("Attachments"));
     CHECK(rows::select("Optic"));
     test::press(buttons::padLeft);
@@ -287,7 +287,7 @@ TEST(theGunsOfAllGuardsChangeTogether) {
     CHECK_EQUAL(gun.commits, 3);
     test::press(buttons::circle);
     test::press(buttons::circle);
-    CHECK(rows::select("Guard (0 = all)"));
+    CHECK(rows::select("Which guard"));
     test::press(buttons::padLeft);
     closeLooks();
 }
