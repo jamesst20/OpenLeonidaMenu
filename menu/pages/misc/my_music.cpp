@@ -53,11 +53,34 @@ class PlayOrder {
     int32_t place_ = 0;
 };
 
-/* Shows the name of the song where the game names the one that the station really plays. */
+/* The title and the artist of the song that plays. The game shows them where it names the one that the station really
+ * plays. */
 class SongTexts {
   public:
+    void set(int32_t song) {
+        setFromFileName(Music::songName(song));
+        if (!sameText(Music::songTitle(song), Music::songName(song))) {
+            TextWriter(title_).append(Music::songTitle(song));
+        }
+        if (Music::songArtist(song)[0] != '\0') {
+            TextWriter(artist_).append(Music::songArtist(song));
+        }
+    }
+
+    void update(bool isHeard) {
+        const Entity owner = isHeard ? radioOwner() : Entity();
+        const auto title = isHeard ? menu::natives::radioSongTitle.call<uint32_t>(owner) : 0;
+        const auto artist = isHeard ? menu::natives::radioSongArtist.call<uint32_t>(owner) : 0;
+        replace(shownTitle_, title, title_);
+        replace(shownArtist_, artist, artist_);
+    }
+
+    [[nodiscard]] const char *title() const { return title_; }
+    [[nodiscard]] const char *artist() const { return artist_; }
+
+  private:
     /* Many files are called "Artist - Title". */
-    void set(const char *name) {
+    void setFromFileName(const char *name) {
         const char *title = name;
         for (const char *rest = name; *rest != '\0'; rest++) {
             if (rest[0] == ' ' && rest[1] == '-' && rest[2] == ' ') {
@@ -72,15 +95,6 @@ class SongTexts {
         }
     }
 
-    void update(bool isHeard) {
-        const Entity owner = isHeard ? radioOwner() : Entity();
-        const auto title = isHeard ? menu::natives::radioSongTitle.call<uint32_t>(owner) : 0;
-        const auto artist = isHeard ? menu::natives::radioSongArtist.call<uint32_t>(owner) : 0;
-        replace(shownTitle_, title, title_);
-        replace(shownArtist_, artist, artist_);
-    }
-
-  private:
     static void replace(TextReplacement &shown, uint32_t key, const char *text) {
         if (key != 0) {
             shown.show(key, text);
@@ -184,7 +198,7 @@ class MyMusic {
     }
 
     [[nodiscard]] bool isOn() const { return state_ == State::On || state_ == State::Tuning; }
-    [[nodiscard]] const char *songName() const { return Music::state() == Music::State::Stopped ? "-" : name_; }
+    [[nodiscard]] const SongTexts &texts() const { return texts_; }
 
   private:
     enum class State : uint8_t { Off, Tuning, On, Leaving };
@@ -239,7 +253,7 @@ class MyMusic {
         if (song >= 0) {
             song_ = song;
             TextWriter(name_).append(Music::songName(song));
-            texts_.set(name_);
+            texts_.set(song);
             Music::play(song);
         }
     }
@@ -255,7 +269,7 @@ class MyMusic {
 
     PlayOrder order_;
     SongTexts texts_;
-    char name_[64] = {};
+    char name_[64] = {}; /* of the file, to find it again */
     int32_t song_ = -1;
     int32_t failures_ = 0;
     uint32_t began_ = 0;
@@ -309,6 +323,10 @@ void writeTime(TextWriter &out) {
     }
 }
 
+void writePlaying(TextWriter &out, const char *text) {
+    out.append(Music::state() != Music::State::Stopped && text[0] != '\0' ? text : "-");
+}
+
 void openSongs(const Page &page);
 
 Page songsPage = {.title = "Choose a song", .opened = openSongs};
@@ -319,7 +337,11 @@ void openSongs(const Page & /*page*/) {
     };
     const auto count = clamp<int32_t>(Music::songCount(), 0, mostSongRows);
     for (int32_t i = 0; i < count; i++) {
-        songRowItems[i] = Action(Music::songName(i), playSong);
+        const char *const artist = Music::songArtist(i);
+        songRowItems[i] = Action(Music::songTitle(i), playSong).id(Music::songName(i));
+        if (artist[0] != '\0') {
+            songRowItems[i] = songRowItems[i].about(artist).foundBy(artist);
+        }
     }
     songsPage.items = count > 0 ? List<const Item>(songRowItems, count) : List<const Item>(none);
 }
@@ -330,7 +352,8 @@ constexpr Item items[] = {
         .about("Plays the songs of the folder below instead of a station"),
     Submenu("Choose a song", songsPage).about("All songs of the folder below"),
     Section("Now playing"),
-    Info("Song", [](TextWriter &out) { out.append(music.songName()); }),
+    Info("Song", [](TextWriter &out) { writePlaying(out, music.texts().title()); }),
+    Info("Artist", [](TextWriter &out) { writePlaying(out, music.texts().artist()); }),
     Info("Time", writeTime),
     Toggle("Pause", isPaused)
         .onChange([] { Music::setPaused(isPaused); })
