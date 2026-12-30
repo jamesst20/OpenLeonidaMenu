@@ -281,9 +281,10 @@ TEST(hidesWhatIsOnlyForThePlayer) {
     CHECK(!test::select("Shape of the face"));
     test::press(buttons::circle);
     CHECK(test::choose("My outfits"));
-    CHECK(!test::select("Save current outfit here"));
-    CHECK(!test::select("Clear this slot"));
-    CHECK(test::select("All saved outfits"));
+    CHECK(test::choose("Saved outfits"));
+    CHECK(test::choose("Save the outfit I have now"));
+    CHECK(test::game.message.find("Only your own outfit") != std::string::npos);
+    CHECK(test::shows(">1/1<"));
 }
 
 TEST(theChosenOneStaysTheSameOnThePagesBelow) {
@@ -611,7 +612,7 @@ TEST(othersWearASavedOutfitOfThePlayer) {
     const Person woman = town.meet(womanOfTheHotel, 5.0F, {Blouse, Skirt});
     town.wardrobe.wear({Cap, Tee, Chinos, Rose});
     Town::openLooks();
-    CHECK(rows::choose("Save current outfit here"));
+    CHECK(rows::choose("Save the outfit I have now"));
     test::frames(5);
     test::press(test::openCombo); /* closed, so that it is saved */
     test::frame();
@@ -621,8 +622,7 @@ TEST(othersWearASavedOutfitOfThePlayer) {
     CHECK(rows::select("Who"));
     chooseCrowd(3);
     CHECK(rows::choose("My outfits"));
-    CHECK(rows::choose("All saved outfits"));
-    test::press(buttons::cross);
+    CHECK(rows::choose("Outfit 1 (for men, 4 pieces)"));
     settle();
     const Ids worn = town.wardrobe.worn(man);
     CHECK(worn == Ids({Cap, Tee, Polo, Chinos}) || worn == Ids({Cap, Tee, Chinos}));
