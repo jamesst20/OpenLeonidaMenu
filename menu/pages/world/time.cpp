@@ -1,7 +1,5 @@
 #include "world/world.hpp"
 
-#include "common/slow_motion.hpp"
-
 using namespace ol;
 
 namespace {
@@ -10,6 +8,7 @@ int32_t hour;
 int32_t minute;
 bool frozen;
 int32_t speed;
+int32_t slowMotion;
 bool followRealTime;
 int32_t timeZone; /* hours from UTC, as the game does not know the console's */
 
@@ -17,6 +16,10 @@ constexpr const char *speedNames[] = {"Game", "Real time", "x0.5", "x2", "x10", 
 /* For World::setMinuteLength. */
 constexpr int32_t minuteLengths[] = {World::normalMinute, World::realMinute, 10000, 2500, 500};
 static_assert(count(speedNames) == count(minuteLengths) + 1, "one name for each speed");
+
+constexpr const char *slowNames[] = {"Off", "x0.75", "x0.5", "x0.25", nullptr};
+constexpr float slowScales[] = {1.0F, 0.75F, 0.5F, 0.25F};
+static_assert(count(slowNames) == count(slowScales) + 1, "one name for each scale");
 
 void readClock() {
     const TimeOfDay now = World::time();
@@ -121,7 +124,9 @@ constexpr Item items[] = {
         .about("For Follow the real time: your time zone"),
     addHours<1>("+1 hour"),
     addHours<-1>("-1 hour"),
-    slowMotion::item,
+    Choice("Slow motion", slowMotion, slowNames)
+        .needs(needs<World::slowMotionNeeds>)
+        .about("Slows down the whole game"),
     Section("Presets"),
     preset<0>("Midnight 00:00"),
     preset<5>("Dawn 05:00"),
@@ -138,7 +143,7 @@ const Feature timeFeature = {
     .settings = settings,
     .frame =
         [] {
-            slowMotion::update();
+            World::slowDown(slowScales[slowMotion]);
             keepSpeed();
             keepRealTime();
         },

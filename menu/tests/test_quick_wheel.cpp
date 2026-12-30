@@ -1,6 +1,5 @@
 #include "check.hpp"
 #include "game.hpp"
-#include "recorded.hpp"
 #include "rows.hpp"
 
 #include "core/row_id.hpp"
@@ -120,18 +119,20 @@ TEST(theQuickWheelSwitchesAMod) {
     CHECK(test::shows(">1 of 40<"));
 }
 
-TEST(theQuickWheelSlowsTheGameLikeTheMenu) {
-    using TimeScale = test::Recorded<menu::natives::timeScale>;
+TEST(theGameStandsStillBehindTheQuickWheel) {
     test::start("slow_menu=2\n");
-    TimeScale::use();
+    float speed = 1.0F;
+    test::put(addresses::scriptTimeScale, &speed);
     addGodMode();
-    test::frames(2);
-    CHECK_EQUAL(TimeScale::args[0].f, 1.0F);
+    test::frame();
+    CHECK_EQUAL(speed, 1.0F);
     test::frame(buttons::r3);
     test::frame(hold);
+    CHECK_EQUAL(speed, World::slowest);
     test::frame(buttons::padLeft);
-    test::frame(buttons::padLeft);
-    CHECK_EQUAL(TimeScale::args[0].f, 0.25F);
-    test::frames(3);
-    CHECK_EQUAL(TimeScale::args[0].f, 1.0F);
+    CHECK_EQUAL(speed, World::slowest);
+    test::frame();
+    CHECK_EQUAL(speed, 1.0F);
+    test::press(test::openCombo);
+    CHECK_EQUAL(speed, 0.25F);
 }

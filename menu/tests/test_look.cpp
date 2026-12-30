@@ -210,23 +210,23 @@ struct FakeCameras {
 } // namespace
 
 TEST(slowsTheGameDownWhileTheMenuIsOpen) {
-    using TimeScale = test::Recorded<menu::natives::timeScale>;
     test::start();
-    TimeScale::use();
+    float speed = 1.0F;
+    test::put(addresses::scriptTimeScale, &speed);
     test::openMenu();
     CHECK(rows::choose("Screen & sound"));
     CHECK(rows::select("Slow motion while menu is open"));
     test::frames(2);
-    CHECK_EQUAL(TimeScale::count, 0);
+    CHECK_EQUAL(speed, 1.0F);
     for (const float scale : {0.5F, 0.25F, 0.1F}) {
         test::press(buttons::padRight);
         test::frames(2);
-        CHECK_EQUAL(TimeScale::args[0].f, scale);
+        CHECK_EQUAL(speed, scale);
     }
     test::press(buttons::circle);
     test::press(buttons::circle);
     test::frames(2);
-    CHECK_EQUAL(TimeScale::args[0].f, 1.0F);
+    CHECK_EQUAL(speed, 1.0F);
 }
 
 TEST(leavesOutTheCameraOfCrashes) {

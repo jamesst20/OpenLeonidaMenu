@@ -1,7 +1,6 @@
 #include "weapon/weapon.hpp"
 
 #include "common/bullet.hpp"
-#include "common/slow_motion.hpp"
 #include "misc/misc.hpp"
 #include "weapon/carried.hpp"
 #include "weapon/shot_mode.hpp"
@@ -214,7 +213,7 @@ void frame() {
     strike.update();
     updateGrapple();
     if (isAiming && (slowAim == whileAiming || (slowAim == whileShooting && input.isHeld(buttons::r2)))) {
-        slowMotion::useNow();
+        World::slowDown(0.5F);
     }
     const bool isAnyOn =
         airstrike || tenfold || chosenMode() != ShotMode::Off || impact != 0 || firework || laser || triggerbot;
@@ -249,7 +248,7 @@ const Setting settings[] = {
 
 constexpr Item aimModeItems[] = {
     Choice("Slow-mo aim", slowAim, slowNames)
-        .needs(needs<menu::natives::timeScale>)
+        .needs(needs<World::slowMotionNeeds>)
         .about("Slows the game down while you aim with L2, or only while you also shoot"),
     Toggle("Aim snap", aimSnap)
         .needs(needs<aimbotNeeds>)
