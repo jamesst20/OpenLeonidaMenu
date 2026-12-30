@@ -6,6 +6,8 @@ using namespace ol;
 
 namespace {
 
+/* The names here are the same in every language. */
+
 struct Human {
     CatalogEntry entry;
     Sex sex = Sex::Unknown;

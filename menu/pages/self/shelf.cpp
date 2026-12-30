@@ -77,8 +77,9 @@ void Shelf::nameColours() {
 Item Shelf::rowOf(Garment &garment) const {
     const auto index = static_cast<int32_t>(&garment - garments_.begin());
     const char *const *colours = &colours_[garment.first + index];
-    const Item row = garment.count > 1 ? Item(Choice(garment.name, garment.chosen, colours).onConfirm(choose))
-                                       : Item(Action(garment.name, choose));
+    const Item row = garment.count > 1
+                         ? Item(Choice(Name{garment.name}, garment.chosen, Names::asTheyAre(colours)).onConfirm(choose))
+                         : Item(Action(Name{garment.name}, choose));
     return row.with(&garment).onChange(changeColour).needs(needs<Clothes::needs>);
 }
 
@@ -143,7 +144,7 @@ void Shelf::putOn(const Garment &garment) {
     const ClothesPiece &chosen = shelf.chosenOf(garment);
     fitting::putOn(chosen);
     if (const char *colour = colourOf(chosen)) {
-        showHelp(colour);
+        showHelp(Name{colour});
     }
     shelf.writeRows(false);
 }
@@ -160,14 +161,14 @@ void Shelf::changeColour(const Item &item) {
         }
     }
     if (const char *colour = colourOf(chosen)) {
-        showHelp(colour);
+        showHelp(Name{colour});
     }
 }
 
 List<const Item> Shelf::rowsToTakeOff() {
     int32_t used = 0;
     for (const Garment &garment : garments_) {
-        items_[used++] = Action(garment.name, takeOff).with(&garment).needs(needs<Clothes::needs>);
+        items_[used++] = Action(Name{garment.name}, takeOff).with(&garment).needs(needs<Clothes::needs>);
     }
     return {items_, used};
 }

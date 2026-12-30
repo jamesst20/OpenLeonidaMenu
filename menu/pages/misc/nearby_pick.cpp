@@ -128,7 +128,7 @@ void NearbyPick::each(void (*act)(const Entity &entity)) const {
 
 void NearbyPick::write(TextWriter &out) const {
     if (nearbyPick::isAll()) {
-        out.append("All ", around_.size());
+        out.write("All {1}", around_.size());
     } else if (one_) {
         writeNear(out, one_);
     } else {

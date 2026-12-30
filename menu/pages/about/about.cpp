@@ -11,25 +11,29 @@ void writeNewest(TextWriter &out) {
     const int32_t found = newestVersion();
     switch (found) {
     case newest::notKnownYet:
-        out.append("Looking...");
+        out.write("Looking...");
         return;
     case newest::notReached:
-        out.append("GitHub can't be reached");
+        out.write("GitHub can't be reached");
         return;
     case newest::noAnswer:
-        out.append("No answer");
+        out.write("No answer");
         return;
     case newest::noVersion:
-        out.append("No version found");
+        out.write("No version found");
         return;
     default:
         break;
     }
-    appendVersion(out, found);
+    char number[16];
+    TextWriter newest(number);
+    appendVersion(newest, found);
     if (isNewer(found, own)) {
-        out.append(", newer than yours");
+        out.write("{1}, newer than yours", newest.text());
     } else if (found == own) {
-        out.append(", you have it");
+        out.write("{1}, you have it", newest.text());
+    } else {
+        out.append(newest.text());
     }
 }
 

@@ -7,6 +7,8 @@ using namespace ol;
 
 namespace {
 
+/* The names here are the same in every language. */
+
 /* Where the middle of each building is. The place to stand in it is searched for on arrival. */
 
 constexpr CatalogEntry secretBases[] = {
@@ -199,6 +201,7 @@ constexpr Catalog buildings = {
     .choose = enter,
     .needs = needs<BuildingVisit::needs>,
     .above = &leaveItem,
+    .areNames = true,
 };
 
 } // namespace

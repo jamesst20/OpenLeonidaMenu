@@ -348,7 +348,7 @@ class OptionList {
             if (part.slot == slot && size_ < room_.size() && !nameOf(part)) {
                 Option &added = room_[size_++];
                 added.part = part;
-                TextWriter(added.name).append("Type ", ++number);
+                TextWriter(added.name).write("Type {1}", ++number);
             }
         }
     }
@@ -649,7 +649,7 @@ WornName wornNames[count(surfaces) + 2]; /* with camo and wood */
 void WornName::write(TextWriter &out, const Item &item) {
     WornName &worn = wornNames[&item.context<WornName>() - wornNames];
     worn.update();
-    out.append(worn.part_ ? worn.name_ : "None");
+    out.append(RowText(worn.part_ ? worn.name_ : "None"));
 }
 
 /* A page for each colour and finish. */

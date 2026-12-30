@@ -223,6 +223,7 @@ void openGroups(const Page & /*page*/) {
         .choose = chooseVehicle,
         .needs = needs<vehicleNeeds>,
         .usesFoundBy = true, /* a search for a make lists its vehicles here, and not once more for each other list */
+        .areNames = true,
         .lastUsed = &lastVehicles,
         .factsOf = writeFacts,
     };

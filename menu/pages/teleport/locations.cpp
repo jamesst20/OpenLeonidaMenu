@@ -4,6 +4,8 @@ using namespace ol;
 
 namespace {
 
+/* The names here are the same in every language. */
+
 /* Places on the map: name and where they are, in metres. */
 
 constexpr CatalogEntry stripClubs[] = {

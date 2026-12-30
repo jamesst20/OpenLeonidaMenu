@@ -40,7 +40,7 @@ void writeProgress(TextWriter &out, List<const CatalogGroup> groups) {
 
 void writeNearest(TextWriter &out, List<const CatalogGroup> groups) {
     if (found::progressOf(groups).total == 0) {
-        out.append("Looking...");
+        out.write("Looking...");
         return;
     }
     const Vec3 here = Player::current().position();
@@ -49,7 +49,7 @@ void writeNearest(TextWriter &out, List<const CatalogGroup> groups) {
         out.append(gameName ? gameName : nearest->name, ", ");
         writeDistance(out, (positionOf(*nearest) - here).horizontal().length());
     } else {
-        out.append("You have all");
+        out.write("You have all");
     }
 }
 
@@ -123,6 +123,7 @@ struct Places {
             .choose = choose,
             .needs = needs<Player::teleportNeeds>,
             .above = above,
+            .areNames = true,
             .gameNameOf = secretNameOf,
             .groupRow = withProgress,
             .entryRow = withCheckMark,
@@ -180,6 +181,7 @@ void openPlaces(const Page & /*page*/) {
     static constexpr Catalog all = {
         .choose = goToPlace,
         .needs = needs<Player::teleportNeeds>,
+        .areNames = true,
         .gameNameOf = secretNameOf,
     };
     CatalogBranch branches[kindCount];

@@ -40,7 +40,7 @@ void openVehicle(const Page &page) {
     const List<const VehicleLook> looks = shownLooks(entry);
     shownModel = vehicleOf(entry);
     for (int32_t i = 0; i < looks.size(); i++) {
-        lookItems[i] = Action(looks[i].name, spawn).with(&looks[i]).needs(needs<vehicleNeeds>);
+        lookItems[i] = Action(Name{looks[i].name}, spawn).with(&looks[i]).needs(needs<vehicleNeeds>);
     }
 }
 
@@ -49,11 +49,11 @@ void openGroup(const Page &page) {
     for (int32_t i = 0; i < shownVehicles(*shownGroup); i++) {
         const CatalogEntry &entry = shownGroup->entries[i];
         vehiclePages[i] = {
-            .title = entry.name,
+            .title = Name{entry.name},
             .items = {lookItems, shownLooks(entry).size()},
             .opened = openVehicle,
         };
-        vehicleItems[i] = Submenu(entry.name, vehiclePages[i]).with(&entry).foundBy(entry.foundBy);
+        vehicleItems[i] = Submenu(Name{entry.name}, vehiclePages[i]).with(&entry).foundBy(entry.foundBy);
     }
 }
 

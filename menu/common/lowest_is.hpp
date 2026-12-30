@@ -19,9 +19,9 @@ template <size_t size> struct Word {
 template <Word word> void lowestIs(ol::TextWriter &out, const ol::Item &item) {
     const auto &[value, range, unit] = item.number();
     if (*value == range->min) {
-        out.append(static_cast<const char *>(word.text));
+        out.append(ol::MenuText{word.text});
     } else {
-        out.append(*value, unit);
+        out.append(*value, ol::MenuText{unit});
     }
 }
 
@@ -29,9 +29,9 @@ template <Word word> void lowestIs(ol::TextWriter &out, const ol::Item &item) {
 template <Word word> void firstIs(ol::TextWriter &out, const ol::Item &item) {
     const auto &[value, range, unit] = item.number();
     if (*value == range->initial) {
-        out.append(static_cast<const char *>(word.text));
+        out.append(ol::MenuText{word.text});
     } else {
-        out.append(*value, unit);
+        out.append(*value, ol::MenuText{unit});
     }
 }
 
@@ -39,5 +39,5 @@ template <Word word> void firstIs(ol::TextWriter &out, const ol::Item &item) {
  * counts as a mod that is on. */
 inline void percentOfNormal(ol::TextWriter &out, const ol::Item &item) {
     const auto &[value, range, unit] = item.number();
-    out.append(*value, unit);
+    out.append(*value, ol::MenuText{unit});
 }

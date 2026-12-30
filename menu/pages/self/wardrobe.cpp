@@ -741,8 +741,9 @@ bool isAboutPlayer() {
 
 void writeSavedOutfit(TextWriter &out, int32_t slot) {
     const SavedOutfit &outfit = outfits[slot];
-    out.append("Outfit ", slot + 1, outfit.madeFor() == MadeFor::Women ? " (for women, " : " (for men, ");
-    out.append(outfit.size(), " pieces)");
+    const bool isForWomen = outfit.madeFor() == MadeFor::Women;
+    out.write(isForWomen ? "Outfit {1} (for women, {2} pieces)" : "Outfit {1} (for men, {2} pieces)", slot + 1,
+              outfit.size());
 }
 
 constinit SavedList<count(outfits)> outfitList({

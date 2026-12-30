@@ -144,12 +144,12 @@ Glow glow;
 
 void drawLabel(const ScreenBox &box, const Target &target) {
     char text[96];
-    TextWriter out(text);
+    ShownWriter out(text);
     if (showLabels) {
         const Vehicle vehicle = target.entity.asVehicle();
         const VehicleInfo *const info = vehicle ? infoOf(static_cast<VehicleModel>(vehicle.model())) : nullptr;
         out.append(info ? nameOf(*info) : "", info ? "  " : "");
-        out.append(static_cast<int32_t>(target.distance)).append(" m");
+        out.append(static_cast<int32_t>(target.distance)).append(MenuText{" m"});
     }
     if (const Person person = target.entity.asPerson(); person && showWeapons) {
         const WeaponInfo *const weapon = infoOf(person.inventory().currentWeapon());
