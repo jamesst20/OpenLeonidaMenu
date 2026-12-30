@@ -1,9 +1,11 @@
 #include "misc/misc.hpp"
 
+#include "common/arrow.hpp"
 #include "common/entity_box.hpp"
 #include "common/fight.hpp"
 #include "common/glow.hpp"
 #include "common/skeleton.hpp"
+#include "ol/box.hpp"
 
 using namespace ol;
 
@@ -168,54 +170,111 @@ uint32_t healthColor(float part) {
     return part > 0.3F ? hurt : dying;
 }
 
-void drawHealth(const ScreenBox &box, const Person &person) {
-    const int32_t most = person.maxHealth();
-    if (most <= 0) {
-        return;
-    }
-    const float part = static_cast<float>(person.health()) / static_cast<float>(most);
-    const float shown = part > 1.0F ? 1.0F : part;
-    drawMeter(box, shown, healthColor(shown));
+/* From 0 to 1. */
+float healthOf(const Person &person) {
+    return clamp(static_cast<float>(person.health()) / static_cast<float>(person.maxHealth()), 0.0F, 1.0F);
 }
 
-void drawLineTo(const ScreenBox &box, uint32_t lineColor) {
+void drawLineTo(const ScreenPoint &end, uint32_t lineColor) {
     constexpr ScreenPoint starts[] = {{.x = 0.5F, .y = 0.0F}, {.x = 0.5F, .y = 0.5F}, {.x = 0.5F, .y = 1.0F}};
     static_assert(count(starts) + 2 == count(lineNames), "a start for each name");
-    const ScreenPoint end = {.x = (box.left + box.right) * 0.5F, .y = linesFrom == 1 ? box.top : box.bottom};
     drawLine(starts[linesFrom - 1], end, lineColor, static_cast<float>(thickness));
 }
+
+/* What is drawn at a head. From there up: the circle, the health, the arrow. */
+class HeadMarks {
+  public:
+    HeadMarks() = default;
+
+    /* Without a box around the person, `box` is nullptr. */
+    HeadMarks(const Person &person, bool isNear, const ScreenBox *box) : person_(person) {
+        const bool wantsCircle = showHeads && isNear;
+        const bool wantsMeter = showHealth && person.maxHealth() > 0;
+        if ((!wantsCircle && !wantsMeter) || !findHead(person, head_)) {
+            return;
+        }
+        hasCircle_ = wantsCircle && head_.hasBone;
+        hasMeter_ = wantsMeter;
+        end_ = {.x = head_.circle.middle.x, .y = head_.top()};
+        if (hasCircle_) {
+            end_.y -= static_cast<float>(thickness) * 0.5F / stageHeight;
+        }
+        if (hasMeter_) {
+            placeMeter(box);
+        }
+    }
+
+    explicit operator bool() const { return hasCircle_ || hasMeter_; }
+
+    /* The middle of the top of all of it. */
+    [[nodiscard]] const ScreenPoint &end() const { return end_; }
+
+    void raiseArrow() const {
+        constexpr float gap = 8.0F / stageHeight;
+        ::raiseArrow(person_, head_.heightAt(end_.y - gap));
+    }
+
+    void draw(uint32_t circleColor) const {
+        if (hasCircle_) {
+            drawCircle(head_.circle, circleColor, static_cast<float>(thickness));
+        }
+        if (hasMeter_) {
+            const float health = healthOf(person_);
+            drawMeter(meter_, health, healthColor(health));
+        }
+    }
+
+  private:
+    /* Not across the upper side of the box, which is about as high as the head of a person who stands. */
+    void placeMeter(const ScreenBox *box) {
+        meter_ = meterAbove(end_, head_.metre);
+        if (box && meter_.bottom > box->top - (end_.y - meter_.bottom) &&
+            meter_.top < box->top + (static_cast<float>(thickness) / stageHeight)) {
+            meter_ = meterAbove({.x = end_.x, .y = box->top}, head_.metre);
+        }
+        end_.y = meter_.top;
+    }
+
+    Person person_;
+    HeadView head_;
+    ScreenBox meter_;
+    ScreenPoint end_;
+    bool hasCircle_ = false;
+    bool hasMeter_ = false;
+};
 
 /* `isNear` is for what takes many lines or texts, of which the game has only so many in each frame. */
 void mark(const Target &target, bool isNear) {
     const auto line = static_cast<float>(thickness);
+    const Person person = target.entity.asPerson();
     ScreenBox box;
-    if (!findBox(target.entity, box)) {
-        return;
+    const bool hasBox = findBox(target.entity, box);
+    const HeadMarks head = person ? HeadMarks(person, isNear, showBoxes && hasBox ? &box : nullptr) : HeadMarks();
+    if (head) {
+        head.raiseArrow();
     }
-    if (showBoxes) {
-        drawOutline(box, target.color, line);
-    }
-    if (linesFrom != 0) {
-        drawLineTo(box, target.color);
-    }
-    if (const Person person = target.entity.asPerson()) {
-        if (showHealth) {
-            drawHealth(box, person);
+    if (hasBox) {
+        if (showBoxes) {
+            drawOutline(box, target.color, line);
         }
-        if (showSkeletons && isNear) {
+        if (linesFrom == 1 && head) {
+            drawLineTo(head.end(), target.color);
+        } else if (linesFrom != 0) {
+            drawLineTo({.x = (box.left + box.right) * 0.5F, .y = linesFrom == 1 ? box.top : box.bottom}, target.color);
+        }
+        if (person && showSkeletons && isNear) {
             drawSkeleton(person, target.color, line);
         }
-        if (showHeads && isNear) {
-            drawHead(person, target.color, line);
-        }
     }
-    if (isNear && (showLabels || showWeapons)) {
+    head.draw(target.color);
+    if (hasBox && isNear && (showLabels || showWeapons)) {
         drawLabel(box, target);
     }
 }
 
 void frame() {
     constexpr int32_t mostNear = 8;
+    lowerArrows();
     const Player player = Player::current();
     if (!player || (!markPeople && !markAnimals && !markVehicles)) {
         return;
@@ -313,7 +372,7 @@ constexpr Item items[] = {
     Toggle("Health", showHealth)
         .partOf(marksSomething)
         .needs(needs<screenBoxNeeds, natives::entityHealth, natives::pedMaxHealth>)
-        .about("A bar that shows how much health they have"),
+        .about("A bar above the head shows how much they have left"),
     Toggle("Names and distances", showLabels)
         .partOf(marksSomething)
         .about("Only for the 8 nearest ones; names only for vehicles"),
