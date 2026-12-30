@@ -20,11 +20,19 @@ struct Clip {
     /* The file must be loaded. */
     void play(const ol::Person &person, float blendSeconds, bool loop = false) const;
 
+    /* Plays two independent clips synchronized to a shared world anchor and heading (radians). */
+    void playSynced(const ol::Person &person, const ol::Vec3 &anchor, float yawRadians, float blendSeconds,
+                    bool loop = false) const;
+
+    /* Plays synchronized to a world anchor and heading (radians), as used by two-person scenes. */
+    void playAnchored(const ol::Person &person, const ol::Vec3 &anchor, float yawRadians, float blendIn,
+                      bool hasNextStage) const;
+
     /* How far somebody is with it, from 0 to 1. 0 when they do not play it. */
     [[nodiscard]] float progress(const ol::Person &person) const;
 };
 
-/* Loads the file of a clip, which takes some frames. */
+/* Loads the file of one or two clips, which takes some frames. */
 class ClipLoader {
   public:
     using Ready = void (*)();
@@ -32,7 +40,11 @@ class ClipLoader {
     explicit constexpr ClipLoader(Ready ready) : ready_(ready) {}
 
     void load(const Clip &clip);
-    void cancel() { wanted_ = {}; }
+    void loadPair(const Clip &first, const Clip &second);
+    void cancel() {
+        wanted_ = {};
+        second_ = {};
+    }
     [[nodiscard]] bool isLoading() const { return static_cast<bool>(wanted_); }
 
     /* Call it in every frame. */
@@ -41,6 +53,7 @@ class ClipLoader {
   private:
     Ready ready_;
     Clip wanted_; /* the one that still loads, or none */
+    Clip second_; /* optional second dictionary to load alongside wanted_ */
     uint32_t askedAt_ = 0;
 };
 

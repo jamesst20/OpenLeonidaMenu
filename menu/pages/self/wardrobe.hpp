@@ -24,3 +24,6 @@ int32_t *lentTie();
 /* What the player wears now, for wearing it again after having been somebody else. */
 void rememberClothes();
 void wearRememberedClothes();
+
+/* Lets the wardrobe take off tops and bottoms without putting something else in their place. */
+extern bool allowPartialNudity;

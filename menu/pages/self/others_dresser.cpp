@@ -1,6 +1,7 @@
 #include "self/others_dresser.hpp"
 
 #include "common/people.hpp"
+#include "self/wardrobe.hpp"
 
 using namespace ol;
 
@@ -141,7 +142,7 @@ bool OthersDresser::putOn(const Person &person, const ClothesPiece &piece) {
 }
 
 void OthersDresser::clear(const Person &person, const ClothesPiece &piece) {
-    Customer *const customer = canGoWithout(piece) ? open(person) : nullptr;
+    Customer *const customer = (allowPartialNudity || canGoWithout(piece)) ? open(person) : nullptr;
     if (customer) {
         wish(*customer, {.id = 0, .slot = piece.slot});
     }
@@ -230,7 +231,7 @@ void OthersDresser::change(Customer &customer) {
     customer.lostClothes = customer.changedAt != 0 && !isDressed && (customer.wasDressed || customer.lostClothes);
     customer.wasDressed = isDressed;
     customer.changedAt = frameNumber();
-    if (!clothes.change({room, added}, {emptied, emptiedCount})) {
+    if (!clothes.change({room, added}, {emptied, emptiedCount}, !allowPartialNudity)) {
         customer.changedAt = 0;
         showProblem("The game did not accept these clothes.");
     }
@@ -243,7 +244,8 @@ void OthersDresser::check(Customer &customer) {
         return;
     }
     customer.changedAt = 0;
-    if ((!customer.wasDressed && !customer.lostClothes) || customer.person.clothes().isDressed()) {
+    if (allowPartialNudity || (!customer.wasDressed && !customer.lostClothes) ||
+        customer.person.clothes().isDressed()) {
         return;
     }
     if (customer.lostClothes ? giveBackOwn(customer.person) : wishBefore(customer)) {

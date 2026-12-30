@@ -17,6 +17,7 @@ using namespace ol;
 namespace {
 
 bool isInWardrobe(const ClothesPiece &piece);
+bool isGarment(ClothesSlot wanted);
 
 /* Whose clothes can be taken off without others in their place. */
 enum class Emptied : uint8_t { Always, ByMen, Never };
@@ -83,6 +84,14 @@ constexpr Slot bottoms[] = {
     {"Overalls", ClothesSlot::Overalls, Emptied::Never},
     {"Swimsuits", ClothesSlot::Swimsuits, Emptied::Never, MadeFor::Women},
     {"Costumes", ClothesSlot::Costumes, Emptied::Never, MadeFor::Women},
+};
+
+constexpr Slot lingerie[] = {
+    {"Lingerie", ClothesSlot::Lingerie, Emptied::Never, MadeFor::Women},
+    {"Bodysuits", ClothesSlot::Bodysuit, Emptied::Never, MadeFor::Women},
+    {"Underwear", ClothesSlot::Underwear, Emptied::Never},
+    {"Undies", ClothesSlot::Undies, Emptied::Never},
+    {"Towels", ClothesSlot::Towel, Emptied::Never},
 };
 
 constexpr Slot feet[] = {
@@ -176,6 +185,7 @@ constexpr Group groups[] = {
         .slots = accessories,
         .storyPieces = fromStory,
     },
+    {.label = "Lingerie & underwear", .icon = icons::hanger, .numbered = {}, .slots = lingerie, .storyPieces = {}},
 };
 
 constexpr int32_t hairGroup = 0;
@@ -210,8 +220,9 @@ const Slot &slotOf(const Page &page) {
 void openSlot(const Page &page) {
     const Slot &slot = slotOf(page);
     const MadeFor wearer = fitting::madeFor();
-    const bool canBeEmpty = who::isPlayer() && (slot.emptied == Emptied::Always ||
-                                                (slot.emptied == Emptied::ByMen && wearer == MadeFor::Men));
+    const bool canBeEmpty = (allowPartialNudity && isGarment(slot.slot)) ||
+                            (who::isPlayer() && (slot.emptied == Emptied::Always ||
+                                                 (slot.emptied == Emptied::ByMen && wearer == MadeFor::Men)));
     shelf.fill(clothesFor(slot.slot, wearer, shelf.room()));
     const List<const Item> rows = shelf.rows(canBeEmpty ? slot.slot : ClothesSlot::None);
     slotPages[&page - slotPages].items = rows.size() > 0 ? rows : List<const Item>(noClothes);
@@ -508,7 +519,8 @@ Page wornPage = {
             const bool isMan = Dresser::clothes().madeFor() == MadeFor::Men;
             shelf.fill(wornPieces([isMan](const ClothesPiece &piece) {
                 const Slot *slot = findSlot(piece.slot);
-                return slot ? slot->emptied == Emptied::Always || (slot->emptied == Emptied::ByMen && isMan)
+                return slot ? ((allowPartialNudity && isGarment(piece.slot)) || slot->emptied == Emptied::Always ||
+                               (slot->emptied == Emptied::ByMen && isMan))
                             : tattooAreaOf(piece) != TattooArea::None;
             }));
             wornPage.items = shelf.rowsToTakeOff();
@@ -617,7 +629,7 @@ bool isPlayerBare() {
 }
 
 void makeOthersLookLikeMe() {
-    if (isPlayerBare()) {
+    if (!allowPartialNudity && isPlayerBare()) {
         showProblem("Put some clothes on first.");
         return;
     }
@@ -945,6 +957,7 @@ constexpr Item clothesItems[] = {
     who::forPlayer(Submenu("Take off", wornPage).needs(clothesNeeds).about("Shows what you wear; Cross takes it off")),
     groupItem<2>(),
     groupItem<3>(),
+    groupItem<7>(),
     groupItem<4>(),
     groupItem<5>(),
     groupItem<6>(),
@@ -977,6 +990,8 @@ void init() {
 }
 
 } // namespace
+
+bool allowPartialNudity;
 
 int32_t *lentTie() {
     return lentTies.isAnyLent() ? &tieChoice.number() : nullptr;

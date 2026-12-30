@@ -1,5 +1,7 @@
 #include "self/dresser.hpp"
 
+#include "self/wardrobe.hpp"
+
 using namespace ol;
 
 Dresser dresser;
@@ -131,7 +133,7 @@ void Dresser::frame() {
     }
     wanted_.clear();
     changes_++;
-    if (!clothes().change({room, added}, {emptied, emptiedCount})) {
+    if (!clothes().change({room, added}, {emptied, emptiedCount}, !allowPartialNudity)) {
         showProblem("The game did not accept these clothes.");
     }
 }

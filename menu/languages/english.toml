@@ -1781,7 +1781,9 @@ name = "English"
 # Main Menu > People > Bodyguards > Guns & clothes > Adult (guards)
 "Adult (guards)" = "Adult (guards)"
 "Naked" = "Naked"
-"Takes off all clothes of every bodyguard you have" = "Takes off all clothes of every bodyguard you have"
+"Takes off all clothes of the chosen bodyguards" = "Takes off all clothes of the chosen bodyguards"
+"Put clothes back" = "Put clothes back"
+"Puts back the clothes the chosen bodyguards wore before Naked" = "Puts back the clothes the chosen bodyguards wore before Naked"
 
 # Main Menu > People > Bodyguards > Remove guards
 "{1} is the first one you got" = "{1} is the first one you got"
@@ -1925,6 +1927,11 @@ name = "English"
 "They cannot move" = "They cannot move"
 "Nothing hurts them" = "Nothing hurts them"
 "The dead stand up again" = "The dead stand up again"
+"Strip" = "Strip"
+"Takes off all clothes of the marked person or of all nearby people" = "Takes off all clothes of the marked person or of all nearby people"
+"Puts back the clothes worn before Strip" = "Puts back the clothes worn before Strip"
+"Strip (loop)" = "Strip (loop)"
+"Strips them as they appear, so they stay undressed" = "Strips them as they appear, so they stay undressed"
 "Takes them out of the world" = "Takes them out of the world"
 
 # Main Menu > People > Add people & animals
@@ -1999,6 +2006,7 @@ name = "English"
 "Shows what you wear; Cross takes it off" = "Shows what you wear; Cross takes it off"
 "Tops" = "Tops"
 "Bottoms & dresses" = "Bottoms & dresses"
+"Lingerie & underwear" = "Lingerie & underwear"
 "Shoes" = "Shoes"
 "Hats, masks & glasses" = "Hats, masks & glasses"
 "Accessories" = "Accessories"
@@ -2152,15 +2160,20 @@ name = "English"
 "Hold R2 to run at whoever is in front of you and bite them" = "Hold R2 to run at whoever is in front of you and bite them"
 
 # Main Menu > Clothes & looks > Adult
-"Takes off all your clothes; put them back with the row below" = "Takes off all your clothes; put them back with the row below"
-"Put clothes back" = "Put clothes back"
-"Puts back the clothes you had on before Naked" = "Puts back the clothes you had on before Naked"
+"Takes off all clothes; put them back with the row below" = "Takes off all clothes; put them back with the row below"
+"Puts back the clothes worn before Naked" = "Puts back the clothes worn before Naked"
+"Allow partial nudity" = "Allow partial nudity"
+"Lets Clothes take off tops and bottoms without putting something else in their place" = "Lets Clothes take off tops and bottoms without putting something else in their place"
+"Intimacy ready" = "Intimacy ready"
+"Clears story cooldowns, sobers both characters and sets a route home" = "Clears story cooldowns, sobers both characters and sets a route home"
+"Downed NPC prompts" = "Downed NPC prompts"
+"Adds Undress, Take their clothes and Set on fire to prompts on downed people" = "Adds Undress, Take their clothes and Set on fire to prompts on downed people"
 
 # Main Menu > Animations
 "Stop animation" = "Stop animation"
 "Those chosen above move normally again" = "Those chosen above move normally again"
 "Playing now" = "Playing now"
-"What the chosen one does, and how far it is" = "What the chosen one does, and how far it is"
+"Shows who is animating, and lets you stop one person or everyone" = "Shows who is animating, and lets you stop one person or everyone"
 "Dances & moves" = "Dances & moves"
 "Animations of the game, by group" = "Animations of the game, by group"
 "Things to do" = "Things to do"
@@ -2184,7 +2197,17 @@ name = "English"
 "How softly one movement goes over into the next" = "How softly one movement goes over into the next"
 "Smooth" = "Smooth"
 "Very smooth" = "Very smooth"
+"Sync with somebody" = "Sync with somebody"
+"Choose one animation for yourself, then a second one for somebody else, and start both at once" = "Choose one animation for yourself, then a second one for somebody else, and start both at once"
+"Partner" = "Partner"
+"Nearest person" = "Nearest person"
+"Bodyguard" = "Bodyguard"
 "The animation you played last" = "The animation you played last"
+
+# Main Menu > Animations > Playing now
+"Stop all" = "Stop all"
+"Ends every animation that the menu started" = "Ends every animation that the menu started"
+"Nobody is animating now" = "Nobody is animating now"
 
 # Main Menu > Animations > Dances & moves
 "Club" = "Club"
@@ -2548,6 +2571,18 @@ name = "English"
 
 # Main Menu > Animations > With somebody
 "You both move normally again" = "You both move normally again"
+"Couple & friendly" = "Couple & friendly"
+"Kiss" = "Kiss"
+"Passionate kiss" = "Passionate kiss"
+"Hug" = "Hug"
+"Supportive hug" = "Supportive hug"
+"Hold close" = "Hold close"
+"Dance together" = "Dance together"
+"Playful" = "Playful"
+"Fist bump" = "Fist bump"
+"Cheers (drink)" = "Cheers (drink)"
+"Celebrate" = "Celebrate"
+"Melee setup" = "Melee setup"
 "Who begins" = "Who begins"
 "The one who begins does it to the other one" = "The one who begins does it to the other one"
 "Me" = "Me"
@@ -2580,6 +2615,7 @@ name = "English"
 "Agitated" = "Agitated"
 "Anxious" = "Anxious"
 "Brave" = "Brave"
+"Sexy (Lucia)" = "Sexy (Lucia)"
 "How you walk" = "How you walk"
 "Slow zombie" = "Slow zombie"
 "Fast zombie" = "Fast zombie"
@@ -2590,6 +2626,8 @@ name = "English"
 
 # Main Menu > Animations > Adult
 "Stops the dance and lets you move again" = "Stops the dance and lets you move again"
+"With a partner" = "With a partner"
+"Kiss, hug, hold close and dance with your partner or the nearest person" = "Kiss, hug, hold close and dance with your partner or the nearest person"
 "People nearby" = "People nearby"
 "Sexy" = "Sexy"
 "Strip club" = "Strip club"
@@ -2597,10 +2635,7 @@ name = "English"
 "Private dance" = "Private dance"
 
 # Main Menu > Animations > Adult > People nearby
-"Takes off all clothes of the marked person or of all nearby people" = "Takes off all clothes of the marked person or of all nearby people"
-"Strip" = "Strip"
-"Strip (loop)" = "Strip (loop)"
-"Strips them again and again, so they stay undressed" = "Strips them again and again, so they stay undressed"
+"Strips nearby people as they appear, without repeating already naked ones" = "Strips nearby people as they appear, without repeating already naked ones"
 "Plays the Twerk animation on the marked person or on all nearby people" = "Plays the Twerk animation on the marked person or on all nearby people"
 
 # Main Menu > Animations > Adult > Sexy
@@ -2626,6 +2661,8 @@ name = "English"
 "Sexy rock max (male)" = "Sexy rock max (male)"
 "Sexy techno chill" = "Sexy techno chill"
 "Sexy techno (male)" = "Sexy techno (male)"
+"Sexy latin, drink" = "Sexy latin, drink"
+"Sexy latin, phone" = "Sexy latin, phone"
 
 # Main Menu > Animations > Adult > Strip club
 "Pole dance (front)" = "Pole dance (front)"
@@ -3457,18 +3494,30 @@ name = "English"
 # In menu/pages/adult/adult.cpp
 "No ped was stripped" = "No ped was stripped"
 "The game did not accept these clothes." = "The game did not accept these clothes."
+"Nobody is chosen." = "Nobody is chosen."
 "There are no clothes to put back." = "There are no clothes to put back."
-"There are no bodyguards." = "There are no bodyguards."
 "There is nothing nearby to use this on." = "There is nothing nearby to use this on."
 
+# In menu/pages/adult/npc_actions.cpp
+"Take their clothes" = "Take their clothes"
+"Undress" = "Undress"
+"They wear nothing that fits you." = "They wear nothing that fits you."
+"You already have those clothes on." = "You already have those clothes on."
+"Clothes cannot change right now." = "Clothes cannot change right now."
+
 # In menu/pages/animations/animations.cpp
+"Your move is picked. Now choose one for the other person." = "Your move is picked. Now choose one for the other person."
+"Your partner must be on foot nearby." = "Your partner must be on foot nearby."
+"No bodyguard is on foot nearby." = "No bodyguard is on foot nearby."
+"Nobody else is on foot nearby." = "Nobody else is on foot nearby."
+"Animation" = "Animation"
+"Ends the animation of this person" = "Ends the animation of this person"
 "You have no favourite animations yet." = "You have no favourite animations yet."
 
 # In menu/pages/animations/clip.cpp
 "The animation did not load." = "The animation did not load."
 
 # In menu/pages/animations/expressions.cpp
-"Nobody is chosen." = "Nobody is chosen."
 "There is nobody whose face can change." = "There is nobody whose face can change."
 
 # In menu/pages/animations/favourites.cpp
@@ -3481,6 +3530,7 @@ name = "English"
 # In menu/pages/animations/paired.cpp
 "Stand near somebody who is on foot too." = "Stand near somebody who is on foot too."
 "There is no room in front of you." = "There is no room in front of you."
+"Stand near your partner or somebody who is on foot too." = "Stand near your partner or somebody who is on foot too."
 
 # In menu/pages/animations/people.cpp
 "There is nobody on foot to do it." = "There is nobody on foot to do it."
@@ -3496,6 +3546,7 @@ name = "English"
 "Choose a weapon and get a bodyguard first." = "Choose a weapon and get a bodyguard first."
 "There is nobody dead next to you." = "There is nobody dead next to you."
 "There is no bodyguard with that number." = "There is no bodyguard with that number."
+"There are no bodyguards." = "There are no bodyguards."
 "Nobody follows you." = "Nobody follows you."
 "Get in a vehicle and get a bodyguard first." = "Get in a vehicle and get a bodyguard first."
 
@@ -3821,6 +3872,11 @@ name = "English"
 "Overalls" = "Overalls"
 "Swimsuits" = "Swimsuits"
 "Costumes" = "Costumes"
+"Lingerie" = "Lingerie"
+"Bodysuits" = "Bodysuits"
+"Underwear" = "Underwear"
+"Undies" = "Undies"
+"Towels" = "Towels"
 "Boots" = "Boots"
 "Socks" = "Socks"
 "Hats" = "Hats"
@@ -3922,6 +3978,11 @@ name = "English"
 
 # In menu/pages/stats/relationship.cpp
 "The game has no relationship to change yet." = "The game has no relationship to change yet."
+"The story does not allow this right now." = "The story does not allow this right now."
+"A route home is on the map. Head back together and talk to your partner until ~BLIP_EMOJI_INTIMACY_ACTION_01_STATIC~ appears." = "A route home is on the map. Head back together and talk to your partner until ~BLIP_EMOJI_INTIMACY_ACTION_01_STATIC~ appears."
+"A route home is on the map. Call or meet your partner first, then head back together." = "A route home is on the map. Call or meet your partner first, then head back together."
+"Make intimacy ready?" = "Make intimacy ready?"
+"This clears story cooldowns, may raise the relationship to its maximum, sobers both characters and sets a route home." = "This clears story cooldowns, may raise the relationship to its maximum, sobers both characters and sets a route home."
 
 # In menu/pages/stats/stats.cpp
 "The last amount is still being added." = "The last amount is still being added."
