@@ -47,7 +47,7 @@ class ChangedNumber {
         if (percent == normalPercent && !section_) {
             return;
         }
-        const uintptr_t section = handlingSection(vehicle, place.section);
+        const uintptr_t section = HandlingSections::of(vehicle).find(place.section);
         const bool isNew = section != section_;
         for (int32_t wheel = 0; section && wheel < mostWheels; wheel++) {
             const uintptr_t number = addressOf(section, place, wheel);
@@ -150,7 +150,9 @@ class HandlingCopy {
     }
 
   private:
-    static uintptr_t sectionOf(uintptr_t vehicle) { return handlingSection(vehicle, menu::addresses::handlingWheels); }
+    static uintptr_t sectionOf(uintptr_t vehicle) {
+        return HandlingSections::of(vehicle).find(menu::addresses::handlingWheels);
+    }
 
     WheelHandling copied_;
     WheelHandling normal_;

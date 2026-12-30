@@ -5,6 +5,7 @@
 #include "common/spawned.hpp"
 #include "vehicle/looks.hpp"
 #include "vehicle/tuning.hpp"
+#include "vehicle/vehicle_card.hpp"
 
 using namespace ol;
 
@@ -118,6 +119,10 @@ void chooseVehicle(const CatalogEntry &entry) {
     spawnVehicle(model, isClean ? cleanLookOf(model) : VehicleVariant{});
 }
 
+void writeFacts(PictureFacts &out, const CatalogEntry &entry) {
+    VehicleCard{.model = vehicleOf(entry)}.write(out);
+}
+
 void openGroups(const Page & /*page*/) {
     static Catalog vehicles;
     vehicles = {
@@ -126,6 +131,7 @@ void openGroups(const Page & /*page*/) {
         .needs = needs<vehicleNeeds>,
         .usesFoundBy = true, /* a search for a make lists its vehicles here, and not once more for each other list */
         .lastUsed = &lastVehicles,
+        .factsOf = writeFacts,
     };
     vehicles.open(spawnPage);
 }
