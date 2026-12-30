@@ -9,8 +9,9 @@ ol::MadeFor fitOf(const ol::Person &person);
 bool mayBeDressed(const ol::Person &person);
 
 /*
- * Changes the clothes of everybody but the player, one after the other. A garment only makes room for another one, or
- * goes when an undo gives back what was worn before it. When the game refuses or drops one, they get the old one back.
+ * Changes the clothes of everybody but the player, one after the other. Most garments only make room for another one,
+ * or go when an undo gives back what was worn before them. When the game refuses or drops one, they get the old one
+ * back.
  */
 class OthersDresser {
   public:
@@ -22,7 +23,7 @@ class OthersDresser {
     /* Returns false when it is made for others. */
     bool putOn(const ol::Person &person, const ol::ClothesPiece &piece);
 
-    /* For tattoos, beards and make-up. Garments stay on. */
+    /* For tattoos, beards, make-up, hats, sunglasses and masks. Other garments stay on. */
     void clear(const ol::Person &person, const ol::ClothesPiece &piece);
 
     /* One of the whole outfits of their model. Returns false when it does not have this one. */
