@@ -151,7 +151,7 @@ void openPage() {
 
 TEST(listsTheKindsOfObjectsAroundThePlayer) {
     openPage();
-    CHECK(rows::choose("Copy an object from here"));
+    CHECK(rows::choose("Copy or remove objects"));
     CHECK(test::shows("Traffic cone x2 (5 m)"));
     CHECK(test::shows("(9 m)"));
     CHECK(!test::shows("(20 m)"));
@@ -160,7 +160,7 @@ TEST(listsTheKindsOfObjectsAroundThePlayer) {
 
 TEST(goesBesideTheNearestObjectOfAKind) {
     openPage();
-    CHECK(rows::choose("Copy an object from here"));
+    CHECK(rows::choose("Copy or remove objects"));
     CHECK(rows::choose("Traffic cone x2 (5 m)"));
     test::frames(20);
     const Vec3 end = Place::argument<Vec3>(2);
@@ -170,11 +170,11 @@ TEST(goesBesideTheNearestObjectOfAKind) {
 
 TEST(deletesOneOrAllOfAKind) {
     openPage();
-    CHECK(rows::choose("Copy an object from here"));
+    CHECK(rows::choose("Copy or remove objects"));
     CHECK(rows::select("Traffic cone x2 (5 m)"));
     test::press(buttons::padRight);
     test::press(buttons::padRight);
-    CHECK(test::shows("Delete the nearest"));
+    CHECK(test::shows("Remove the nearest"));
     test::press(buttons::cross);
     CHECK((deleted == std::array{0, 0, 1, 0}));
     test::press(buttons::padRight);
@@ -185,12 +185,12 @@ TEST(deletesOneOrAllOfAKind) {
 TEST(leavesWhatSomeoneHoldsAlone) {
     openPage();
     attached = 2;
-    CHECK(rows::choose("Copy an object from here"));
+    CHECK(rows::choose("Copy or remove objects"));
     CHECK(test::shows("Traffic cone"));
     CHECK(test::shows("(20 m)"));
     put(1, unknown, 20.0F);
     CHECK(rows::choose("Traffic cone (20 m)"));
-    CHECK(test::game.message == "There is none of these left nearby.");
+    CHECK(test::game.message == "There are none of these left nearby.");
     CHECK(rows::choose("Look again"));
     CHECK(!test::shows("Traffic cone"));
 }
@@ -202,7 +202,7 @@ TEST(namesObjectsAsTheirModel) {
     put(0, barrier, 9.0F);
     archetypes[0].drawable = inDrawables | 2U;
     drawables[2] = &drawable;
-    CHECK(rows::choose("Copy an object from here"));
+    CHECK(rows::choose("Copy or remove objects"));
     CHECK(test::shows("Barrier plastic 01c"));
     archetypes[0].drawable = inFragments | 1U;
     fragments[1] = &fragment;
@@ -217,7 +217,7 @@ TEST(keepsTheNumberOfAModelWithoutItsName) {
     put(0, barrier, 9.0F);
     archetypes[0].drawable = inDrawables | 2U;
     drawables[2] = &another;
-    CHECK(rows::choose("Copy an object from here"));
+    CHECK(rows::choose("Copy or remove objects"));
     CHECK(!test::shows("Bench 01a"));
     drawables[2] = reinterpret_cast<const void *>(uintptr_t{0x28fda}); /* the number of the next free place */
     CHECK(rows::choose("Look again"));
@@ -226,7 +226,7 @@ TEST(keepsTheNumberOfAModelWithoutItsName) {
 
 TEST(marksTheObjectsOfTheSelectedRow) {
     openPage();
-    CHECK(rows::choose("Copy an object from here"));
+    CHECK(rows::choose("Copy or remove objects"));
     CHECK(rows::select("Look again"));
     test::frame();
     DrawBar::use();
@@ -252,7 +252,7 @@ TEST(pointsToAnObjectThatIsNotInThePicture) {
         natives::cameraPosition,
         +[](NativeContext *context) { std::memcpy(context->result, &fake::playerPosition, sizeof(Vec3)); });
     test::put(addresses::cameraForward, &north);
-    CHECK(rows::choose("Copy an object from here"));
+    CHECK(rows::choose("Copy or remove objects"));
     CHECK(rows::select("Traffic cone x2 (5 m)"));
     test::frames(2);
     CHECK(test::shows("5 m &gt;"));

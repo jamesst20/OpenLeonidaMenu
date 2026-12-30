@@ -86,7 +86,7 @@ void openPage() {
 
 TEST(listsWhatTheMenuMade) {
     openPage();
-    CHECK(rows::choose("Everything I spawned"));
+    CHECK(rows::choose("Everything I added"));
     CHECK(test::shows("Traffic cone (9 m)"));
     CHECK(test::shows("Object (20 m)"));
     CHECK(!test::shows("Traffic cone (5 m)"));
@@ -95,14 +95,14 @@ TEST(listsWhatTheMenuMade) {
 TEST(leavesOutPartsOfSomethingElse) {
     openPage();
     attached = Objects::handle(1).lo;
-    CHECK(rows::choose("Everything I spawned"));
+    CHECK(rows::choose("Everything I added"));
     CHECK(test::shows("Traffic cone (9 m)"));
     CHECK(!test::shows("Object (20 m)"));
 }
 
 TEST(goesToWhatTheMenuMade) {
     openPage();
-    CHECK(rows::choose("Everything I spawned"));
+    CHECK(rows::choose("Everything I added"));
     CHECK(rows::choose("Traffic cone (9 m)"));
     test::frames(20);
     CHECK_EQUAL(Place::argument<Vec3>(2).x, fake::playerPosition.x + 6.0F);
@@ -110,7 +110,7 @@ TEST(goesToWhatTheMenuMade) {
 
 TEST(bringsAndDeletesWhatTheMenuMade) {
     openPage();
-    CHECK(rows::choose("Everything I spawned"));
+    CHECK(rows::choose("Everything I added"));
     CHECK(rows::select("Object (20 m)"));
     test::press(buttons::padRight);
     CHECK(test::shows("Bring here"));
@@ -123,8 +123,8 @@ TEST(bringsAndDeletesWhatTheMenuMade) {
 
 TEST(asksBeforeItDeletesEverythingItMade) {
     openPage();
-    CHECK(rows::choose("Everything I spawned"));
-    CHECK(rows::choose("Delete all of them"));
+    CHECK(rows::choose("Everything I added"));
+    CHECK(rows::choose("Remove all of them"));
     CHECK((deleted == std::array{0, 0, 0}));
     test::press(buttons::cross);
     CHECK((deleted == std::array{1, 1, 0}));
@@ -133,8 +133,8 @@ TEST(asksBeforeItDeletesEverythingItMade) {
 TEST(saysWhenNothingWasMade) {
     openPage();
     forgetMade();
-    CHECK(rows::choose("Everything I spawned"));
-    CHECK(test::shows("spawned yet"));
+    CHECK(rows::choose("Everything I added"));
+    CHECK(test::shows("added yet"));
 }
 
 TEST(nothingIsLeftForTheNextBuildButVehicles) {

@@ -83,7 +83,7 @@ TEST(tellsWhatIsAtTheCrosshair) {
     test::frames(2);
     CHECK(test::shows("Object"));
     CHECK(test::shows("250"));
-    CHECK(rows::choose("Delete"));
+    CHECK(rows::choose("Remove"));
     CHECK_EQUAL(deleted, 1);
 }
 
@@ -93,7 +93,7 @@ TEST(leavesBuildingsAlone) {
     aimed = Objects::entity(0);
     test::frames(2);
     CHECK(!test::shows("250"));
-    CHECK(rows::choose("Delete"));
+    CHECK(rows::choose("Remove"));
     CHECK_EQUAL(deleted, 0);
 }
 
