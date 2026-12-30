@@ -258,12 +258,12 @@ constexpr Item boostItems[] = {
         .partOf(flying)
         .needs(speedNeeds)
         .about("How fast it flies"),
-    Number("Height in the air", lift, liftRange, " m")
-        .partOf(airDrive)
-        .about("For Drive in the air: how far above the place where you started"),
     Toggle("Drive in the air", airDrive)
         .needs(needs<Entity::velocityNeeds, natives::entitySpin>)
         .about("The vehicle stays at its height; R2 and L2 drive, the left stick turns"),
+    Number("Height in the air", lift, liftRange, " m")
+        .partOf(airDrive)
+        .about("How far above the place where you started"),
     Toggle("Drive on water", waterDrive)
         .needs(needs<Entity::velocityNeeds, natives::entitySpin, natives::surfaceHeight>)
         .about("The vehicle floats; R2 and L2 drive, the left stick turns"),
