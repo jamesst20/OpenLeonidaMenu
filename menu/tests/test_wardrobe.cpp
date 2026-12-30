@@ -320,16 +320,24 @@ TEST(takesThingsOff) {
     CHECK(town.wardrobe.worn() == Ids({Cap, Tee, Chinos, Sneakers}));
 }
 
+/* Moves from the last row to the first outfit, and does what Left and Right lead to. */
+static void useAct(uint32_t direction, int32_t presses) {
+    CHECK(rows::select("Save the outfit I have now"));
+    test::press(buttons::padUp);
+    for (int32_t i = 0; i < presses; i++) {
+        test::press(direction);
+    }
+    test::press(buttons::cross);
+}
+
 TEST(savesAnOutfit) {
     test::start();
     Town town;
-    CHECK(rows::select("In this slot"));
-    CHECK(test::shows("Empty"));
-    rows::choose("Save current outfit here");
+    rows::choose("Save the outfit I have now");
     test::frame();
-    CHECK(test::shows("For men, 4 pieces"));
+    CHECK(test::shows("Outfit 1 (for men, 4 pieces)"));
     town.wardrobe.wear({Vest, Shorts, Sneakers});
-    rows::choose("Wear saved outfit");
+    CHECK(rows::choose("Outfit 1 (for men, 4 pieces)"));
     waitForChange();
     CHECK(town.wardrobe.worn() == Ids({Cap, Tee, Chinos, Sneakers}));
 }
@@ -352,11 +360,11 @@ TEST(savesAScarfWithAnOutfit) {
     using Town = TownWithScarf;
     Town town;
     town.wardrobe.wear({Town::blouse, Town::slacks, Town::scarf});
-    rows::choose("Save current outfit here");
+    rows::choose("Save the outfit I have now");
     test::frame();
-    CHECK(test::shows("For women, 3 pieces"));
+    CHECK(test::shows("Outfit 1 (for women, 3 pieces)"));
     town.wardrobe.wear({Town::blouse, Town::slacks});
-    rows::choose("Wear saved outfit");
+    CHECK(rows::choose("Outfit 1 (for women, 3 pieces)"));
     waitForChange();
     CHECK(town.wardrobe.worn() == Ids({Town::blouse, Town::slacks, Town::scarf}));
 }
@@ -500,9 +508,9 @@ TEST(keepsATieInASavedOutfitAfterARestart) {
     Town::pickFirstTie();
     waitForChange();
     test::press(buttons::circle);
-    rows::choose("Save current outfit here");
+    rows::choose("Save the outfit I have now");
     test::frame();
-    CHECK(test::shows("For men, 3 pieces"));
+    CHECK(test::shows("Outfit 1 (for men, 3 pieces)"));
     town.wardrobe.wear(town.plain);
     Town::settle();
     CHECK_EQUAL(town.wardrobe.lent(), 0);
@@ -512,7 +520,7 @@ TEST(keepsATieInASavedOutfitAfterARestart) {
 
     test::start(saved.c_str());
     const Town later;
-    rows::choose("Wear saved outfit");
+    CHECK(rows::choose("Outfit 1 (for men, 3 pieces)"));
     waitForChange();
     CHECK(later.wardrobe.worn() == later.withDark);
     CHECK_EQUAL(later.wardrobe.styleOf(Town::dark), Town::overShirt);
@@ -526,12 +534,12 @@ TEST(aSavedOutfitWaitsAsAWhole) {
     Town::pickFirstTie();
     waitForChange();
     test::press(buttons::circle);
-    rows::choose("Save current outfit here");
+    rows::choose("Save the outfit I have now");
     const Ids other = {Town::slacks, Town::jacket};
     town.wardrobe.wear(other);
     Town::settle();
     town.wardrobe.canLend = false;
-    rows::choose("Wear saved outfit");
+    CHECK(rows::choose("Outfit 1 (for men, 3 pieces)"));
     test::frames(100);
     CHECK(town.wardrobe.worn() == other);
     test::frames(210);
@@ -643,7 +651,7 @@ TEST(disablingAllModsTakesALentTieOff) {
     test::start();
     using Town = TownWithLenders;
     const Town town;
-    rows::choose("Save current outfit here"); /* the page with the tie is not in the menu any more then */
+    rows::choose("Save the outfit I have now"); /* the page with the tie is not in the menu any more then */
     Town::pickFirstTie();
     waitForChange();
     test::press(buttons::circle);
@@ -698,33 +706,31 @@ TEST(namesAnOutfit) {
     test::start();
     const Town town;
     fake::Keyboard::use();
-    rows::choose("Save current outfit here");
-    rows::choose("Name this slot");
+    rows::choose("Save the outfit I have now");
+    useAct(buttons::padRight, 2);
     fake::Keyboard::confirm("Work clothes");
     CHECK(test::shows(">Work clothes<"));
-    rows::choose("Clear this slot");
-    rows::choose("Clear this slot"); /* the first press only asks */
-    rows::choose("Save current outfit here");
+    useAct(buttons::padLeft, 1);
+    CHECK(test::shows(">Work clothes<")); /* the first press only asks */
+    test::press(buttons::cross);
+    CHECK_EQUAL(test::game.message, "It is cleared.");
+    rows::choose("Save the outfit I have now");
     test::frame();
-    CHECK(test::shows("For men, 4 pieces"));
+    CHECK(test::shows("Outfit 1 (for men, 4 pieces)"));
 }
 
 TEST(aSavedOutfitOnAHotkeyStaysWithItsSlot) {
     test::start();
     Town town;
-    CHECK(rows::select("Slot"));
-    test::press(buttons::padRight);
-    rows::choose("Save current outfit here");
-    rows::select("Wear saved outfit");
+    rows::choose("Save the outfit I have now");
+    rows::choose("Save the outfit I have now");
+    CHECK(rows::select("Outfit 2 (for men, 4 pieces)"));
     test::press(buttons::triangle);
     test::frame();
-    CHECK(test::shows(">Add to: For men, 4 pieces<"));
+    CHECK(test::shows(">Add to: Outfit 2 (for men, 4 pieces)<"));
     CHECK(rows::choose("Hotkey"));
     CHECK(rows::choose("Square"));
     CHECK(findHotkey(RowPath("clothes_looks/my_outfits/all_saved_outfits/slot_2")) >= 0);
-    test::press(buttons::circle);
-    rows::select("Slot");
-    test::press(buttons::padLeft); /* an empty one */
     test::press(test::openCombo);
     CHECK(!isMenuOpen());
 
@@ -739,10 +745,8 @@ TEST(aSavedOutfitOnAHotkeyStaysWithItsSlot) {
     CHECK(town.wardrobe.worn() == Ids({Cap, Tee, Chinos, Sneakers}));
 
     test::openMenu();
-    rows::select("Slot");
-    test::press(buttons::padRight);
-    rows::choose("Clear this slot");
-    rows::choose("Clear this slot"); /* the first press only asks */
+    useAct(buttons::padLeft, 1);
+    test::press(buttons::cross); /* the first press only asks */
     test::press(test::openCombo);
     town.wardrobe.wear({Vest, Shorts, Sneakers});
     pressHotkey();
@@ -754,18 +758,18 @@ TEST(aSavedOutfitOnAHotkeyStaysWithItsSlot) {
 TEST(asksBeforeAnOutfitIsLost) {
     test::start();
     Town town;
-    rows::choose("Save current outfit here");
+    rows::choose("Save the outfit I have now");
     town.wardrobe.wear({Vest, Sneakers});
-    rows::choose("Save current outfit here");
+    useAct(buttons::padRight, 1);
     CHECK(test::game.message.find("Press again to replace") != std::string::npos);
-    CHECK(test::shows("For men, 4 pieces"));
-    rows::choose("Save current outfit here");
+    CHECK(test::shows("Outfit 1 (for men, 4 pieces)"));
+    test::press(buttons::cross);
     test::frame();
-    CHECK(test::shows("For men, 2 pieces"));
-    rows::choose("Clear this slot");
-    rows::choose("Clear this slot");
+    CHECK(test::shows("Outfit 1 (for men, 2 pieces)"));
+    useAct(buttons::padLeft, 1);
+    test::press(buttons::cross);
     test::frame();
-    CHECK(test::shows("Empty"));
+    CHECK(!test::shows("Outfit 1"));
 }
 
 TEST(keepsAnOutfitOn) {
