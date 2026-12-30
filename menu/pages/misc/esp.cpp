@@ -2,6 +2,7 @@
 
 #include "common/entity_box.hpp"
 #include "common/fight.hpp"
+#include "common/glow.hpp"
 #include "common/skeleton.hpp"
 
 using namespace ol;
@@ -12,6 +13,8 @@ bool markPeople;
 bool markAnimals;
 bool markVehicles;
 bool markDead;
+bool showGlow;
+bool onlyHidden;
 bool showBoxes;
 bool showSkeletons;
 bool showHeads;
@@ -125,6 +128,8 @@ void addVehicle(const Entity &entity) {
     add(entity, vehicleColor);
 }
 
+Glow glow;
+
 /* --- Drawing --------------------------------------------------------------------------------- */
 
 void drawLabel(const ScreenBox &box, const Target &target) {
@@ -217,7 +222,11 @@ void frame() {
         eachNear(EntityKind::Vehicle, radius, addVehicle);
     }
     int32_t marked = 0;
+    const bool isGlowing = showGlow && areKnown(needs<glowNeeds>);
     for (const Target &target : targets.all()) {
+        if (isGlowing) {
+            glow.show(target.entity, target.color, onlyHidden);
+        }
         mark(target, marked++ < mostNear);
     }
 }
@@ -229,14 +238,15 @@ constexpr IntRange thicknessRange = {.min = 2, .max = 16, .step = 2, .initial = 
 constexpr IntRange mostRange = {.min = 4, .max = TargetList::most, .step = 4, .initial = 24};
 
 constexpr Setting settings[] = {
-    {"esp_people", markPeople, false},     {"esp_animals", markAnimals, false},
-    {"esp_vehicles", markVehicles, false}, {"esp_boxes", showBoxes, true},
-    {"esp_labels", showLabels, true},      {"esp_range", range, rangeRange},
-    {"esp_dead", markDead, false},         {"esp_skeletons", showSkeletons, false},
-    {"esp_heads", showHeads, false},       {"esp_health", showHealth, false},
-    {"esp_weapons", showWeapons, false},   {"esp_lines", linesFrom, lineNames, 0},
-    {"esp_color", color, colorNames, 0},   {"esp_thickness", thickness, thicknessRange},
-    {"esp_most", mostMarks, mostRange},
+    {"esp_people", markPeople, false},      {"esp_animals", markAnimals, false},
+    {"esp_vehicles", markVehicles, false},  {"esp_boxes", showBoxes, true},
+    {"esp_labels", showLabels, true},       {"esp_range", range, rangeRange},
+    {"esp_dead", markDead, false},          {"esp_skeletons", showSkeletons, false},
+    {"esp_heads", showHeads, false},        {"esp_health", showHealth, false},
+    {"esp_weapons", showWeapons, false},    {"esp_lines", linesFrom, lineNames, 0},
+    {"esp_color", color, colorNames, 0},    {"esp_thickness", thickness, thicknessRange},
+    {"esp_most", mostMarks, mostRange},     {"esp_glow", showGlow, false},
+    {"esp_glow_hidden", onlyHidden, false},
 };
 
 constexpr const OffsetId *barNeeds = needs<screenBoxNeeds>;
@@ -244,6 +254,10 @@ constexpr const OffsetId *markNeeds = needs<nearbyNeeds, menu::natives::screenPo
 
 bool marksSomething() {
     return markPeople || markAnimals || markVehicles;
+}
+
+bool isGlowOn() {
+    return marksSomething() && showGlow;
 }
 
 constexpr Item items[] = {
@@ -262,6 +276,15 @@ constexpr Item items[] = {
         .partOf(marksSomething)
         .about("Only the nearest ones are marked; fewer is better for the frame rate"),
     Section("What to draw"),
+    Toggle("Glow through walls", showGlow)
+        .foundBy("x-ray outlines silhouettes")
+        .partOf(marksSomething)
+        .needs(needs<glowNeeds>)
+        .about("They shine in their colour; it rests while you use Focus"),
+    Toggle("Only behind walls", onlyHidden)
+        .partOf(isGlowOn)
+        .needs(needs<glowNeeds>)
+        .about("Whoever you can see does not glow"),
     Toggle("Boxes", showBoxes).partOf(marksSomething).needs(barNeeds).about("A box around each one"),
     Toggle("Skeletons", showSkeletons)
         .partOf(marksSomething)
@@ -299,6 +322,16 @@ constexpr Item items[] = {
 
 } // namespace
 
-const Feature espFeature = {.settings = settings, .frame = frame};
+const Feature espFeature = {
+    .settings = settings,
+    .init = [] { glow = {}; },
+    .background = [] { glow.update(); },
+    .frame = frame,
+    .stop =
+        [] {
+            showGlow = false;
+            return glow.isGone();
+        },
+};
 
 const Page espPage = {.title = "ESP", .items = items};
