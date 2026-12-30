@@ -109,7 +109,7 @@ bool teleportToMark(const Vec3 &position) {
     if (position.z <= 0.0F) {
         return Player::teleport(position, Arrival::Ground);
     }
-    return Player::teleport(position + Vec3{.z = middle});
+    return Player::teleport(position + Vec3{.z = middle}, Arrival::Nearby);
 }
 
 const Feature teleportFeature = {.settings = settings, .frame = followWaypoint};
