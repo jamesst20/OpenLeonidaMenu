@@ -161,9 +161,23 @@ namespace {
 
 FakeMissions *fake; /* that the natives below work on */
 
+struct Character {
+    uint32_t unknown;
+    uint32_t name;
+};
+
+Character character;
+TimeOfDay now;
+
 /* The game's part in it. */
 void useReplayNatives(FakeMissions &missions) {
     fake = &missions;
+    character.name = textKeyOf("jason");
+    now = {.hour = 12};
+    test::put(menu::addresses::characterOf, +[](uintptr_t) { return &character; });
+    test::put(addresses::clock, &now);
+    test::put(natives::timeSet, +[](NativeContext *context) { now.hour = context->args[0].i; });
+    test::putRest(needs<World::timeNeeds>);
     test::put(
         menu::natives::missionScriptSwitch, +[](NativeContext *context) {
             CHECK_EQUAL(context->args[1].u, 7U);
@@ -244,6 +258,45 @@ TEST(replayIsOverWhenTheMissionIsDoneAgain) {
     test::frames(60);
     CHECK(helpHas("replay is over"));
     CHECK(test::shows("none"));
+}
+
+TEST(saysWhoAndWhenAMissionNeeds) {
+    start();
+    FakeMissions missions;
+    useReplayNatives(missions);
+    const uint32_t mission = missions.add("Stranger", FakeMissions::story, doneFlags);
+    missions.need(mission, textKeyOf("lucia"), 17, 10); /* at night */
+    openMission("Stranger");
+    CHECK(test::shows("Lucia, 17:00 to 10:00"));
+    CHECK(rows::choose("Offer it again"));
+    test::press(buttons::cross);
+    CHECK(helpHas("needs Lucia, opens at 17:00"));
+    CHECK(rows::choose("Set the clock for it"));
+    CHECK_EQUAL(now.hour, 17);
+    test::frames(2);
+    CHECK(rows::choose("Set the clock for it"));
+    CHECK(test::shows("The time is right already"));
+    backToMissions();
+    CHECK(test::shows("needs Lucia"));
+    CHECK(!test::shows("opens at"));
+    character.name = textKeyOf("lucia");
+    now.hour = 3;
+    missions.setState(mission, 0);
+    test::frames(2);
+    CHECK(test::shows("waits at its start"));
+    now.hour = 10;
+    test::frames(2);
+    CHECK(test::shows("opens at 17:00"));
+}
+
+TEST(aMissionForEveryoneNeedsNothing) {
+    start();
+    FakeMissions missions;
+    useReplayNatives(missions);
+    missions.add("Stranger", FakeMissions::story, doneFlags);
+    openMission("Stranger");
+    CHECK(!test::shows(">Needs<"));
+    CHECK(!test::shows("Set the clock for it"));
 }
 
 TEST(gameStopsOfferingAReplayThatIsOver) {
