@@ -1,11 +1,17 @@
 #include "adult/adult.hpp"
 
+#include "adult/npc_actions.hpp"
 #include "animations/animations.hpp"
 #include "animations/clip.hpp"
 #include "animations/clips.hpp"
+#include "animations/paired.hpp"
+#include "animations/people.hpp"
 #include "bodyguard/bodyguard.hpp"
 #include "common/fixed_list.hpp"
 #include "misc/nearby_pick.hpp"
+#include "self/wardrobe.hpp"
+#include "stats/relationship.hpp"
+#include "who/who.hpp"
 
 using namespace ol;
 
@@ -15,31 +21,72 @@ namespace {
 
 constexpr int32_t mostGarments = 48; /* on one person */
 constexpr int32_t mostJobs = 64;
-constexpr int32_t mostSaved = 2; /* clothes for putting back: only those of the two characters are kept */
+constexpr int32_t mostSaved = 32;
+constexpr int32_t mostLoopHistory = 64;
 
 struct Undressed {
     Person person;
-    uint64_t model;
+    uint64_t model = 0;
     FixedList<ClothesPiece, mostGarments> garments;
 };
 
 struct ClothesJob {
     Person person;
-    bool dress;
-    bool remember;
+    bool dress = false;
+    bool remember = false;
+    bool inBatch = false;
 };
+
+bool hasGarments(const Person &person) {
+    static ClothesPiece room[mostClothesOnPerson];
+    return person.clothes().garments(room).size() > 0;
+}
 
 /* The game changes clothes one person at a time, and needs some frames for each. */
 class ClothesChange {
   public:
-    void strip(const Person &person, bool remember = true) { queue(person, false, remember); }
+    void beginBatch() {
+        batchActive_ = true;
+        batchPending_ = 0;
+        batchSucceeded_ = 0;
+    }
+
+    void finishBatch() {
+        if (batchActive_ && batchPending_ == 0) {
+            batchActive_ = false;
+            if (batchSucceeded_ == 0) {
+                showProblem("No ped was stripped");
+            }
+        }
+    }
+
+    static bool isPresent(const Person &person) { return person && (person.isAlive() || person.isOut()); }
+
+    void strip(const Person &person, bool remember = true, bool inBatch = false) {
+        if (!isPresent(person) || person.isAnimal()) {
+            return;
+        }
+        if (queue(person, false, remember, inBatch) && inBatch) {
+            batchPending_++;
+        }
+    }
+
+    void stripForLoop(const Person &person) {
+        if (!person || !person.isAlive() || person.isAnimal() || wasLoopStripped(person) || !hasGarments(person)) {
+            return;
+        }
+        rememberLoopStripped(person);
+        queue(person, false, false, false);
+    }
+
+    void clearLoopHistory() { loopHistory_.clear(); }
 
     /* Returns false when there are no clothes saved for them. */
     bool dress(const Person &person) {
         if (!savedFor(person)) {
             return false;
         }
-        queue(person, true, false);
+        queue(person, true, false, false);
         return true;
     }
 
@@ -50,20 +97,32 @@ class ClothesChange {
         const ClothesJob job = waiting_[0];
         waiting_.remove(0);
         const Person person = job.person;
-        if (!person || !person.isAlive()) {
+        if (!job.dress) {
+            bool stripped = false;
+            if (isPresent(person)) {
+                if (job.remember) {
+                    remember(person);
+                }
+                if (hasGarments(person)) {
+                    stripped = person.clothes().strip();
+                }
+            }
+            if (job.inBatch) {
+                if (stripped) {
+                    batchSucceeded_++;
+                }
+                if (batchPending_ > 0) {
+                    batchPending_--;
+                }
+                finishBatch();
+            }
             return;
         }
-        if (!job.dress) {
-            if (job.remember) {
-                remember(person);
-            }
-            if (!person.clothes().strip()) {
-                showProblem("No ped was stripped");
-            }
+        if (!isPresent(person)) {
             return;
         }
         const Undressed *const saved = savedFor(person);
-        if (saved && !person.clothes().change(saved->garments, {})) {
+        if (saved && !person.clothes().change(saved->garments, {}, false)) {
             showProblem("The game did not accept these clothes.");
         }
     }
@@ -71,6 +130,10 @@ class ClothesChange {
     void forget() {
         waiting_.clear();
         saved_.clear();
+        loopHistory_.clear();
+        batchActive_ = false;
+        batchPending_ = 0;
+        batchSucceeded_ = 0;
     }
 
   private:
@@ -93,16 +156,25 @@ class ClothesChange {
         return nullptr;
     }
 
-    void queue(const Person &person, bool dress, bool remember) {
+    [[nodiscard]] bool wasLoopStripped(const Person &person) const { return loopHistory_.has(person); }
+
+    void rememberLoopStripped(const Person &person) {
+        if (loopHistory_.isFull()) {
+            loopHistory_.remove(0);
+        }
+        loopHistory_.add(person);
+    }
+
+    bool queue(const Person &person, bool dress, bool remember, bool inBatch) {
         if (!person || person.isAnimal()) {
-            return;
+            return false;
         }
         for (const ClothesJob &job : waiting_) {
             if (job.person == person && job.dress == dress && job.remember == remember) {
-                return;
+                return false;
             }
         }
-        waiting_.add({.person = person, .dress = dress, .remember = remember});
+        return waiting_.add({.person = person, .dress = dress, .remember = remember, .inBatch = inBatch});
     }
 
     void remember(const Person &person) {
@@ -130,38 +202,95 @@ class ClothesChange {
 
     FixedList<ClothesJob, mostJobs> waiting_;
     FixedList<Undressed, mostSaved> saved_;
+    FixedList<Person, mostLoopHistory> loopHistory_;
+    bool batchActive_ = false;
+    int32_t batchPending_ = 0;
+    int32_t batchSucceeded_ = 0;
 };
 
 ClothesChange clothesChange;
 
 void addToStrip(const Entity &entity) {
-    if (entity.kind() == EntityKind::Person) {
-        clothesChange.strip(entity.asPerson(), false);
-    }
+    adult::stripEntity(entity, true);
 }
 
-int32_t strippedGuards;
+int32_t guardBatchCount;
 
 void addGuardToStrip(const Person &guard) {
-    clothesChange.strip(guard, false);
-    strippedGuards++;
+    clothesChange.strip(guard, true, true);
+    guardBatchCount++;
 }
 
-void stripMe() {
-    clothesChange.strip(Player::current());
+int32_t dressedGuards;
+
+void addGuardToDress(const Person &guard) {
+    if (clothesChange.dress(guard)) {
+        dressedGuards++;
+    }
+    guardBatchCount++;
 }
 
-void dressMe() {
-    if (!clothesChange.dress(Player::current())) {
+void stripTargets() {
+    if (who::isPlayer()) {
+        clothesChange.beginBatch();
+        clothesChange.strip(Player::current(), true, true);
+        clothesChange.finishBatch();
+        return;
+    }
+    const who::People people = who::others();
+    if (people.isEmpty()) {
+        showProblem("Nobody is chosen.");
+        return;
+    }
+    clothesChange.beginBatch();
+    for (const Person &person : people) {
+        clothesChange.strip(person, true, true);
+    }
+    clothesChange.finishBatch();
+}
+
+void dressTargets() {
+    if (who::isPlayer()) {
+        if (!clothesChange.dress(Player::current())) {
+            showProblem("There are no clothes to put back.");
+        }
+        return;
+    }
+    const who::People people = who::others();
+    if (people.isEmpty()) {
+        showProblem("Nobody is chosen.");
+        return;
+    }
+    int32_t restored = 0;
+    for (const Person &person : people) {
+        if (clothesChange.dress(person)) {
+            restored++;
+        }
+    }
+    if (restored == 0) {
         showProblem("There are no clothes to put back.");
     }
 }
 
 void stripBodyguards() {
-    strippedGuards = 0;
-    eachGuard(addGuardToStrip);
-    if (strippedGuards == 0) {
-        showProblem("There are no bodyguards.");
+    guardBatchCount = 0;
+    clothesChange.beginBatch();
+    eachChosenGuard(addGuardToStrip);
+    if (guardBatchCount == 0) {
+        showNoChosenGuard();
+        return;
+    }
+    clothesChange.finishBatch();
+}
+
+void dressBodyguards() {
+    guardBatchCount = 0;
+    dressedGuards = 0;
+    eachChosenGuard(addGuardToDress);
+    if (guardBatchCount == 0) {
+        showNoChosenGuard();
+    } else if (dressedGuards == 0) {
+        showProblem("There are no clothes to put back.");
     }
 }
 
@@ -172,15 +301,36 @@ constinit NearbyPick pick(EntityKind::Person);
 bool stripLoop;
 
 void stripChosen() {
+    adult::beginStripBatch();
     pick.each(addToStrip);
+    adult::finishStripBatch();
+}
+
+void dressChosen() {
+    const NearbyPick::Entities chosen = pick.chosen();
+    if (chosen.isEmpty()) {
+        showProblem("There is nothing nearby to use this on.");
+        return;
+    }
+    int32_t restored = 0;
+    for (const Entity &entity : chosen) {
+        if (adult::dressEntity(entity)) {
+            restored++;
+        }
+    }
+    if (restored == 0) {
+        showProblem("There are no clothes to put back.");
+    }
 }
 
 void queueChosenForStripLoop() {
+    if (!stripLoop) {
+        adult::clearLoopStripHistory();
+        return;
+    }
     const NearbyPick::Entities chosen = pick.chosen();
     for (const Entity &entity : chosen) {
-        if (entity.kind() == EntityKind::Person) {
-            clothesChange.strip(entity.asPerson(), false);
-        }
+        adult::stripEntityForLoop(entity);
     }
 }
 
@@ -190,24 +340,12 @@ FixedList<Person, 32> twerkPeople;
 
 constexpr Clip twerkClip = {.file = 0x2bab5202, .name = textKeyOf("base")};
 
-void playTwerkLoaded();
-
-ClipLoader twerkLoader(playTwerkLoaded);
-
-void playTwerkLoaded() {
-    for (const Person &person : twerkPeople) {
-        if (person) {
-            twerkClip.play(person, 0.25F, true);
-        }
-    }
-}
-
 void chooseTwerk() {
     twerkPeople.clear();
     const NearbyPick::Entities people = pick.chosen();
     for (const Entity &entity : people) {
         const Person person = entity.asPerson();
-        if (person && person.isOut() && person.isAlive() && !person.vehicle() && !person.isAnimal()) {
+        if (person && animated::mayPlay(person)) {
             twerkPeople.add(person);
         }
     }
@@ -215,24 +353,46 @@ void chooseTwerk() {
         showProblem("There is nothing nearby to use this on.");
         return;
     }
-    twerkLoader.load(twerkClip);
+    playClipOn(twerkClip, {twerkPeople.begin(), twerkPeople.size()});
+}
+
+void stopAdultAnimation() {
+    stopClip();
+    if (!twerkPeople.isEmpty()) {
+        animated::stopThese({twerkPeople.begin(), twerkPeople.size()});
+        twerkPeople.clear();
+    }
 }
 
 /* --- Pages ----------------------------------------------------------------------------------- */
 
+constexpr Setting settings[] = {
+    {"allow_partial_nudity", allowPartialNudity, false},
+};
+
 constexpr Item playerItems[] = {
-    Action("Naked", stripMe)
+    Action("Naked", stripTargets)
         .needs(needs<Clothes::needs>)
-        .about("Takes off all your clothes; put them back with the row below"),
-    Action("Put clothes back", dressMe)
+        .about("Takes off all clothes; put them back with the row below"),
+    Action("Put clothes back", dressTargets)
         .needs(needs<Clothes::needs>)
-        .about("Puts back the clothes you had on before Naked"),
+        .about("Puts back the clothes worn before Naked"),
+    Toggle("Allow partial nudity", allowPartialNudity)
+        .about("Lets Clothes take off tops and bottoms without putting something else in their place"),
+    who::forPlayer(Action("Intimacy ready", relationship::askIntimacyReady)
+                       .icon(icons::heart)
+                       .needs(needs<intimacyNeeds>)
+                       .about("Clears story cooldowns, sobers both characters and sets a route home")),
+    npcActionsItem,
 };
 
 constexpr Item bodyguardItems[] = {
     Action("Naked", stripBodyguards)
         .needs(needs<Clothes::needs>)
-        .about("Takes off all clothes of every bodyguard you have"),
+        .about("Takes off all clothes of the chosen bodyguards"),
+    Action("Put clothes back", dressBodyguards)
+        .needs(needs<Clothes::needs>)
+        .about("Puts back the clothes the chosen bodyguards wore before Naked"),
 };
 
 constexpr Item peopleItems[] = {
@@ -240,16 +400,17 @@ constexpr Item peopleItems[] = {
     nearbyPick::placeItem<pick>,
     nearbyPick::radiusItem,
     nearbyPick::who<pick>,
-    Action("Naked", stripChosen)
-        .needs(needs<nearbyPick::needed, Clothes::needs>)
-        .about("Takes off all clothes of the marked person or of all nearby people"),
     Action("Strip", stripChosen)
+        .foundBy("naked")
         .needs(needs<nearbyPick::needed, Clothes::needs>)
         .about("Takes off all clothes of the marked person or of all nearby people"),
+    Action("Put clothes back", dressChosen)
+        .needs(needs<nearbyPick::needed, Clothes::needs>)
+        .about("Puts back the clothes worn before Strip"),
     Toggle("Strip (loop)", stripLoop)
         .onChange(queueChosenForStripLoop)
         .needs(needs<nearbyPick::needed, Clothes::needs>)
-        .about("Strips them again and again, so they stay undressed"),
+        .about("Strips nearby people as they appear, without repeating already naked ones"),
     Action("Twerk", chooseTwerk)
         .needs(needs<nearbyPick::needed, nearbyNeeds, clipNeeds>)
         .about("Plays the Twerk animation on the marked person or on all nearby people"),
@@ -263,29 +424,37 @@ const Page peoplePage = {
 
 /* --- Animations ------------------------------------------------------------------------------ */
 
-constexpr Item stopItem = Action("Stop animation", stopClip)
+constexpr Item stopItem = Action("Stop animation", stopAdultAnimation)
                               .needs(needs<natives::pedStopTasks>)
                               .about("Stops the dance and lets you move again");
 
 constexpr Item peopleItem = Submenu("People nearby", peoplePage).icon(icons::person);
+constexpr Item partnerItem = Submenu("With a partner", couplePairedPage)
+                                 .icon(icons::heart)
+                                 .about("Kiss, hug, hold close and dance with your partner or the nearest person");
 
 void openAnimations(const Page & /*page*/) {
+    static Item extraItems[4];
     static Catalog catalog;
+    extraItems[0] = partnerItem;
+    extraItems[1] = peopleItem;
+    extraItems[2] = syncPartnerItem;
+    extraItems[3] = favouriteClipItem;
     catalog = {
         .groups = adultClipGroups,
         .choose = playClip,
         .needs = needs<clipNeeds, natives::pedStopTasks, nearbyNeeds>,
         .above = &stopItem,
-        .extra = {&peopleItem, 1},
+        .extra = extraItems,
     };
     catalog.open(adultAnimationsPage);
 }
 
 void frame() {
+    constexpr uint32_t loopFrames = 30;
     clothesChange.frame();
     pick.update(peopleItems);
-    twerkLoader.update();
-    if (stripLoop && frameNumber() % 180 == 0) {
+    if (stripLoop && frameNumber() % loopFrames == 0) {
         queueChosenForStripLoop();
     }
 }
@@ -294,14 +463,45 @@ void init() {
     clothesChange.forget();
     pick.forget();
     twerkPeople.clear();
-    twerkLoader.cancel();
     stripLoop = false;
 }
 
 } // namespace
 
-const Feature adultFeature = {.init = init, .frame = frame};
+namespace adult {
 
-Page adultAnimationsPage = {.title = "Adult", .opened = openAnimations};
+void beginStripBatch() {
+    clothesChange.beginBatch();
+}
+
+void stripEntity(const Entity &entity, bool remember) {
+    if (entity.kind() == EntityKind::Person) {
+        clothesChange.strip(entity.asPerson(), remember, true);
+    }
+}
+
+void finishStripBatch() {
+    clothesChange.finishBatch();
+}
+
+void stripEntityForLoop(const Entity &entity) {
+    if (entity.kind() == EntityKind::Person) {
+        clothesChange.stripForLoop(entity.asPerson());
+    }
+}
+
+void clearLoopStripHistory() {
+    clothesChange.clearLoopHistory();
+}
+
+bool dressEntity(const Entity &entity) {
+    return entity.kind() == EntityKind::Person && clothesChange.dress(entity.asPerson());
+}
+
+} // namespace adult
+
+const Feature adultFeature = {.settings = settings, .init = init, .frame = frame};
+
+Page adultAnimationsPage = {.title = "Adult", .opened = openAnimations, .keepsRows = true};
 const Page playerAdultPage = {.title = "Adult", .items = playerItems};
 const Page bodyguardAdultPage = {.title = "Adult (guards)", .items = bodyguardItems};

@@ -274,9 +274,10 @@ TEST(hidesWhatIsOnlyForThePlayer) {
     Town::openLooks();
     chooseCrowd();
     for (const char *const row :
-         {"Adult", "Body shape", "Be somebody else", "Lock outfit", "Random outfit every", "Reset my outfit"}) {
+         {"Body shape", "Be somebody else", "Lock outfit", "Random outfit every", "Reset my outfit"}) {
         CHECK(!test::select(row));
     }
+    CHECK(test::select("Adult"));
     CHECK(test::select("My outfits")); /* the last one */
     CHECK(!test::shows(">Options<"));
     CHECK(test::select("Look like me"));
@@ -899,9 +900,10 @@ TEST(hidesTheAnimationsThatAreOnlyForThePlayer) {
     openAnimations();
     openThingsToDo(2);
     test::press(buttons::circle);
-    for (const char *const row : {"With somebody", "Face & walk", "Walk me to waypoint", "Adult"}) {
+    for (const char *const row : {"With somebody", "Face & walk", "Walk me to waypoint"}) {
         CHECK(!test::select(row));
     }
+    CHECK(test::select("Adult"));
     turn("Who", 2); /* to the end and around to the player */
     CHECK(who::isPlayer());
     CHECK(test::select("Face & walk"));
