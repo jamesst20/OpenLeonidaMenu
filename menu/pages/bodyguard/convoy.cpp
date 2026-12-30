@@ -373,6 +373,7 @@ FixedList<Person, mostWaiting> waiting;
 /* What the car that loads will wear. */
 VehiclePart newParts[mostWornParts];
 int32_t newPartCount;
+plate::Text newPlate;
 
 ConvoyCar *carOf(const Person &guard) {
     for (ConvoyCar &car : cars) {
@@ -448,6 +449,7 @@ void appeared(const Vehicle &vehicle, VehicleResult /*result*/) {
         return;
     }
     failures = 0;
+    plate::writeWhenReady(vehicle, newPlate);
     if (newPartCount > 0) {
         const Task dressing = onceFinished([vehicle] {
             isWaiting = false;
@@ -502,6 +504,7 @@ void requestCar(const Vehicle &ofPlayer) {
     for (const VehiclePart &part : next.parts) {
         newParts[newPartCount++] = part;
     }
+    newPlate = next.plateText;
     isWaiting = requestVehicle({.model = next.model, .position = place.position, .forward = place.forward}, appeared);
 }
 

@@ -85,7 +85,8 @@ auto assetMemory = reinterpret_cast<uintptr_t>(assets);
 
 constexpr uint64_t model = 7;
 alignas(8) uint8_t archetype[modelField + sizeof model];
-alignas(8) uint8_t look[lookParts + 0x10];
+constexpr size_t plateText = 0x508;
+alignas(8) uint8_t look[plateText + 0x10];
 const Asset *worn[parts];
 
 void wearFirst(uint32_t count) {
@@ -263,8 +264,9 @@ TEST(canOfferThePartsOfAllVehicles) {
     CHECK(!test::shows("Interior"));
 }
 
-TEST(savesTheCarWithItsParts) {
+TEST(savesTheCarWithItsPartsAndPlate) {
     openCustomize();
+    std::memcpy(look + plateText, "CC9  91A", 8);
     test::press(buttons::circle);
     rows::choose("Personal vehicles");
     rows::choose("Saved vehicles");
@@ -275,6 +277,8 @@ TEST(savesTheCarWithItsParts) {
     CHECK(test::game.saved.find("garage0=000007000000" /* the model */
                                 "00000a00000k00000u00000E00000O00000T\n") != std::string::npos);
     CHECK(test::game.saved.find("garage1=\n") != std::string::npos);
+    CHECK(test::game.saved.find("garage_plate0=CC9  91A\n") != std::string::npos);
+    CHECK(test::game.saved.find("garage_plate1=\n") != std::string::npos);
 }
 
 TEST(namesASavedVehicle) {
