@@ -1,6 +1,7 @@
 #include "common/bring_vehicle.hpp"
 #include "misc/nearby_pages.hpp"
 #include "misc/nearby_pick.hpp"
+#include "misc/other_vehicles.hpp"
 #include "vehicle/devices.hpp"
 #include "vehicle/stunts.hpp"
 #include "vehicle/tuning.hpp"
@@ -81,8 +82,8 @@ void doTrick(const Vehicle &vehicle) {
 
 /* --- The people in them ---------------------------------------------------------------------- */
 
-constexpr float driveSpeed = 20.0F;
-constexpr int32_t driveStyle = 0x104083;
+using traffic::driveSpeed;
+using traffic::driveStyle;
 
 bool isDriver(const Person &person) {
     return menu::natives::pedSeat.call<int32_t>(person) == seats::driver;
@@ -285,6 +286,14 @@ constexpr Item items[] = {
     Action("Drive away", withRiders<driveAway>).needs(needs<driverNeeds>).about("Only for vehicles with a driver"),
     Action("Driver out", withRiders<ejectDriver>).needs(needs<getOutNeeds>).about("The driver gets out"),
     Action("Everyone out", withRiders<getOut>).needs(needs<getOutNeeds>).about("The driver and all passengers get out"),
+    Action("Change their vehicle", [] { traffic::changeVehicles(pick); })
+        .foundBy("swap replace model")
+        .needs(needs<traffic::changeNeeds>)
+        .about("They drive on in another one; not those of a mission or without a driver"),
+    Submenu("Their new vehicle", traffic::newVehiclePage)
+        .shows(traffic::writeNewVehicle)
+        .needs(needs<traffic::changeNeeds>)
+        .about("What they get with the row above"),
     act<speedUp>("Speed up", moveNeeds),
     act<stopAtOnce>("Stop at once", moveNeeds),
     Choice("Trick", trick, stunts::trickNames)
@@ -351,18 +360,20 @@ constexpr Item items[] = {
 void frame() {
     pick.update(items);
     gettingOut.update();
+    traffic::update();
     NearbySwitch::updateAll(switches);
 }
 
 void init() {
     pick.forget();
     gettingOut.forget();
+    traffic::forget();
     NearbySwitch::forgetAll(switches);
 }
 
 bool stop() {
     NearbySwitch::switchOffAll(switches);
-    return true;
+    return traffic::stop();
 }
 
 } // namespace

@@ -6,8 +6,6 @@ namespace carry {
 
 namespace {
 
-enum class Mode : int32_t { Off, Above, Roof, Behind };
-
 Vehicle carried;
 Mode current = Mode::Off; /* how it is carried */
 bool mayBeLeft;           /* on the vehicle, from an earlier start of the menu */

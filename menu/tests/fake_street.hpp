@@ -158,6 +158,9 @@ class FakeStreet {
         return {.id = 1, .variant = variant};
     }
 
+    /* What all of them are made from, unless a test gives one its own. */
+    static uint8_t *archetypeOfNew() { return archetype; }
+
   private:
     static constexpr size_t archetypeField = 0x20;
     static constexpr size_t kindField = 0x30;

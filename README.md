@@ -34,7 +34,7 @@ it to the console yourself.
 | Quick access | What is on now, what you used last, and the rows you added |
 | Player | God mode, health, hunger and tiredness, food, movement, flying, powers, forcefield |
 | Police & stealth | Set, clear or lock the wanted level, what the police do, and how well others see and hear you |
-| Vehicles | Get vehicles, also with the game's ready-made looks; customize them like in a garage, with the parts that fit, and save them; your own ones, handling, flying, protection, towing |
+| Vehicles | Get vehicles, also with the game's ready-made looks or in place of the one you drive; customize them like in a garage, with the parts that fit, and save them; your own ones, handling, flying, protection, towing |
 | Weapons | Get weapons, change their parts, aimbot, special bullets and fun guns |
 | Teleport | The waypoint, many places, collectibles, hidden maps, and your own places |
 | World | Weather, time, water, gravity, traffic, chaos and zombies |
