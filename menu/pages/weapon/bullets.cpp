@@ -5,6 +5,7 @@
 #include "weapon/carried.hpp"
 #include "weapon/flamethrower.hpp"
 #include "weapon/quiet_explosions.hpp"
+#include "weapon/sleep_bullets.hpp"
 #include "weapon/special_bullets.hpp"
 
 using namespace ol;
@@ -94,6 +95,11 @@ constexpr Item bulletItems[] = {
     Toggle("One shot kill", oneShot)
         .needs(needs<shotNeeds, natives::entitySetHealth, natives::vehicleExplode>)
         .about("People you shoot die, and vehicles explode"),
+    Toggle("Sleep bullets", sleepBullets)
+        .foundBy("knock out stun non-lethal")
+        .needs(needs<sleepBulletNeeds>)
+        .disabledWhile(oneShot, "Turn off \"One shot kill\" first")
+        .about("People you shoot fall asleep, but don't die; explosions, fire and punches still kill"),
     Toggle("Rapid fire", rapid)
         .needs(needs<cameraRayNeeds, bulletNeeds>)
         .about("Aim with L2 and hold R2 to shoot many more bullets"),
