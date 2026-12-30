@@ -22,6 +22,15 @@ Sex sexOf(uint64_t model);
 /* The game knows it for everybody. */
 Sex sexOf(const ol::Person &person);
 
+/* The few models that are young or may be. */
+bool isYoung(uint64_t model);
+
+/* The main characters, and whom the story and its missions need. */
+bool isFromStory(uint64_t model);
+
+/* Of the police or another service in uniform. */
+bool isOfficer(uint64_t model);
+
 /* Whether the menu may change what they wear: not for the few models that are young or may be, not for who wears
  * nothing by nature, and not for who is on no page of people. */
 bool mayChangeClothesOf(uint64_t model);
@@ -37,6 +46,10 @@ namespace peopleGroup {
 inline constexpr int32_t police = 2;
 inline constexpr int32_t gangs = 4;
 inline constexpr int32_t men = 8;
+
+/* Missions of the story, contacts, strangers and the partner. */
+inline constexpr int32_t firstMissions = 10;
+inline constexpr int32_t missions = 4;
 
 /* The animals are the last groups. */
 inline constexpr int32_t firstAnimals = 19;

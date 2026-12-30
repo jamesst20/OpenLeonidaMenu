@@ -4,6 +4,7 @@
 #include "common/topple.hpp"
 #include "misc/nearby_pages.hpp"
 #include "misc/nearby_pick.hpp"
+#include "misc/police_call.hpp"
 #include "self/self.hpp"
 #include "weapon/carried.hpp"
 
@@ -125,6 +126,33 @@ void calmDown(const Entity &entity) {
     }
     ignoreEvents(person, false);
     person.stop();
+}
+
+/* --- The police ------------------------------------------------------------------------------- */
+
+PoliceCalls policeCalls;
+
+/* As many of them as there are officers for, the nearest first. Says why when it is none. */
+void callPolice() {
+    const NearbyPick::Entities people = pick.chosen();
+    const char *problem = people.isEmpty() ? "There is nobody nearby to report." : PoliceCalls::whyNot();
+    if (problem) {
+        showProblem(problem);
+        return;
+    }
+    int32_t reported = 0;
+    for (const Entity &entity : people) {
+        const Person person = entity.asPerson();
+        if (const char *const reason = policeCalls.whyNot(person)) {
+            problem = problem ? problem : reason;
+        } else {
+            policeCalls.report(person);
+            reported++;
+        }
+    }
+    if (reported == 0) {
+        showProblem(problem);
+    }
 }
 
 /* --- Weapons --------------------------------------------------------------------------------- */
@@ -262,6 +290,13 @@ constexpr Item items[] = {
     Action("Fight each other", fightEachOther)
         .needs(fightItemNeeds)
         .about("The marked one fights with whoever is nearest to you"),
+    Action("Call the police on them", callPolice)
+        .needs(needs<nearbyPick::needed, PoliceCalls::needs>)
+        .about("Officers come and arrest them; up to 6 people at a time"),
+    Action("Send the police away", [] { policeCalls.callOff(); })
+        .shownWhile([] { return policeCalls.isAny(); })
+        .needs(needs<PoliceCalls::needs>)
+        .about("Nobody that you reported is wanted any more"),
     action<pick, calmDown>("Calm down", fightItemNeeds).about("Ends a fight and what else you made them do"),
     Section("Harm"),
     action<pick, kill>("Kill", needs<nearbyPick::needed, natives::entitySetHealth>),
@@ -299,6 +334,7 @@ void frame() {
     launch.update();
     topple.update();
     armed.update();
+    policeCalls.update();
     NearbySwitch::updateAll(switches);
 }
 
@@ -307,11 +343,13 @@ void init() {
     launch.forget();
     topple.forget();
     armed.forget();
+    policeCalls.forget();
     NearbySwitch::forgetAll(switches);
 }
 
 bool stop() {
     NearbySwitch::switchOffAll(switches);
+    policeCalls.callOff();
     return true;
 }
 
