@@ -31,7 +31,7 @@ MadeFor fitOf(const Person &person) {
     if (worn != MadeFor::Anyone) {
         return worn;
     }
-    switch (sexOf(person.model())) {
+    switch (sexOf(person)) {
     case Sex::Female:
         return MadeFor::Women;
     case Sex::Male:
