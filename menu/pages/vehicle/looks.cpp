@@ -5,6 +5,8 @@ using ol::textKeyOf;
 
 namespace {
 
+/* The names here are the same in every language. */
+
 struct LookRange {
     uint64_t model;
     int32_t first; /* in the list of all looks */

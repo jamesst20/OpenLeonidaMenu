@@ -90,7 +90,7 @@ template <void (*write)(TextWriter &out)> constexpr Item about(const char *label
 }
 
 void writeKind(TextWriter &out) {
-    out.append(kindOf(target));
+    out.append(MenuText{kindOf(target)});
 }
 
 void writeName(TextWriter &out) {
@@ -98,7 +98,7 @@ void writeName(TextWriter &out) {
     if (name) {
         out.append(name);
     } else if (target.kind() != EntityKind::Object || !writeModelName(out, target.object())) {
-        out.append("Not in the lists");
+        out.write("Not in the lists");
     }
 }
 
@@ -111,12 +111,12 @@ void writeHealth(TextWriter &out) {
 }
 
 void writeDistance(TextWriter &out) {
-    out.appendFixed(target.distanceTo(Player::current()), 1).append(" m");
+    out.appendFixed(target.distanceTo(Player::current()), 1).append(MenuText{" m"});
 }
 
 void writeSpeed(TextWriter &out) {
     constexpr float toKilometresPerHour = 3.6F;
-    out.append(static_cast<int32_t>(target.speed() * toKilometresPerHour)).append(" km/h");
+    out.append(static_cast<int32_t>(target.speed() * toKilometresPerHour)).append(MenuText{" km/h"});
 }
 
 /* Below the crosshair. */
@@ -126,15 +126,15 @@ void showOnScreen() {
     constexpr uint32_t white = 0xFFFFFF;
     constexpr uint32_t grey = 0xC8C8C8;
     const char *const name = listedName(target);
-    const TextSpan nameSpans[] = {{.text = name ? name : kindOf(target), .size = 40, .color = white}};
+    const TextSpan nameSpans[] = {{.text = name ? name : shownText(kindOf(target)), .size = 40, .color = white}};
     showOverlayText(nameBox, nameSpans);
 
     char more[96];
-    TextWriter out(more);
+    ShownWriter out(more);
     writeModel(out);
     out.append("   ");
     writeDistance(out);
-    out.append("   health ");
+    out.write("   health ");
     writeHealth(out);
     const TextSpan moreSpans[] = {{.text = more, .size = 30, .color = grey}};
     showOverlayText(moreBox, moreSpans);

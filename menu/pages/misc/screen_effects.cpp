@@ -4,6 +4,8 @@ using namespace ol;
 
 namespace {
 
+/* The names here are the same in every language. */
+
 /* The game's own name, with a space for each underscore. */
 constexpr CatalogEntry effect(const char *name) {
     char full[64] = {};

@@ -82,6 +82,7 @@ void openGroups(const Page & /*page*/) {
         .groups = list.write(),
         .choose = [](const CatalogEntry &entry) { giveWeapon(list.variantOf(entry)); },
         .needs = needs<Inventory::weaponNeeds, weaponVariantNeeds>,
+        .areNames = true,
         .factsOf = writeFacts,
     };
     catalog.open(variantsPage);

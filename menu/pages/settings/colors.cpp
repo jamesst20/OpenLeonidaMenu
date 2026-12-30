@@ -11,7 +11,7 @@ uint32_t shownColor(const Item &item) {
 
 void writeColor(TextWriter &out, const Item &item) {
     if (item.pickedColor() == noColor) {
-        out.append("Theme");
+        out.write("Theme");
     } else {
         out.append(HexColor{item.pickedColor()});
     }

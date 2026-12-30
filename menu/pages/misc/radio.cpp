@@ -152,7 +152,7 @@ constexpr const OffsetId *tuneNeeds = needs<radioNeeds>;
 
 constexpr Item items[] = {
     Section("Now playing"),
-    Choice("Station", stationChoice, names)
+    Choice("Station", stationChoice, Names::asTheyAre(names))
         .onChange(tune)
         .onConfirm(tune)
         .needs(tuneNeeds)

@@ -7,6 +7,8 @@
 
 namespace finds {
 
+/* The names here are the same in every language. */
+
 inline constexpr ol::CatalogEntry flamingos[] = {
     place("Flamingo 1", 5.6F, 66.8F, 1.8F),          place("Flamingo 2", -402.5F, 803.9F, 22.5F),
     place("Flamingo 3", -560.7F, 1033.5F, 2.6F),     place("Flamingo 4", -720.5F, 954.9F, 2.4F),

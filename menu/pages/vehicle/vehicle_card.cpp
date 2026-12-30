@@ -26,7 +26,7 @@ void addSpeed(PictureFacts &out, float metresPerSecond) {
     constexpr float longest = 300.0F / kmh; /* a bit more than the fastest one */
     char text[sizeof(PictureFacts::Bar::value)];
     const speedometer::Speed speed = speedometer::inUnit(metresPerSecond);
-    TextWriter(text).append(speed.number, speed.unit);
+    ShownWriter(text).append(speed.number, MenuText{speed.unit});
     out.addBar("Top speed", text, metresPerSecond / longest);
 }
 
@@ -57,7 +57,7 @@ void VehicleCard::write(PictureFacts &out) const {
     if (!info) {
         return;
     }
-    TextWriter(out.caption).append(nameOf(info->kind));
+    ShownWriter(out.caption).append(MenuText{nameOf(info->kind)});
     if (!drivesOnRoads(info->kind)) {
         return;
     }

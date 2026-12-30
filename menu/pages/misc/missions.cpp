@@ -119,7 +119,7 @@ const char *whyKeepTime() {
 }
 
 constexpr Item missionItems[] = {
-    Info("Status", [](TextWriter &out) { out.append(nameOf(readAgain(chosen.part).state())); })
+    Info("Status", [](TextWriter &out) { out.append(MenuText{nameOf(readAgain(chosen.part).state())}); })
         .needs(needs<missionNeeds>)
         .about("Whether the game offers this mission now"),
     Info("Number in the story",
@@ -127,7 +127,7 @@ constexpr Item missionItems[] = {
              if (chosen.number > 0) {
                  out.append(chosen.number);
              } else {
-                 out.append("none");
+                 out.write("none");
              }
          })
         .about("Its place in the order of the story"),
@@ -178,7 +178,7 @@ List<const Item> writeRows() {
         for (int32_t mission = 0; mission < missions.size(); mission++) {
             if (missions[mission].part.state() == states[i].state) {
                 Page &page = missionPages[mission];
-                page = {.title = missions[mission].title, .items = missionItems, .opened = openMission};
+                page = {.title = Name{missions[mission].title}, .items = missionItems, .opened = openMission};
                 rows[used++] = Submenu(page.title, page).icon(states[i].icon.texture, states[i].icon.color);
             }
         }
@@ -193,7 +193,7 @@ List<const Item> writeRows() {
     return {rows, used};
 }
 
-constexpr Item nothing[] = {Info("Nothing", [](TextWriter &out) { out.append("known by the game"); })};
+constexpr Item nothing[] = {Info("Nothing", [](TextWriter &out) { out.write("known by the game"); })};
 
 struct Group {
     const char *name;

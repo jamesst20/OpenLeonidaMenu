@@ -6,6 +6,8 @@ using namespace ol;
 
 namespace {
 
+/* The names here are the same in every language. */
+
 /* The game's own name of an item is also the key of its text. */
 constexpr CatalogEntry item(const char *english, const char *name) {
     return {.name = english, .id = textKeyOf(name)};
@@ -143,6 +145,7 @@ void openGroups(const Page & /*page*/) {
         .groups = groups,
         .choose = give,
         .needs = needs<Inventory::itemNeeds>,
+        .areNames = true,
         .gameNameOf = gameNameOf,
     };
     consumables.open(consumablesPage);
