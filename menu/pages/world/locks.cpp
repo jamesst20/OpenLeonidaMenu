@@ -194,7 +194,7 @@ constexpr Item masterKeyItems[] = {
 };
 
 constexpr Item safeCodeItems[] = {
-    Action("Learn all safe codes (for good)", [] { safeCodes.press(); })
+    Action("Learn all safe codes", [] { safeCodes.press(); })
         .needs(needs<menu::natives::safeCodeKnown, menu::natives::safeCodeLearn, menu::addresses::safeCodes>)
         .about("It stays in your save, so you have to press it twice"),
 };

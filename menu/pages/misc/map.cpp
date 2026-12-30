@@ -102,7 +102,7 @@ constexpr Setting settings[] = {
 };
 
 constexpr Item revealMapItems[] = {
-    Action("Reveal the whole map (for good)", [] { revealer.press(); })
+    Action("Reveal the whole map", [] { revealer.press(); })
         .needs(needs<menu::natives::mapReveal>)
         .about("It stays in your save, so you have to press it twice"),
 };

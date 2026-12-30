@@ -35,8 +35,10 @@ struct BodyRating {
     }
 };
 
-inline constexpr const char *bodyRatingNames[] = {"Game", "Low", "Medium", "High", "Max", nullptr};
-inline constexpr const char *luciaMuscleNames[] = {"Game", "Low", "Medium", "High", "Max", "Max Enhanced", nullptr};
+inline constexpr const char *bodyRatingNames[] = {"Game's own", "Low", "Medium", "High", "Max", nullptr};
+inline constexpr const char *luciaMuscleNames[] = {
+    "Game's own", "Low", "Medium", "High", "Max", "Max Enhanced", nullptr,
+};
 
 /* The body type that each character is to have, or `BodyRating::noType`: first Lucia, then Jason. The pages of the
  * characters decide it, as they know the fitness. */
