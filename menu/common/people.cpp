@@ -2777,6 +2777,21 @@ Sex sexOf(uint64_t model) {
     return Sex::Unknown;
 }
 
+Sex sexOf(const Person &person) {
+    constexpr uint32_t male = 0xd62bb082;
+    constexpr uint32_t female = 0x5dd85727;
+    const uintptr_t object = person.object();
+    const uintptr_t archetype = object ? memory::readPointer(object + values::entityArchetype.get()) : 0;
+    switch (archetype ? memory::read<uint32_t>(archetype + menu::values::archetypeBody.get()) : 0) {
+    case male:
+        return Sex::Male;
+    case female:
+        return Sex::Female;
+    default:
+        return sexOf(person.model());
+    }
+}
+
 bool mayChangeClothesOf(uint64_t model) {
     constexpr uint64_t young[] = {
         hashOf("cs_tomas_kid"),       hashOf("cs_tomas_cousin_00"), hashOf("cs_tomas_cousin_01"),
