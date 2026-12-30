@@ -230,7 +230,7 @@ TEST(doesNotPushItsTrailer) {
     std::memcpy(gear + 0x88, &hitchPointer, sizeof hitchPointer);
     std::memcpy(hitch + 0x108, &trailer, sizeof trailer);
     test::put(
-        menu::addresses::vehicleTowing,
+        addresses::vehicleTowing,
         +[](uint32_t number) { return number == own ? reinterpret_cast<uintptr_t>(gear) : 0; });
     crash();
     CHECK_EQUAL(velocities[own].y, afterCrash.y);

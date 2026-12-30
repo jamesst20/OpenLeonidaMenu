@@ -6,10 +6,6 @@ using namespace ol;
 
 namespace {
 
-bool hasTrailer(const Vehicle &vehicle) {
-    return vehicle && menu::natives::vehicleHasTrailer.call<bool>(vehicle);
-}
-
 Vehicle nearestTrailer() {
     constexpr float reach = 30.0F; /* metres */
     static Vehicle nearest;
@@ -29,7 +25,7 @@ Vehicle nearestTrailer() {
 }
 
 void showResult() {
-    if (hasTrailer(Player::current().lastVehicle())) {
+    if (Player::current().lastVehicle().hasTrailer()) {
         showHelp("The trailer is on.");
     } else {
         showProblem("The trailer does not fit on this vehicle.");
@@ -42,7 +38,7 @@ void attach() {
         showProblem("Get in a vehicle first.");
         return;
     }
-    if (hasTrailer(vehicle)) {
+    if (vehicle.hasTrailer()) {
         showProblem("There is a trailer on this vehicle already.");
         return;
     }
@@ -51,14 +47,14 @@ void attach() {
         showProblem("There is no trailer close to you.");
         return;
     }
-    menu::natives::vehicleAttachTrailer.call(vehicle, trailer, 0);
+    vehicle.attachTrailer(trailer);
     Scheduler::later({.frames = 30}, showResult);
 }
 
 void detach() {
     const Vehicle vehicle = Player::current().lastVehicle();
-    if (hasTrailer(vehicle)) {
-        menu::natives::vehicleDetachTrailer.call(vehicle);
+    if (vehicle.hasTrailer()) {
+        vehicle.detachTrailer();
     } else {
         showProblem("There is no trailer on this vehicle.");
     }
@@ -80,10 +76,10 @@ Page trailersPage = {.title = "Get a trailer", .opened = openTrailers};
 
 constexpr Item trailerItems[] = {
     Action("Attach nearest trailer", attach)
-        .needs(needs<menu::natives::vehicleAttachTrailer, menu::natives::vehicleHasTrailer, nearbyNeeds>)
+        .needs(needs<natives::vehicleAttachTrailer, natives::vehicleHasTrailer, nearbyNeeds>)
         .about("A trailer within 30 m; not every vehicle can pull every trailer"),
     Action("Detach trailer", detach)
-        .needs(needs<menu::natives::vehicleDetachTrailer, menu::natives::vehicleHasTrailer>)
+        .needs(needs<natives::vehicleDetachTrailer, natives::vehicleHasTrailer>)
         .about("Lets go of the trailer behind you"),
     Submenu("Get a trailer", trailersPage)
         .foundBy("spawn")
