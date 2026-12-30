@@ -19,7 +19,7 @@ using namespace ol;
 namespace {
 
 using Attach = test::Recorded<menu::natives::entityAttach>;
-using Detach = test::Recorded<menu::natives::entityDetach>;
+using Detach = test::Recorded<natives::entityDetach>;
 using Attached = test::Recorded<menu::natives::entityAttached>;
 using SetVelocity = test::Recorded<natives::entitySetVelocity>;
 using Move = test::Recorded<natives::entityMove>;

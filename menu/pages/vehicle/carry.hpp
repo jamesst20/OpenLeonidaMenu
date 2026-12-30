@@ -17,7 +17,7 @@ void reset();
 void update();
 
 inline constexpr auto needed =
-    ol::listOf<ol::nearbyNeeds, ol::Entity::velocityNeeds, menu::natives::entityAttach, menu::natives::entityDetach,
+    ol::listOf<ol::nearbyNeeds, ol::Entity::velocityNeeds, menu::natives::entityAttach, ol::natives::entityDetach,
                menu::natives::entityAttached, menu::natives::entityAttachedTo, ol::natives::lastVehicle>;
 
 } // namespace carry
