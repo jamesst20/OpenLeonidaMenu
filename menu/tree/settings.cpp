@@ -23,12 +23,12 @@ constexpr Part settingsParts[] = {
     Section("Look"),
     lookSettingRows,
     Section("Buttons"),
-    Submenu("Buttons", buttonsPage),
+    Submenu("Buttons", buttonsPage).about("What opens the menu, and what each button does"),
     shortcutRows,
     Section("More"),
     slowMenuRows,
-    Submenu("Connections", connectionsPage),
-    Submenu("About", aboutPage),
+    Submenu("Connections", connectionsPage).about("Other apps and controllers that may use the menu"),
+    Submenu("About", aboutPage).about("The version of the menu and of the game"),
 };
 
 } // namespace
