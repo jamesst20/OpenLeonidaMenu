@@ -89,12 +89,12 @@ class FakeEvents {
             });
         test::openMenu();
         CHECK(rows::choose("Screen & sound"));
-        CHECK(rows::choose("QTE assist (buttons & sticks)"));
+        CHECK(rows::choose("Help with button prompts"));
     }
 
     ~FakeEvents() {
         CHECK_EQUAL(locks, 0);
-        CHECK(rows::choose("QTE assist (buttons & sticks)"));
+        CHECK(rows::choose("Help with button prompts"));
         nextFrame();
         CHECK(held.empty());
     }

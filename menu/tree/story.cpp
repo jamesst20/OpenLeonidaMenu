@@ -22,10 +22,10 @@ constexpr Part unlockParts[] = {
 Page unlockPage = {.title = "Unlock for good"};
 
 constexpr Part storyParts[] = {
-    Submenu("Missions", missionsPage),
-    Submenu("Money", moneyPage),
+    Submenu("Missions", missionsPage).about("Every mission, whether it is done, and where it starts"),
+    Submenu("Money", moneyPage).about("Add or remove cash and money in the bank"),
     characterRows,
-    Submenu("Unlock for good", unlockPage),
+    Submenu("Unlock for good", unlockPage).about("The whole map and all safe codes; it stays in your save"),
 };
 
 } // namespace
