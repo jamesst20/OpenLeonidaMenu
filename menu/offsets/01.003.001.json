@@ -329,6 +329,7 @@
     "game_time": { "address": "0xeab5d30", "note": "milliseconds" },
     "projectiles": { "address": "0xdb42fb8", "note": "pointer to the list of what flies after a shot or throw" },
     "vehicle_seal": { "address": "0x5b8890", "note": "from the id of a vehicle to whether it is sealed, or 0" },
+    "gearbox_list": { "address": "0xcc9d9b8", "note": "pointer to the list of the gearboxes of all vehicles, entries of 0x108" },
     "vehicle_body": { "address": "0x554bc0", "note": "from the id of a vehicle to how its body takes damage, or 0" },
     "picture_changes": { "address": "0xdab2bd8", "note": "pointer to pairs of a name and a set of numbers for the picture, sorted; then their count" },
     "picture_change_add": { "address": "0x7fa8b60", "note": "shows one of them, and returns its bit in the next" },
