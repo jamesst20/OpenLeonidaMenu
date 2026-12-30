@@ -1,7 +1,5 @@
 #include "teleport/teleport.hpp"
 
-#include "teleport/saved_place.hpp"
-
 #include "common/game_marks.hpp"
 #include "teleport/locations.hpp"
 
@@ -10,7 +8,6 @@ using namespace ol;
 namespace {
 
 bool automatic;
-SavedPlace savedPosition;
 Vec3 lastWaypoint; /* the one the automatic teleport went to */
 
 void toWaypoint() {
@@ -71,24 +68,8 @@ void goBack() {
     }
 }
 
-void savePosition() {
-    savedPosition = SavedPlace::of(Player::current().position());
-    showHelp("Position saved.");
-}
-
-void toSavedPosition() {
-    if (savedPosition.isEmpty()) {
-        showProblem("Save a position first.");
-    } else {
-        Player::teleport(savedPosition.position());
-    }
-}
-
 constexpr Setting settings[] = {
     {"auto_teleport", automatic, false},
-    {"saved_position_x", savedPosition.x, SavedPlace::range},
-    {"saved_position_y", savedPosition.y, SavedPlace::range},
-    {"saved_position_z", savedPosition.z, SavedPlace::range},
 };
 
 constexpr const OffsetId *waypointNeeds = needs<Player::teleportNeeds, menu::addresses::waypoint>;
@@ -107,13 +88,6 @@ constexpr Item teleportItems[] = {
 
 constexpr Item autoTeleportItems[] = {
     Toggle("Auto teleport to waypoint", automatic).needs(waypointNeeds).about("Takes you there as soon as you set one"),
-};
-
-constexpr Item myPlaceItems[] = {
-    Action("Save current position", savePosition)
-        .about("One place for in between; there are more under Saved locations"),
-    Action("Teleport to saved position", toSavedPosition).needs(needs<Player::teleportNeeds>),
-    Submenu("Saved locations", placesPage),
 };
 
 } // namespace
@@ -142,4 +116,3 @@ const Feature teleportFeature = {.settings = settings, .frame = followWaypoint};
 
 const Rows teleportRows = teleportItems;
 const Rows autoTeleportRows = autoTeleportItems;
-const Rows myPlaceRows = myPlaceItems;
