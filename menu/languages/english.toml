@@ -3395,7 +3395,7 @@ name = "English"
 "Allow external input" = "Allow external input"
 "A program can play like a controller, on port {1}; not part of the HTTP API" = "A program can play like a controller, on port {1}; not part of the HTTP API"
 "Ask GitHub for new versions" = "Ask GitHub for new versions"
-"Now and each time the menu is loaded; tells you when there is one, and downloads nothing" = "Now and each time the menu is loaded; tells you when there is one, and downloads nothing"
+"Once each time the menu is loaded; a dot leads you to a newer one, nothing is downloaded" = "Once each time the menu is loaded; a dot leads you to a newer one, nothing is downloaded"
 
 # Main Menu > Settings > About
 "Newest version" = "Newest version"
@@ -3442,11 +3442,11 @@ name = "English"
 "The change did not work. Try again." = "The change did not work. Try again."
 
 # In menu/pages/about/about.cpp
+"{1} is out" = "{1} is out"
 "Looking..." = "Looking..."
 "GitHub can't be reached" = "GitHub can't be reached"
 "No answer" = "No answer"
 "No version found" = "No version found"
-"{1}, newer than yours" = "{1}, newer than yours"
 "{1}, you have it" = "{1}, you have it"
 
 # In menu/pages/adult/adult.cpp
