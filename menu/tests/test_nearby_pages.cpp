@@ -36,12 +36,12 @@ template <typename Fill> void openPage(const char *page, Fill fill) {
     StopHonking::use();
     SetVelocity::use();
     Move::use();
-    test::putRest(
-        needs<nearbyNeeds, menu::natives::screenPosition, menu::natives::drawBar, menu::addresses::entityAttachment,
-              menu::natives::pedSeat, menu::natives::pedLeaveVehicle, menu::natives::pedIgnoreEvents,
-              Entity::velocityNeeds, natives::entitySpin, natives::rayStart, natives::rayResult,
-              natives::cameraPosition, addresses::cameraForward, natives::entityHealth, natives::pedSetGroup,
-              natives::pedStopTasks, menu::natives::pedCombatFlag, menu::natives::pedCombatMovement>);
+    test::putRest(needs<nearbyNeeds, menu::natives::screenPosition, menu::natives::drawBar,
+                        menu::addresses::entityAttachment, menu::natives::pedSeat, menu::natives::pedLeaveVehicle,
+                        menu::natives::pedIgnoreEvents, Entity::velocityNeeds, natives::entitySpin, natives::rayStart,
+                        natives::rayResult, natives::cameraPosition, addresses::cameraForward, natives::entityHealth,
+                        natives::pedSetGroup, natives::pedStopTasks, menu::natives::pedCombatFlag,
+                        menu::natives::pedCombatAbility, menu::natives::pedCombatMovement>);
     fill();
     test::openMenu();
     CHECK(rows::choose("Screen & sound"));

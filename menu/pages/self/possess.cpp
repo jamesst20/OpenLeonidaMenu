@@ -42,10 +42,6 @@ Person nearestOnFoot(const Player &player, Wanted wanted, float within) {
     return nearest;
 }
 
-void keep(const Person &person) {
-    natives::entityKeep.call(person, true, 0);
-}
-
 bool become(const Person &person) {
     return menu::natives::playerBecome.call<bool>(0, person, 0, 0, 0);
 }
@@ -101,8 +97,8 @@ Abandoned abandoned;
 
 bool moveInto(const Person &person) {
     const Player before = Player::current();
-    keep(before);
-    keep(person);
+    before.keep();
+    person.keep();
     if (!become(person)) {
         showProblem("You cannot possess them.");
         return false;
