@@ -2,6 +2,7 @@
 
 #include "self/self.hpp"
 #include "vehicle/vehicle.hpp"
+#include "wanted/other_clothes.hpp"
 #include "wanted/wanted.hpp"
 
 using namespace ol;
@@ -9,9 +10,8 @@ using namespace ol;
 namespace {
 
 constexpr Part policeParts[] = {
-    wantedRows,    Section("Not seen, not heard"), invisibleRows, flashInvisibleRows,
-    stepNoiseRows, Section("Stealing vehicles"),   stealRows,     Section("Police"),
-    policeRows,
+    wantedRows,       Section("Not seen, not heard"), invisibleRows, flashInvisibleRows, stepNoiseRows,
+    otherClothesRows, Section("Stealing vehicles"),   stealRows,     Section("Police"),  policeRows,
 };
 
 } // namespace
