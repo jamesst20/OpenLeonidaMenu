@@ -133,7 +133,7 @@ letters = "chinese"
 "In my inventory" = "放进物品栏"
 "On the ground" = "放在地上"
 "Drinks" = "饮料"
-"Medical & armor" = "医疗和护甲"
+"Medical" = "医疗"
 "Other" = "其他"
 
 # Main Menu > Player > Run & jump
