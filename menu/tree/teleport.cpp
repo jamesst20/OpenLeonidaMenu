@@ -7,14 +7,9 @@ using namespace ol;
 
 namespace {
 
-constexpr Part myPlacesParts[] = {
-    myPlaceRows,
-};
-Page myPlacesPage = {.title = "My places"};
-
 constexpr Part teleportParts[] = {
     teleportRows,
-    Submenu("My places", myPlacesPage),
+    Submenu("My places", placesPage),
     Section("Go to"),
     Submenu("Nearest on the map", mapLocationsPage)
         .about("Everything the game shows on your map, with the nearest first"),
@@ -37,7 +32,6 @@ Page teleportTree = {.title = "Teleport"};
 namespace {
 
 constexpr ArrangedPage pages[] = {
-    {myPlacesPage, myPlacesParts},
     {teleportTree, teleportParts},
 };
 

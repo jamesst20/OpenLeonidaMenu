@@ -10,13 +10,13 @@ void (*whenNamed)();
 
 } // namespace
 
-void typeSlotName(SlotName &name, void (*named)()) {
+bool typeSlotName(SlotName &name, void (*named)()) {
     if (isTyping()) {
-        return;
+        return false;
     }
     typed = &name;
     whenNamed = named;
-    typeText("Name", name, [](const char *text) {
+    return typeText("Name", name, [](const char *text) {
         while (*text == ' ') {
             text++;
         }

@@ -6,7 +6,6 @@
 
 extern const Rows teleportRows;
 extern const Rows autoTeleportRows;
-extern const Rows myPlaceRows;
 extern const ol::Feature teleportFeature;
 
 /* Where the player marked the map; it has no height. Returns false without a mark. */
@@ -42,6 +41,6 @@ extern const ol::Feature buildingsFeature;
 /* Hidden maps: places that are only there in some missions */
 extern const ol::Page hiddenMapsPage;
 
-/* Saved locations */
+/* My places: those that the player saved */
 extern const ol::Page placesPage;
 extern const ol::Feature placesFeature;
