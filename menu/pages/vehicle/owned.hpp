@@ -19,6 +19,10 @@ FixedList<OwnedVehicle, OwnedVehicle::most> ownedVehicles();
 /* Whether the game keeps them as this menu knows it, and not more than fit in the list. */
 bool canReadOwnedVehicles();
 
+/* Whether a vehicle in the world could be one of them. The game's list has no handles, so one of the same model as one
+ * that is not in the garage counts too. */
+bool mayBeOwned(const ol::Vehicle &vehicle);
+
 inline constexpr auto ownedVehiclesNeeds =
     ol::listOf<menu::addresses::ownedVehicles, menu::addresses::mapMarks, menu::addresses::scriptMemory>;
 

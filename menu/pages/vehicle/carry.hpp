@@ -5,6 +5,8 @@
 /* Takes the nearest vehicle along. */
 namespace carry {
 
+enum class Mode : int32_t { Off, Above, Roof, Behind };
+
 extern int32_t mode;
 extern const char *const modeNames[];
 

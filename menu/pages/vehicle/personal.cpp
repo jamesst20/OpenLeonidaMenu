@@ -136,6 +136,10 @@ void forget() {
     saved.clear();
 }
 
+bool isIt(const Vehicle &other) {
+    return other && other == vehicle;
+}
+
 VehicleCard card() {
     return vehicle ? VehicleCard::of(vehicle) : VehicleCard{.model = saved.model()};
 }
