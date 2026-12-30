@@ -105,6 +105,7 @@ constexpr const OffsetId *speedNeeds = needs<nearbyNeeds, Entity::velocityNeeds>
 
 constexpr Item trafficDensityItems[] = {
     Number("Amount of traffic", trafficPercent, trafficRange, "%")
+        .foundBy("density cars")
         .needs(needs<trafficDensityNeeds>)
         .about("100% is normal, 0% takes it all away"),
 };
@@ -114,12 +115,15 @@ constexpr Item trafficItems[] = {
         .needs(needs<nearbyNeeds, menu::natives::entityHold, natives::entitySetVelocity>)
         .about("All vehicles within 150 m stop where they are"),
     Toggle("Invisible traffic", hidden)
+        .foundBy("ghost hidden cars")
         .needs(needs<nearbyNeeds, natives::entityVisible>)
         .about("You cannot see the vehicles, but you can still hit them"),
     Toggle("Open parked vehicles", doorsOpen)
+        .foundBy("doors cars unlock")
         .needs(needs<nearbyNeeds, menu::natives::vehicleOpenDoor>)
         .about("All vehicles within 30 m that stand still open their doors"),
     Action("Push vehicles away", [] { eachNear(EntityKind::Vehicle, closeRadius, pushAway); })
+        .foundBy("cars force")
         .needs(speedNeeds)
         .about("Throws all vehicles within 30 m away from you"),
     Toggle("Crazy traffic", crazy).needs(speedNeeds).about("Every vehicle that drives speeds up again and again"),

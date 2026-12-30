@@ -249,7 +249,10 @@ constexpr Item cloneOfMeItems[] = {
 };
 
 constexpr Item deleteCloneItems[] = {
-    Action("Remove clones", deleteClones).needs(needs<Entity::removeNeeds>).about("Everybody made with Clone of me"),
+    Action("Remove clones", deleteClones)
+        .foundBy("delete")
+        .needs(needs<Entity::removeNeeds>)
+        .about("Everybody made with Clone of me"),
 };
 
 constexpr Item passengerItems[] = {

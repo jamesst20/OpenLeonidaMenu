@@ -789,13 +789,18 @@ constexpr Item resetOutfitItems[] = {
 
 constexpr Item modelItems[] = {
     Submenu("Choose a character", modelsPage)
+        .foundBy("model ped swap")
         .shows(writeMyModel)
         .needs(modelNeeds)
         .about("Play as other people or animals; your own body may stay where it is"),
     Submenu("Favourite characters", favouritesPage)
+        .foundBy("models")
         .needs(modelNeeds)
         .about("Those you added with the last row of this list"),
-    Action("Random character", chooseRandom).needs(modelNeeds).about("Any person or animal of the game"),
+    Action("Random character", chooseRandom)
+        .foundBy("model")
+        .needs(modelNeeds)
+        .about("Any person or animal of the game"),
     Action("Back to my character", goBack)
         .needs(modelNeeds)
         .about("Also gives back the clothes from before, and stops a body that still loads"),
@@ -810,9 +815,11 @@ constexpr Item modelOptionItems[] = {
         .needs(needs<carriedNeeds, Inventory::weaponNeeds>)
         .about("Gives back the weapons that a new body does not have"),
     Toggle("Stay this character after death", keepAfterDeath)
+        .foundBy("keep model")
         .needs(needs<outfitNeeds, natives::entityHealth>)
         .about("When this is off, you are your own character again after you die"),
     Toggle("Always play as this character", keepForGood)
+        .foundBy("keep model")
         .needs(needs<outfitNeeds, natives::entityHealth, addresses::entityObject>)
         .about("You also get it back after loading a save; Jason and Lucia each have their own"),
 };

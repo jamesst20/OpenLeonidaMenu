@@ -958,6 +958,7 @@ constexpr Item faceItems[] = {
 
 constexpr Item savedOutfitItems[] = {
     who::forEverybody(Submenu("My outfits", savedOutfitsPage)
+                          .foundBy("saved")
                           .needs(clothesNeeds)
                           .about("Up to 20 outfits, kept in the settings of the menu")),
 };

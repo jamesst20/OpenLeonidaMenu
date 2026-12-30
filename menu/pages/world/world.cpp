@@ -106,6 +106,7 @@ void frame() {
 
 constexpr Item densityItems[] = {
     Number("Amount of people", peoplePercent, peopleRange, "%")
+        .foundBy("density peds pedestrians")
         .needs(needs<peopleDensityNeeds>)
         .about("100% is normal; more also raises the game's limit for people, which can cost frames"),
     Toggle("Packed streets", packedStreets)
@@ -123,6 +124,7 @@ constexpr Item blackoutItems[] = {
         .needs(blackoutNeeds)
         .about("City puts out the lights of the city, Everything all the others too"),
     Toggle("Stop engines nearby", emp)
+        .foundBy("emp blackout cars")
         .needs(needs<nearbyNeeds, natives::vehicleStartEngine, natives::entitySetVelocity>)
         .about("Of all vehicles within 100 m, but not yours"),
 };

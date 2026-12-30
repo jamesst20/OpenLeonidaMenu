@@ -163,6 +163,7 @@ Page scenesPage;
 
 void openGroups(const Page & /*page*/) {
     items[0] = Action("Leave the hidden map", leave)
+                   .foundBy("unload back")
                    .needs(mapNeeds)
                    .about("Brings you back to where you were, and takes the place away again");
     for (int32_t i = 0; i < mostGroups; i++) {

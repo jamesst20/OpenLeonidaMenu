@@ -126,6 +126,7 @@ constexpr const OffsetId *personNeeds = needs<Entity::removeNeeds, menu::address
 constexpr Item items[] = {
     Number("How far", radius, radiusRange, " m").about("Clears everything up to this far from you"),
     Toggle("Vehicles", vehicles)
+        .foundBy("cars")
         .needs(needs<Entity::removeNeeds>)
         .about("Clear the area takes away vehicles, but not your own"),
     Toggle("People", people).needs(personNeeds).about("Clear the area takes away people, but not those of missions"),
