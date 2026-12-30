@@ -328,22 +328,26 @@ constexpr const OffsetId *holeNeeds =
     needs<nearbyNeeds, Entity::velocityNeeds, menu::addresses::entityAttachment, menu::natives::entityWake>;
 
 constexpr Item gravityItems[] = {
-    Toggle("No gravity (nearby)", noGravity)
-        .needs(moveNeeds)
-        .about("Vehicles within 60 m float a few metres above the ground"),
-    Toggle("Bouncy mode", bouncy).needs(moveNeeds).about("Vehicles within 60 m, and yours, bounce like a ball"),
-    Number("Bouncy strength (%)", bounce, bounceRange).partOf(bouncy).needs(moveNeeds),
+    Toggle("No gravity", noGravity).needs(moveNeeds).about("Vehicles within 60 m float a few metres above the ground"),
+    Toggle("Bouncy vehicles", bouncy).needs(moveNeeds).about("Vehicles within 60 m, and yours, bounce like a ball"),
+    Number("Bounce strength", bounce, bounceRange, "%").partOf(bouncy).needs(moveNeeds).about("How high they bounce"),
 };
 
 constexpr Item blackHoleItems[] = {
     Toggle("Black hole", holeOn).needs(holeNeeds).about("Pulls things within 80 m to a place in front of you"),
-    Number("Black hole strength", holeStrength, strengthRange).partOf(holeOn).needs(holeNeeds),
-    Choice("Black hole pulls", holePulls, pulls::names).partOf(holeOn).needs(holeNeeds),
-    Number("Black hole distance", holeDistance, distanceRange)
+    Number("Black hole strength", holeStrength, strengthRange)
         .partOf(holeOn)
         .needs(holeNeeds)
-        .about("How far in front of you it is, in metres"),
-    Toggle("Black hole follows aim", holeFollows)
+        .about("How hard it pulls"),
+    Choice("Black hole pulls", holePulls, pulls::names)
+        .partOf(holeOn)
+        .needs(holeNeeds)
+        .about("The black hole leaves everything else alone"),
+    Number("Black hole distance", holeDistance, distanceRange, " m")
+        .partOf(holeOn)
+        .needs(holeNeeds)
+        .about("How far in front of you it is"),
+    Toggle("Black hole follows my view", holeFollows)
         .partOf(holeOn)
         .needs(holeNeeds)
         .about("It moves to where you look; otherwise it stays where it started"),
@@ -354,9 +358,9 @@ constexpr Item skyItems[] = {
         .needs(needs<natives::explosion>)
         .about("They explode where they land, in front of you"),
     Toggle("Fireworks", fireworks).needs(needs<natives::explosion>).about("They go off in the sky in front of you"),
-    Toggle("Money rain (to look at)", moneyRain)
+    Toggle("Money rain", moneyRain)
         .needs(needs<particleNeeds, natives::particleStartAt>)
-        .about("You cannot pick up the notes"),
+        .about("Only to look at: you cannot pick up the notes"),
 };
 
 } // namespace

@@ -186,11 +186,11 @@ constexpr Setting settings[] = {
 };
 
 constexpr Item masterKeyItems[] = {
-    Toggle("Master key (opens locked doors)", masterKey)
+    Toggle("Master key", masterKey)
         .needs(
             needs<nearbyNeeds, menu::natives::doorLocked, menu::natives::doorSetLocked, menu::addresses::objectMapName,
                   menu::addresses::doorNumber, menu::addresses::doorFind, menu::values::doorWish>)
-        .about("Unlocks doors within 6 m; switching it off locks them again"),
+        .about("Unlocks the doors of buildings within 6 m; switching it off locks them again"),
 };
 
 constexpr Item safeCodeItems[] = {
