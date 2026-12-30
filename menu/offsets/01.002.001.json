@@ -418,6 +418,7 @@
     "map_tilt": { "value": "0x218", "note": "in map_settings: how far the map leans back, in degrees; the minimap goes there by itself" },
     "map_scale": { "value": "0x4a0", "note": "in map_settings: how close the minimap is, 1 in the game" },
     "map_edges": { "value": "0x1ae20", "note": "left, bottom, right, top" },
+    "archetype_body": { "value": "0x208", "note": "of a person: one hash for all men, one for all women, 0 for animals" },
     "archetype_drawable": { "value": "0x58", "note": "which list it is in from bit 22 on, below that the place in it" },
     "fragment_drawable": "0x18",
     "drawable_name": { "value": "0xa8", "note": "pointer to the name of the model, then a dot and the kind of file" },
