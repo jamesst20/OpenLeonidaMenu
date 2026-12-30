@@ -53,7 +53,7 @@ void openGroup(const Page &page) {
             .items = {lookItems, shownLooks(entry).size()},
             .opened = openVehicle,
         };
-        vehicleItems[i] = Submenu(entry.name, vehiclePages[i]).with(&entry);
+        vehicleItems[i] = Submenu(entry.name, vehiclePages[i]).with(&entry).foundBy(entry.foundBy);
     }
 }
 
@@ -71,6 +71,7 @@ void openGroups(const Page & /*page*/) {
             .opened = openGroup,
             .picture = [](const Item &item) { return item.context<CatalogEntry>().picture; },
             .facts = writeFacts,
+            .keepsRows = true, /* so that a search from the page with the groups finds the vehicles */
         };
         groupItems[i] = Submenu(group.name, groupPages[i]).icon(group.icon);
     }
