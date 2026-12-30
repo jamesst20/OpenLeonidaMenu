@@ -36,7 +36,7 @@ void AttackVehicle::sendCar() {
     }
     vehicle_ = findParkedCar(nearest);
     if (!vehicle_) {
-        showProblem("There is no parked car near.");
+        showProblem("There is no parked vehicle nearby.");
         return;
     }
     step_ = Step::Boarding;

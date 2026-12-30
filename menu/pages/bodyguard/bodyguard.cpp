@@ -294,7 +294,7 @@ void changeFollowing() {
 void giveWeapon() {
     guards.forgetGone();
     if (guards.isEmpty() || guardWeapon() == Weapon::None) {
-        showProblem("Choose a weapon and spawn a bodyguard first.");
+        showProblem("Choose a weapon and get a bodyguard first.");
     }
     eachGuard([](const Person &guard) { arming.give(guard, guardWeapon()); });
 }
@@ -385,7 +385,7 @@ void takeAlong() {
     vehicle = Player::current().vehicle();
     guards.forgetGone();
     if (!vehicle || guards.isEmpty()) {
-        showProblem("Get in a vehicle and spawn a bodyguard first.");
+        showProblem("Get in a vehicle and get a bodyguard first.");
         return;
     }
     eachGuard([](const Person &guard) {
@@ -460,7 +460,7 @@ void openModels(const Page & /*page*/) {
     models.open(modelPage);
 }
 
-Page modelPage = {.title = "Pick model", .opened = openModels, .keepsRows = true};
+Page modelPage = {.title = "Who they are", .opened = openModels, .keepsRows = true};
 
 constexpr const OffsetId *removeNeeds = needs<Entity::removeNeeds>;
 constexpr auto companionNeeds = listOf<nearbyNeeds, menu::addresses::crewMember>;
@@ -469,29 +469,35 @@ constexpr Item followerItems[] = {
     Action("Send everybody away", sendAway)
         .needs(needs<companionNeeds, Person::followNeeds, menu::natives::pedWander>)
         .about("They walk off and are normal people again; not those of a mission"),
-    Action("Delete everybody who follows me", deleteCompanions)
+    Action("Remove everybody who follows me", deleteCompanions)
         .needs(needs<companionNeeds, Entity::removeNeeds>)
-        .about("Everybody who follows you; not those of a mission"),
+        .about("They are gone at once; not those of a mission"),
 };
 
 constexpr Item spawnGuardItems[] = {
-    Action("Spawn bodyguard(s)", [] { wanted = amount; })
+    Action("Get bodyguards", [] { wanted = amount; })
         .needs(needs<personNeeds, fightNeeds, Person::followNeeds, natives::pedAccuracy>)
-        .about("As many as Count says; up to 50 at the same time"),
-    Number("Count", amount, amountRange),
-    Submenu("Pick model", modelPage)
+        .about("As many as How many says; up to 50 at the same time"),
+    Number("How many", amount, amountRange).about("How many come when you press Get bodyguards"),
+    Submenu("Who they are", modelPage)
         .shows(writeModel)
-        .disabledWhile(randomModels, "Turn off \"Random model per guard\" first")
-        .about("Who new guards are; disabled while the row below is on"),
-    Toggle("Random model per guard", randomModels).about("Police, emergency services and gangs"),
-    Toggle("Random outfit per guard", randomOutfits)
+        .disabledWhile(randomModels, "Turn off \"Everyone different\" first")
+        .about("The character that new guards are; not while the row below is on"),
+    Toggle("Everyone different", randomModels).about("New guards are random: police, emergency services and gangs"),
+    Toggle("Random clothes", randomOutfits)
         .needs(needs<outfitNeeds>)
-        .about("New guards wear any of the everyday clothes of their model"),
+        .about("New guards wear any of the everyday clothes of their character"),
 };
 
 constexpr Item guardBehaviourItems[] = {
-    Toggle("Invincible", invincible).onChange(changeInvincible).needs(needs<Entity::invincibleNeeds>),
-    Toggle("Follow me", following).onChange(changeFollowing).needs(needs<Person::followNeeds>),
+    Toggle("Invincible", invincible)
+        .onChange(changeInvincible)
+        .needs(needs<Entity::invincibleNeeds>)
+        .about("Nothing hurts your bodyguards"),
+    Toggle("Follow me", following)
+        .onChange(changeFollowing)
+        .needs(needs<Person::followNeeds>)
+        .about("They walk with you; otherwise they stay where they are"),
     Choice("They attack", targets, targetNames)
         .needs(needs<fightNeeds, friendNeeds, nearbyNeeds>)
         .about("Whom they attack within 40 m, without being told"),
@@ -501,34 +507,38 @@ constexpr Item guardBehaviourItems[] = {
     Toggle("Hold fire until I shoot", holdFire)
         .needs(needs<menu::natives::pedShooting>)
         .about("They stop again 10 seconds after your last shot"),
-    Number("Max chase distance (m)", chaseDistance, chaseRange)
+    Number("Stay within", chaseDistance, chaseRange, " m")
         .about("They come back when they are further away from you than this"),
-    Choice("Formation", formation, formationNames).needs(needs<formationNeeds>),
-    Number("Spacing (m)", spacing, spacingRange)
+    Choice("Formation", formation, formationNames).needs(needs<formationNeeds>).about("How they walk with you"),
+    Number("Space between them", spacing, spacingRange, " m")
         .partOf([] { return formation != 0; })
-        .about("For Formation: the distance between them"),
+        .about("For the formation: how far they walk from each other"),
 };
 
 constexpr Item reviveItems[] = {
-    Action("Revive dead ped next to me", reviveNear)
+    Action("Revive the dead next to me", reviveNear)
         .needs(needs<Person::reviveNeeds, nearbyNeeds>)
         .about("Everybody dead within 5 m"),
 };
 
 constexpr Item guardWeaponItems[] = {
     Choice("Weapon", weapon, weaponNames).about("For new guards; the row below gives it to those you have"),
-    Action("Give weapon to guards", giveWeapon).needs(needs<Inventory::weaponNeeds>),
+    Action("Give weapon to guards", giveWeapon)
+        .needs(needs<Inventory::weaponNeeds>)
+        .about("They get the weapon chosen above"),
 };
 
 constexpr Item removeGuardItems[] = {
-    Number("Guard to delete", chosen, chosenRange).about("1 is the first one you spawned"),
-    Action("Delete this guard", deleteOne).needs(removeNeeds),
-    Action("Delete all bodyguards", deleteAll).needs(removeNeeds),
-    Action("Kill all bodyguards", killAll).needs(needs<Person::healthNeeds>),
+    Number("Which guard", chosen, chosenRange).about("1 is the first one you got"),
+    Action("Remove this guard", deleteOne).needs(removeNeeds).about("The one with the number above"),
+    Action("Remove all bodyguards", deleteAll).needs(removeNeeds).about("They are gone at once"),
+    Action("Kill all bodyguards", killAll)
+        .needs(needs<Person::healthNeeds>)
+        .about("They fall down dead and stay there"),
 };
 
 constexpr Item guardsInMyCarItems[] = {
-    Action("Put guards in my car", takeAlong)
+    Action("Put guards in my vehicle", takeAlong)
         .needs(needs<Person::enterNeeds, Vehicle::seatNeeds>)
         .about("They take the free seats at once"),
 };

@@ -52,7 +52,7 @@ Places sights;
 
 /* The order of placeKinds */
 constexpr const char *kindNames[] = {
-    "Shops",  "Food & nightlife", "Fun & sport",       "Cars & fuel",       "Homes & hotels",
+    "Shops",  "Food & nightlife", "Fun & sport",       "Vehicles & fuel",   "Homes & hotels",
     "Travel", "City & money",     "Police & no entry", "Industry & sights",
 };
 constexpr int32_t kindCount = count(kindNames);
