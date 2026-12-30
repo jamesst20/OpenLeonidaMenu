@@ -251,12 +251,56 @@ TEST(goesToAVehicleOfTheGameOrBringsIt) {
     test::press(buttons::padUp);
     test::press(buttons::padRight);
     test::press(buttons::padDown);
-    test::press(buttons::cross);
-    CHECK(test::game.message.find("too far away") != std::string::npos);
     putCar(2, north(2000.0F), VehicleKind::Sedan);
     test::press(buttons::cross);
     CHECK_EQUAL(Place::count, 2);
     CHECK_EQUAL(Place::args[0].u, Cars::handle(2).lo);
+}
+
+TEST(fetchesAVehicleThatTheGameDoesNotName) {
+    openPage();
+    test::press(buttons::circle);
+    FakeOwned::use();
+    FakeScripts::use();
+    test::putRest(needs<ownedVehiclesNeeds, bringVehicleNeeds>);
+    FakeMarks::put(1, markStyles::personalVehicle, 0, north(2000.0F));
+    test::put(natives::entityHealth, +[](NativeContext *context) { context->result[0].i = 200; });
+    openOwned("Bring it to me");
+    test::press(buttons::padDown);
+    test::press(buttons::cross);
+    test::frames(20);
+    CHECK_EQUAL(Place::count, 1);
+    CHECK_EQUAL(Enter::count, 0);
+
+    putCar(2, north(2000.0F), VehicleKind::Sedan);
+    test::frames(5);
+    CHECK_EQUAL(Enter::count, 1);
+    CHECK_EQUAL(Enter::args[2].u, Cars::handle(2).lo);
+
+    static const Handle inside = Cars::handle(2);
+    test::put(
+        natives::pedVehicle, +[](NativeContext *context) {
+            context->result[0].u = inside.lo;
+            context->result[1].u = inside.hi;
+        });
+    test::frames(25);
+    CHECK_EQUAL(Place::count, 2);
+    CHECK_EQUAL(Place::args[0].u, inside.lo);
+}
+
+TEST(findsAVehicleAgainThatGotAnotherMark) {
+    openPage();
+    test::press(buttons::circle);
+    FakeOwned::use();
+    FakeScripts::use();
+    test::putRest(needs<ownedVehiclesNeeds, bringVehicleNeeds>);
+    FakeMarks::put(1, markStyles::personalVehicle, 0, north(2000.0F));
+    openOwned("Go to it");
+    FakeMarks::use();
+    FakeMarks::put(3, markStyles::personalVehicle, 0, north(700.0F));
+    test::frames(16);
+    CHECK(test::shows("Vehicle, 700 m"));
+    CHECK(!test::shows("Vehicle, 2000 m"));
 }
 
 TEST(knowsWhichVehicleIsWhichFromFarAway) {
