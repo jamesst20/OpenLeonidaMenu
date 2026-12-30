@@ -8,6 +8,9 @@ namespace stunts {
 extern bool instantStop;
 extern bool spin;
 
+/* While the player holds the buttons of the instant stop. */
+bool isStopping();
+
 extern int32_t trick;
 extern const char *const trickNames[];
 void runTrick();
