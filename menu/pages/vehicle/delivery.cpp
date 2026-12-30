@@ -11,11 +11,13 @@ constexpr uint64_t serviceClass = 0x2051f5e3c2e1b958;
 constexpr uintptr_t serviceSaved = 0x28;
 constexpr uintptr_t serviceState = 0x68;
 constexpr uintptr_t serviceCount = 0x110;
+constexpr uint64_t serviceSize = serviceCount + sizeof(uint32_t);
 constexpr uint32_t isDelivering = 0x2; /* in the state */
 
 constexpr uint64_t savedClass = 0x56363ce79c66fa4c;
 constexpr uintptr_t savedCount = 0x10;
 constexpr uintptr_t savedService = 0x18;
+constexpr uint64_t savedSize = savedService + sizeof(uintptr_t);
 
 bool endless;
 bool isPrepared;   /* somebody may order a vehicle */
@@ -34,17 +36,19 @@ struct DeliveryOrder {
 
 static_assert(sizeof(DeliveryOrder) == 0x20, "the order must match the game");
 
-bool isService(uintptr_t address) {
+bool isService(const ScriptMemory &scripts, uintptr_t address) {
+    if (!scripts.canHave(address, serviceSize)) {
+        return false;
+    }
     const uintptr_t saved = memory::readPointer(address + serviceSaved);
-    return saved != 0 && memory::readPointer(saved + savedService) == address &&
+    return scripts.canHave(saved, savedSize) && memory::readPointer(saved + savedService) == address &&
            scriptClassOf(address) == serviceClass && scriptClassOf(saved) == savedClass;
 }
 
 /* A part of the memory in each frame, as all of it at once would be felt. */
-void searchOn() {
+void searchOn(const ScriptMemory &scripts) {
     constexpr uint64_t wordsAtOnce = 0x4000;
     static uintptr_t words[wordsAtOnce];
-    const ScriptMemory scripts = ScriptMemory::find();
     if (searched + sizeof words > scripts.size) {
         searched = 0;
         return;
@@ -55,9 +59,8 @@ void searchOn() {
         return;
     }
     for (uint64_t i = 0; i < wordsAtOnce; i++) {
-        const bool isInside = words[i] >= scripts.start && words[i] < scripts.start + scripts.size;
         const uintptr_t owner = start + (i * sizeof words[0]) - serviceSaved;
-        if (isInside && owner >= scripts.start && isService(owner)) {
+        if (scripts.canHave(words[i], savedSize) && isService(scripts, owner)) {
             service = owner;
             return;
         }
@@ -68,9 +71,10 @@ void frame() {
     if (!endless && !isPrepared) {
         return;
     }
-    if (service == 0 || !isService(service)) {
+    const ScriptMemory scripts = ScriptMemory::find();
+    if (!isService(scripts, service)) {
         service = 0;
-        searchOn();
+        searchOn(scripts);
         return;
     }
     if (endless && memory::read<uint32_t>(service + serviceCount) != 0) {
