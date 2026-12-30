@@ -182,7 +182,7 @@ TEST(entersTheNearestVehicleOfAType) {
     CHECK(rows::choose("Vehicles"));
     CHECK(rows::choose("Nearest vehicle"));
     CHECK_EQUAL(Enter::args[2].u, Cars::handle(0).lo);
-    CHECK(rows::select("Nearest: type"));
+    CHECK(rows::select("Nearest of a kind"));
     for (int32_t i = 0; i < vehicleKinds && !test::shows("Boat"); i++) {
         test::press(buttons::padRight);
     }

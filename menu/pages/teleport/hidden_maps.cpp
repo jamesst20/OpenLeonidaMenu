@@ -162,9 +162,9 @@ void openScenes(const Page & /*page*/) {
 Page scenesPage;
 
 void openGroups(const Page & /*page*/) {
-    items[0] = Action("Unload / back", leave)
+    items[0] = Action("Leave the hidden map", leave)
                    .needs(mapNeeds)
-                   .about("Takes the place away again and brings you back to where you were");
+                   .about("Brings you back to where you were, and takes the place away again");
     for (int32_t i = 0; i < mostGroups; i++) {
         const MapGroup &group = mapGroups[i];
         groupPages[i] = {.title = group.name, .items = {mapItems, group.count}, .opened = openGroup};
