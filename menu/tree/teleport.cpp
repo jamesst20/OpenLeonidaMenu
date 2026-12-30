@@ -13,14 +13,15 @@ constexpr Part teleportParts[] = {
     Section("Go to"),
     Submenu("Nearest on the map", mapLocationsPage)
         .about("Everything the game shows on your map, with the nearest first"),
-    Submenu("Places", locationsPage),
+    Submenu("Places", locationsPage).about("Shops, food, sport, garages, hotels and more, by kind"),
     Submenu("Inside buildings", buildingsPage)
         .about("Bases, offices, clubs and caves, also where the doors are locked"),
     Submenu("Collectibles", collectiblesPage),
-    Submenu("Jumps & sights", sightsPage),
+    Submenu("Jumps & sights", sightsPage)
+        .about("Stunt jumps, knife flights, base jumps, statues, wrecks and viewpoints"),
     Submenu("Hidden maps", hiddenMapsPage).about("Places that the game only shows in some missions"),
-    Submenu("Vehicles", toVehiclesPage),
-    Submenu("A few steps", heightPage),
+    Submenu("Vehicles", toVehiclesPage).about("Puts you in the nearest vehicle, your last one or a personal one"),
+    Submenu("Forward & up", heightPage).about("Through a wall, high into the air, or up to space"),
     Section("Options"),
     autoTeleportRows,
 };
