@@ -10,7 +10,7 @@ extern const Rows shortcutRows;
 extern const Rows buttonRows;
 extern const Rows connectionRows;
 extern const ol::Page layoutPage;
-extern const ol::Page colorsPage; /* Colours & Fonts */
+extern const ol::Page colorsPage; /* Colours & fonts */
 
 /* Turns off every toggle that is off at first, and every choice that can leave the game as it is, and gives the
  * player their own face back. Other choices and numbers stay. */

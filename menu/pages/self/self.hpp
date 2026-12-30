@@ -77,7 +77,7 @@ extern const Rows cloneMyselfRows;
 extern const Rows possessRows;
 extern const ol::Feature possessFeature;
 
-/* Clones made with "Clone yourself". Returns false when there are none. */
+/* Clones made with "Somebody like me". Returns false when there are none. */
 bool deleteCloneOfMyself();
 bool isInAnotherBody(); /* while their own stands around, or is gone */
 ol::Person ownBody();   /* also while they are in another one; empty when it is gone */
