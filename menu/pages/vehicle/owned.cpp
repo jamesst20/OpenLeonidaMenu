@@ -7,6 +7,7 @@
 #include "teleport/teleport.hpp"
 #include "vehicle/delivery.hpp"
 #include "vehicle/fetch.hpp"
+#include "vehicle/keep_vehicle.hpp"
 #include "vehicle/vehicle_card.hpp"
 
 using namespace ol;
@@ -52,6 +53,14 @@ struct UsedVehicle {
 
 static_assert(offsetof(UsedVehicle, position) == 0xa0, "used vehicles must match the game");
 
+OwnedList readList() {
+    return memory::read<OwnedList>(memory::readPointer(menu::addresses::ownedVehicles.get()));
+}
+
+bool isAsExpected(const OwnedList &list) {
+    return list.vehicles != 0 && list.stride == sizeof(OwnedData) && list.count <= list.room;
+}
+
 const VehicleInfo *infoOf(const OwnedVehicle &vehicle) {
     for (const VehicleInfo &info : allVehicles()) {
         if (vehicle.nameKey != 0 && info.textKey == vehicle.nameKey) {
@@ -81,7 +90,8 @@ int32_t searchesLeft; /* for the names of the vehicles on the map */
 
 FixedList<MarkedVehicle, mostOnMap> marked;
 FixedList<OwnedVehicle, OwnedVehicle::most> parked; /* in a garage */
-FixedList<Item, 3 + mostOnMap + OwnedVehicle::most> rows;
+FixedList<OwnedVehicle, OwnedVehicle::most> kept;   /* those that this menu added */
+FixedList<Item, 5 + mostOnMap + (2 * OwnedVehicle::most)> rows;
 
 void fillRows();
 
@@ -207,7 +217,7 @@ VehicleCard cardOf(const Item &row) {
         const auto &chosen = row.context<MarkedVehicle>();
         return chosen.inWorld ? VehicleCard::of(chosen.inWorld) : cardOf(chosen.vehicle);
     }
-    return row.kind() == ItemKind::Action ? cardOf(row.context<OwnedVehicle>()) : VehicleCard{};
+    return row.hasContext() ? cardOf(row.context<OwnedVehicle>()) : VehicleCard{};
 }
 
 void addThoseOnMap() {
@@ -264,12 +274,33 @@ void addThoseInGarage() {
     }
 }
 
+void addKeptOnes() {
+    kept.clear();
+    for (const OwnedVehicle &vehicle : ownedVehicles()) {
+        if (isKeptByMenu(vehicle) && nameOf(vehicle)) {
+            kept.add(vehicle);
+        }
+    }
+    if (kept.size() == 0) {
+        return;
+    }
+    rows.add(Section("Remove from my garage"));
+    for (const OwnedVehicle &vehicle : kept) {
+        rows.add(Action(nameOf(vehicle), giveUpVehicle)
+                     .with(&vehicle)
+                     .needs(needs<keepVehicleNeeds>)
+                     .about("Only vehicles that you added with this menu are here"));
+    }
+}
+
 void fillRows() {
     rows.clear();
     rows.add(Section("On the map"));
     addThoseOnMap();
     rows.add(Section("In the garage"));
     addThoseInGarage();
+    rows.add(keepVehicleRow);
+    addKeptOnes();
     ownedVehiclesPage.items = rows;
 }
 
@@ -309,6 +340,14 @@ bool isToSearchAgain() {
     return false;
 }
 
+int32_t countKept() {
+    int32_t count = 0;
+    for (const OwnedVehicle &vehicle : ownedVehicles()) {
+        count += isKeptByMenu(vehicle) && nameOf(vehicle) ? 1 : 0;
+    }
+    return count;
+}
+
 int32_t countInGarage() {
     int32_t count = 0;
     for (const OwnedVehicle &vehicle : ownedVehicles()) {
@@ -324,7 +363,7 @@ void refresh() {
     if (selected < rows.begin() || selected >= rows.end() || frameNumber() % framesBetween != 0) {
         return;
     }
-    if (countInGarage() != parked.size() || hasNewMarks()) {
+    if (countInGarage() != parked.size() || countKept() != kept.size() || hasNewMarks()) {
         searchesLeft = mostSearches;
         fillRows();
         return;
@@ -344,10 +383,15 @@ void refresh() {
 
 } // namespace
 
+bool canReadOwnedVehicles() {
+    const OwnedList list = readList();
+    return isAsExpected(list) && list.count <= OwnedVehicle::most;
+}
+
 FixedList<OwnedVehicle, OwnedVehicle::most> ownedVehicles() {
     FixedList<OwnedVehicle, OwnedVehicle::most> owned;
-    const auto list = memory::read<OwnedList>(memory::readPointer(menu::addresses::ownedVehicles.get()));
-    if (list.vehicles == 0 || list.stride != sizeof(OwnedData) || list.count > list.room) {
+    const OwnedList list = readList();
+    if (!isAsExpected(list)) {
         return owned;
     }
     for (uint32_t i = 0; i < list.count; i++) {

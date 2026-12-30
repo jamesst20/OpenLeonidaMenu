@@ -16,6 +16,9 @@ struct OwnedVehicle {
 
 FixedList<OwnedVehicle, OwnedVehicle::most> ownedVehicles();
 
+/* Whether the game keeps them as this menu knows it, and not more than fit in the list. */
+bool canReadOwnedVehicles();
+
 inline constexpr auto ownedVehiclesNeeds =
     ol::listOf<menu::addresses::ownedVehicles, menu::addresses::mapMarks, menu::addresses::scriptMemory>;
 
