@@ -329,6 +329,47 @@ TEST(standsAFallenVehicleUp) {
     CHECK(Spin::count > standing + 1);
 }
 
+TEST(callsAVehicleOutOfTheGarage) {
+    constexpr uint32_t lucia = 0xd058819f;
+    static int32_t orders;
+    static uint32_t event;
+    static uint32_t order[8];
+    const VehicleInfo &sedan = vehiclesOf(VehicleKind::Sedan)[0];
+    openPage();
+    test::press(buttons::circle);
+    FakeOwned::use();
+    FakeOwned::add(7, lucia, 0x1234, sedan.textKey);
+    FakeScripts::use();
+    const auto counts = FakeScripts::addDeliveries(0);
+    orders = 0;
+    test::put(
+        menu::addresses::scriptEvent, +[](uint32_t itsEvent, const void *data, uint32_t size) {
+            orders++;
+            event = itsEvent;
+            CHECK_EQUAL(size, sizeof order);
+            std::memcpy(order, data, sizeof order);
+        });
+    test::putRest(needs<ownedVehiclesNeeds, bringVehicleNeeds>);
+    openOwned("Go to it");
+    test::frames(5);
+    CHECK(rows::choose(sedan.englishName));
+    CHECK_EQUAL(orders, 1);
+    CHECK_EQUAL(event, 0x8ae82c70U);
+    CHECK_EQUAL(order[0], 7U);
+    CHECK_EQUAL(order[1], lucia);
+    CHECK_EQUAL(order[2] | (static_cast<uint64_t>(order[3]) << 32), static_cast<uint64_t>(sedan.model));
+    CHECK_EQUAL(order[6], 0U);
+
+    uint32_t *const state = counts[0] - ((0x110 - 0x68) / sizeof(uint32_t));
+    *state = 0x1003;
+    CHECK(rows::choose(sedan.englishName));
+    CHECK_EQUAL(orders, 1);
+    *state = 1;
+    FakeOwned::use(); /* it left the garage */
+    test::frames(20);
+    CHECK(test::shows("The garage is empty"));
+}
+
 TEST(freeDeliveriesNeverRunOut) {
     openPage();
     test::press(buttons::circle);
