@@ -440,3 +440,14 @@ TEST(drawsTheBonesOfPeople) {
     test::frame();
     CHECK_EQUAL(DrawBar::count, 0);
 }
+
+TEST(theVersionIsOnTheRowsOfSettingsAndAbout) {
+    const std::string version = std::string("v") + ol::version::menu;
+    test::start();
+    test::openMenu();
+    CHECK(rows::select("Settings"));
+    CHECK(test::shows(version.c_str()));
+    test::press(ol::buttons::cross);
+    CHECK(rows::select("About"));
+    CHECK(test::shows(version.c_str()));
+}
