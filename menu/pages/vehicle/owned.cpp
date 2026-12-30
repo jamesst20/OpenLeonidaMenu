@@ -5,6 +5,7 @@
 #include "common/game_marks.hpp"
 #include "common/script_memory.hpp"
 #include "teleport/teleport.hpp"
+#include "vehicle/delivery.hpp"
 
 using namespace ol;
 
@@ -72,6 +73,7 @@ int32_t wayChoice;
 constexpr const char *wayNames[] = {"Go to it", "Bring it to me", nullptr};
 
 FixedList<MarkedVehicle, mostOnMap> marked;
+FixedList<OwnedVehicle, OwnedVehicle::most> parked; /* in a garage */
 FixedList<Item, 4 + mostOnMap + OwnedVehicle::most> rows;
 
 void giveToItsMark(const OwnedVehicle &vehicle, const Vec3 &position) {
@@ -129,14 +131,23 @@ Vehicle vehicleAt(const MarkedVehicle &marked) {
     return found;
 }
 
-void bring(const Vehicle &vehicle) {
-    if (vehicle) {
-        bringVehicle(vehicle);
+/* One that is not in the world, as it is far away or in a garage, has to be delivered. */
+void haveDelivered(const OwnedVehicle &vehicle) {
+    const VehicleInfo *const info = infoOf(vehicle);
+    if (info && areKnown(needs<deliveryNeeds>)) {
+        orderDelivery(vehicle, info->model);
     } else {
         showProblem("It is too far away to bring. Go to it instead.");
     }
 }
 
+void bring(const MarkedVehicle &marked) {
+    if (const Vehicle vehicle = vehicleAt(marked)) {
+        bringVehicle(vehicle);
+    } else {
+        haveDelivered(marked.vehicle);
+    }
+}
 void use(const Item &row) {
     MarkedVehicle chosen = row.context<MarkedVehicle>();
     chosen.mark = GameMarks().find(chosen.mark.number);
@@ -146,7 +157,7 @@ void use(const Item &row) {
         constexpr Vec3 beside = {.x = 3.0F};
         teleportToMark(chosen.mark.position + beside);
     } else {
-        bring(vehicleAt(chosen));
+        bring(chosen);
     }
 }
 
@@ -182,11 +193,60 @@ void addThoseOnMap() {
     }
 }
 
+void callOut(const Item &row) {
+    haveDelivered(row.context<OwnedVehicle>());
+}
+
+void addThoseInGarage() {
+    parked.clear();
+    for (const OwnedVehicle &vehicle : ownedVehicles()) {
+        if (vehicle.isInGarage && nameOf(vehicle)) {
+            parked.add(vehicle);
+        }
+    }
+    for (const OwnedVehicle &vehicle : parked) {
+        if (infoOf(vehicle)) {
+            rows.add(Action(nameOf(vehicle), callOut)
+                         .with(&vehicle)
+                         .needs(needs<deliveryNeeds>)
+                         .about("Has it brought to you for free, like a call with your phone"));
+        } else {
+            rows.add(Info(nameOf(vehicle), nullptr));
+        }
+    }
+    if (parked.size() == 0) {
+        rows.add(Info("The garage is empty", nullptr));
+    }
+}
+
+void open(const Page & /*page*/) {
+    prepareDelivery();
+    rows.clear();
+    rows.add(Choice("When I pick one", wayChoice, wayNames).about("What happens with the vehicle you choose below"));
+    rows.add(Section("On the map"));
+    addThoseOnMap();
+    rows.add(Section("In the garage"));
+    addThoseInGarage();
+    ownedVehiclesPage.items = rows;
+}
+
+int32_t countInGarage() {
+    int32_t count = 0;
+    for (const OwnedVehicle &vehicle : ownedVehicles()) {
+        count += vehicle.isInGarage && nameOf(vehicle) ? 1 : 0;
+    }
+    return count;
+}
+
 /* While the page is on the screen, the player and the vehicles move on. */
 void refresh() {
     constexpr uint32_t framesBetween = 15;
     const Item *const selected = selectedItem();
     if (selected < rows.begin() || selected >= rows.end() || frameNumber() % framesBetween != 0) {
+        return;
+    }
+    if (countInGarage() != parked.size()) {
+        open(ownedVehiclesPage);
         return;
     }
     const GameMarks now;
@@ -196,30 +256,6 @@ void refresh() {
             writeLabel(each);
         }
     }
-}
-
-void addThoseInGarage() {
-    bool isEmpty = true;
-    for (const OwnedVehicle &vehicle : ownedVehicles()) {
-        const char *const name = vehicle.isInGarage ? nameOf(vehicle) : nullptr;
-        if (name) {
-            rows.add(Info(name, nullptr));
-            isEmpty = false;
-        }
-    }
-    if (isEmpty) {
-        rows.add(Info("The garage is empty", nullptr));
-    }
-}
-
-void open(const Page & /*page*/) {
-    rows.clear();
-    rows.add(Choice("When I pick one", wayChoice, wayNames).about("What happens with the vehicle you choose below"));
-    rows.add(Section("On the map"));
-    addThoseOnMap();
-    rows.add(Section("In the garage"));
-    addThoseInGarage();
-    ownedVehiclesPage.items = rows;
 }
 
 } // namespace
