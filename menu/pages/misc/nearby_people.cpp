@@ -251,7 +251,8 @@ constexpr Item items[] = {
         .about("They keep running to you until you switch it off"),
     NearbySwitch::item<following>("Follow me", needs<nearbyPick::needed, Person::followNeeds>)
         .about("They walk with you as friends do"),
-    action<pick, walkAway>("Walk away", needs<nearbyPick::needed, menu::natives::pedWander>),
+    action<pick, walkAway>("Walk away", needs<nearbyPick::needed, menu::natives::pedWander>)
+        .about("They go on with their day"),
     action<pick, scare>("Run away from me", needs<nearbyPick::needed, menu::natives::pedFlee>),
     action<pick, cower>("Cower", needs<nearbyPick::needed, menu::natives::pedCower>)
         .about("They hide their head in fear for 10 seconds"),
@@ -268,24 +269,29 @@ constexpr Item items[] = {
     action<pick, nearbyActs::setOnFire>("Set on fire", needs<nearbyActs::burnNeeds>),
     action<pick, nearbyActs::putOut>("Put out the fire", needs<nearbyActs::burnNeeds>),
     Action("Launch into the sky", [] { pick.each([](const Entity &entity) { launch.start(entity); }); })
-        .needs(needs<nearbyPick::needed, natives::explosion, Entity::velocityNeeds>),
-    action<pick, knockOver>("Knock over", needs<nearbyPick::needed, Topple::needs>),
+        .needs(needs<nearbyPick::needed, natives::explosion, Entity::velocityNeeds>)
+        .about("They fly up with a bang"),
+    action<pick, knockOver>("Knock over", needs<nearbyPick::needed, Topple::needs>)
+        .about("They fall over and get up again"),
     Section("Weapons"),
     Choice("Give a weapon", weapon, weaponNames)
         .onConfirm([] { pick.each([](const Entity &entity) { armed.give(entity); }); })
         .needs(needs<nearbyPick::needed, Inventory::weaponNeeds>)
         .about("Cross gives it to them; not to animals"),
     action<pick, takeWeapons>("Take their weapons",
-                              needs<nearbyPick::needed, carriedNeeds, menu::natives::pedRemoveItem>),
+                              needs<nearbyPick::needed, carriedNeeds, menu::natives::pedRemoveItem>)
+        .about("All that they carry"),
     Section("Switches"),
-    NearbySwitch::item<frozen>("Freeze", needs<nearbyPick::needed, natives::entityFreeze>),
-    NearbySwitch::item<invincible>("Invincible", needs<nearbyPick::needed, Entity::invincibleNeeds>),
+    NearbySwitch::item<frozen>("Freeze", needs<nearbyPick::needed, natives::entityFreeze>).about("They cannot move"),
+    NearbySwitch::item<invincible>("Invincible", needs<nearbyPick::needed, Entity::invincibleNeeds>)
+        .about("Nothing hurts them"),
     NearbySwitch::item<invisible>("Invisible", needs<nearbyPick::needed, natives::entityVisible>),
     Section("Other"),
     action<pick, bring>("Teleport to me",
                         needs<nearbyPick::needed, natives::entitySetPosition, menu::natives::pedLeaveVehicle>),
-    action<pick, revive>("Revive", needs<nearbyPick::needed, Person::reviveNeeds>),
-    action<pick, nearbyActs::remove>("Delete", needs<nearbyPick::needed, Entity::removeNeeds>),
+    action<pick, revive>("Revive", needs<nearbyPick::needed, Person::reviveNeeds>).about("The dead stand up again"),
+    action<pick, nearbyActs::remove>("Remove", needs<nearbyPick::needed, Entity::removeNeeds>)
+        .about("Takes them out of the world"),
 };
 
 void frame() {
