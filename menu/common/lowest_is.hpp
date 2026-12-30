@@ -34,3 +34,10 @@ template <Word word> void firstIs(ol::TextWriter &out, const ol::Item &item) {
         out.append(*value, unit);
     }
 }
+
+/* For Number(...).shows(): the number itself. It says that the first one leaves the game as it is, so that any other
+ * counts as a mod that is on. */
+inline void percentOfNormal(ol::TextWriter &out, const ol::Item &item) {
+    const auto &[value, range, unit] = item.number();
+    out.append(*value, unit);
+}

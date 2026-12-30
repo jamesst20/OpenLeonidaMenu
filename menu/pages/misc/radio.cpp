@@ -1,4 +1,5 @@
 #include "misc/radio.hpp"
+#include "common/lowest_is.hpp"
 #include "common/sound_volume.hpp"
 
 #include "misc/misc.hpp"
@@ -176,6 +177,7 @@ constexpr Item items[] = {
         .needs(needs<everyCarNeeds>)
         .about("All vehicles within 150 m play it; you can still change it"),
     Number("Radio volume", radioVolume, radioVolumeRange, "%")
+        .shows(percentOfNormal)
         .needs(needs<SoundVolume::needs>)
         .about("How loud the radio is; 100% is normal"),
 };
