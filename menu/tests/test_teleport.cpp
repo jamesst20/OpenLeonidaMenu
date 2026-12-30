@@ -112,6 +112,28 @@ TEST(teleportsBack) {
     CHECK_EQUAL(placedAt().z, fake::playerPosition.z);
 }
 
+/* The ground is higher there, so only a ray from above meets it. */
+TEST(teleportsForwardOntoAHill) {
+    using Ray = test::Recorded<natives::rayStart>;
+    start("teleport_distance=30");
+    Ray::use();
+    test::put(
+        natives::rayResult, +[](NativeContext *context) {
+            constexpr float hill = 42.0F;
+            const auto from = Ray::argument<Vec3>(0);
+            *static_cast<int32_t *>(context->args[1].p) = from.z > hill ? 1 : 0;
+            *static_cast<Vec3 *>(context->args[2].p) = {.x = from.x, .y = from.y, .z = hill};
+            context->result[0].i = 2;
+        });
+    openTeleport();
+    CHECK(rows::choose("Forward & up"));
+    CHECK(rows::choose("Teleport forward"));
+    test::frames(60);
+    CHECK_EQUAL(Place::count, 1);
+    CHECK_EQUAL(placedAt().y, fake::playerPosition.y + 30.0F);
+    CHECK_EQUAL(placedAt().z, 43.0F);
+}
+
 TEST(placesUsedLastStandAboveTheKinds) {
     const CatalogEntry &place = placeGroups[2][0].entries[0];
     start();
