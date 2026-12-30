@@ -478,7 +478,7 @@ constexpr Item part(const char *label, BodyPart which) {
 }
 
 constexpr Item slider(const char *label, int32_t &value, const IntRange &range) {
-    return lost(Number(label, value, range).needs(needs<shapeNeeds>));
+    return lost(Number(label, value, range, "%").needs(needs<shapeNeeds>));
 }
 
 void showControls();
@@ -491,7 +491,10 @@ constexpr Item controlsItem =
         .icon(icons::dumbbell)
         .onChange(showControls)
         .about("The rows of Classic can stay in your save, Fine sliders last until a restart");
-constexpr Item resetItem = Action("Reset body", resetBody).icon(icons::hanger).needs(partNeeds);
+constexpr Item resetItem = Action("Reset body", resetBody)
+                               .icon(icons::hanger)
+                               .needs(partNeeds)
+                               .about("Every row of this page goes back to normal");
 constexpr Item savedItem = saved(Info("Kept in your save", nullptr).about("Rows with this mark stay in your save"));
 constexpr Item lostItem =
     lost(Info("Until game restart", nullptr).about("Rows with this mark are normal again after a restart of the game"));
@@ -507,7 +510,7 @@ constexpr Item partItems[] = {
     lostItem,
     Section("Whole body"),
     part("Build", BodyPart::Build).about("A muscle or body fat rating under Story & progress goes before this one"),
-    slider("Body size (%)", bodyNow.size, sizeRange),
+    slider("Body size", bodyNow.size, sizeRange).about("Makes the whole body bigger"),
     part("Body fat", BodyPart::BodyFat),
     part("Muscle", BodyPart::Muscle),
     part("Muscle look", BodyPart::MuscleLook),
@@ -515,7 +518,7 @@ constexpr Item partItems[] = {
     part("Chest fat", BodyPart::ChestFat),
     part("Chest muscle", BodyPart::ChestMuscle),
     part("Breast size", BodyPart::BreastSize),
-    part("Breast cosmetic volume", BodyPart::BreastVolume),
+    part("Breast volume", BodyPart::BreastVolume),
     part("Breast lift", BodyPart::BreastLift),
     part("Breast spacing", BodyPart::BreastSpacing),
     part("Chest height", BodyPart::ChestHeight),
@@ -524,7 +527,7 @@ constexpr Item partItems[] = {
     part("Belly fat", BodyPart::BellyFat),
     part("Belly muscle", BodyPart::BellyMuscle),
     part("Belly roundness", BodyPart::BellyRoundness),
-    part("Belly shape (extra)", BodyPart::BellyShape),
+    part("Belly shape", BodyPart::BellyShape),
     part("Love handles fat", BodyPart::LoveHandlesFat),
     part("Love handles muscle", BodyPart::LoveHandlesMuscle),
     Section("Hips & butt"),
@@ -547,7 +550,7 @@ constexpr Item partItems[] = {
     part("Upper arm muscle", BodyPart::UpperArmMuscle),
     slider("Biceps", bodyNow[BodySlider::Biceps], muscleRange),
     slider("Triceps", bodyNow[BodySlider::Triceps], muscleRange),
-    part("Arm muscle (extra)", BodyPart::ArmMuscle),
+    part("Arm muscle", BodyPart::ArmMuscle),
     part("Forearm fat", BodyPart::ForearmFat),
     part("Forearm muscle", BodyPart::ForearmMuscle),
     Section("Back & neck"),
@@ -563,51 +566,51 @@ constexpr Item sliderItems[] = {
     resetItem,
     lostItem,
     Section("Whole body"),
-    slider("Body fat (%)", bodyNow.fat, allFatRange),
-    slider("Body muscle (%)", bodyNow.muscle, allMuscleRange),
-    slider("Body size (%)", bodyNow.size, sizeRange),
+    slider("Body fat", bodyNow.fat, allFatRange),
+    slider("Body muscle", bodyNow.muscle, allMuscleRange),
+    slider("Body size", bodyNow.size, sizeRange).about("Makes the whole body bigger"),
     Section("Chest"),
-    slider("Chest fat (%)", bodyNow[BodySlider::ChestFat], fatRange),
-    slider("Chest muscle (%)", bodyNow[BodySlider::ChestMuscle], muscleRange),
-    slider("Breast size (%)", bodyNow[BodySlider::BreastSize], fatRange),
-    slider("Breast height (%)", bodyNow[BodySlider::BreastHeight], fatRange),
-    slider("Breast spacing (%)", bodyNow[BodySlider::BreastSpacing], fatRange),
-    slider("Breast roundness (%)", bodyNow[BodySlider::BreastRoundness], fatRange),
-    slider("Cleavage (%)", bodyNow[BodySlider::Cleavage], fatRange),
-    slider("Chest height (%)", bodyNow[BodySlider::ChestHeight], fatRange),
+    slider("Chest fat", bodyNow[BodySlider::ChestFat], fatRange),
+    slider("Chest muscle", bodyNow[BodySlider::ChestMuscle], muscleRange),
+    slider("Breast size", bodyNow[BodySlider::BreastSize], fatRange),
+    slider("Breast height", bodyNow[BodySlider::BreastHeight], fatRange),
+    slider("Breast spacing", bodyNow[BodySlider::BreastSpacing], fatRange),
+    slider("Breast roundness", bodyNow[BodySlider::BreastRoundness], fatRange),
+    slider("Cleavage", bodyNow[BodySlider::Cleavage], fatRange),
+    slider("Chest height", bodyNow[BodySlider::ChestHeight], fatRange),
     Section("Belly & waist"),
-    slider("Belly fat (%)", bodyNow[BodySlider::BellyFat], fatRange),
-    slider("Belly muscle (%)", bodyNow[BodySlider::BellyMuscle], muscleRange),
-    slider("Belly roundness (%)", bodyNow[BodySlider::BellyRoundness], muscleRange),
-    slider("Love handles (%)", bodyNow[BodySlider::LoveHandles], fatRange),
-    slider("Love handles muscle (%)", bodyNow[BodySlider::LoveHandlesMuscle], muscleRange),
+    slider("Belly fat", bodyNow[BodySlider::BellyFat], fatRange),
+    slider("Belly muscle", bodyNow[BodySlider::BellyMuscle], muscleRange),
+    slider("Belly roundness", bodyNow[BodySlider::BellyRoundness], muscleRange),
+    slider("Love handles", bodyNow[BodySlider::LoveHandles], fatRange),
+    slider("Love handles muscle", bodyNow[BodySlider::LoveHandlesMuscle], muscleRange),
     Section("Hips & butt"),
-    slider("Hip fat (%)", bodyNow[BodySlider::HipFat], fatRange),
-    slider("Hip muscle (%)", bodyNow[BodySlider::HipMuscle], muscleRange),
-    slider("Hip width (%)", bodyNow[BodySlider::HipWidth], muscleRange),
-    slider("Hip height (%)", bodyNow[BodySlider::HipHeight], fatRange),
-    slider("Butt fat (%)", bodyNow[BodySlider::ButtFat], fatRange),
-    slider("Butt muscle (%)", bodyNow[BodySlider::ButtMuscle], muscleRange),
-    slider("Butt size (%)", bodyNow[BodySlider::ButtSize], muscleRange),
+    slider("Hip fat", bodyNow[BodySlider::HipFat], fatRange),
+    slider("Hip muscle", bodyNow[BodySlider::HipMuscle], muscleRange),
+    slider("Hip width", bodyNow[BodySlider::HipWidth], muscleRange),
+    slider("Hip height", bodyNow[BodySlider::HipHeight], fatRange),
+    slider("Butt fat", bodyNow[BodySlider::ButtFat], fatRange),
+    slider("Butt muscle", bodyNow[BodySlider::ButtMuscle], muscleRange),
+    slider("Butt size", bodyNow[BodySlider::ButtSize], muscleRange),
     Section("Legs"),
-    slider("Thigh fat (%)", bodyNow[BodySlider::ThighFat], fatRange),
-    slider("Thigh muscle (%)", bodyNow[BodySlider::ThighMuscle], muscleRange),
-    slider("Calf fat (%)", bodyNow[BodySlider::CalfFat], fatRange),
-    slider("Calf muscle (%)", bodyNow[BodySlider::CalfMuscle], muscleRange),
+    slider("Thigh fat", bodyNow[BodySlider::ThighFat], fatRange),
+    slider("Thigh muscle", bodyNow[BodySlider::ThighMuscle], muscleRange),
+    slider("Calf fat", bodyNow[BodySlider::CalfFat], fatRange),
+    slider("Calf muscle", bodyNow[BodySlider::CalfMuscle], muscleRange),
     Section("Arms & shoulders"),
-    slider("Shoulder fat (%)", bodyNow[BodySlider::ShoulderFat], fatRange),
-    slider("Shoulder muscle (%)", bodyNow[BodySlider::ShoulderMuscle], muscleRange),
-    slider("Upper arm fat (%)", bodyNow[BodySlider::UpperArmFat], fatRange),
-    slider("Upper arm muscle (%)", bodyNow[BodySlider::UpperArmMuscle], muscleRange),
-    slider("Biceps (%)", bodyNow[BodySlider::Biceps], muscleRange),
-    slider("Triceps (%)", bodyNow[BodySlider::Triceps], muscleRange),
-    slider("Forearm fat (%)", bodyNow[BodySlider::ForearmFat], fatRange),
-    slider("Forearm muscle (%)", bodyNow[BodySlider::ForearmMuscle], muscleRange),
+    slider("Shoulder fat", bodyNow[BodySlider::ShoulderFat], fatRange),
+    slider("Shoulder muscle", bodyNow[BodySlider::ShoulderMuscle], muscleRange),
+    slider("Upper arm fat", bodyNow[BodySlider::UpperArmFat], fatRange),
+    slider("Upper arm muscle", bodyNow[BodySlider::UpperArmMuscle], muscleRange),
+    slider("Biceps", bodyNow[BodySlider::Biceps], muscleRange),
+    slider("Triceps", bodyNow[BodySlider::Triceps], muscleRange),
+    slider("Forearm fat", bodyNow[BodySlider::ForearmFat], fatRange),
+    slider("Forearm muscle", bodyNow[BodySlider::ForearmMuscle], muscleRange),
     Section("Back & neck"),
-    slider("Back fat (%)", bodyNow[BodySlider::BackFat], fatRange),
-    slider("Back muscle (%)", bodyNow[BodySlider::BackMuscle], muscleRange),
-    slider("Neck fat (%)", bodyNow[BodySlider::NeckFat], fatRange),
-    slider("Neck muscle (%)", bodyNow[BodySlider::NeckMuscle], muscleRange),
+    slider("Back fat", bodyNow[BodySlider::BackFat], fatRange),
+    slider("Back muscle", bodyNow[BodySlider::BackMuscle], muscleRange),
+    slider("Neck fat", bodyNow[BodySlider::NeckFat], fatRange),
+    slider("Neck muscle", bodyNow[BodySlider::NeckMuscle], muscleRange),
 };
 
 void showControls() {
