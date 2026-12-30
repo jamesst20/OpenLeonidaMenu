@@ -84,6 +84,7 @@ void askForHelicopter() {
         .model = VehicleModel::Buzzard,
         .position = player.position() + (forward * distance),
         .forward = forward,
+        .seenFrom = player.position(),
     };
     if (requestVehicle(request, helicopterCame)) {
         step = Step::Helicopter;
