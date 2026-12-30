@@ -27,7 +27,7 @@ Vec3 positionOf(const FormationPlace &place) {
 } // namespace
 
 const char *const formationNames[] = {
-    "Loose", "Line behind", "Single file", "V / wedge", "Circle around me", "Side by side", nullptr,
+    "Loose", "Line behind", "Single file", "V shape", "Circle around me", "Side by side", nullptr,
 };
 
 FormationPlace placeIn(Formation formation, int32_t index, int32_t count, float spacing) {

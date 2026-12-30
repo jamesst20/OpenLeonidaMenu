@@ -1,4 +1,5 @@
 #include "bodyguard/bodyguard.hpp"
+#include "common/lowest_is.hpp"
 
 #include "bodyguard/formation.hpp"
 #include "bodyguard/lookalike.hpp"
@@ -205,7 +206,7 @@ int32_t collectGuns(List<OwnedGun> room) {
 constexpr Item noGun[] = {Info("Give your bodyguards a gun first", nullptr)};
 
 Page gunsPage = {
-    .title = "Their Weapon Editor",
+    .title = "Their weapon",
     .items = noGun,
     .opened =
         [](const Page & /*page*/) {
@@ -223,20 +224,27 @@ Page gunsPage = {
 constexpr IntRange guardRange = {.min = 0, .max = FormationOrders::most, .step = 1, .initial = 0};
 
 constexpr Item guardLookItems[] = {
-    Number("Guard (0 = all)", chosenGuard, guardRange)
+    Number("Which guard", chosenGuard, guardRange)
+        .shows(lowestIs<"All">)
         .onChange(listOutfits)
         .about("Who the rows below are about; a yellow box shows you"),
-    Choice("Outfit", outfits.chosen, outfits.names).onConfirm(wearChosen).needs(needs<outfitNeeds>),
-    Action("Other clothes", [] { dressChosen(OutfitQueue::anyVariant); })
+    Choice("Outfit", outfits.chosen, outfits.names)
+        .onConfirm(wearChosen)
         .needs(needs<outfitNeeds>)
-        .about("Puts random clothes of their model on them"),
+        .about("Cross puts it on them"),
+    Action("Random clothes", [] { dressChosen(OutfitQueue::anyVariant); })
+        .needs(needs<outfitNeeds>)
+        .about("Puts any of the clothes of their character on them"),
     Action("Look like me", dressLikeMe)
         .needs(needs<Lookalike::needs>)
         .about("Gives them your clothes and body; not for animals"),
     Action("Same weapon as mine", [] { weaponCopy.start(); })
         .needs(needs<Inventory::weaponNeeds, Gun::partNeeds>)
         .about("The one in your hand, with the same attachments"),
-    Submenu("Weapon Editor", gunsPage).icon(icons::gun).needs(needs<Inventory::weaponNeeds, Gun::partNeeds>),
+    Submenu("Customize their weapon", gunsPage)
+        .icon(icons::gun)
+        .needs(needs<Inventory::weaponNeeds, Gun::partNeeds>)
+        .about("Attachments, camo and colours for the guns they carry"),
 };
 
 } // namespace

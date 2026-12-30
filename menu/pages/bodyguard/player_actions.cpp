@@ -79,7 +79,7 @@ constexpr Item walkToWaypointItems[] = {
     Choice("Walk me to waypoint", choice, walk::names)
         .onChange(changeWalk)
         .needs(needs<natives::pedWalkTo, menu::natives::pedWander, natives::pedStopTasks, menu::addresses::waypoint>)
-        .about("Your character goes there alone; Wander just walks around"),
+        .about("Your character goes there without you; Wander just walks around"),
 };
 
 } // namespace
