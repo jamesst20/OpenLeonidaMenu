@@ -1,5 +1,6 @@
 #include "tree/tree.hpp"
 
+#include "common/bring_vehicle.hpp"
 #include "misc/nearby_pages.hpp"
 #include "vehicle/delivery.hpp"
 #include "vehicle/garage.hpp"
@@ -20,8 +21,7 @@ Page getVehiclePage = {.title = "Get a vehicle"};
 
 constexpr Part myVehiclesParts[] = {
     Submenu("Owned in the game", ownedVehiclesPage)
-        .needs(needs<ownedVehiclesNeeds, Player::teleportNeeds, nearbyNeeds, natives::entityMove,
-                     natives::vehicleOnGround>)
+        .needs(needs<ownedVehiclesNeeds, Player::teleportNeeds, nearbyNeeds, bringVehicleNeeds>)
         .about("The vehicles that your phone lists"),
     deliveryRows,
     Section("Saved with this menu"),
