@@ -3646,6 +3646,7 @@ letters = "chinese"
 "{1} stars" = "{1} 星"
 "searching for you, {1} s" = "正在搜索你，{1} 秒"
 "chasing you" = "正在追你"
+"on their way" = "正在赶来"
 "POLICE  " = "警察  "
 
 # In menu/pages/misc/police_call.cpp
