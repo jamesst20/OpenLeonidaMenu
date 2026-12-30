@@ -108,21 +108,35 @@ Group groups[2];
 const Table table = {.groups = 2, .first = groups};
 std::vector<uint32_t> learned;
 
+/* The game's pool for the texts of scripts, which make two for each code that is new. */
+struct TextPool {
+    uint8_t unknown[0xc];
+    uint32_t places;
+    uint32_t used;
+};
+
+TextPool texts;
+const TextPool *const textsPointer = &texts;
+
 void startWithSafes() {
     test::start();
     learned.clear();
+    texts = {.unknown = {}, .places = 300, .used = 1};
     std::memset(groups, 0, sizeof groups);
     for (Group &group : groups) {
         std::ranges::fill(group.used, 0x80);
     }
     test::put(menu::addresses::safeCodes, &table);
+    test::put(menu::addresses::scriptTexts, &textsPointer);
     test::put(
         menu::natives::safeCodeKnown, +[](NativeContext *context) {
             context->result[0].u = std::ranges::find(learned, context->args[0].u) != learned.end() ? 1 : 0;
         });
     test::put(
-        menu::natives::safeCodeLearn,
-        +[](NativeContext *context) { learned.push_back(static_cast<uint32_t>(context->args[0].u)); });
+        menu::natives::safeCodeLearn, +[](NativeContext *context) {
+            learned.push_back(static_cast<uint32_t>(context->args[0].u));
+            texts.used += 2;
+        });
     openLocks();
 }
 
@@ -253,11 +267,11 @@ TEST(learnsAllSafeCodesAfterAskingOnce) {
     putCode(1, 15, 0x222);
     learned.push_back(0x111);
     CHECK(rows::choose("Learn all safe codes"));
-    test::frames(20);
+    test::frames(60);
     CHECK_EQUAL(learned.size(), 1U);
     CHECK(test::shows(">Learn all safe codes?<"));
     CHECK(test::choose("Yes"));
-    test::frames(20);
+    test::frames(60);
     CHECK_EQUAL(learned.size(), 2U);
     CHECK_EQUAL(learned.back(), 0x222U);
 }
@@ -337,4 +351,27 @@ TEST(namesTheSafeNextToItsPlaceInTheList) {
         }
     }
     CHECK(nameOfSafeAt({0.0F, 0.0F, 5000.0F}) == nullptr);
+}
+
+TEST(waitsWithSafeCodesWhileTheGameHasManyTexts) {
+    startWithSafes();
+    for (int32_t place = 0; place < 32; place++) {
+        putCode(place / 16, place % 16, 0x1000U + static_cast<uint32_t>(place));
+    }
+    texts.places = 40;
+    CHECK(rows::choose("Learn all safe codes"));
+    CHECK(test::choose("Yes"));
+    test::frames(400);
+    CHECK(!learned.empty());
+    CHECK(learned.size() < 32U);
+    CHECK(texts.used <= texts.places / 2);
+    const size_t before = learned.size();
+    test::frames(100);
+    CHECK_EQUAL(learned.size(), before);
+    for (int32_t i = 0; i < 40; i++) { /* the messages go away */
+        texts.used = 1;
+        test::frames(20);
+        CHECK(texts.used <= texts.places / 2);
+    }
+    CHECK_EQUAL(learned.size(), 32U);
 }
