@@ -1,5 +1,7 @@
 #pragma once
 
+#include "vehicle/vehicle_card.hpp"
+
 #include "ol/ol.hpp"
 
 /* The player's own vehicle: the game keeps it, and it has a mark on the map. The settings remember what it is. */
@@ -13,6 +15,10 @@ void bring();
 
 /* Takes the mark off the map, and out of the settings. The vehicle stays where it is. */
 void forget();
+
+/* What it is, also while it is gone. */
+VehicleCard card();
+inline constexpr VehicleCardSource cardSource = {card};
 
 } // namespace personal
 

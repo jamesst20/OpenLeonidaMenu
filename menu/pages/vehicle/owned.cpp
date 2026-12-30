@@ -7,6 +7,7 @@
 #include "teleport/teleport.hpp"
 #include "vehicle/delivery.hpp"
 #include "vehicle/fetch.hpp"
+#include "vehicle/vehicle_card.hpp"
 
 using namespace ol;
 
@@ -68,6 +69,7 @@ constexpr const char *wayNames[] = {"Bring it", "Go to it", nullptr};
 struct MarkedVehicle {
     GameMark mark;
     OwnedVehicle vehicle; /* with id 0 when the game does not say which one it is */
+    Vehicle inWorld;      /* while it is near enough */
     int32_t way = Bring;  /* what Cross does with it */
     char label[64] = "";
 };
@@ -168,10 +170,11 @@ void use(const Item &row) {
 
 void writeLabel(MarkedVehicle &marked) {
     TextWriter label(marked.label);
+    marked.inWorld = vehicleOf(marked);
     if (const char *const name = nameOf(marked.vehicle)) {
         label.append(name, marked.vehicle.user == lucia ? " (Lucia)" : " (Jason)");
-    } else if (const Vehicle vehicle = vehicleOf(marked)) {
-        writeEntityName(label, vehicle);
+    } else if (marked.inWorld) {
+        writeEntityName(label, marked.inWorld);
     } else {
         const char *const kind = gameText(marked.mark.name);
         label.append(kind ? kind : "Vehicle");
@@ -191,6 +194,20 @@ void keepWays(List<const MarkedVehicle> before) {
             }
         }
     }
+}
+
+VehicleCard cardOf(const OwnedVehicle &vehicle) {
+    const VehicleInfo *const info = infoOf(vehicle);
+    return {.model = info ? info->model : VehicleModel::None};
+}
+
+/* Of a vehicle on the map, or of one in the garage. The other rows have none. */
+VehicleCard cardOf(const Item &row) {
+    if (row.kind() == ItemKind::Choice) {
+        const auto &chosen = row.context<MarkedVehicle>();
+        return chosen.inWorld ? VehicleCard::of(chosen.inWorld) : cardOf(chosen.vehicle);
+    }
+    return row.kind() == ItemKind::Action ? cardOf(row.context<OwnedVehicle>()) : VehicleCard{};
 }
 
 void addThoseOnMap() {
@@ -352,6 +369,11 @@ const char *nameOf(const OwnedVehicle &vehicle) {
     return info ? nameOf(*info) : gameText(vehicle.nameKey);
 }
 
-Page ownedVehiclesPage = {.title = "Garage", .opened = open};
+Page ownedVehiclesPage = {
+    .title = "Garage",
+    .opened = open,
+    .picture = [](const Item &row) { return cardOf(row).picture(); },
+    .facts = [](PictureFacts &out, const Item &row) { cardOf(row).write(out); },
+};
 
 const Feature ownedVehiclesFeature = {.frame = refresh};
