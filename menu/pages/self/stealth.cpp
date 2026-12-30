@@ -2,7 +2,6 @@
 
 #include "common/entity_data.hpp"
 #include "common/lowest_is.hpp"
-#include "wanted/wanted.hpp"
 
 using namespace ol;
 
@@ -52,9 +51,6 @@ constexpr Setting settings[] = {
 constexpr const OffsetId *alphaNeeds = needs<menu::natives::entitySetAlpha, menu::natives::entityResetAlpha>;
 
 constexpr Item invisibleItems[] = {
-    Toggle("Incognito mode", incognito)
-        .needs(needs<incognitoNeeds>)
-        .about("People and police ignore you, and you never get wanted stars"),
     Toggle("Invisible", invisible)
         .needs(alphaNeeds)
         .about("Only changes how you look; use Incognito mode so that nobody notices you"),
