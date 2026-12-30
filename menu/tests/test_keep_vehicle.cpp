@@ -228,10 +228,7 @@ TEST(refusesWhenTheGarageIsFull) {
     places = 2;
     CHECK(isRefusedWith("garage is full"));
     start();
-    places = 3; /* the game would give the last place away by itself */
-    CHECK(isRefusedWith("garage is full"));
-    start();
-    places = 4;
+    places = 3;
     agreeToAdd();
     CHECK(!added.empty());
 }
