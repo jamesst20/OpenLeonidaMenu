@@ -29,7 +29,7 @@ constexpr Part settingsParts[] = {
     slowMenuRows,
     Submenu("Connections", connectionsPage)
         .about("Apps and controllers that may use the menu, and asking for new versions"),
-    Submenu("About", aboutPage).about("The version of the menu and of the game"),
+    Submenu("About", aboutPage).dotWhile(hasUpdate).about("The version of the menu and of the game"),
 };
 
 } // namespace
