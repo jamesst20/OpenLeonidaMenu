@@ -250,7 +250,9 @@
     "radio_hold": { "uid": "0xec7a2c2f79854901", "address": "0x6df3170", "note": "station; it starts nothing new by itself" },
     "radio_release": { "uid": "0xc84dc8f4af232cc2", "address": "0x6df6de0" },
     "radio_headphones_on": { "uid": "0x5b3f2fc4b516fabc", "address": "0x6dfbe50", "note": "whether the radio that the player carries plays" },
-    "radio_request_for": { "uid": "0x334fa1e99a0a0520", "address": "0x6dfe450", "note": "a vehicle; the same as radio_request for that one" }
+    "radio_request_for": { "uid": "0x334fa1e99a0a0520", "address": "0x6dfe450", "note": "a vehicle; the same as radio_request for that one" },
+    "vehicle_item": { "uid": "0xde8970004f3df5de", "address": "0x70c2df0", "note": "how a vehicle is known as an item, or 0" },
+    "item_variant": { "uid": "0x3b68cceb6494ceb8", "address": "0x70d95f0", "note": "from such an item to the look that is saved of it, or 0" }
   },
 
   "addresses": {
@@ -395,6 +397,11 @@
   },
 
   "values": {
+    "garage_places": { "value": "0x53004", "note": "where this is in the program of the script: how many vehicles have room" },
+    "garage_used":   { "value": "0x530e7", "note": "how many of them are taken" },
+    "garage_add":    { "value": "0x3b1209", "note": "makes a vehicle the player's own" },
+    "garage_remove": { "value": "0x3af20b", "note": "takes one away again, by its id" },
+    "garage_check":  { "value": "0x2cb7b9", "note": "why a vehicle cannot be the player's own, or 0" },
     "vehicle_physics":   "0x38",
     "physics_own_handling": { "value": "0x1d0", "note": "used once something changed it" },
     "handling_top_speed": "0x64",
