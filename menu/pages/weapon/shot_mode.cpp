@@ -85,8 +85,8 @@ void attract(const Entity &entity, const Vec3 &place) {
 } // namespace
 
 const char *const shotModeNames[] = {
-    "Off",   "Delete",     "Force",     "Revive",  "Repair", "Grapple",
-    "Paint", "Open doors", "Duplicate", "Objects", "Magnet", nullptr,
+    "Off",   "Remove",     "Push", "Revive",        "Repair", "Grapple",
+    "Paint", "Open doors", "Copy", "Random object", "Magnet", nullptr,
 };
 
 int32_t magnetTarget;
