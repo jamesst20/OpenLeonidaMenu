@@ -1,8 +1,8 @@
 #pragma once
 
 #include "common/arranged.hpp"
+#include "common/arrow.hpp"
 #include "common/locked_choice.hpp"
-#include "common/screen_box.hpp"
 
 #include "ol/ol.hpp"
 
@@ -12,7 +12,7 @@
  *     Page looksPage = {.title = "Looks", .opened = [](const Page &page) { who::open(page, mayBeDressed); }};
  *
  * It is about the player at first and again once the menu leaves the page. In between, on the page and those below it,
- * the chosen ones stay the same and have a mark in the world.
+ * the chosen ones stay the same and have an arrow above them.
  */
 extern const Rows whoRows;
 extern const ol::Feature whoFeature;
@@ -49,6 +49,6 @@ constexpr ol::Item forEverybody(const ol::Item &item) {
     return item.disabledWhile(isNobody, "Nobody is chosen");
 }
 
-inline constexpr auto needed = ol::listOf<ol::nearbyNeeds, screenBoxNeeds, menu::natives::pedGroup>;
+inline constexpr auto needed = ol::listOf<ol::nearbyNeeds, arrowNeeds, menu::natives::pedGroup>;
 
 } // namespace who

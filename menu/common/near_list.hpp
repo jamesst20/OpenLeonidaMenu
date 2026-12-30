@@ -1,12 +1,12 @@
 #pragma once
 
-#include "common/entity_box.hpp"
+#include "common/arrow.hpp"
 #include "common/fixed_list.hpp"
 
 /*
  * A page with the people, vehicles or objects near the player, which looks the same for all of them. The nearest comes
- * first, as "Name (12 m)", and the last row looks again. While the cursor is on one, a box in the world shows which it
- * is.
+ * first, as "Name (12 m)", and the last row looks again. While the cursor is on one, an arrow in the world shows which
+ * it is.
  *
  *     void openPeople(const Page &) { list.open(peoplePage, {.kind = EntityKind::Person, .itemFor = itemFor}); }
  */
@@ -53,13 +53,5 @@ class NearList {
     ol::Item items_[mostNear + 2];
 };
 
-inline constexpr uint32_t nearColor = 0xFFC83C;
-
-/* Whole metres from the player. */
-int32_t metresTo(const ol::Entity &entity);
-
 /* "Name (12 m)" */
 void writeNear(ol::TextWriter &out, const ol::Entity &entity);
-
-/* A box around it, with how far away it is. */
-void markNear(const ol::Entity &entity);

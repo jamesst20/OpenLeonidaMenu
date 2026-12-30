@@ -1,4 +1,5 @@
 #include "check.hpp"
+#include "fake_arrows.hpp"
 #include "fake_street.hpp"
 #include "recorded.hpp"
 #include "rows.hpp"
@@ -36,12 +37,13 @@ template <typename Fill> void openPage(const char *page, Fill fill) {
     StopHonking::use();
     SetVelocity::use();
     Move::use();
-    test::putRest(needs<nearbyNeeds, menu::natives::screenPosition, menu::natives::drawBar,
-                        menu::addresses::entityAttachment, menu::natives::pedSeat, menu::natives::pedLeaveVehicle,
-                        menu::natives::pedIgnoreEvents, Entity::velocityNeeds, natives::entitySpin, natives::rayStart,
-                        natives::rayResult, natives::cameraPosition, addresses::cameraForward, natives::entityHealth,
-                        natives::pedSetGroup, natives::pedStopTasks, menu::natives::pedCombatFlag,
-                        menu::natives::pedCombatAbility, menu::natives::pedCombatMovement>);
+    FakeArrows::use();
+    test::putRest(
+        needs<nearbyNeeds, menu::addresses::entityAttachment, menu::natives::pedSeat, menu::natives::pedLeaveVehicle,
+              menu::natives::pedIgnoreEvents, Entity::velocityNeeds, natives::entitySpin, natives::rayStart,
+              natives::rayResult, natives::cameraPosition, addresses::cameraForward, natives::entityHealth,
+              natives::pedSetGroup, natives::pedStopTasks, menu::natives::pedCombatFlag,
+              menu::natives::pedCombatAbility, menu::natives::pedCombatMovement>);
     fill();
     test::openMenu();
     CHECK(rows::choose("Screen & sound"));
@@ -97,6 +99,22 @@ TEST(listsWhoIsNear) {
     CHECK(!test::shows(">Which one<"));
     CHECK(test::shows(">All 3<"));
     chooseMarked();
+}
+
+TEST(pointsAtWhomTheRowsAreAbout) {
+    openPage("People near me", [] {
+        Street::addPerson(east(6.0F));
+        Street::addPerson(east(3.0F));
+    });
+    CHECK_EQUAL(FakeArrows::inAFrame(), 1);
+    CHECK_EQUAL(FakeArrows::shown.front().place.x, fake::playerPosition.x + 3.0F);
+    chooseAll();
+    CHECK_EQUAL(FakeArrows::inAFrame(), 2);
+    chooseMarked();
+    CHECK_EQUAL(FakeArrows::inAFrame(), 1);
+    test::press(test::openCombo);
+    test::frame();
+    CHECK_EQUAL(FakeArrows::inAFrame(), 0);
 }
 
 TEST(leavesFriendsOutOfAll) {
