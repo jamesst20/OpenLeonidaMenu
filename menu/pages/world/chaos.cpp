@@ -213,7 +213,7 @@ constexpr auto strikeNeeds = listOf<menu::natives::lightning, natives::explosion
 constexpr const OffsetId *waypointNeeds = needs<natives::explosion, menu::addresses::waypoint>;
 
 constexpr Item lightningItems[] = {
-    Action("Lightning strike (aim)", strikeAim)
+    Action("Lightning strike", strikeAim)
         .needs(needs<strikeNeeds, cameraRayNeeds>)
         .about("Hits the place you look at, up to 300 m away"),
     Toggle("Lightning storm", storm)
@@ -225,20 +225,20 @@ constexpr Item chaosItems[] = {
     Toggle("Chaos mode", chaosOn)
         .needs(needs<launchNeeds, strikeNeeds, natives::vehicleStartEngine>)
         .about("Something bad happens again and again, such as lightning or explosions"),
-    Number("Chaos every (s)", chaosSeconds, chaosRange)
-        .partOf(chaosOn)
-        .about("For Chaos mode: the time between two events"),
-    Choice("Ped chaos", pedChaos::choice, pedChaos::names)
+    Number("Chaos every", chaosSeconds, chaosRange, " s").partOf(chaosOn).about("The time between two events"),
+    Choice("Wild people", pedChaos::choice, pedChaos::names)
         .needs(needs<nearbyNeeds, fightNeeds>)
         .about("Riot: people fight each other; Aggressive: they attack you; Purge: both"),
-    Action("Arm nearby peds", pedChaos::armNearby)
+    Action("Arm people nearby", pedChaos::armNearby)
         .needs(needs<nearbyNeeds, Inventory::weaponNeeds>)
-        .about("People on foot within 60 m get a gun"),
-    Choice("Blood", blood::amount, blood::names).needs(needs<bloodNeeds>),
+        .about("Everybody on foot within 60 m gets a gun"),
+    Choice("Blood", blood::amount, blood::names)
+        .needs(needs<bloodNeeds>)
+        .about("How much of it there is when somebody gets hurt"),
     Toggle("Massacre", massacre)
         .needs(needs<nearbyNeeds, natives::entitySetHealth>)
         .about("People within 60 m die one after another, but not those close to you"),
-    Toggle("Jump-around", jumping)
+    Toggle("Random teleports", jumping)
         .needs(needs<Player::teleportNeeds>)
         .about("Takes you to a random place 25 to 60 m away every 3 seconds"),
     Toggle("Fans around me", fansOn).needs(needs<fansNeeds>).about("People nearby run to you and cheer"),
@@ -247,8 +247,10 @@ constexpr Item chaosItems[] = {
 constexpr Item bigBangItems[] = {
     Action("Launch everything into the sky", launchAll)
         .needs(needs<launchNeeds>)
-        .about("All cars and people within 80 m, once"),
-    Toggle("Launch everything (loop)", launching).needs(needs<launchNeeds>).about("The same every 2 seconds"),
+        .about("All vehicles and people within 80 m, once"),
+    Toggle("Keep launching everything", launching)
+        .needs(needs<launchNeeds>)
+        .about("Everything within 80 m flies up again every 2 seconds"),
     Action("Nuke the waypoint", [] { nuke.start(); })
         .needs(waypointNeeds)
         .about("A big explosion at your waypoint on the map"),
@@ -257,10 +259,12 @@ constexpr Item bigBangItems[] = {
 
 constexpr Item zombieItems[] = {
     Toggle("Zombie mode", zombies::isOn).needs(needs<zombieNeeds>).about("Zombies come from all sides and attack you"),
-    Number("Zombies", zombies::most, zombies::mostRange)
+    Number("Most zombies", zombies::most, zombies::mostRange)
         .partOf(zombies::isOn)
         .about("How many there can be at the same time"),
-    Choice("Spawn speed", zombies::spawnSpeed, zombies::spawnSpeedNames).partOf(zombies::isOn),
+    Choice("Speed of new zombies", zombies::spawnSpeed, zombies::spawnSpeedNames)
+        .partOf(zombies::isOn)
+        .about("How fast new ones come"),
     Choice("Difficulty", zombies::difficulty, zombies::difficultyNames)
         .partOf(zombies::isOn)
         .about("Harder zombies have more health; Nightmare ones are also faster"),

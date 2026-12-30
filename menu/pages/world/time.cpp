@@ -12,7 +12,7 @@ int32_t slowMotion;
 bool followRealTime;
 int32_t timeZone; /* hours from UTC, as the game does not know the console's */
 
-constexpr const char *speedNames[] = {"Game", "Real time", "x0.5", "x2", "x10", nullptr};
+constexpr const char *speedNames[] = {"Game's own", "Real time", "x0.5", "x2", "x10", nullptr};
 /* For World::setMinuteLength. */
 constexpr int32_t minuteLengths[] = {World::normalMinute, World::realMinute, 10000, 2500, 500};
 static_assert(count(speedNames) == count(minuteLengths) + 1, "one name for each speed");
@@ -109,9 +109,9 @@ constexpr IntRange minuteRange = {.min = 0, .max = 59, .step = 1, .initial = 0};
 constexpr const OffsetId *speedNeeds = needs<World::minuteNeeds>;
 
 constexpr Item items[] = {
-    Number("Hour", hour, hourRange).onChange(pickTime).needs(setNeeds),
-    Number("Minute", minute, minuteRange).onChange(pickTime).needs(setNeeds),
-    Toggle("Freeze time", frozen).needs(speedNeeds),
+    Number("Hour", hour, hourRange).onChange(pickTime).needs(setNeeds).about("Sets the clock of the game"),
+    Number("Minute", minute, minuteRange).onChange(pickTime).needs(setNeeds).about("Sets the clock of the game"),
+    Toggle("Freeze time", frozen).needs(speedNeeds).about("The clock of the game stands still"),
     Choice("Clock speed", speed, speedNames)
         .withoutPosition()
         .needs(speedNeeds)
@@ -119,9 +119,9 @@ constexpr Item items[] = {
     Toggle("Follow the real time", followRealTime)
         .needs(needs<menu::natives::realTime, World::minuteNeeds, World::timeNeeds>)
         .about("The clock of the game shows the real time; set your time zone below"),
-    Number("Hours from UTC", timeZone, zoneRange)
+    Number("Hours from UTC", timeZone, zoneRange, " h")
         .partOf(followRealTime)
-        .about("For Follow the real time: your time zone"),
+        .about("Your time zone, such as -5 for New York in winter"),
     addHours<1>("+1 hour"),
     addHours<-1>("-1 hour"),
     Choice("Slow motion", slowMotion, slowNames)
