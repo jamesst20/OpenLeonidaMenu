@@ -14,6 +14,11 @@ namespace {
 
 using Breath = test::Recorded<menu::natives::pedMaxBreath>;
 using StartEngine = test::Recorded<natives::vehicleStartEngine>;
+using HasNitrous = test::Recorded<menu::natives::vehicleHasNitrous>;
+using SetNitrous = test::Recorded<menu::natives::vehicleSetNitrous>;
+using SetVelocity = test::Recorded<natives::entitySetVelocity>;
+
+constexpr int32_t longerThanItLasts = 600; /* frames */
 
 struct Water {
     uint8_t unknown1[0x10];
@@ -69,31 +74,78 @@ void openDriving() {
     CHECK(rows::choose("Boost, jump & fly"));
 }
 
-} // namespace
-
-TEST(infiniteNitroNeedsNoOtherSwitch) {
-    using HasNitrous = test::Recorded<menu::natives::vehicleHasNitrous>;
-    using SetNitrous = test::Recorded<menu::natives::vehicleSetNitrous>;
-    using SetVelocity = test::Recorded<natives::entitySetVelocity>;
+/* In a vehicle with a tank of its own. */
+void openBoost() {
     openDriving();
     HasNitrous::use();
     SetNitrous::use();
     SetVelocity::use();
     test::putRest(needs<Entity::velocityNeeds>);
-    HasNitrous::result = 0;
-    CHECK(rows::choose("Infinite nitro"));
-    test::frames(3);
-    CHECK_EQUAL(SetNitrous::count, 0); /* it has no tank */
-    CHECK_EQUAL(SetVelocity::count, 0);
     HasNitrous::result = 1;
-    constexpr int32_t longerThanItLasts = 600; /* frames */
-    for (int32_t i = 0; i < longerThanItLasts; i++) {
+}
+
+void holdBoost(int32_t frames) {
+    for (int32_t i = 0; i < frames; i++) {
         test::frame(buttons::l3);
     }
-    CHECK(SetNitrous::count > 0);
+}
+
+} // namespace
+
+TEST(infiniteNitroOnlyFillsTheTankOfTheVehicle) {
+    openBoost();
+    HasNitrous::result = 0;
+    CHECK(rows::choose("Infinite nitro"));
+    holdBoost(3);
+    CHECK_EQUAL(SetNitrous::count, 0); /* it has no tank */
+    HasNitrous::result = 1;
+    holdBoost(3);
+    CHECK_EQUAL(SetNitrous::count, 3);
+    CHECK_EQUAL(SetNitrous::args[2].f, 1.0F);
+    CHECK_EQUAL(SetVelocity::count, 0); /* the game makes it faster, and nothing else does */
+}
+
+TEST(extraBoostLeavesTheTankAloneAndRunsOut) {
+    openBoost();
+    CHECK(rows::choose("Extra boost"));
+    test::frames(3);
+    CHECK_EQUAL(SetVelocity::count, 0);
+    holdBoost(1);
+    CHECK_EQUAL(SetVelocity::count, 1);
+    holdBoost(longerThanItLasts);
     const int32_t before = SetVelocity::count;
-    test::frame(buttons::l3);
-    CHECK_EQUAL(SetVelocity::count, before + 1);
+    holdBoost(1);
+    CHECK_EQUAL(SetVelocity::count, before);
+    CHECK_EQUAL(SetNitrous::count, 0);
+}
+
+TEST(endlessExtraBoostDoesNotRunOut) {
+    openBoost();
+    CHECK(rows::choose("Extra boost"));
+    CHECK(rows::choose("Endless extra boost"));
+    holdBoost(longerThanItLasts);
+    CHECK_EQUAL(SetVelocity::count, longerThanItLasts);
+    CHECK(rows::choose("Extra boost"));
+    holdBoost(1);
+    CHECK_EQUAL(SetVelocity::count, longerThanItLasts); /* it does nothing alone */
+}
+
+TEST(boostSettingsFromBeforeStillWork) {
+    test::start("nitro=1\nendless_nitro=1\n");
+    test::openMenu();
+    CHECK(rows::select("Extra boost"));
+    CHECK(rows::select("Endless extra boost")); /* only there while the one above is on */
+    test::press(test::openCombo);
+    CHECK(test::game.saved.find("\nnitro=1\n") != std::string::npos);
+    CHECK(test::game.saved.find("endless_nitro=1\n") != std::string::npos);
+}
+
+TEST(extraBoostKeepsTheHotkeyFromItsEarlierName) {
+    test::start("hotkey_r1_right=vehicles/boost_jump_fly/nitro\n");
+    test::putRest(needs<Entity::velocityNeeds>);
+    test::frame();
+    test::press(buttons::r3 | buttons::r1 | buttons::padRight);
+    CHECK_EQUAL(test::game.message, "Extra boost: On");
 }
 
 TEST(drivesOnTheSeaFloorOnlyWhileItIsDeep) {
