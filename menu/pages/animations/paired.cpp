@@ -77,7 +77,7 @@ Pair chosen;
 /* Puts the partner in front of the player, face to face, and starts both clips in the same frame. */
 void start() {
     constexpr float blendSeconds = 0.25F;
-    const List<const Person> people = animated::choosePair();
+    const List<const Person> people = animated::readyPair();
     if (people.size() != 2) {
         showProblem("Stand near somebody who is on foot too.");
         return;
@@ -86,7 +86,6 @@ void start() {
     const Person &partner = people[1];
     const Vec3 ahead = player.forward().horizontal() * (static_cast<float>(distance) / 100.0F);
     if (!player.canMoveBy(ahead)) {
-        animated::forgetPeople();
         showProblem("There is no room in front of you.");
         return;
     }
@@ -110,7 +109,7 @@ constexpr Item animation(const char *name, const Pair &pair) {
 
 void stop() {
     loader.cancel();
-    animated::stopPeople();
+    animated::stopPair();
 }
 
 constexpr Setting settings[] = {
