@@ -21,11 +21,6 @@ constexpr Part faceParts[] = {
 };
 Page facePage = {.title = "Face"};
 
-constexpr Part outfitsParts[] = {
-    savedOutfitRows,
-};
-Page outfitsPage = {.title = "My outfits"};
-
 constexpr Part modelParts[] = {
     modelRows, Section("Options"), modelOptionRows, Section("Possess"), possessRows,
 };
@@ -35,13 +30,13 @@ constexpr Part looksParts[] = {
     whoRows,
     randomOutfitRows,
     othersOutfitRows,
-    who::forEverybody(Submenu("Clothes", clothesPage)),
+    who::forEverybody(Submenu("Clothes", clothesPage).about("Everything that the shops sell, piece by piece")),
     hairRows,
-    who::forEverybody(Submenu("Face", facePage)),
+    who::forEverybody(Submenu("Face", facePage).about("Make-up, eyes, nails and the shape of the face")),
     tattooRows,
     bodyAndOutfitRows,
-    who::forEverybody(Submenu("My outfits", outfitsPage)),
-    who::forPlayer(Submenu("Be somebody else", modelPage)),
+    savedOutfitRows,
+    who::forPlayer(Submenu("Be somebody else", modelPage).about("Play as any other person or animal")),
     who::forPlayer(Submenu("Adult", playerAdultPage).icon(icons::person)),
     who::forPlayer(Section("Options")),
     outfitOptionRows,
@@ -59,8 +54,10 @@ Page looksTree = {
 namespace {
 
 constexpr ArrangedPage pages[] = {
-    {clothesPage, clothesParts}, {facePage, faceParts},   {outfitsPage, outfitsParts},
-    {modelPage, modelParts},     {looksTree, looksParts},
+    {clothesPage, clothesParts},
+    {facePage, faceParts},
+    {modelPage, modelParts},
+    {looksTree, looksParts},
 };
 
 } // namespace

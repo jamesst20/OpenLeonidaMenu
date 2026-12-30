@@ -281,7 +281,6 @@ TEST(hidesWhatIsOnlyForThePlayer) {
     CHECK(!test::select("Shape of the face"));
     test::press(buttons::circle);
     CHECK(test::choose("My outfits"));
-    CHECK(test::choose("Saved outfits"));
     CHECK(test::choose("Save the outfit I have now"));
     CHECK(test::game.message.find("Only your own outfit") != std::string::npos);
     CHECK(test::shows(">1/1<"));

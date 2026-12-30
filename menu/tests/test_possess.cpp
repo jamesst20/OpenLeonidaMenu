@@ -139,7 +139,7 @@ TEST(playsAsAnAnimalFromTheModelChanger) {
 
     test::press(buttons::circle);
     test::press(buttons::circle);
-    CHECK(rows::choose("Random model"));
+    CHECK(rows::choose("Random character"));
     CHECK(test::game.message.find("You are an animal") != std::string::npos);
     CHECK(rows::choose("Back to my character"));
     CHECK_EQUAL(Become::count, 3);
@@ -520,16 +520,16 @@ TEST(swapsTheWholeBodyOnlyWhenAsked) {
 
 TEST(swapsTheBodyForFavouritesAndAtRandom) {
     playAsFirstMan();
-    CHECK(rows::choose("Add or remove my model as favourite"));
+    CHECK(rows::choose("Add or remove as favourite"));
     CHECK(rows::choose("Back to my character"));
     test::frames(60);
-    CHECK(rows::choose("Favourite models"));
+    CHECK(rows::choose("Favourite characters"));
     test::press(buttons::cross);
     test::frames(10);
     CHECK(isPerson(1));
     test::press(buttons::circle);
     makeHuman(1, firstMan());
-    CHECK(rows::choose("Random model"));
+    CHECK(rows::choose("Random character"));
     test::frames(60);
     CHECK(isPerson(2));
     CHECK(Street::isGone(Street::person(1)));
@@ -692,7 +692,7 @@ TEST(isInTheOwnBodyAgainAfterADeath) {
 
 TEST(keepsTheWholeBodyAfterADeath) {
     playAsFirstMan();
-    CHECK(rows::choose("Keep my model after death"));
+    CHECK(rows::choose("Stay this character after death"));
     dead.insert(body.lo);
     test::frames(10);
     dead.clear();
@@ -709,7 +709,7 @@ TEST(keepsTheWholeBodyAfterADeath) {
     CHECK_EQUAL(Become::count, 2);
     CHECK(isPerson(1));
     CHECK(Street::isGone(Street::person(0)));
-    CHECK(rows::choose("Keep my model after death"));
+    CHECK(rows::choose("Stay this character after death"));
 }
 
 TEST(takesAMadeBodyAwayThatTheGameLeft) {
@@ -732,7 +732,7 @@ TEST(leavesSomebodyWithTheHandleOfAMadeBodyAlone) {
 
 TEST(swapsTheBodyAgainAfterLoading) {
     playAsFirstMan();
-    CHECK(rows::choose("Always play as the model I choose"));
+    CHECK(rows::choose("Always play as this character"));
     test::frames(10);
     const int32_t before = Become::count;
     makePlayerAnew();
@@ -741,7 +741,7 @@ TEST(swapsTheBodyAgainAfterLoading) {
     test::frames(150);
     CHECK_EQUAL(Become::count, before + 1);
     CHECK_EQUAL(Wear::count, 0);
-    CHECK(rows::choose("Always play as the model I choose"));
+    CHECK(rows::choose("Always play as this character"));
 }
 
 TEST(anOutfitForAMadeBodyLeavesTheOwnOneAlone) {
