@@ -97,7 +97,6 @@ uint32_t lastFrame; /* that the player was in control */
 Vehicle added;
 OwnedVehicle chosen;                                /* to remove, or what the new one will be like */
 FixedList<OwnedVehicle, OwnedVehicle::most> before; /* what the player owned */
-SecondPress question;
 
 const VehicleInfo *infoOf(const Vehicle &vehicle) {
     return ol::infoOf(static_cast<VehicleModel>(vehicle.model()));
@@ -108,6 +107,14 @@ void begin(Work which) {
     step = Step::Start;
     stepAt = pacedFrames();
     lastFrame = frameNumber();
+}
+
+bool isBusy() {
+    if (work == Work::None) {
+        return false;
+    }
+    showProblem("Wait until the last vehicle is done.");
+    return true;
 }
 
 void endWith(const char *problem) {
@@ -281,8 +288,7 @@ void lookForNewOne() {
 }
 
 void askToKeep() {
-    if (work != Work::None) {
-        showProblem("Wait until the last vehicle is done.");
+    if (isBusy()) {
         return;
     }
     const Vehicle vehicle = Player::current().vehicle();
@@ -290,11 +296,14 @@ void askToKeep() {
         showProblem(reason);
         return;
     }
-    if (question.confirms("This is saved with your game. Press again to add the vehicle.",
-                          static_cast<int32_t>(vehicle.handle().lo))) {
-        added = vehicle;
-        begin(Work::Add);
-    }
+    char text[128];
+    TextWriter(text).append("The ", nameOf(*infoOf(vehicle)), " becomes yours. This is saved with your game.");
+    ask("Add it to your garage?", text, [vehicle] {
+        if (!isBusy()) {
+            added = vehicle;
+            begin(Work::Add);
+        }
+    });
 }
 
 /* --- Taking one away ------------------------------------------------------------------------- */
@@ -399,19 +408,21 @@ bool isKeptByMenu(const OwnedVehicle &vehicle) {
 
 void giveUpVehicle(const Item &row) {
     const OwnedVehicle vehicle = row.context<OwnedVehicle>();
-    if (work != Work::None) {
-        showProblem("Wait until the last vehicle is done.");
+    if (isBusy()) {
         return;
     }
     if (const char *const reason = reasonAgainstRemoving()) {
         showProblem(reason);
         return;
     }
-    if (question.confirms("This is saved with your game. Press again to remove the vehicle.",
-                          static_cast<int32_t>(vehicle.id))) {
-        chosen = vehicle;
-        begin(Work::Remove);
-    }
+    char text[128];
+    TextWriter(text).append("The ", nameOf(vehicle), " is no longer yours then. This is saved with your game.");
+    ask("Remove it from your garage?", text, [vehicle] {
+        if (!isBusy()) {
+            chosen = vehicle;
+            begin(Work::Remove);
+        }
+    });
 }
 
 const Item keepVehicleRow = Action("Add this vehicle to my garage", askToKeep)
