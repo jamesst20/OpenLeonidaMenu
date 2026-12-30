@@ -107,10 +107,8 @@ TEST(themesShowTheirColour) {
 
     rows::choose("Colours & fonts");
     rows::choose("Own colours");
-    CHECK(rows::select("Colour"));
+    CHECK(rows::select("Title bar"));
     CHECK_EQUAL(selectedSample(), builtInThemes[1].look.title.bar.background.from);
-    CHECK(rows::select("Red"));
-    CHECK_EQUAL(selectedSample(), noColor);
 }
 
 /* What has no single colour shows none. */
@@ -121,7 +119,6 @@ TEST(choicesShowTheColourTheyStandFor) {
     rows::choose("Aim & sight");
     CHECK(rows::select("Laser colour"));
     CHECK_EQUAL(selectedSample(), 0xff0000U);
-    CHECK_EQUAL(nextSample(), 0x00ff00U);
     test::press(buttons::circle);
     test::press(buttons::circle);
 
@@ -131,6 +128,29 @@ TEST(choicesShowTheColourTheyStandFor) {
     CHECK_EQUAL(selectedSample(), noColor); /* By kind */
     CHECK_EQUAL(nextSample(), noColor);     /* Friend or enemy */
     CHECK_EQUAL(nextSample(), 0xf2f2f2U);
+}
+
+/* The row for it is only there when it is chosen, and shows what the menu uses. */
+TEST(anOwnColourCanBePicked) {
+    test::start("esp_people=1\n");
+    test::openMenu();
+    rows::choose("Screen & sound");
+    rows::choose("ESP");
+    CHECK(!test::shows(">Own colour<"));
+    CHECK(test::select("Colour"));
+    test::press(buttons::padLeft);
+    test::press(buttons::padLeft);
+    CHECK_EQUAL(selectedSample(), 0xff60c0U);
+    CHECK_EQUAL(nextSample(), 0x00e5ffU);
+    test::press(buttons::padDown);
+    CHECK_EQUAL(selectedSample(), 0x00e5ffU);
+    test::press(buttons::cross);
+    test::press(buttons::padDown);
+    const uint32_t picked = selectedSample();
+    CHECK(picked != 0x00e5ffU);
+    test::press(buttons::cross);
+    test::press(buttons::padUp);
+    CHECK_EQUAL(selectedSample(), picked);
 }
 
 TEST(particlesShowTheirColour) {

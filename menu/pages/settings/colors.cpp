@@ -4,61 +4,36 @@ using namespace ol;
 
 namespace {
 
-constexpr IntRange channelRange = {.min = 0, .max = 255, .step = 5, .initial = 0};
-
-int32_t part; /* index into coloredPartNames */
-int32_t red;
-int32_t green;
-int32_t blue;
-
-uint32_t currentColor() {
+uint32_t shownColor(const Item &item) {
+    const auto part = static_cast<int32_t>(&item.pickedColor() - config.theme.colors);
     return colorOf(config.theme, static_cast<ColoredPart>(part));
 }
 
-/* The sliders follow the color that the part has now. */
-void readColor() {
-    const uint32_t color = currentColor();
-    red = static_cast<int32_t>((color >> 16U) & 0xFFU);
-    green = static_cast<int32_t>((color >> 8U) & 0xFFU);
-    blue = static_cast<int32_t>(color & 0xFFU);
+void writeColor(TextWriter &out, const Item &item) {
+    if (item.pickedColor() == noColor) {
+        out.append("Theme");
+    } else {
+        out.append(HexColor{item.pickedColor()});
+    }
 }
 
-void writeColor(const Item & /*item*/) {
-    config.theme.colors[part] =
-        rgb(static_cast<uint32_t>(red), static_cast<uint32_t>(green), static_cast<uint32_t>(blue));
-}
-
-constexpr Item colorItems[] = {
-    Choice("Part", part, coloredPartNames)
-        .onChange([](const Item & /*item*/) { readColor(); })
-        .about("The part of the menu that you give a colour"),
-    Number("Red", red, channelRange).onChange(writeColor).about("From 0 for none to 255 for the most"),
-    Number("Green", green, channelRange).onChange(writeColor).about("From 0 for none to 255 for the most"),
-    Number("Blue", blue, channelRange).onChange(writeColor).about("From 0 for none to 255 for the most"),
-    Info("Colour",
-         [](TextWriter &out) {
-             const uint32_t own = config.theme.colors[part];
-             if (own == noColor) {
-                 out.append("of the theme");
-             } else {
-                 out.append(HexColor{own});
-             }
-         })
-        .color([](const Item & /*item*/) { return currentColor(); })
-        .about("The colour that this part has now"),
-    Action("Use the colour of the theme",
-           [] {
-               config.theme.colors[part] = noColor;
-               readColor();
-           })
-        .about("This part follows the theme again"),
+struct PartItems {
+    Item all[coloredPartCount];
 };
 
-constexpr Page ownColorsPage = {
-    .title = "Own Colours",
-    .items = colorItems,
-    .opened = [](const Page & /*page*/) { readColor(); },
-};
+/* A row for each part of the menu. */
+constexpr PartItems partItems = [] {
+    PartItems items;
+    for (int32_t i = 0; i < coloredPartCount; i++) {
+        items.all[i] = ColorPicker(coloredPartNames[i], config.theme.colors[i])
+                           .color(shownColor)
+                           .shows(writeColor)
+                           .about("Square goes back to the colour of the theme");
+    }
+    return items;
+}();
+
+constexpr Page ownColorsPage = {.title = "Own Colours", .items = partItems.all};
 
 constexpr Item items[] = {
     Submenu("Own colours", ownColorsPage).about("A colour of your own for each part of the menu"),
