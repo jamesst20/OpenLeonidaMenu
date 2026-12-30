@@ -316,6 +316,24 @@ TEST(flyingCarIsMovedWithItsOwnButtons) {
     CHECK_EQUAL(hidden & buttons::r2, 0U);
 }
 
+TEST(cameraFliesBehindTheCarUntilItIsTurned) {
+    static Vec3 look;
+    using Camera = test::Recorded<menu::natives::cameraAim>;
+    sitIn(VehicleModel::Banshee);
+    look = {.x = 1.0F}; /* to the right of the car */
+    test::put(addresses::cameraForward, &look);
+    Camera::use();
+    test::frame(buttons::r2);
+    CHECK_EQUAL(Camera::count, 1);
+    CHECK(Camera::argument<float>(0) < 0.0F); /* still to the right, but less */
+    CHECK(Camera::argument<float>(0) > -1.57F);
+    CHECK(Camera::argument<float>(1) < 0.0F);
+
+    test::frame(buttons::r2, {.x = 100, .y = 0});
+    test::frame(buttons::r2);
+    CHECK_EQUAL(Camera::count, 1);
+}
+
 TEST(flyingCarIsLeftAloneWhenItShouldNotFly) {
     sitIn(VehicleModel::Banshee, "flying_car=0\n");
     test::frames(5);
