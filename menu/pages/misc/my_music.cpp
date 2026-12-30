@@ -328,11 +328,13 @@ constexpr Item items[] = {
     Toggle("My music on the radio", isOn)
         .onChange(turnOnOrOff)
         .about("Plays the songs of the folder below instead of a station"),
-    Submenu("Choose a song", songsPage),
+    Submenu("Choose a song", songsPage).about("All songs of the folder below"),
     Section("Now playing"),
     Info("Song", [](TextWriter &out) { out.append(music.songName()); }),
     Info("Time", writeTime),
-    Toggle("Pause", isPaused).onChange([] { Music::setPaused(isPaused); }),
+    Toggle("Pause", isPaused)
+        .onChange([] { Music::setPaused(isPaused); })
+        .about("My music stops until you switch this off"),
     Action("Next song",
            [] {
                if (music.isOn()) {
@@ -347,8 +349,8 @@ constexpr Item items[] = {
            }),
     Toggle("Shuffle", myMusicShuffle).onChange([] { music.arrange(); }).about("Plays the songs in a random order"),
     Section("Folder"),
-    Info("Folder", [](TextWriter &out) { out.append(files::music); }),
-    Info("Songs", [](TextWriter &out) { out.append(Music::songCount()); }),
+    Info("Folder", [](TextWriter &out) { out.append(files::music); }).about("Where your songs belong on the console"),
+    Info("Songs", [](TextWriter &out) { out.append(Music::songCount()); }).about("How many are in the folder"),
     Action("Look for new songs", Music::readFolder).about("Press this after you put songs in the folder"),
 };
 

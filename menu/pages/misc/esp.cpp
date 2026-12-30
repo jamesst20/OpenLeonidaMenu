@@ -247,16 +247,19 @@ bool marksSomething() {
 }
 
 constexpr Item items[] = {
-    Toggle("People", markPeople).needs(markNeeds),
-    Toggle("Animals", markAnimals).needs(markNeeds),
-    Toggle("Vehicles", markVehicles).needs(markNeeds),
-    Toggle("The dead too", markDead).partOf(marksSomething).needs(markNeeds),
-    Number("Range (m)", range, rangeRange).partOf(marksSomething).about("How far away they may be"),
+    Toggle("People", markPeople).needs(markNeeds).about("You see where they are, also behind walls"),
+    Toggle("Animals", markAnimals).needs(markNeeds).about("You see where they are, also behind walls"),
+    Toggle("Vehicles", markVehicles).needs(markNeeds).about("You see where they are, also behind walls"),
+    Toggle("The dead too", markDead)
+        .partOf(marksSomething)
+        .needs(markNeeds)
+        .about("Also marks people and animals that are dead"),
+    Number("How far", range, rangeRange, " m").partOf(marksSomething).about("Nobody further away is marked"),
     Number("How many at once", mostMarks, mostRange)
         .partOf(marksSomething)
         .about("Only the nearest ones are marked; fewer is better for the frame rate"),
     Section("What to draw"),
-    Toggle("Boxes", showBoxes).partOf(marksSomething).needs(barNeeds),
+    Toggle("Boxes", showBoxes).partOf(marksSomething).needs(barNeeds).about("A box around each one"),
     Toggle("Skeletons", showSkeletons)
         .partOf(marksSomething)
         .needs(needs<skeletonNeeds>)
@@ -265,10 +268,14 @@ constexpr Item items[] = {
         .partOf(marksSomething)
         .needs(needs<skeletonNeeds>)
         .about("Only for the 8 nearest ones"),
-    Choice("Lines to them", linesFrom, lineNames).partOf(marksSomething).needs(barNeeds),
+    Choice("Lines to them", linesFrom, lineNames)
+        .partOf(marksSomething)
+        .needs(barNeeds)
+        .about("Where on the screen the lines start"),
     Toggle("Health", showHealth)
         .partOf(marksSomething)
-        .needs(needs<screenBoxNeeds, natives::entityHealth, natives::pedMaxHealth>),
+        .needs(needs<screenBoxNeeds, natives::entityHealth, natives::pedMaxHealth>)
+        .about("A bar that shows how much health they have"),
     Toggle("Names and distances", showLabels)
         .partOf(marksSomething)
         .about("Only for the 8 nearest ones; names only for vehicles"),
@@ -281,11 +288,14 @@ constexpr Item items[] = {
         .partOf(marksSomething)
         .color(chosenColor)
         .about("By kind: another colour for people, animals and vehicles"),
-    Number("Thickness", thickness, thicknessRange).partOf(marksSomething).needs(barNeeds),
+    Number("Thickness", thickness, thicknessRange)
+        .partOf(marksSomething)
+        .needs(barNeeds)
+        .about("Of the boxes and lines"),
 };
 
 } // namespace
 
 const Feature espFeature = {.settings = settings, .frame = frame};
 
-const Page espPage = {.title = "ESP (see everybody)", .items = items};
+const Page espPage = {.title = "ESP", .items = items};
