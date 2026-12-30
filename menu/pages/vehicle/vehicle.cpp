@@ -63,6 +63,9 @@ constexpr Item getVehicleItems[] = {
     Submenu("Ready-made versions", looksPage)
         .icon(icons::carSport)
         .about("Vehicles with the colours and parts that the game gives them"),
+    Submenu("Standout vehicles", standoutsPage)
+        .icon(icons::carSport)
+        .about("The one-of-a-kind vehicles of the game, by the names it gives them"),
     Toggle("Fly a UFO", ufoOn)
         .onChange(switchUfo)
         .needs(needs<ufoNeeds>)
