@@ -182,6 +182,11 @@ class WeaponGiver {
 };
 
 WeaponGiver giver;
+LastUsed lastWeapons;
+
+constexpr Setting settings[] = {
+    {"last_weapons", lastWeapons.numbers()},
+};
 
 bool asPickup;
 constexpr Item pickupItem = Toggle("Put it on the ground", asPickup)
@@ -196,6 +201,7 @@ constexpr Item specialItems[] = {
 
 void give(const CatalogEntry &entry) {
     const Weapon weapon = weaponOf(entry);
+    lastWeapons.add(entry);
     if (!asPickup) {
         giver.start({&weapon, 1});
     } else if (Player::current().vehicle()) {
@@ -213,6 +219,7 @@ void openGroups(const Page & /*page*/) {
         .needs = needs<Inventory::weaponNeeds>,
         .above = &pickupItem,
         .extra = specialItems,
+        .lastUsed = &lastWeapons,
     };
     weapons.open(givePage);
 }
@@ -243,6 +250,6 @@ void giveWeapon(const WeaponVariant &variant) {
     giver.start(variant);
 }
 
-const Feature giveFeature = {.init = [] { giver.reset(); }, .frame = [] { giver.update(); }};
+const Feature giveFeature = {.settings = settings, .init = [] { giver.reset(); }, .frame = [] { giver.update(); }};
 
 Page givePage = {.title = "Get a weapon", .opened = openGroups, .keepsRows = true};
