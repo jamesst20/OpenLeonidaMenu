@@ -46,6 +46,9 @@ constexpr Item connectionItems[] = {
     Toggle("Allow external input", config.externalInput)
         .foundBy("enable controller")
         .about("A program can play like a controller, on port 8115; not part of the HTTP API"),
+    Toggle("Ask GitHub for new versions", config.updateCheck)
+        .foundBy("update internet network look")
+        .about("Now and each time the menu is loaded; tells you when there is one, and downloads nothing"),
 };
 
 } // namespace
