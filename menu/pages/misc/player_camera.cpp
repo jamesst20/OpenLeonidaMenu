@@ -108,7 +108,16 @@ class CameraHook {
         constexpr float narrowest = 1.0F;
         constexpr float widest = 130.0F;
         const auto percent = static_cast<float>(__atomic_load_n(&percent_, __ATOMIC_ACQUIRE));
-        view.fieldOfView = clamp(view.fieldOfView * percent / 100.0F, narrowest, widest);
+        const float change = ((percent / 100.0F) - 1.0F) * shareWithoutScope(view.fieldOfView);
+        view.fieldOfView = clamp(view.fieldOfView * (1.0F + change), narrowest, widest);
+    }
+
+    /* 0 while the player looks through a scope, which the game only shows in a narrow view, and 1 for all other views.
+     * In between while the gun goes up. */
+    static float shareWithoutScope(float degrees) {
+        constexpr float scope = 20.0F;
+        constexpr float aimedRifle = 35.0F;
+        return clamp((degrees - scope) / (aimedRifle - scope), 0.0F, 1.0F);
     }
 
     static void move(GameView &view) {
