@@ -1,6 +1,7 @@
 #include "check.hpp"
 #include "fake_entities.hpp"
 #include "fake_keyboard.hpp"
+#include "fake_script.hpp"
 #include "recorded.hpp"
 #include "rows.hpp"
 
@@ -17,6 +18,7 @@ namespace {
 using Cars = test::FakeEntities<3>;
 using PedVehicle = test::Recorded<natives::pedVehicle>;
 using AddMark = test::Recorded<menu::natives::markAddFor>;
+using Keep = test::Recorded<natives::entityKeep>;
 using RemoveMark = test::Recorded<menu::natives::markRemove>;
 using PassThrough = test::Recorded<menu::natives::entityPassThrough>;
 using PassThroughNone = test::Recorded<menu::natives::entityPassThroughNone>;
@@ -73,6 +75,8 @@ void openMenuInCar() {
         Cars::set(i, idField, static_cast<uint32_t>(i));
     }
     PedVehicle::result = Cars::handle(0).lo;
+    Keep::use();
+    fake::MainScript::use();
     test::putRest(needs<personalNeeds, noContactNeeds>);
     test::openMenu();
     CHECK(rows::choose("Vehicles"));
@@ -125,8 +129,17 @@ TEST(marksThePersonalVehicle) {
     CHECK(rows::choose("Make this my personal vehicle"));
     CHECK_EQUAL(AddMark::args[1].u, Cars::handle(0).lo);
     CHECK_EQUAL(RemoveMark::count, 0);
+    CHECK_EQUAL(Keep::args[0].u, Cars::handle(0).lo);
+
+    const int32_t before = Keep::count;
+    test::frames(60);
+    CHECK(Keep::count > before); /* the game may have taken it back */
+
     CHECK(rows::choose("Forget my personal vehicle"));
     CHECK_EQUAL(RemoveMark::count, 1);
+    const int32_t after = Keep::count;
+    test::frames(60);
+    CHECK_EQUAL(Keep::count, after);
 }
 
 TEST(endsDrivingThroughOthersFromAnEarlierStart) {

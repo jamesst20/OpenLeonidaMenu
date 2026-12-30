@@ -23,7 +23,7 @@ void appeared(const Entity &prop) {
         showProblem("The bag did not load. Try again.");
         return;
     }
-    natives::entityKeep.call(prop, true, 0);
+    prop.keep();
     dropped.add({.prop = prop, .cash = nextCash});
 }
 
