@@ -48,6 +48,7 @@ constexpr ol::Vec3 positionOf(const ol::CatalogEntry &entry) {
     };
 }
 
-extern const ol::Page locationsPage;
+extern const ol::Page locationsPage; /* with those used last */
+extern const ol::Feature locationsFeature;
 extern ol::Page collectiblesPage; /* with the cards */
 extern ol::Page sightsPage;

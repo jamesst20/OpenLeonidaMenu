@@ -3,9 +3,12 @@
 #include "fake_natives.hpp"
 #include "fake_texts.hpp"
 #include "recorded.hpp"
+#include "row_path_text.hpp"
 #include "rows.hpp"
+#include "teleport/locations.hpp"
 
 #include "core/shortcuts.hpp"
+#include "core/wheel_rows.hpp"
 #include "ol/ol.hpp"
 
 #include <cstring>
@@ -107,6 +110,43 @@ TEST(teleportsBack) {
     CHECK_EQUAL(Place::count, 2);
     CHECK_EQUAL(placedAt().x, fake::playerPosition.x);
     CHECK_EQUAL(placedAt().z, fake::playerPosition.z);
+}
+
+TEST(placesUsedLastStandAboveTheKinds) {
+    const CatalogEntry &place = placeGroups[2][0].entries[0];
+    start();
+    openTeleport();
+    CHECK(rows::choose("Places"));
+    CHECK(test::shows(">1/9<"));
+    CHECK(rows::choose("Fun & sport"));
+    test::press(buttons::cross); /* the first group */
+    test::press(buttons::cross); /* the first place */
+    test::frames(200);
+    const Vec3 first = placedAt();
+    test::press(test::openCombo);
+    const std::string saved = test::game.saved;
+
+    start(saved.c_str());
+    openTeleport();
+    CHECK(rows::choose("Places"));
+    CHECK(test::shows(">Last used<"));
+    CHECK(rows::select(place.name));
+    test::press(buttons::cross);
+    test::frames(200);
+    CHECK((placedAt() - first).length() < 0.2F);
+
+    /* Triangle adds it from its own place, which stays when others are used. */
+    test::press(buttons::triangle);
+    test::frame();
+    CHECK(rows::choose("Quick wheel"));
+    test::press(buttons::cross);
+    const RowPath path = wheelRows.on(0).at(0);
+    CHECK_EQUAL(path.parent().parent(), RowPath("teleport/places/fun_sport"));
+    test::press(test::openCombo);
+    start();
+    CHECK(useRowAt(path).result == UsedRow::Acted);
+    test::frames(200);
+    CHECK((placedAt() - first).length() < 0.2F);
 }
 
 TEST(savesPlaces) {

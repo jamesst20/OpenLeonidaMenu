@@ -132,6 +132,25 @@ TEST(putsThePlayerInANewVehicle) {
     CHECK_EQUAL(IntoVehicle::args[2].u, Vehicles::handle(spawned).lo);
 }
 
+TEST(vehiclesUsedLastStandOnTop) {
+    openVehicles();
+    CHECK(rows::choose("All vehicles"));
+    CHECK(!test::shows(">Last used<"));
+    const CatalogEntry &first = groupOf(VehicleKind::Coupe).entries[0];
+    CHECK(rows::choose(labelOf(groupOf(VehicleKind::Coupe)).c_str()));
+    CHECK(rows::choose(first.name));
+    waitForVehicle(101);
+    test::press(test::openCombo);
+    const std::string saved = test::game.saved;
+
+    openVehicles((saved + "spawn_clean=0\n").c_str());
+    CHECK(rows::choose("All vehicles"));
+    CHECK(test::shows(">Last used<"));
+    CHECK(rows::choose(first.name));
+    waitForVehicle(101);
+    CHECK_EQUAL(requested, first.id);
+}
+
 TEST(spawnsCleanVehicles) {
     const auto spawnCoupe = [](const char *settings) {
         openVehicles(settings);

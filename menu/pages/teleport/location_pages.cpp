@@ -15,14 +15,27 @@ void go(const CatalogEntry &entry) {
     }
 }
 
+LastUsed lastPlaces;
+
+constexpr Setting settings[] = {
+    {"last_places", lastPlaces.numbers()},
+};
+
+void goToPlace(const CatalogEntry &entry) {
+    lastPlaces.add(entry);
+    go(entry);
+}
+
 /* Each page has a catalog of its own, as one may be open while another one below it is. */
 struct Places {
     Catalog catalog;
 
+    void (*choose)(const CatalogEntry &entry) = go;
+
     void open(Page &page, List<const CatalogGroup> groups, const Item *above = nullptr) {
         catalog = {
             .groups = groups,
-            .choose = go,
+            .choose = choose,
             .needs = needs<Player::teleportNeeds>,
             .above = above,
             .gameNameOf = secretNameOf,
@@ -43,14 +56,14 @@ constexpr const char *kindNames[] = {
     "Travel", "City & money",     "Police & no entry", "Industry & sights",
 };
 constexpr int32_t kindCount = count(kindNames);
-Places placesOf[kindCount];
 
 template <int32_t kind> void openKind(const Page &page);
 
 template <int32_t kind> Page kindPage = {.title = kindNames[kind], .opened = openKind<kind>, .keepsRows = true};
 
 template <int32_t kind> void openKind(const Page & /*page*/) {
-    placesOf[kind].open(kindPage<kind>, placeGroups[kind]);
+    static Places places = {.catalog = {}, .choose = goToPlace};
+    places.open(kindPage<kind>, placeGroups[kind]);
 }
 
 template <int32_t kind> constexpr Item kindItem() {
@@ -62,6 +75,31 @@ constexpr Item kindItems[] = {
     kindItem<5>(), kindItem<6>(), kindItem<7>(), kindItem<8>(),
 };
 static_assert(count(kindItems) == kindCount, "each kind has its row");
+
+/* Those used last, from any of the kinds, and the kinds below them. */
+struct PlaceRows {
+    constexpr PlaceRows() {
+        for (int32_t i = 0; i < count(items); i++) {
+            items[i] = i < LastUsed::rowCount ? LastUsed::emptyRow : kindItems[i - LastUsed::rowCount];
+        }
+    }
+
+    Item items[LastUsed::rowCount + kindCount];
+};
+constinit PlaceRows placeRows;
+
+void openPlaces(const Page & /*page*/) {
+    static constexpr Catalog all = {
+        .choose = goToPlace,
+        .needs = needs<Player::teleportNeeds>,
+        .gameNameOf = secretNameOf,
+    };
+    CatalogBranch branches[kindCount];
+    for (int32_t i = 0; i < kindCount; i++) {
+        branches[i] = {.row = &kindItems[i], .groups = placeGroups[i]};
+    }
+    lastPlaces.writeRows({placeRows.items, LastUsed::rowCount}, all, branches);
+}
 
 /* --- Collectibles ---------------------------------------------------------------------------- */
 
@@ -75,7 +113,14 @@ constexpr Item cardsItem = Submenu("Cards", cardsPage).icon(icons::cards).about(
 
 } // namespace
 
-const Page locationsPage = {.title = "Places", .items = kindItems};
+const Feature locationsFeature = {.settings = settings};
+
+const Page locationsPage = {
+    .title = "Places",
+    .items = placeRows.items,
+    .opened = openPlaces,
+    .hasFixedRows = true,
+};
 
 Page collectiblesPage = {
     .title = "Collectibles",
