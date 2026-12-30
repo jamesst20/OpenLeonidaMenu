@@ -138,9 +138,9 @@ constexpr Item thinBodyItems[] = {
 };
 
 constexpr Item flashInvisibleItems[] = {
-    Toggle("Flash invisibility", flashing)
+    Toggle("Appear and disappear", flashing)
         .needs(needs<natives::entityVisible>)
-        .about("You appear and disappear several times a second"),
+        .about("You flicker several times a second"),
 };
 
 } // namespace
