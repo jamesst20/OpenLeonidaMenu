@@ -1,7 +1,6 @@
 #include "misc/nearby_pick.hpp"
 
 #include "common/entity_data.hpp"
-#include "common/entity_name.hpp"
 #include "common/fight.hpp"
 #include "misc/misc.hpp"
 
@@ -10,16 +9,14 @@ using namespace ol;
 namespace nearbyPick {
 
 int32_t amount;
-int32_t place = placeRange.initial;
 int32_t radius = radiusRange.initial;
 
 } // namespace nearbyPick
 
 namespace {
 
-float distanceOf(uintptr_t object) {
-    return objectPosition(object).distance(Player::current().position());
-}
+NearList list;
+NearbyPick *listed; /* whose list is open, or nullptr */
 
 /* Who is on the player's side is left alone when it is about all of them. */
 bool canUse(EntityKind kind, uintptr_t object) {
@@ -36,85 +33,73 @@ bool canUse(EntityKind kind, uintptr_t object) {
     }
 }
 
-/* The nearest first. When there are too many, the ones that are far away are left out. */
-class NearbyList {
-  public:
-    static NearbyPick::Entities find(EntityKind kind) {
-        list().found_.clear();
-        list().kind_ = kind;
-        eachObjectNear(kind, static_cast<float>(nearbyPick::radius), [](uintptr_t object) {
-            if (canUse(list().kind_, object)) {
-                list().add({.object = object, .distance = distanceOf(object)});
-            }
-        });
-        NearbyPick::Entities entities;
-        for (const Found &each : list().found_) {
-            entities.add(Entity::of(each.object));
-        }
-        return entities;
+IsWanted rulesFor(EntityKind kind) {
+    switch (kind) {
+    case EntityKind::Person:
+        return [](uintptr_t object) { return canUse(EntityKind::Person, object); };
+    case EntityKind::Object:
+        return [](uintptr_t object) { return canUse(EntityKind::Object, object); };
+    default:
+        return nullptr;
     }
-
-  private:
-    struct Found {
-        uintptr_t object = 0;
-        float distance = 0.0F;
-    };
-
-    static NearbyList &list() {
-        static NearbyList list;
-        return list;
-    }
-
-    void add(const Found &found) {
-        int32_t place = found_.size();
-        while (place > 0 && found_[place - 1].distance > found.distance) {
-            place--;
-        }
-        if (found_.isFull()) {
-            if (place == found_.size()) {
-                return;
-            }
-            found_.remove(found_.size() - 1);
-        }
-        found_.insert(place, found);
-    }
-
-    FixedList<Found, NearbyPick::most> found_;
-    EntityKind kind_ = EntityKind::None;
-};
+}
 
 } // namespace
 
 /* --- The pick -------------------------------------------------------------------------------- */
 
+NearbyPick::Entities NearbyPick::find() const {
+    return findNear(kind_, static_cast<float>(nearbyPick::radius), rulesFor(kind_));
+}
+
 void NearbyPick::open() {
+    const bool isBack = listed == this; /* from its list, where the player may have taken one */
+    listed = nullptr;
+    if (isBack && one_) {
+        return;
+    }
     const Entity inspected = inspectedEntity();
     if (inspected && inspected.kind() == kind_) {
         one_ = inspected;
     } else {
-        nearbyPick::place = nearbyPick::placeRange.initial;
-        choose();
+        chooseNearest();
     }
 }
 
-void NearbyPick::choose() {
-    const Entities found = NearbyList::find(kind_);
-    if (nearbyPick::place > found.size()) {
-        nearbyPick::place = found.isEmpty() ? nearbyPick::placeRange.initial : found.size();
-    }
-    one_ = found.isEmpty() ? Entity() : found[nearbyPick::place - 1];
+void NearbyPick::chooseNearest() {
+    const Entities found = find();
+    one_ = found.isEmpty() ? Entity() : found[0];
+}
+
+void NearbyPick::openList(Page &page) {
+    listed = this;
+    list.open(page, {
+                        .kind = kind_,
+                        .radius = static_cast<float>(nearbyPick::radius),
+                        .isWanted = rulesFor(kind_),
+                        .itemFor = [](NearList::Row &row) -> Item {
+                            return Action(row.label, [](const Item &item) {
+                                listed->one_ = item.context<NearList::Row>().entity;
+                                closePage();
+                            });
+                        },
+                        .needs = needs<nearbyPick::needed>,
+                    });
 }
 
 void NearbyPick::update(List<const Item> page) {
     constexpr uint32_t framesBetween = 15;
+    if (listed == this && list.markSelected()) {
+        return;
+    }
     const Item *const selected = selectedItem();
     if (selected < page.begin() || selected >= page.end()) {
         return;
     }
     if (frameNumber() % framesBetween == 0) {
-        around_ = NearbyList::find(kind_);
+        around_ = find();
         if (!one_) {
-            choose();
+            chooseNearest();
         }
     }
     mark();
@@ -122,7 +107,7 @@ void NearbyPick::update(List<const Item> page) {
 
 NearbyPick::Entities NearbyPick::chosen() const {
     if (nearbyPick::isAll()) {
-        return NearbyList::find(kind_);
+        return find();
     }
     Entities entities;
     if (one_) {
@@ -145,28 +130,22 @@ void NearbyPick::write(TextWriter &out) const {
     if (nearbyPick::isAll()) {
         out.append("All ", around_.size());
     } else if (one_) {
-        writeEntityName(out, one_);
-        out.append(" (", static_cast<int32_t>(distanceOf(one_.object())), " m)");
+        writeNear(out, one_);
     } else {
         out.append("-");
     }
 }
 
 void NearbyPick::mark() const {
-    constexpr uint32_t color = 0xFFC83C;
-    constexpr float line = 6.0F;
-    const auto drawAround = [](const Entity &entity) {
-        ScreenBox box;
-        if (entity && findOnScreen(entity, box)) {
-            drawOutline(box, color, line);
-        }
-    };
     if (!nearbyPick::isAll()) {
-        drawAround(one_);
+        markNear(one_);
         return;
     }
     for (const Entity &entity : around_) {
-        drawAround(entity);
+        ScreenBox box;
+        if (entity && findOnScreen(entity, box)) {
+            drawOutline(box, nearColor);
+        }
     }
 }
 
