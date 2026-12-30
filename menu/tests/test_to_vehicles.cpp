@@ -8,6 +8,8 @@
 
 #include "ol/ol.hpp"
 
+#include <array>
+
 using namespace ol;
 
 namespace {
@@ -114,6 +116,22 @@ class FakeScripts {
         std::memcpy(start + 0xa0, &position, sizeof position);
     }
 
+    /* What delivers vehicles, and what is saved of it. Returns the two counts of the free ones. */
+    static std::array<uint32_t *, 2> addDeliveries(uint32_t count) {
+        static const uint64_t classes[2][3] = {{0, 0, 0x2051f5e3c2e1b958}, {0, 0, 0x56363ce79c66fa4c}};
+        uint64_t *const service = words_ + 0x1100;
+        uint64_t *const saved = words_ + 0x1300;
+        service[0] = reinterpret_cast<uint64_t>(classes[0]);
+        service[5] = reinterpret_cast<uint64_t>(saved);
+        saved[0] = reinterpret_cast<uint64_t>(classes[1]);
+        saved[3] = reinterpret_cast<uint64_t>(service);
+        const std::array counts = {reinterpret_cast<uint32_t *>(service + 0x22),
+                                   reinterpret_cast<uint32_t *>(saved + 2)};
+        *counts[0] = count;
+        *counts[1] = count;
+        return counts;
+    }
+
   private:
     struct Place {
         const void *start;
@@ -121,7 +139,7 @@ class FakeScripts {
         uint64_t size;
     };
 
-    static inline uint64_t words_[0x2000];
+    static inline uint64_t words_[0x8000];
     static inline Place place_ = {.start = words_, .unknown = {}, .size = sizeof words_};
 };
 
@@ -244,4 +262,23 @@ TEST(knowsWhichVehicleIsWhichFromFarAway) {
     test::press(buttons::cross);
     CHECK_EQUAL(Move::count, 1);
     CHECK_EQUAL(Move::args[0].u, Cars::handle(1).lo);
+}
+
+TEST(freeDeliveriesNeverRunOut) {
+    openPage();
+    test::press(buttons::circle);
+    FakeScripts::use();
+    const auto counts = FakeScripts::addDeliveries(3);
+    test::frames(5);
+    CHECK_EQUAL(*counts[0], 3U);
+    CHECK(rows::choose("Vehicles"));
+    CHECK(rows::choose("Infinite Scooter Bros credits"));
+    test::frames(10);
+    CHECK_EQUAL(*counts[0], 0U);
+    CHECK_EQUAL(*counts[1], 0U);
+    *counts[0] = 1;
+    *counts[1] = 1;
+    test::frames(2);
+    CHECK_EQUAL(*counts[0], 0U);
+    CHECK_EQUAL(*counts[1], 0U);
 }
