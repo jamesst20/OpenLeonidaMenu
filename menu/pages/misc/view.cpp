@@ -13,7 +13,7 @@ namespace {
 /* --- Camera shake ---------------------------------------------------------------------------- */
 
 int32_t shake;
-int32_t shakeAmount;
+int32_t shakeAmount; /* percent */
 
 constexpr const char *shakeNames[] = {"Off", "Hand", "Drunk", nullptr};
 constexpr uint32_t shakes[] = {0, 0xec6aa82d, 0x38208c89};
@@ -26,7 +26,7 @@ void stopShake() {
 /* The game ends it by itself after a while. */
 void keepShaking() {
     if (!menu::natives::cameraShaking.call<bool>()) {
-        menu::natives::cameraShake.call(shakes[shake], static_cast<float>(shakeAmount) / 10.0F);
+        menu::natives::cameraShake.call(shakes[shake], static_cast<float>(shakeAmount) / 100.0F);
     }
 }
 
@@ -145,15 +145,11 @@ void writeChosenEffect(TextWriter &out) {
     out.append(name ? name : "None");
 }
 
-void writeShakeAmount(TextWriter &out, const Item & /*item*/) {
-    out.append(shakeAmount * 10, "%");
-}
-
-constexpr IntRange amountRange = {.min = 1, .max = 30, .step = 1, .initial = 10};
+constexpr IntRange amountRange = {.min = 10, .max = 300, .step = 10, .initial = 100};
 constexpr IntRange strengthRange = {.min = 10, .max = 100, .step = 10, .initial = 100};
 
 constexpr Setting settings[] = {
-    {"shake_amount", shakeAmount, amountRange},
+    {"shake_strength", shakeAmount, amountRange},
     {"screen_effect_strength", effectStrength, strengthRange},
 };
 
@@ -165,8 +161,7 @@ constexpr Item shakeItems[] = {
         .onChange(stopShake)
         .needs(shakeNeeds)
         .about("The camera shakes all the time"),
-    Number("Shake strength", shakeAmount, amountRange)
-        .shows(writeShakeAmount)
+    Number("Shake strength", shakeAmount, amountRange, "%")
         .partOf([] { return shake != 0; })
         .onChange(stopShake)
         .needs(shakeNeeds)
