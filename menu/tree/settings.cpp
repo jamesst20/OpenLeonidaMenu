@@ -33,7 +33,7 @@ constexpr Part settingsParts[] = {
 
 } // namespace
 
-Page settingsTree = {.title = "Settings"};
+Page settingsTree = {.title = "Settings", .note = writeMenuVersion};
 
 namespace {
 
