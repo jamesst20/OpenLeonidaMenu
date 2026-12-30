@@ -97,9 +97,8 @@ constexpr Setting settings[] = {
 
 constexpr const OffsetId *playNeeds = needs<clipNeeds, natives::pedStopTasks, nearbyNeeds>;
 
-constexpr Item favouriteItem = Action("Add or remove the last clip as favourite", [] {
-                                   favouriteClips::change(chosen);
-                               }).about("The clip you played last");
+constexpr Item favouriteItem =
+    Action("Add or remove as favourite", [] { favouriteClips::change(chosen); }).about("The animation you played last");
 
 void openClips(const Page &page);
 
@@ -133,29 +132,31 @@ void openFavourites(const Page & /*page*/) {
     favourites = {.groups = {&group, 1}, .choose = choose, .needs = playNeeds};
     favourites.openGroup(favouritesPage, 0);
     if (size == 0) {
-        showProblem("You have no favourite clips yet.");
+        showProblem("You have no favourite animations yet.");
     }
 }
 
 constexpr Item animationItems[] = {
     Choice("Play on", animated::playOn, animated::target::names)
-        .about("Who does the animations; everybody must be on foot"),
-    Action("Stop animation", stop).needs(needs<natives::pedStopTasks>),
-    Info("Playing now", [](TextWriter &out) { nowPlaying.write(out); }).needs(needs<menu::natives::animationProgress>),
-    Number("Radius (m)", animated::radius, animated::radiusRange)
+        .about("Who does the animations; only people on foot can"),
+    Action("Stop animation", stop).needs(needs<natives::pedStopTasks>).about("Whoever does one moves normally again"),
+    Info("Playing now", [](TextWriter &out) { nowPlaying.write(out); })
+        .needs(needs<menu::natives::animationProgress>)
+        .about("The animation you started, and how far it is"),
+    Number("How far", animated::radius, animated::radiusRange, " m")
         .partOf([] { return animated::playOn == animated::target::everybody; })
-        .about("For Play on: all nearby peds"),
-    Submenu("Dances & moves", clipsPage),
+        .about("For Everybody nearby: only people up to this far from you"),
+    Submenu("Dances & moves", clipsPage).about("Animations of the game, by group"),
     Submenu("Things to do", thingsToDoPage).about("Smoke, sit, exercise or work, until you stop it"),
 };
 
 constexpr Item favouriteClipItems[] = {
-    Submenu("My favourites", favouritesPage),
+    Submenu("My favourites", favouritesPage).about("Add one with Add or remove as favourite below"),
 };
 
 constexpr Item clipOptionItems[] = {
-    Toggle("Loop", loop).about("Plays the clip again and again until you stop it"),
-    Choice("Blend", blend, blendNames).about("How softly one movement goes over into the next"),
+    Toggle("Repeat", loop).about("Plays the animation again and again until you stop it"),
+    Choice("Smooth start", blend, blendNames).about("How softly one movement goes over into the next"),
     favouriteItem,
 };
 
