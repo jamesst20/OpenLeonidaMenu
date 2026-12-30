@@ -85,7 +85,9 @@ constexpr Item trailerItems[] = {
     Action("Detach trailer", detach)
         .needs(needs<menu::natives::vehicleDetachTrailer, menu::natives::vehicleHasTrailer>)
         .about("Lets go of the trailer behind you"),
-    Submenu("Get a trailer", trailersPage).about("Puts it 10 m in front of you, and you stay in your vehicle"),
+    Submenu("Get a trailer", trailersPage)
+        .foundBy("spawn")
+        .about("Puts it 10 m in front of you, and you stay in your vehicle"),
 };
 
 } // namespace

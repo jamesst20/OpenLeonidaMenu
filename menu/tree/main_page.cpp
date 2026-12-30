@@ -12,7 +12,7 @@ constexpr Item items[] = {
     Submenu("Police & stealth", policeTree)
         .icon(icons::policeStation)
         .about("Wanted level, and how well others see and hear you"),
-    Submenu("Vehicles", vehiclesTree).icon(icons::car).about("Get, change, fix and drive them"),
+    Submenu("Vehicles", vehiclesTree).foundBy("cars").icon(icons::car).about("Get, change, fix and drive them"),
     Submenu("Weapons", weaponsTree).icon(icons::gun).about("Get and change guns, aim better and shoot more"),
     Submenu("Teleport", teleportTree).icon(icons::pin).about("Your own places, the map, buildings and collectibles"),
     Submenu("World", worldTree).icon(icons::umbrella).about("Weather, time, water, traffic and gravity"),

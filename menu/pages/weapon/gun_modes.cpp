@@ -282,6 +282,7 @@ constexpr Item moreBulletItems[] = {
 
 constexpr Item impactItems[] = {
     Choice("Hit effect", impact, impactNames)
+        .foundBy("impact fx")
         .needs(needs<shotNeeds, particleNeeds, natives::particleStartAt>)
         .about("An effect where your shots hit; it does no damage"),
     Toggle("Muzzle fireworks", firework)

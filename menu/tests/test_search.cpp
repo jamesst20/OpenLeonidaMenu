@@ -154,6 +154,27 @@ TEST(findsVehiclesByTheirMake) {
 }
 
 /* They only look up their values when they are opened. */
+TEST(findsRowsByWordsThatOthersUseForThem) {
+    test::start();
+    constexpr const char *wanted[][2] = {
+        {"noclip", "No clip"},
+        {"qte", "Help with button prompts"},
+        {"ragdoll", "Never fall over"},
+        {"psychokinesis", "Vehicles float around me"},
+        {"http", "Allow external apps"},
+        {"spawn car", "Get a vehicle"},
+        {"delete all", "Remove all bodyguards"},
+    };
+    for (const auto &[words, label] : wanted) {
+        const Page &found = search(menuDefinition.firstPage, words);
+        const bool isFound = std::ranges::any_of(
+            found.items, [&](const Item &item) { return std::string(item.label()) == std::string(label); });
+        if (!isFound) {
+            check::fail(__FILE__, __LINE__, std::string(words) + " does not find " + label);
+        }
+    }
+}
+
 TEST(findsRowsOfPagesThatShowTheGame) {
     test::start();
     for (const char *label : {"Launch my vehicle into the sky", "Rainbow paint", "Clean me"}) {

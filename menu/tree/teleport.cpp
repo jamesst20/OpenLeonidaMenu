@@ -9,7 +9,7 @@ namespace {
 
 constexpr Part teleportParts[] = {
     teleportRows,
-    Submenu("My places", placesPage).about("Go to a place you saved, or save the one where you are"),
+    Submenu("My places", placesPage).about("Go to a place you saved, or save the one where you are").foundBy("saved"),
     Section("Go to"),
     Submenu("Nearest on the map", mapLocationsPage)
         .about("Everything the game shows on your map, with the nearest first"),

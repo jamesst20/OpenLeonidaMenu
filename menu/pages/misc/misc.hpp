@@ -64,6 +64,7 @@ extern bool wardrobeCam;
 
 inline constexpr ol::Item wardrobeCamItem =
     ol::Toggle("Wardrobe camera", wardrobeCam)
+        .foundBy("cam")
         .onChange(chooseView)
         .needs(ol::needs<cameraNeeds, menu::natives::cameraLookAt, ol::rayNeeds>)
         .about("Shows you from the front; the right stick turns the camera and zooms in");

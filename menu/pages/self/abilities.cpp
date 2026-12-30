@@ -174,6 +174,7 @@ constexpr Item swimFallItems[] = {
         .needs(needs<Entity::moveNeeds, menu::natives::pedSwimming>)
         .about("How much faster you swim"),
     Action("Fall over", fallOver)
+        .foundBy("ragdoll")
         .needs(needs<natives::explosion>)
         .about("Your character goes limp for a moment; on foot only"),
     Toggle("Freeze position", positionFrozen)
@@ -192,6 +193,7 @@ constexpr Item flyItems[] = {
 
 constexpr Item powerItems[] = {
     Toggle("Hulk", hulk)
+        .foundBy("god jump punch")
         .needs(needs<Entity::invincibleNeeds, Entity::moveNeeds, menu::natives::pedJumping,
                      menu::natives::pedMeleeTarget, natives::entityHeight>)
         .about("Nothing hurts you, you jump high and far, and your punches throw people and vehicles"),

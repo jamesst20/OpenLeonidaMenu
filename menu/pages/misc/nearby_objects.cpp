@@ -146,7 +146,7 @@ constexpr Item items[] = {
         .about("For one that hangs in the air"),
     NearbySwitch::item<orbiting>("Fly around me", moveNeeds).about("It circles around you, 4 m away"),
     NearbySwitch::item<pulled>("Pull to me", moveNeeds).about("It flies to you and stops 5 m away"),
-    NearbySwitch::item<floating>("No gravity", moveNeeds).about("It floats where it is"),
+    NearbySwitch::item<floating>("No gravity", moveNeeds).foundBy("zero").about("It floats where it is"),
     NearbySwitch::item<spinning>("Spin", moveNeeds),
     Section("Switches"),
     NearbySwitch::item<frozen>("Freeze", needs<needed, menu::natives::entityHold>)

@@ -213,6 +213,7 @@ constexpr Item items[] = {
         .about("Ends the replay, and the mission counts as done again"),
     Section("Help"),
     Toggle("Help with button prompts", quickEventAssist)
+        .foundBy("qte assist quick time event")
         .needs(needs<quickEventNeeds>)
         .about("Presses the buttons and moves the sticks when a scene asks for it"),
 };

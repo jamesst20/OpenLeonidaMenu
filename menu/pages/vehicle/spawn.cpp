@@ -131,22 +131,31 @@ void openGroups(const Page & /*page*/) {
 }
 
 constexpr Item optionItems[] = {
-    Toggle("Put me in it", spawnInside).about("You sit in every vehicle that you get"),
+    Toggle("Put me in it", spawnInside).foundBy("spawn inside warp").about("You sit in every vehicle that you get"),
     Toggle("Aircraft start in the air", spawnInAir)
+        .foundBy("spawn")
         .needs(needs<natives::entitySetVelocity, natives::vehicleKeepEngine, natives::vehicleStartEngine>)
         .about("They start 100 m up and already fly; needs Put me in it"),
-    Toggle("Remove the one before", deletePrevious).about("The last vehicle you got goes away when you get a new one"),
+    Toggle("Remove the one before", deletePrevious)
+        .foundBy("delete previous spawn")
+        .about("The last vehicle you got goes away when you get a new one"),
     Toggle("Random colour", randomStyle)
         .needs(needs<Vehicle::partNeeds>)
         .about("Every vehicle you get has a random colour"),
     Toggle("Random parts", customised)
+        .foundBy("customised customized")
         .needs(needs<Vehicle::partNeeds>)
         .about("Also a random colour and the best performance"),
-    Toggle("Clean vehicles", isClean).about("No dirt, rust or company logos; ready-made versions keep theirs"),
+    Toggle("Clean vehicles", isClean)
+        .foundBy("cars dirt")
+        .about("No dirt, rust or company logos; ready-made versions keep theirs"),
 };
 
 constexpr Item deleteSpawnItems[] = {
-    Action("Remove the last one I got", deleteLast).needs(needs<Entity::removeNeeds>).about("Not while you sit in it"),
+    Action("Remove the last one I got", deleteLast)
+        .foundBy("delete spawned")
+        .needs(needs<Entity::removeNeeds>)
+        .about("Not while you sit in it"),
 };
 
 } // namespace

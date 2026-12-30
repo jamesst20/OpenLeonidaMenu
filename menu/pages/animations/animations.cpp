@@ -155,8 +155,8 @@ constexpr Item favouriteClipItems[] = {
 };
 
 constexpr Item clipOptionItems[] = {
-    Toggle("Repeat", loop).about("Plays the animation again and again until you stop it"),
-    Choice("Smooth start", blend, blendNames).about("How softly one movement goes over into the next"),
+    Toggle("Repeat", loop).foundBy("loop").about("Plays the animation again and again until you stop it"),
+    Choice("Smooth start", blend, blendNames).foundBy("blend").about("How softly one movement goes over into the next"),
     favouriteItem,
 };
 

@@ -454,6 +454,7 @@ constexpr Item glideItems[] = {
 
 constexpr Item noClipItems[] = {
     Toggle("No clip", noClip)
+        .foundBy("noclip walls")
         .needs(noClipNeeds)
         .about("Fly through everything, also in a vehicle: left stick, R1 up, L1 down, L3 fast"),
     Choice("No clip speed", noClipSpeed, noClipNames)

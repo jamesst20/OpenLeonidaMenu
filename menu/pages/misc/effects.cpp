@@ -148,6 +148,7 @@ constexpr Item pictureItems[] = {
     slider("Lens flare", lensFlare, fromHalf).about("Spots of light when you look at the sun or a lamp"),
     slider("Bloom", bloom, fromHalf).about("How much bright things glow"),
     slider("Coloured edges", aberration, fromZero)
+        .foundBy("chromatic aberration")
         .about("Things have a line of colour around them, as in a cheap camera"),
 };
 

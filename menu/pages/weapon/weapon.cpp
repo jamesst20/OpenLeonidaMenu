@@ -58,6 +58,7 @@ constexpr Item ammoItems[] = {
         .needs(needs<ammoNeeds>)
         .about("Fills the ammo and the magazine of the weapon in your hand"),
     Action("Refill the magazine", refillClip)
+        .foundBy("clip ammo")
         .needs(needs<ammoNeeds>)
         .about("Loads the gun in your hand without using your ammo"),
 };
