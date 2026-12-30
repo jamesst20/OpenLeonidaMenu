@@ -105,7 +105,7 @@ TEST(themesShowTheirColour) {
     CHECK_EQUAL(selectedSample(), accents[0].left);
     CHECK_EQUAL(nextSample(), accents[1].left);
 
-    rows::choose("Colours & Fonts");
+    rows::choose("Colours & fonts");
     rows::choose("Own colours");
     CHECK(rows::select("Colour"));
     CHECK_EQUAL(selectedSample(), accents[1].left);
