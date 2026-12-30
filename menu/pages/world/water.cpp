@@ -1,3 +1,4 @@
+#include "common/lowest_is.hpp"
 #include "common/picture_change.hpp"
 #include "world/water_abi.hpp"
 #include "world/world.hpp"
@@ -164,6 +165,7 @@ constexpr Item items[] = {
     Choice("Waves", waves, waveNames).needs(waterNeeds).about("How high the waves are"),
     Choice("Water colour", color, colorNames).color(waterSample).needs(waterNeeds).about("How the water looks"),
     Number("Water level", height, heightRange, " m")
+        .shows(firstIs<"Normal">)
         .needs(needs<menu::natives::waterHeight>)
         .about("Raises or lowers the water, also for boats; dry land is often not flooded"),
     Toggle("Water force field", forceField)
