@@ -60,7 +60,7 @@ constexpr Setting settings[] = {
 
 constexpr Item healItems[] = {
     Toggle("God mode", godMode).needs(needs<Entity::invincibleNeeds>).about("Nothing can hurt you"),
-    Action("Full heal", [] { Player::current().heal(); }).needs(needs<Person::healthNeeds>),
+    Action("Full heal", [] { Player::current().heal(); }).needs(needs<Person::healthNeeds>).about("Fills your health"),
     Action("Refill armour", refillArmour)
         .needs(needs<Person::armourNeeds, Clothes::needs>)
         .about("Fills your body armour, and puts one on first if you wear none"),

@@ -118,7 +118,7 @@ constexpr const char *placeNames[] = {"In my inventory", "On the ground", nullpt
 constexpr int32_t onGround = 1;
 
 constexpr Item options[] = {
-    Number("Amount", amount, amountRange),
+    Number("Amount", amount, amountRange).about("How many you get each time"),
     Choice("Put it", place, placeNames)
         .needs(needs<laidItemNeeds>)
         .about("On the ground: walk over it to pick it up, if you have room for it"),

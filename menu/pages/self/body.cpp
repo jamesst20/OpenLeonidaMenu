@@ -250,34 +250,36 @@ constexpr const OffsetId *healthNeeds = needs<Person::healthNeeds>;
 constexpr const OffsetId *cleanNeeds = needs<menu::natives::pedCleanBlood, menu::natives::pedCleanDirt>;
 
 constexpr Item healthItems[] = {
-    Toggle("Infinite health (ragdoll)", infiniteHealth)
+    Toggle("Infinite health", infiniteHealth)
         .needs(needs<Person::healthNeeds, natives::pedDamageScale>)
         .about("Hits do not hurt you, but still knock you over"),
-    Toggle("Infinite stamina", infiniteStamina).needs(needs<menu::natives::pedRestoreStamina, natives::pedSetFlag>),
+    Toggle("Infinite stamina", infiniteStamina)
+        .needs(needs<menu::natives::pedRestoreStamina, natives::pedSetFlag>)
+        .about("You never get tired from running"),
     Toggle("Infinite focus", infiniteFocus)
         .needs(needs<addresses::entityObject, menu::addresses::pedMeters, menu::natives::pedSetFocus>)
         .about("Keeps the focus meter full"),
     Toggle("Infinite breath", infiniteBreath)
         .needs(needs<menu::natives::pedMaxBreath>)
         .about("You can stay under water as long as you want"),
-    Toggle("No ragdoll", noRagdoll)
+    Toggle("Never fall over", noRagdoll)
         .needs(needs<menu::natives::pedCanRagdoll>)
-        .about("You never fall over, whatever hits you"),
-    Toggle("Focus with any model", focusForAll)
+        .about("You stay on your feet, whatever hits you"),
+    Toggle("Focus with any character", focusForAll)
         .needs(needs<addresses::entityObject, menu::addresses::pedMeters, menu::natives::pedGiveMeter,
                      menu::natives::pedMeterActive, menu::natives::pedStopMeter, menu::natives::pedSetFocus>)
-        .about("Other models can use focus too, not only the two main characters"),
+        .about("Everybody you play as can use focus, not only the two main characters"),
 };
 
 constexpr Item cleanBodyItems[] = {
-    Number("Health (%)", health, healthRange).about("How much health the row below gives you"),
-    Action("Set health", setHealth).needs(healthNeeds),
-    Action("Clean player", cleanPlayer).needs(cleanNeeds).about("Removes blood, dirt, marks and water from you"),
-    Toggle("Auto-clean", autoClean).needs(cleanNeeds).about("Removes blood, dirt and water from you all the time"),
+    Number("Amount of health", health, healthRange, "%").about("How much health the row below gives you"),
+    Action("Set health", setHealth).needs(healthNeeds).about("Gives you the amount above, also when you have more"),
+    Action("Clean me", cleanPlayer).needs(cleanNeeds).about("Removes blood, dirt, marks and water from you"),
+    Toggle("Always clean", autoClean).needs(cleanNeeds).about("Removes blood, dirt and water from you all the time"),
     Toggle("Lock sweat", lockSweat)
         .needs(needs<menu::natives::pedSetSweat>)
         .about("Keeps your sweat at the number below"),
-    Number("Sweat (%)", sweat, sweatRange)
+    Number("Sweat", sweat, sweatRange, "%")
         .partOf(lockSweat)
         .onChange(changeSweat)
         .needs(needs<menu::natives::pedSetSweat>)
@@ -285,7 +287,7 @@ constexpr Item cleanBodyItems[] = {
 };
 
 constexpr Item suicideItems[] = {
-    Action("Suicide", [] { Player::current().setHealth(0); }).needs(healthNeeds),
+    Action("Suicide", [] { Player::current().setHealth(0); }).needs(healthNeeds).about("You die at once"),
 };
 
 } // namespace
