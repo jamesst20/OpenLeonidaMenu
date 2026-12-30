@@ -18,7 +18,7 @@ int32_t slowAim;
 bool invisible;
 bool triggerbot;
 bool laser;
-int32_t laserColor;
+uint32_t laserColor;
 int32_t impact;
 bool firework;
 
@@ -90,31 +90,11 @@ constexpr const char *slowNames[] = {"Off", "While aiming", "While shooting", nu
 constexpr int32_t whileAiming = 1;
 constexpr int32_t whileShooting = 2;
 
-struct LightColor {
-    uint8_t red;
-    uint8_t green;
-    uint8_t blue;
-};
-
-constexpr const char *laserNames[] = {"Red", "Green", "Blue", "White", "Yellow", "Pink", "Cyan", "Orange", nullptr};
-constexpr LightColor laserColors[] = {
-    {.red = 255, .green = 0, .blue = 0},   {.red = 0, .green = 255, .blue = 0},
-    {.red = 0, .green = 60, .blue = 255},  {.red = 255, .green = 255, .blue = 255},
-    {.red = 255, .green = 230, .blue = 0}, {.red = 255, .green = 60, .blue = 200},
-    {.red = 0, .green = 255, .blue = 255}, {.red = 255, .green = 120, .blue = 0},
-};
-static_assert(count(laserNames) == count(laserColors) + 1, "one name for each color");
-
-uint32_t laserSample(const Item & /*item*/) {
-    const LightColor &color = laserColors[laserColor];
-    return rgb(color.red, color.green, color.blue);
-}
-
 void shineLaser(const Vec3 &place) {
     constexpr float before = 0.1F; /* the surface, in metres */
     constexpr float radius = 0.35F;
     constexpr float strength = 60.0F;
-    const LightColor &color = laserColors[laserColor];
+    const Channels color = channelsOf(laserColor);
     menu::natives::light.call(place - (cameraForward() * before), color.red, color.green, color.blue, radius, strength);
 }
 
@@ -231,18 +211,12 @@ void frame() {
 }
 
 const Setting settings[] = {
-    {"airstrike_gun", airstrike, false},
-    {"tenfold_bullets", tenfold, false},
-    {"gun_mode", mode, shotModeNames, 0},
-    {"magnet_gun_pulls", magnetTarget, magnetTargetNames, 0},
-    {"slow_aim", slowAim, slowNames, 0},
-    {"aim_night_vision", aimNightVision, false},
-    {"invisible_weapon", invisible, false},
-    {"triggerbot", triggerbot, false},
-    {"aim_snap", aimSnap, false},
-    {"laser", laser, false},
-    {"laser_color", laserColor, laserNames, 0},
-    {"impact_fx", impact, impactNames, 0},
+    {"airstrike_gun", airstrike, false},    {"tenfold_bullets", tenfold, false},
+    {"gun_mode", mode, shotModeNames, 0},   {"magnet_gun_pulls", magnetTarget, magnetTargetNames, 0},
+    {"slow_aim", slowAim, slowNames, 0},    {"aim_night_vision", aimNightVision, false},
+    {"invisible_weapon", invisible, false}, {"triggerbot", triggerbot, false},
+    {"aim_snap", aimSnap, false},           {"laser", laser, false},
+    {"laser_color", laserColor, 0xFF0000},  {"impact_fx", impact, impactNames, 0},
     {"firework_muzzle", firework, false},
 };
 
@@ -262,7 +236,7 @@ constexpr Item aimModeItems[] = {
     Toggle("Laser sight", laser)
         .needs(needs<cameraRayNeeds, menu::natives::light>)
         .about("A small light on the place you aim at with L2"),
-    Choice("Laser colour", laserColor, laserNames).partOf(laser).color(laserSample).about("The colour of that light"),
+    ColorPicker("Laser colour", laserColor).partOf(laser).about("The colour of that light"),
 };
 
 constexpr Item invisibleWeaponItems[] = {
