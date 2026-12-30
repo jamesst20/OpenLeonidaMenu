@@ -256,6 +256,16 @@ void listOutfits(const Page & /*page*/) {
     listOutfits();
 }
 
+void eachChosenGuard(void (*visit)(const Person &guard)) {
+    for (const Person &guard : chosenGuards()) {
+        visit(guard);
+    }
+}
+
+void showNoChosenGuard() {
+    showNobody();
+}
+
 const Feature guardLooksFeature = {
     .init =
         [] {

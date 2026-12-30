@@ -150,6 +150,7 @@ constexpr CatalogEntry sexy[] = {
     {.name = "Sexy rock", .id = clip(0x36ad24d3)},         {.name = "Sexy rock chill", .id = clip(0x381f284d)},
     {.name = "Sexy rock (male)", .id = clip(0x7c54e4a7)},  {.name = "Sexy rock max (male)", .id = clip(0xaaa41129)},
     {.name = "Sexy techno chill", .id = clip(0x428d3fc2)}, {.name = "Sexy techno (male)", .id = clip(0xb65fd6bd)},
+    {.name = "Sexy latin, drink", .id = clip(0xd1b0d7b5)}, {.name = "Sexy latin, phone", .id = clip(0xd000627c)},
 };
 
 constexpr CatalogEntry stripClub[] = {

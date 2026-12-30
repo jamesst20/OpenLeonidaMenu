@@ -139,6 +139,10 @@ constexpr Item characterItems[] = {
         .onChange(relationship::changePoints)
         .needs(needs<relationshipNeeds>)
         .about("The stage above follows the points"),
+    Action("Intimacy ready", relationship::askIntimacyReady)
+        .icon(icons::heart)
+        .needs(needs<intimacyNeeds>)
+        .about("Clears story cooldowns, sobers both characters and sets a route home"),
 };
 
 constexpr Item cashItems[] = {
@@ -179,7 +183,7 @@ constexpr Item bankItems[] = {
 
 } // namespace
 
-const Feature statsFeature = {.settings = settings, .frame = frame};
+const Feature statsFeature = {.settings = settings, .init = relationship::reset, .frame = frame};
 
 const Rows characterRows = characterItems;
 const Rows cashRows = cashItems;
