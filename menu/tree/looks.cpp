@@ -2,8 +2,10 @@
 
 #include "adult/adult.hpp"
 #include "self/model.hpp"
+#include "self/others_dresser.hpp"
 #include "self/self.hpp"
 #include "self/wardrobe.hpp"
+#include "who/who.hpp"
 
 using namespace ol;
 
@@ -30,23 +32,29 @@ constexpr Part modelParts[] = {
 Page modelPage = {.title = "Be somebody else"};
 
 constexpr Part looksParts[] = {
+    whoRows,
     randomOutfitRows,
-    Submenu("Clothes", clothesPage),
+    othersOutfitRows,
+    who::forEverybody(Submenu("Clothes", clothesPage)),
     hairRows,
-    Submenu("Face", facePage),
+    who::forEverybody(Submenu("Face", facePage)),
     tattooRows,
     bodyAndOutfitRows,
-    Submenu("My outfits", outfitsPage),
-    Submenu("Be somebody else", modelPage),
-    Submenu("Adult", playerAdultPage).icon(icons::person),
-    Section("Options"),
+    who::forEverybody(Submenu("My outfits", outfitsPage)),
+    who::forPlayer(Submenu("Be somebody else", modelPage)),
+    who::forPlayer(Submenu("Adult", playerAdultPage).icon(icons::person)),
+    who::forPlayer(Section("Options")),
     outfitOptionRows,
     resetOutfitRows,
 };
 
 } // namespace
 
-Page looksTree = {.title = "Clothes & looks"};
+Page looksTree = {
+    .title = "Clothes & looks",
+    .opened = [](const Page &page) { who::open(page, mayBeDressed); },
+    .hasFixedRows = true,
+};
 
 namespace {
 

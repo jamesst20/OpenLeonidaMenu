@@ -4,8 +4,9 @@
 
 #include "ol/ol.hpp"
 
-/* What the player wears, piece by piece. */
+/* What the player and others wear, piece by piece. Whom it is about comes from who.hpp. */
 extern const Rows randomOutfitRows;
+extern const Rows othersOutfitRows; /* only for others */
 extern const Rows hairRows;
 extern const Rows tattooRows;
 extern const Rows outfitOptionRows;

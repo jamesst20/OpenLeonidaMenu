@@ -1,16 +1,19 @@
 #include "self/model.hpp"
 
 #include "adult/adult.hpp"
+#include "common/outfit_queue.hpp"
 #include "common/parts.hpp"
 #include "common/people.hpp"
 #include "common/saved_model.hpp"
 #include "self/body_shape.hpp"
 #include "self/body_sliders.hpp"
+#include "self/others_dresser.hpp"
 #include "self/outfits.hpp"
 #include "self/self.hpp"
 #include "self/wardrobe.hpp"
 #include "weapon/carried.hpp"
 #include "weapon/weapon.hpp"
+#include "who/who.hpp"
 
 using namespace ol;
 
@@ -713,22 +716,39 @@ extern Page outfitsPage;
 
 uint64_t dressedModel;
 
-/* The ones that the player's model has. */
+void wearReadyMade(const CatalogEntry &entry) {
+    const auto variant = static_cast<uint32_t>(entry.id);
+    if (who::isPlayer()) {
+        wear(dressedModel, variant);
+        return;
+    }
+    bool isAnyDressed = false;
+    for (const Person &person : who::others()) {
+        isAnyDressed |= othersDresser.wear(person, variant);
+    }
+    if (!isAnyDressed) {
+        showProblem("Nobody you chose has these clothes.");
+    }
+}
+
+/* The ones that the model of the player has, or the everyday ones of the first of the others. */
 void openOutfits(const Page & /*page*/) {
     static CatalogEntry variants[Catalog::mostEntries];
     static CatalogGroup group;
     static Catalog outfits;
     int32_t size = 0;
-    dressedModel = visibleModel();
+    const bool isAboutPlayer = who::isPlayer();
+    dressedModel = isAboutPlayer ? visibleModel() : who::first().model();
     for (const OutfitName &outfit : outfitNames) {
-        if (size < count(variants) && Outfit::exists(dressedModel, outfit.variant)) {
+        const bool isOffered = isAboutPlayer || isEverydayOutfit(outfit.name);
+        if (isOffered && size < count(variants) && Outfit::exists(dressedModel, outfit.variant)) {
             variants[size++] = {.name = outfit.name, .id = outfit.variant};
         }
     }
     group.entries = {variants, size};
     outfits = {
         .groups = {&group, 1},
-        .choose = [](const CatalogEntry &entry) { wear(dressedModel, static_cast<uint32_t>(entry.id)); },
+        .choose = wearReadyMade,
     };
     outfits.openGroup(outfitsPage, 0);
 }
@@ -750,16 +770,16 @@ const Setting settings[] = {
 constexpr const OffsetId *modelNeeds = needs<outfitNeeds>;
 
 constexpr Item bodyAndOutfitItems[] = {
-    Submenu("Body shape", bodyShapePage),
-    Submenu("Ready-made outfits", outfitsPage)
-        .needs(modelNeeds)
-        .about("Complete outfits that the game has for your model"),
+    who::forPlayer(Submenu("Body shape", bodyShapePage)),
+    who::forEverybody(Submenu("Ready-made outfits", outfitsPage)
+                          .needs(modelNeeds)
+                          .about("Complete outfits that the game has for this model")),
 };
 
 constexpr Item resetOutfitItems[] = {
-    Action("Reset my outfit", [] { wear(visibleModel(), 0); })
-        .needs(modelNeeds)
-        .about("Puts on the first outfit of your model"),
+    who::forPlayer(Action("Reset my outfit", [] { wear(visibleModel(), 0); })
+                       .needs(modelNeeds)
+                       .about("Puts on the first outfit of your model")),
 };
 
 constexpr Item modelItems[] = {
