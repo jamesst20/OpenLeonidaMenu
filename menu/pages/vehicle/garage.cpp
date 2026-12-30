@@ -80,12 +80,11 @@ constexpr Item savedItem = Submenu("Saved vehicles", savedVehiclesPage)
                                .id("all_saved_cars")
                                .about("With their parts and paint, also after a restart");
 
-constexpr Item garageItems[] = {savedItem};
+constexpr Item savedItems[] = {savedItem};
 
 constexpr Item bankItems[] = {
-    Number("Garage bank", bank, banks)
-        .about("The guards use one bank: 10 of your vehicles, in the order you saved them"),
-    Number("Garage slot", slot, slots).about("The vehicle of the bank that comes first"),
+    Number("Bank", bank, banks).about("The guards use one bank: 10 of your vehicles, in the order you saved them"),
+    Number("Slot", slot, slots).about("The vehicle of the bank that comes first"),
     Info("In this slot", writeChosen).about("The first vehicle that your guards take"),
     savedItem,
 };
@@ -94,9 +93,9 @@ constexpr Item bankItems[] = {
 
 const Feature garageFeature = {.settings = AllSettings::table};
 
-const Rows garageRows = garageItems;
+const Rows savedVehicleRows = savedItems;
 
-const Page garagePage = {.title = "Choose from my garage", .items = bankItems};
+const Page garagePage = {.title = "Which saved vehicles", .items = bankItems};
 
 GarageVehicle garageVehicle(int32_t turn) {
     static VehiclePart room[mostWornParts];

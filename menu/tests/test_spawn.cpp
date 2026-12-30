@@ -221,7 +221,7 @@ TEST(startsAircraftInTheAir) {
 TEST(getsASavedVehicle) {
     openVehicles("garage12=000005000001\ngarage99=000005000002\ngarage_name99=Last one\n");
     test::putRest(needs<Vehicle::partNeeds>);
-    CHECK(rows::choose("My vehicles"));
+    CHECK(rows::choose("Personal vehicles"));
     CHECK(rows::choose("Saved vehicles"));
     CHECK(test::shows(">1/3<")); /* two vehicles, and the row that saves one more */
     test::press(buttons::cross);
@@ -237,7 +237,7 @@ TEST(getsASavedVehicle) {
 TEST(aSavedVehicleOnTheWheelStaysWithItsSlot) {
     openVehicles("garage12=000005000001\ngarage_name12=Sunday car\n");
     test::putRest(needs<Vehicle::partNeeds>);
-    CHECK(rows::choose("My vehicles"));
+    CHECK(rows::choose("Personal vehicles"));
     CHECK(rows::choose("Saved vehicles"));
     CHECK(rows::select("Sunday car"));
     test::press(buttons::triangle);
@@ -245,7 +245,7 @@ TEST(aSavedVehicleOnTheWheelStaysWithItsSlot) {
     CHECK(test::shows(">Add to: Sunday car<"));
     CHECK(rows::choose("Quick wheel"));
     test::press(buttons::cross);
-    CHECK_EQUAL(wheelRows.on(0).at(0), RowPath("vehicles/my_vehicles/all_saved_cars/slot_13"));
+    CHECK_EQUAL(wheelRows.on(0).at(0), RowPath("vehicles/personal_vehicles/all_saved_cars/slot_13"));
     test::press(test::openCombo);
 
     useFirstOnWheel("Sunday car");
@@ -270,7 +270,7 @@ TEST(aSavedVehicleOnTheWheelStaysWithItsSlot) {
 
 /* Otherwise the player could not take it off quick access. */
 TEST(aClearedVehicleStaysOnQuickAccess) {
-    constexpr const char *path = "vehicles/my_vehicles/all_saved_cars/slot_13";
+    constexpr const char *path = "vehicles/personal_vehicles/all_saved_cars/slot_13";
     openVehicles((std::string("quick_access_started=1\nquick_access=") + path + "\nused_last=" + path + "\n").c_str());
     CHECK(rows::choose("Quick access"));
     test::frame();
