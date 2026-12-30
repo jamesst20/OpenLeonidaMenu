@@ -81,7 +81,7 @@ TEST(showsASceneAndHidesItAgain) {
     CHECK_EQUAL(Place::argument<Vec3>(2).z, 6.0F);
 
     test::press(buttons::circle);
-    CHECK(rows::choose("Unload / back"));
+    CHECK(rows::choose("Leave the hidden map"));
     CHECK_EQUAL(Off::count, 1);
     CHECK_EQUAL(Off::args[0].u, party.id);
     test::frames(100);
@@ -96,7 +96,7 @@ TEST(leavesASceneThatIsAlreadyThere) {
     test::frames(100);
     CHECK_EQUAL(On::count, 0);
     test::press(buttons::circle);
-    CHECK(rows::choose("Unload / back"));
+    CHECK(rows::choose("Leave the hidden map"));
     CHECK_EQUAL(Off::count, 0);
 }
 
