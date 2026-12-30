@@ -12,6 +12,8 @@
 
 #include <array>
 
+#include <sys/mman.h>
+
 using namespace ol;
 
 namespace {
@@ -105,6 +107,8 @@ class FakeScripts {
         *counts[1] = count;
         return counts;
     }
+
+    static void replaceSaved(uint64_t value) { words_[0x1105] = value; }
 
   private:
     struct Place {
@@ -319,6 +323,25 @@ TEST(callsAVehicleOutOfTheGarage) {
     FakeOwned::use(); /* it left the garage */
     test::frames(20);
     CHECK(test::shows("The garage is empty"));
+}
+
+TEST(looksForTheDeliveriesAgainAfterALoad) {
+    constexpr size_t page = 0x4000;
+    void *const nowhere = mmap(nullptr, page, PROT_NONE, MAP_PRIVATE | MAP_ANON, -1, 0);
+    openPage();
+    test::press(buttons::circle);
+    FakeScripts::use();
+    FakeScripts::addDeliveries(3);
+    CHECK(rows::choose("Vehicles"));
+    CHECK(rows::choose("Infinite Scooter Bros credits"));
+    test::frames(20);
+    FakeScripts::replaceSaved(reinterpret_cast<uint64_t>(nowhere));
+    test::frames(5);
+    const auto counts = FakeScripts::addDeliveries(3);
+    test::frames(20);
+    CHECK_EQUAL(*counts[0], 0);
+    CHECK_EQUAL(*counts[1], 0);
+    munmap(nowhere, page);
 }
 
 TEST(freeDeliveriesNeverRunOut) {
