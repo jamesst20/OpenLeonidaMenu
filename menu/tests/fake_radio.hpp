@@ -32,6 +32,7 @@ class FakeRadio {
         test::put(menu::values::stationSettings, settingsAt);
         test::put(menu::values::stationLists, listsAt);
         test::put(menu::values::streamKeepsTime, 0x3aa);
+        put(manager_, 0x8, static_cast<const void *>(tiles_));
         put(store_, 0x58, static_cast<const void *>(block_));
         put(store_, 0x60, uint16_t{1});
         put(block_, 0x10, static_cast<const void *>(data_));
@@ -48,6 +49,7 @@ class FakeRadio {
         Station &station = stations_.emplace_back();
         put(station.settings, 1, kind == Kind::Locked ? 0xaaaaa006U : 0xaaaaa002U);
         put(station.settings, 8, id);
+        put(station.settings, 0xc, static_cast<uint32_t>(stations_.size() * 1000));
         put(station.data, settingsAt, static_cast<const void *>(station.settings));
         put(station.data, listsAt, static_cast<const void *>(&station.bucket));
         put(station.data, listsAt + 8, 1U);
@@ -60,6 +62,11 @@ class FakeRadio {
         put(station.list, 0x44, 0xffffffffU);
         put(manager_, 0x40 + ((stations_.size() - 1) * sizeof(void *)), static_cast<const void *>(station.data));
         put(manager_, 0x840, static_cast<int32_t>(stations_.size()));
+        if (*name != '\0') {
+            tiles_[tileCount_++] = {.station = id, .nameKey = id, .picture = id};
+            put(manager_, 0x10, tileCount_);
+            put(manager_, 0x12, tileCount_);
+        }
         addText(id, name);
         return id;
     }
@@ -74,6 +81,30 @@ class FakeRadio {
     }
 
     [[nodiscard]] bool isHidden(size_t index) const { return (stations_[index].settings[1] & 0x30U) == 0x10U; }
+
+    [[nodiscard]] uint32_t orderOf(size_t index) const {
+        uint32_t order = 0;
+        std::memcpy(&order, stations_[index].settings + 0xc, sizeof order);
+        return order;
+    }
+
+    struct Tile {
+        uint32_t station;
+        uint32_t nameKey;
+        uint64_t picture;
+        uint64_t unknown;
+    };
+
+    /* What the radio wheel shows. */
+    [[nodiscard]] std::vector<Tile> tiles() const {
+        const Tile *first = nullptr;
+        uint16_t count = 0;
+        std::memcpy(static_cast<void *>(&first), manager_ + 0x8, sizeof first);
+        std::memcpy(&count, manager_ + 0x10, sizeof count);
+        return {first, first + count};
+    }
+
+    [[nodiscard]] bool hasItsOwnTiles() const { return tiles().size() == tileCount_; }
 
     /* Returns its link. Its id is one more. An empty title is something between the songs. */
     uint32_t addSong(size_t station, const char *title, const char *artist) {
@@ -170,5 +201,7 @@ class FakeRadio {
     Entry entries_[32] = {};
     uint8_t *last_ = nullptr;
     size_t used_ = 0;
+    Tile tiles_[8] = {};
+    uint16_t tileCount_ = 0;
     const void *stores_[10] = {static_cast<const void *>(store_)};
 };
