@@ -2,6 +2,7 @@
 
 #include "common/entity_name.hpp"
 #include "common/game_marks.hpp"
+#include "common/script_memory.hpp"
 #include "teleport/teleport.hpp"
 
 using namespace ol;
@@ -36,13 +37,6 @@ constexpr uint32_t jason = 0x072b3ff4;
 constexpr uint32_t lucia = 0xd058819f;
 constexpr uint32_t nobody = 0xffffffff; /* the user of one that the player has lost */
 
-/* Where the memory of the game's scripts is. */
-struct ScriptMemory {
-    uintptr_t start;
-    uint8_t unknown[0x30];
-    uint64_t size;
-};
-
 /* What a script knows about a vehicle that Jason or Lucia uses, also while it is far away. */
 struct UsedVehicle {
     uint32_t user = 0;
@@ -52,7 +46,6 @@ struct UsedVehicle {
     Vec3 position;
 };
 
-static_assert(offsetof(ScriptMemory, size) == 0x38, "the memory of scripts must match the game");
 static_assert(offsetof(UsedVehicle, position) == 0xa0, "used vehicles must match the game");
 
 const VehicleInfo *infoOf(const OwnedVehicle &vehicle) {
@@ -92,17 +85,13 @@ void giveToItsMark(const OwnedVehicle &vehicle, const Vec3 &position) {
 
 /* The scripts keep no list of the vehicles, so this goes through all of their memory: only when the page opens. */
 void findWhichIsWhich() {
-    constexpr uint64_t mostMemory = 0x4000000;
     constexpr uint32_t idShift = 32;
     static uint64_t words[0x800];
     const auto owned = ownedVehicles();
-    const auto memory = memory::read<ScriptMemory>(menu::addresses::scriptMemory.get());
-    if (memory.size > mostMemory) {
-        return;
-    }
+    const ScriptMemory scripts = ScriptMemory::find();
     uint64_t before = 0;
-    for (uint64_t at = 0; at + sizeof words <= memory.size; at += sizeof words) {
-        if (!memory::readBytes(memory.start + at, words, sizeof words)) {
+    for (uint64_t at = 0; at + sizeof words <= scripts.size; at += sizeof words) {
+        if (!memory::readBytes(scripts.start + at, words, sizeof words)) {
             return;
         }
         for (uint64_t i = 0; i < count(words); i++) {
@@ -113,7 +102,7 @@ void findWhichIsWhich() {
             }
             for (const OwnedVehicle &vehicle : owned) {
                 if (vehicle.user == user && words[i] >> idShift == vehicle.id) {
-                    const uintptr_t start = memory.start + at + (i * sizeof words[0]) - sizeof words[0];
+                    const uintptr_t start = scripts.start + at + (i * sizeof words[0]) - sizeof words[0];
                     giveToItsMark(vehicle, memory::read<UsedVehicle>(start).position);
                 }
             }

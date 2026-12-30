@@ -1,6 +1,7 @@
 #include "tree/tree.hpp"
 
 #include "misc/nearby_pages.hpp"
+#include "vehicle/delivery.hpp"
 #include "vehicle/garage.hpp"
 #include "vehicle/handling.hpp"
 #include "vehicle/owned.hpp"
@@ -22,6 +23,7 @@ constexpr Part myVehiclesParts[] = {
         .needs(needs<ownedVehiclesNeeds, Player::teleportNeeds, nearbyNeeds, natives::entityMove,
                      natives::vehicleOnGround>)
         .about("The vehicles that your phone lists"),
+    deliveryRows,
     Section("Saved with this menu"),
     garageRows,
     Section("Personal vehicle"),

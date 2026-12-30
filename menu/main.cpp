@@ -30,6 +30,7 @@
 #include "teleport/teleport.hpp"
 #include "tree/tree.hpp"
 #include "vehicle/customize.hpp"
+#include "vehicle/delivery.hpp"
 #include "vehicle/disguise.hpp"
 #include "vehicle/garage.hpp"
 #include "vehicle/handling.hpp"
@@ -99,6 +100,7 @@ const Feature *const features[] = {
     &stanceFeature,
     &personalFeature,
     &ownedVehiclesFeature,
+    &deliveryFeature,
     &plateFeature,
     &tuningFeature,
     &extrasFeature,
