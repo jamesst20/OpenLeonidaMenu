@@ -1,7 +1,9 @@
 #include "bodyguard/bodyguard.hpp"
 
+#include "bodyguard/convoy_models.hpp"
+#include "bodyguard/convoy_places.hpp"
+#include "bodyguard/follow_order.hpp"
 #include "bodyguard/parked_car.hpp"
-#include "bodyguard/trail.hpp"
 #include "common/new_vehicle.hpp"
 #include "ol/angle.hpp"
 #include "vehicle/garage.hpp"
@@ -10,25 +12,16 @@ using namespace ol;
 
 namespace {
 
-constexpr int32_t mostCars = 4;
+constexpr int32_t mostCars = 8;
 constexpr int32_t mostRiders = 4;
-constexpr float carLength = 12.0F; /* metres, with some room */
 
-/* Like the player's own one for the first name, and for the last one from the saved vehicles. */
-constexpr VehicleModel models[] = {
-    VehicleModel::None,          VehicleModel::Granger,   VehicleModel::Baller,       VehicleModel::CavalcadeXL,
-    VehicleModel::LandstalkerXL, VehicleModel::Buffalo19, VehicleModel::StreetBlazer, VehicleModel::None,
-};
-constexpr const char *modelNames[] = {
-    "Same as mine", "Granger",       "Baller",         "Cavalcade XL", "Landstalker XL",
-    "Buffalo 19",   "Street Blazer", "Saved vehicles", nullptr,
-};
-static_assert(count(modelNames) == count(models) + 1, "one name for each model");
-constexpr int32_t fromGarage = count(models) - 1;
+constexpr float larger(float a, float b) {
+    return a > b ? a : b;
+}
 
 bool isOn;
 bool catchesUp;
-int32_t model;
+int32_t amount; /* of cars */
 int32_t ridersPerCar;
 int32_t spacing; /* metres */
 
@@ -43,6 +36,27 @@ void put(const Vehicle &vehicle, const Trail::Point &point) {
     natives::entitySetPosition.call(vehicle, point.position, headingOf(point.forward.x, point.forward.y), 0, 0, 0, 0);
     vehicle.putOnGround();
 }
+
+/* Someone in a boat or on a train is like someone on foot: nobody can drive after them. */
+bool canBeFollowed(const Vehicle &vehicle) {
+    const VehicleInfo *const info = infoOf(static_cast<VehicleModel>(vehicle.model()));
+    return vehicle && (!info || (info->kind != VehicleKind::Boat && info->kind != VehicleKind::Train));
+}
+
+/* Neither in an aircraft nor in the middle of a jump, so that cars can appear on the ground behind it. */
+bool isOnGround(const Vehicle &vehicle) {
+    constexpr float highest = 3.0F; /* metres */
+    const VehicleInfo *const info = infoOf(static_cast<VehicleModel>(vehicle.model()));
+    const bool isAircraft = info && (info->kind == VehicleKind::Helicopter || info->kind == VehicleKind::Plane);
+    return !isAircraft && vehicle.height() < highest;
+}
+
+/* What the player drives, and one pass over the cars that follow it. */
+struct Chase {
+    Vehicle target;
+    bool isOnGround = false;
+    bool hasMovedOne = false; /* one car in each pass, as the next one must not land on it */
+};
 
 /* A car and the guards that belong to it, each in their own seat. The first one drives. */
 class ConvoyCar {
@@ -60,27 +74,38 @@ class ConvoyCar {
     [[nodiscard]] bool isGivenUp() const { return step_ == Step::GivenUp; }
     [[nodiscard]] bool isUsed() const { return step_ == Step::Boarding || step_ == Step::Driving; }
 
-    [[nodiscard]] bool has(const Person &guard) const {
-        // NOLINTNEXTLINE(readability-use-anyofallof): there is no standard library here
-        for (const Person &rider : riders_) {
-            if (rider == guard) {
+    [[nodiscard]] bool has(const Person &guard) const { return hasWithin(guard, mostRiders); }
+
+    /* Returns false when there is no seat for them. */
+    bool add(const Person &guard, int32_t mostSeats);
+
+    /* Whether they sit in one of the first seats. */
+    [[nodiscard]] bool hasWithin(const Person &guard, int32_t mostSeats) const {
+        for (int32_t i = 0; i < mostSeats && i < mostRiders; i++) {
+            if (riders_[i] == guard) {
                 return true;
             }
         }
         return false;
     }
 
-    /* Returns false when there is no seat for them. */
-    bool add(const Person &guard, int32_t mostSeats);
+    /* For who changes to another car. */
+    void forget(const Person &guard) {
+        for (Person &rider : riders_) {
+            if (rider == guard) {
+                rider = {};
+            }
+        }
+    }
 
     /* The dead stay in their seats, so a car without its driver is given up. */
     void forgetLost();
 
-    /* Drives behind the target, or gets everybody into the car first. */
-    void follow(const Vehicle &target, int32_t place);
+    /* Drives that many metres behind the player, or gets everybody into the car first. */
+    void follow(Chase &chase, float distance);
 
-    /* Lets everybody out once they are near the player, who is on foot. */
-    void stopNear(const Player &player);
+    /* Lets everybody out once they have come up to the player, who is on foot. */
+    void stopNear(const Player &player, float distance);
 
     void giveUp() {
         letOut();
@@ -98,10 +123,11 @@ class ConvoyCar {
   private:
     enum class Step : uint8_t { Parked, Boarding, Driving, GivenUp };
 
-    [[nodiscard]] bool isSeated(int32_t rider) const {
-        return riders_[rider].vehicle() == vehicle_ &&
-               menu::natives::pedSeat.call<int32_t>(riders_[rider]) == seatOf(rider);
+    [[nodiscard]] bool isInSeat(const Person &person, int32_t rider) const {
+        return person.vehicle() == vehicle_ && menu::natives::pedSeat.call<int32_t>(person) == seatOf(rider);
     }
+
+    [[nodiscard]] bool isSeated(int32_t rider) const { return isInSeat(riders_[rider], rider); }
 
     [[nodiscard]] bool isAboard() const {
         for (int32_t i = 0; i < mostRiders; i++) {
@@ -115,9 +141,10 @@ class ConvoyCar {
     void letOut();
     void startBoarding();
     void board();
-    void drive(const Vehicle &target, int32_t place);
-    void catchUp(const Vehicle &target, int32_t place);
-    [[nodiscard]] bool isStuck(const Vehicle &target);
+    void drive(const Vehicle &target, float distance);
+    void catchUp(Chase &chase, float distance);
+    [[nodiscard]] bool needsOrder(const Vehicle &target, float distance);
+    [[nodiscard]] bool isStuck(const Vehicle &target, float distance);
 
     Vehicle vehicle_;
     bool isBorrowed_ = false;
@@ -126,8 +153,11 @@ class ConvoyCar {
     uint32_t since_ = 0;
     Vehicle target_; /* of the last order */
     int32_t distance_ = 0;
+    uint32_t orderedAt_ = 0;
+    uint32_t workedAt_ = 0; /* the driver drove, or had no reason to */
     uint32_t movedAt_ = 0;
     uint32_t droveAt_ = 0; /* or was near enough */
+    int32_t failedMoves_ = 0;
 };
 
 bool ConvoyCar::add(const Person &guard, int32_t mostSeats) {
@@ -136,7 +166,7 @@ bool ConvoyCar::add(const Person &guard, int32_t mostSeats) {
     }
     const int32_t seatCount = vehicle_.insideSeatCount();
     for (int32_t i = 0; i < mostSeats && i < seatCount; i++) {
-        if (!riders_[i] && vehicle_.isSeatFree(seatOf(i))) {
+        if (!riders_[i] && (isInSeat(guard, i) || vehicle_.isSeatFree(seatOf(i)))) {
             guard.stopFollowing();
             riders_[i] = guard;
             step_ = Step::Parked;
@@ -203,63 +233,107 @@ void ConvoyCar::startBoarding() {
     }
 }
 
-/* Who is far away or takes too long gets there at once. */
+/* Who is far away or takes too long gets there at once, unless somebody else sits there by then. */
 void ConvoyCar::board() {
     constexpr uint32_t patience = 240; /* frames */
     constexpr float near = 20.0F;      /* metres */
     const bool isLate = frameNumber() - since_ > patience;
     droveAt_ = frameNumber(); /* nobody expects it to move yet */
     for (int32_t i = 0; i < mostRiders; i++) {
-        const Person &rider = riders_[i];
-        if (rider && !isSeated(i) && (isLate || rider.distanceTo(vehicle_) > near)) {
+        Person &rider = riders_[i];
+        if (!rider || isSeated(i)) {
+            continue;
+        }
+        if (isLate && !vehicle_.isSeatFree(seatOf(i))) {
+            rider = {};
+        } else if (isLate || rider.distanceTo(vehicle_) > near) {
             rider.enter(vehicle_, seatOf(i));
         }
     }
 }
 
-void ConvoyCar::drive(const Vehicle &target, int32_t place) {
-    constexpr float speed = 40.0F;
-    constexpr int32_t style = 0x10003c; /* goes around others, and does not wait at lights */
-    const int32_t distance = spacing * (place + 1);
-    if (step_ == Step::Driving && target == target_ && distance == distance_) {
+/* An order that is no longer obeyed is given again, and so is one that the driver has but does nothing about. */
+bool ConvoyCar::needsOrder(const Vehicle &target, float distance) {
+    constexpr uint32_t patience = 60; /* frames */
+    constexpr uint32_t longestRest = 120;
+    constexpr float tooFar = 25.0F; /* metres */
+    constexpr float slow = 1.0F;
+    if (vehicle_.speed() > slow || vehicle_.distanceTo(target) < distance + tooFar) {
+        workedAt_ = frameNumber();
+    }
+    if (frameNumber() - orderedAt_ < patience) {
+        return false;
+    }
+    const bool rests = frameNumber() - workedAt_ > longestRest && frameNumber() - orderedAt_ > longestRest;
+    return rests || !followOrder::isObeyed(riders_[0], vehicle_);
+}
+
+void ConvoyCar::drive(const Vehicle &target, float distance) {
+    const auto metres = static_cast<int32_t>(distance);
+    const bool isNew = step_ != Step::Driving || target != target_ || metres != distance_;
+    if (!isNew && !needsOrder(target, distance)) {
         return;
+    }
+    if (isNew) {
+        droveAt_ = frameNumber();
+        workedAt_ = frameNumber();
     }
     step_ = Step::Driving;
     target_ = target;
-    distance_ = distance;
-    droveAt_ = frameNumber();
-    menu::natives::pedDriverSkill.call(riders_[0], 1.0F);
-    menu::natives::pedFollowVehicle.call(riders_[0], vehicle_, target, speed, style, distance, 0);
+    distance_ = metres;
+    orderedAt_ = frameNumber();
+    followOrder::give(riders_[0], vehicle_, target, metres);
 }
 
 /* Behind a wall, for example. */
-bool ConvoyCar::isStuck(const Vehicle &target) {
-    constexpr float near = 50.0F; /* metres */
+bool ConvoyCar::isStuck(const Vehicle &target, float distance) {
+    constexpr float nearest = 50.0F; /* metres */
+    constexpr float queue = 20.0F;
     constexpr float slow = 1.0F;
     constexpr uint32_t patience = 300;
-    if (vehicle_.speed() > slow || vehicle_.distanceTo(target) < near) {
+    const bool isNear = vehicle_.distanceTo(target) < larger(nearest, distance + queue);
+    if (isNear) {
+        failedMoves_ = 0;
+    }
+    if (isNear || vehicle_.speed() > slow) {
         droveAt_ = frameNumber();
     }
     return frameNumber() - droveAt_ > patience;
 }
 
-void ConvoyCar::catchUp(const Vehicle &target, int32_t place) {
+/* Puts it on the road behind the player when nobody looks. One that is broken gets nowhere from there either, so it is
+ * given up after a few times. */
+void ConvoyCar::catchUp(Chase &chase, float distance) {
     constexpr float lost = 150.0F; /* metres */
+    constexpr float late = 70.0F;
     constexpr float nearest = 40.0F;
     constexpr uint32_t framesBetween = 300;
-    const bool isLost = isStuck(target) || vehicle_.distanceTo(target) > lost;
-    if (!catchesUp || !isLost || frameNumber() - movedAt_ < framesBetween) {
+    constexpr int32_t mostMoves = 3;
+    constexpr float fastest = 20.0F; /* metres per second */
+    const Vehicle &target = chase.target;
+    const bool stuck = isStuck(target, distance);
+    const bool isLost = stuck || vehicle_.distanceTo(target) > larger(lost, distance + late);
+    if (!catchesUp || !isLost || !chase.isOnGround || chase.hasMovedOne || frameNumber() - movedAt_ < framesBetween) {
         return;
     }
-    const float distance = nearest + (carLength * static_cast<float>(place));
-    if (const Trail::Point *const point = trail.behind(target.position(), distance)) {
-        put(vehicle_, *point);
-        movedAt_ = frameNumber();
-        target_ = {}; /* the order has to be given again */
+    if (stuck && failedMoves_ >= mostMoves) {
+        giveUp();
+        return;
     }
+    const auto model = static_cast<VehicleModel>(vehicle_.model());
+    const Trail::Point *const point = convoyPlaces::onRoad(trail, target.position(), larger(nearest, distance), model);
+    if (!point || convoyPlaces::isInView(point->position) || convoyPlaces::isInView(vehicle_.position())) {
+        return;
+    }
+    put(vehicle_, *point);
+    vehicle_.setVelocity(point->forward * clamp(target.speed(), 0.0F, fastest));
+    chase.hasMovedOne = true;
+    failedMoves_ += stuck ? 1 : 0;
+    movedAt_ = frameNumber();
+    target_ = {}; /* the order has to be given again */
 }
 
-void ConvoyCar::follow(const Vehicle &target, int32_t place) {
+void ConvoyCar::follow(Chase &chase, float distance) {
     if (step_ == Step::GivenUp || !riders_[0]) {
         return;
     }
@@ -269,44 +343,112 @@ void ConvoyCar::follow(const Vehicle &target, int32_t place) {
         }
         board();
     } else if (isSeated(0)) {
-        catchUp(target, place);
-        drive(target, place);
+        catchUp(chase, distance);
+        if (step_ != Step::GivenUp) {
+            drive(chase.target, distance);
+        }
     }
 }
 
-void ConvoyCar::stopNear(const Player &player) {
-    constexpr float near = 30.0F; /* metres */
+void ConvoyCar::stopNear(const Player &player, float distance) {
+    constexpr float nearest = 30.0F; /* metres */
+    constexpr float queue = 15.0F;
     constexpr float slow = 4.0F;
-    const bool hasArrived = vehicle_.distanceTo(player) < near && vehicle_.speed() < slow;
+    const bool hasArrived = vehicle_.distanceTo(player) < larger(nearest, distance + queue) && vehicle_.speed() < slow;
     if (step_ == Step::Boarding || (step_ == Step::Driving && hasArrived)) {
         letOut();
     }
 }
 
-FixedList<ConvoyCar, mostCars> cars;
+constexpr int32_t mostGivenUp = 2;
+FixedList<ConvoyCar, mostCars + mostGivenUp> cars;
 bool isWaiting; /* for a new car */
+bool isShort;   /* the game did not make another one */
+int32_t failures;
+
+/* Those whose car is still to come. The game would have them run after the player and take the seats next to them. */
+constexpr int32_t mostWaiting = 50;
+FixedList<Person, mostWaiting> waiting;
 
 /* What the car that loads will wear. */
 VehiclePart newParts[mostWornParts];
 int32_t newPartCount;
 
+ConvoyCar *carOf(const Person &guard) {
+    for (ConvoyCar &car : cars) {
+        if (car.has(guard)) {
+            return &car;
+        }
+    }
+    return nullptr;
+}
+
+void noLongerWaits(const Person &guard) {
+    for (int32_t i = waiting.size() - 1; i >= 0; i--) {
+        if (waiting[i] == guard) {
+            waiting.remove(i);
+        }
+    }
+}
+
+/* They follow the player again. */
+void endWaiting() {
+    for (const Person &guard : waiting) {
+        if (guard && !carOf(guard)) {
+            callGuard(guard);
+        }
+    }
+    waiting.clear();
+}
+
 /* --- New cars -------------------------------------------------------------------------------- */
 
 void giveUpAll() {
     for (ConvoyCar &car : cars) {
-        car.giveUp();
+        if (!car.isGivenUp()) {
+            car.giveUp();
+        }
     }
+}
+
+int32_t activeCars() {
+    int32_t active = 0;
+    for (const ConvoyCar &car : cars) {
+        active += car.isGivenUp() ? 0 : 1;
+    }
+    return active;
+}
+
+void failed() {
+    constexpr int32_t mostTries = 3; /* with other models */
+    failures++;
+    if (convoyModels::areSeveral() && failures < mostTries) {
+        return;
+    }
+    failures = 0;
+    if (activeCars() > 0) {
+        isShort = true;
+        showProblem("Another vehicle did not load. Your bodyguards share the ones they have.");
+        return;
+    }
+    isOn = false;
+    giveUpAll();
+    endWaiting();
+    showProblem("The vehicle for your bodyguards did not load. Try another one.");
 }
 
 void appeared(const Vehicle &vehicle, VehicleResult /*result*/) {
     isWaiting = false;
-    if (!vehicle) {
-        isOn = false;
-        giveUpAll();
-        showProblem("The vehicle for your bodyguards did not load. Try another one.");
-    } else if (!isOn || !cars.add(ConvoyCar(vehicle, false))) {
+    if (isOn && !vehicle) {
+        failed();
+        return;
+    }
+    if (!isOn || !cars.add(ConvoyCar(vehicle, false))) {
         vehicle.remove();
-    } else if (newPartCount > 0) {
+        return;
+    }
+    failures = 0;
+    if (newPartCount > 0) {
         const Task dressing = onceFinished([vehicle] {
             isWaiting = false;
             if (vehicle) {
@@ -317,106 +459,117 @@ void appeared(const Vehicle &vehicle, VehicleResult /*result*/) {
     }
 }
 
-bool isForRoads(VehicleKind kind) {
-    return kind <= VehicleKind::Military && kind != VehicleKind::Bicycle;
+/* The last one in the line, or the player's own while there is none. */
+Vehicle endOfLine(const Vehicle &ofPlayer) {
+    constexpr float farthest = 120.0F; /* metres */
+    for (int32_t i = cars.size() - 1; i >= 0; i--) {
+        if (!cars[i].isGivenUp() && cars[i].vehicle().distanceTo(ofPlayer) < farthest) {
+            return cars[i].vehicle();
+        }
+    }
+    return ofPlayer;
 }
 
-VehicleModel modelLike(const Vehicle &target) {
-    const auto same = static_cast<VehicleModel>(target.model());
-    const VehicleInfo *const info = infoOf(same);
-    if (models[model] == VehicleModel::None && info && isForRoads(info->kind)) {
-        return same;
+/* Behind the others on the road, or else next to the last one. Returns false when there is no room yet. */
+bool findPlace(const Vehicle &ofPlayer, VehicleModel wanted, Trail::Point &place) {
+    constexpr float roomForEach = 12.0F; /* metres */
+    const float distance = (roomForEach * static_cast<float>(activeCars() + 1)) + convoyPlaces::extraLength(wanted) +
+                           convoyPlaces::extraLength(static_cast<VehicleModel>(ofPlayer.model()));
+    if (const Trail::Point *const point = convoyPlaces::onRoad(trail, ofPlayer.position(), distance, wanted)) {
+        place = *point;
+        return true;
     }
-    return models[model] == VehicleModel::None ? VehicleModel::Granger : models[model];
+    return convoyPlaces::near(endOfLine(ofPlayer), wanted, place);
 }
 
-/* Each car is the next one from the garage. */
-VehicleModel takeFromGarage(const Vehicle &target) {
-    const GarageVehicle saved = garageVehicle(cars.size());
-    const VehicleInfo *const info = infoOf(saved.model);
-    if (!info || !isForRoads(info->kind)) {
-        return modelLike(target);
+bool isInUse(VehicleModel wanted) {
+    // NOLINTNEXTLINE(readability-use-anyofallof): there is no standard library here
+    for (const ConvoyCar &car : cars) {
+        if (static_cast<VehicleModel>(car.vehicle().model()) == wanted) {
+            return true;
+        }
     }
-    for (const VehiclePart &part : saved.parts) {
+    return false;
+}
+
+void requestCar(const Vehicle &ofPlayer) {
+    const convoyModels::Pick next = convoyModels::pick(ofPlayer, activeCars() + failures, isInUse);
+    Trail::Point place;
+    if (!findPlace(ofPlayer, next.model, place)) {
+        return;
+    }
+    newPartCount = 0;
+    for (const VehiclePart &part : next.parts) {
         newParts[newPartCount++] = part;
     }
-    return saved.model;
-}
-
-/* Whether nothing stands between the vehicle and a place for another one. */
-bool hasRoom(const Vehicle &vehicle, const Vec3 &way, float distance) {
-    constexpr float halfLength = 3.0F; /* metres, of a large car */
-    constexpr float halfWidth = 1.6F;
-    constexpr Vec3 overTheKerb = {.z = 0.6F};
-    const Vec3 from = vehicle.position() + overTheKerb;
-    const Vec3 end = from + (way * (distance + halfLength));
-    const Vec3 side = {.x = -way.y * halfWidth, .y = way.x * halfWidth};
-    const Vec3 corners[] = {end, end + side, end - side};
-    // NOLINTNEXTLINE(readability-use-anyofallof): there is no standard library here
-    for (const Vec3 &corner : corners) {
-        RayEnd wall;
-        if (castRay(from, corner, RayKind::Solid, vehicle, wall) && wall.hit) {
-            return false;
-        }
-    }
-    return true;
-}
-
-/* Behind it when there is room, or else on another side. */
-Trail::Point placeNear(const Vehicle &target, float distance) {
-    const Vec3 forward = target.forward().horizontal();
-    const Vec3 right = target.right().horizontal();
-    const Vec3 ways[] = {forward * -1.0F, right * -1.0F, right, forward};
-    for (const Vec3 &way : ways) {
-        if (hasRoom(target, way, distance)) {
-            return {.position = target.position() + (way * distance), .forward = forward};
-        }
-    }
-    return {.position = target.position() - (forward * distance), .forward = forward};
-}
-
-void requestCar(const Vehicle &target) {
-    const float distance = carLength * static_cast<float>(cars.size() + 1);
-    const Trail::Point *const onRoad = trail.behind(target.position(), distance);
-    const Trail::Point start = onRoad ? *onRoad : placeNear(target, distance);
-    newPartCount = 0;
-    const VehicleModel wanted = model == fromGarage ? takeFromGarage(target) : modelLike(target);
-    isWaiting = requestVehicle({.model = wanted, .position = start.position, .forward = start.forward}, appeared);
+    isWaiting = requestVehicle({.model = next.model, .position = place.position, .forward = place.forward}, appeared);
 }
 
 /* --- Everybody ------------------------------------------------------------------------------- */
 
-const ConvoyCar *carOf(const Person &guard) {
-    for (const ConvoyCar &car : cars) {
-        if (car.has(guard)) {
-            return &car;
+int32_t seatsInUse; /* in each car, while the guards get theirs */
+bool needsCar;
+
+/* Once the player is far away, they ride with the others until then. */
+void letWait(const Person &guard) {
+    constexpr float leftBehind = 40.0F; /* metres */
+    const Player player = Player::current();
+    if (!guard.isAlive() || guard.vehicle() == player.vehicle()) {
+        return;
+    }
+    if (carOf(guard)) {
+        noLongerWaits(guard);
+        return;
+    }
+    if (guard.distanceTo(player) > leftBehind) {
+        for (ConvoyCar &car : cars) {
+            if (car.add(guard, mostRiders)) {
+                return;
+            }
         }
     }
-    return nullptr;
+    if (!waiting.has(guard) && waiting.add(guard)) {
+        guard.stopFollowing();
+    }
 }
 
 /* As many as chosen, or more when there are not enough cars. */
 int32_t seatsNeeded() {
-    static int32_t guards;
-    guards = 0;
-    eachGuard([](const Person & /*guard*/) { guards++; });
-    const int32_t least = (guards + mostCars - 1) / mostCars;
+    const int32_t most = isShort ? clamp(activeCars(), 1, amount) : amount;
+    const int32_t least = (guardCount() + most - 1) / most;
     return least > ridersPerCar ? least : ridersPerCar;
 }
 
+/* Who has none, or sits in one that is fuller than it has to be. */
 void giveSeat(const Person &guard) {
-    const Vehicle ofPlayer = Player::current().vehicle();
-    if (!guard.isAlive() || guard.vehicle() == ofPlayer || carOf(guard)) {
+    ConvoyCar *const own = carOf(guard);
+    if (!guard.isAlive() || guard.vehicle() == Player::current().vehicle() ||
+        (own && own->hasWithin(guard, seatsInUse))) {
         return;
     }
-    const int32_t mostSeats = seatsNeeded();
     for (ConvoyCar &car : cars) {
-        if (car.add(guard, mostSeats)) {
+        if (!car.has(guard) && car.add(guard, seatsInUse)) {
+            if (own) {
+                own->forget(guard);
+            }
             return;
         }
     }
-    if (!isWaiting && !cars.isFull()) {
-        requestCar(ofPlayer);
+    needsCar = true;
+}
+
+void giveSeats(const Chase &chase) {
+    seatsInUse = seatsNeeded();
+    needsCar = false;
+    eachGuard(giveSeat);
+    const bool canComeMore = !isShort && activeCars() < amount;
+    if (needsCar && canComeMore && !isWaiting && !cars.isFull() && chase.isOnGround) {
+        requestCar(chase.target);
+    }
+    if (needsCar && canComeMore) {
+        eachGuard(letWait);
+    } else {
+        endWaiting();
     }
 }
 
@@ -428,21 +581,52 @@ void clean(const Vehicle &ofPlayer) {
         const bool isTaken = car.vehicle() == ofPlayer;
         if (!car.vehicle() || isTaken) {
             car.giveUp();
-            cars.remove(i);
-        } else if (car.isDone()) {
-            if (!car.isBorrowed()) {
-                car.vehicle().remove();
-            }
-            cars.remove(i);
+        } else if (!car.isDone()) {
+            continue;
+        } else if (!car.isBorrowed()) {
+            car.vehicle().remove();
+        }
+        cars.remove(i);
+        isShort = false; /* there may be room for another one now */
+    }
+}
+
+/* After the player chose fewer, the last ones leave. */
+void releaseSurplus() {
+    int32_t surplus = activeCars() - amount;
+    for (int32_t i = cars.size() - 1; i >= 0 && surplus > 0; i--) {
+        if (!cars[i].isGivenUp()) {
+            cars[i].giveUp();
+            surplus--;
         }
     }
 }
 
+void tryAgain() {
+    isShort = false;
+    failures = 0;
+}
+
 void change() {
     trail.forget();
+    tryAgain();
     if (!isOn) {
         giveUpAll();
+        endWaiting();
+    } else if (guardCount() == 0) {
+        showHelp("Now get bodyguards: they drive the vehicles.");
     }
+}
+
+void fillCars() {
+    const int32_t missing = bringGuards(amount * ridersPerCar);
+    if (missing == 0) {
+        showProblem("You have enough bodyguards for these vehicles.");
+        return;
+    }
+    char text[64];
+    TextWriter(text).append(missing, missing == 1 ? " bodyguard is coming." : " bodyguards are coming.");
+    showHelp(text);
 }
 
 /* --- Cars from the street ---------------------------------------------------------------------- */
@@ -476,7 +660,7 @@ bool isFreeForConvoy(const Vehicle &vehicle) {
 void addNearestCar() {
     constexpr float nearest = 1.0F; /* metres */
     ConvoyCar *const old = carToReplace();
-    if (cars.isFull()) {
+    if (cars.isFull() || (!old && activeCars() >= amount)) {
         showProblem("The convoy has no room for another vehicle.");
         return;
     }
@@ -497,33 +681,59 @@ void addNearestCar() {
     showHelp("Your bodyguards take this vehicle when you drive.");
 }
 
+/* How far behind the player each one drives. The end of a long line would get lost, so it has smaller gaps. */
+class Line {
+  public:
+    explicit Line(const Vehicle &ofPlayer) : distance_(convoyPlaces::extraLength(modelOfCar(ofPlayer))) {}
+
+    /* For the next car in it. */
+    float next(const ConvoyCar &car) {
+        constexpr int32_t longest = 160; /* metres, without what trucks add */
+        const int32_t gap = spacing * amount > longest ? longest / amount : spacing;
+        distance_ += static_cast<float>(gap) + convoyPlaces::extraLength(modelOfCar(car.vehicle()));
+        return distance_;
+    }
+
+  private:
+    static VehicleModel modelOfCar(const Vehicle &car) { return static_cast<VehicleModel>(car.model()); }
+
+    float distance_;
+};
+
 void think(const Player &player, const Vehicle &vehicle) {
     clean(vehicle);
     if (!isOn) {
         return;
     }
-    if (!vehicle) {
+    releaseSurplus();
+    Line line(vehicle);
+    if (!canBeFollowed(vehicle)) {
+        endWaiting();
         for (ConvoyCar &car : cars) {
-            car.stopNear(player);
+            if (!car.isGivenUp()) {
+                car.stopNear(player, line.next(car));
+            }
         }
         return;
     }
-    eachGuard(giveSeat);
-    for (int32_t i = 0; i < cars.size(); i++) {
-        cars[i].follow(vehicle, i);
+    Chase chase = {.target = vehicle, .isOnGround = isOnGround(vehicle)};
+    giveSeats(chase);
+    for (ConvoyCar &car : cars) {
+        if (!car.isGivenUp()) {
+            car.follow(chase, line.next(car));
+        }
     }
 }
 
 void frame() {
     constexpr uint32_t trailFrames = 5;
     constexpr uint32_t thinkFrames = 30;
-    constexpr float onGround = 3.0F; /* metres */
     if (!isOn && cars.isEmpty()) {
         return;
     }
     const Player player = Player::current();
     const Vehicle vehicle = player.vehicle();
-    if (vehicle && frameNumber() % trailFrames == 0 && vehicle.height() < onGround) {
+    if (vehicle && frameNumber() % trailFrames == 0 && canBeFollowed(vehicle) && isOnGround(vehicle)) {
         trail.follow({.position = vehicle.position(), .forward = vehicle.forward()});
     }
     if (frameNumber() % thinkFrames == 0) {
@@ -533,32 +743,57 @@ void frame() {
 
 void reset() {
     cars.clear();
+    waiting.clear();
     trail.forget();
     isWaiting = false;
+    tryAgain();
 }
 
+/* Takes away its vehicles, but not those from the street. */
+bool stop() {
+    isOn = false;
+    giveUpAll();
+    endWaiting();
+    clean(Player::current().vehicle());
+    return cars.isEmpty() && !isWaiting;
+}
+
+constexpr IntRange amountRange = {.min = 1, .max = mostCars, .step = 1, .initial = 4};
 constexpr IntRange ridersRange = {.min = 1, .max = mostRiders, .step = 1, .initial = 2};
 constexpr IntRange spacingRange = {.min = 5, .max = 40, .step = 5, .initial = 10};
 
 constexpr Setting settings[] = {
     {"convoy", isOn, false},
-    {"convoy_model", model, modelNames, 0},
+    {"convoy_amount", amount, amountRange},
     {"convoy_riders", ridersPerCar, ridersRange},
     {"convoy_spacing", spacing, spacingRange},
     {"convoy_catch_up", catchesUp, true},
 };
 
 constexpr auto convoyNeeds =
-    listOf<vehicleNeeds, Person::enterNeeds, Person::followNeeds, Entity::removeNeeds, Vehicle::seatNeeds,
-           natives::entitySetPosition, menu::natives::pedSeat, menu::natives::pedEnterVehicle,
-           menu::natives::pedLeaveVehicle, menu::natives::pedFollowVehicle, menu::natives::pedDriverSkill>;
+    listOf<vehicleNeeds, Person::enterNeeds, Person::followNeeds, Entity::removeNeeds, Entity::velocityNeeds,
+           Vehicle::seatNeeds, natives::entitySetPosition, menu::natives::pedSeat, menu::natives::pedEnterVehicle,
+           menu::natives::pedLeaveVehicle, followOrder::needs>;
 
 constexpr Item convoyItems[] = {
     Toggle("Follow me in their own vehicles", isOn)
         .onChange(change)
         .needs(needs<convoyNeeds>)
         .about("Your bodyguards drive behind you, and get out when you do"),
-    Choice("What they drive", model, modelNames).partOf(isOn).about("The menu brings these for them"),
+    Number("How many vehicles", amount, amountRange)
+        .foundBy("cars")
+        .partOf(isOn)
+        .onChange(tryAgain)
+        .about("At most; each one needs a bodyguard who drives it"),
+    Submenu("What they drive", convoyModels::page)
+        .foundBy("cars")
+        .partOf(isOn)
+        .shows(convoyModels::write)
+        .about("The menu brings these vehicles for them"),
+    Submenu("Which saved vehicles", garagePage)
+        .partOf([] { return isOn && convoyModels::areSaved(); })
+        .shows(writeGarageSlot)
+        .about("The ones of yours that they drive"),
     Action("Take the nearest empty vehicle", addNearestCar)
         .partOf(isOn)
         .needs(needs<convoyNeeds, nearbyNeeds, Entity::moveNeeds>)
@@ -566,14 +801,17 @@ constexpr Item convoyItems[] = {
     Number("Guards in each vehicle", ridersPerCar, ridersRange)
         .partOf(isOn)
         .about("How many sit in one, with the driver"),
-    Number("Space between vehicles", spacing, spacingRange, " m").partOf(isOn).about("How far apart they drive"),
+    Action("Get enough bodyguards", fillCars)
+        .foundBy("spawn")
+        .partOf(isOn)
+        .needs(needs<newGuardNeeds>)
+        .about("As many come as are missing to fill these vehicles"),
+    Number("Space between vehicles", spacing, spacingRange, " m")
+        .partOf(isOn)
+        .about("How far apart they drive; less when many of them would make too long a line"),
     Toggle("Catch up when they fall behind", catchesUp)
         .partOf(isOn)
         .about("Puts them on the road behind you when they are lost"),
-    Submenu("Which saved vehicles", garagePage)
-        .partOf(isOn)
-        .shows(writeGarageSlot)
-        .about("For Saved vehicles above: which of yours they drive"),
 };
 
 } // namespace
@@ -585,9 +823,19 @@ bool isDrivingInConvoy(const Person &guard) {
 
 bool isInConvoy(const Person &guard) {
     const ConvoyCar *const car = carOf(guard);
-    return car && car->isUsed();
+    return car ? car->isUsed() : waiting.has(guard);
 }
 
-const Feature convoyFeature = {.settings = settings, .init = reset, .frame = frame};
+/* The guards take the new ones as soon as they are out. */
+void renewConvoy() {
+    tryAgain();
+    for (ConvoyCar &car : cars) {
+        if (!car.isGivenUp() && !car.isBorrowed()) {
+            car.giveUp();
+        }
+    }
+}
+
+const Feature convoyFeature = {.settings = settings, .init = reset, .frame = frame, .stop = stop};
 
 const Rows convoyRows = convoyItems;

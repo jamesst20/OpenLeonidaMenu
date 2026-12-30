@@ -26,12 +26,13 @@
  */
 class FakeStreet {
   public:
-    static constexpr int32_t size = 12;
+    static constexpr int32_t size = 40;
     static constexpr int32_t seatCount = 4;
 
     using Entities = ol::test::FakeEntities<size>;
     using Enter = ol::test::Recorded<menu::natives::pedEnterVehicle>;
     using Follow = ol::test::Recorded<menu::natives::pedFollowVehicle>;
+    using OrderState = ol::test::Recorded<menu::natives::pedOrderState>;
     using DriveTo = ol::test::Recorded<menu::natives::pedDriveTo>;
     using DriveAround = ol::test::Recorded<menu::natives::pedDriveAround>;
     using Attack = ol::test::Recorded<ol::natives::pedAttack>;
@@ -42,6 +43,7 @@ class FakeStreet {
         constexpr uint32_t human = 0xf6a70676;
         next = 0;
         carModels.clear();
+        std::memset(archetype, 0, sizeof archetype);
         std::memcpy(archetype, &human, sizeof human);
         positions.clear();
         seated.clear();
@@ -92,6 +94,9 @@ class FakeStreet {
         put(ol::natives::pedIntoVehicle, enter);
         put(menu::natives::pedLeaveVehicle, leave);
         put(menu::natives::pedSeat, answerSeat);
+        put(menu::addresses::vehicleTasks, tasksOf);
+        OrderState::use();
+        vehicleTask.kind = follows;
     }
 
     static ol::Vehicle addCar(const ol::Vec3 &position = ol::fake::playerPosition) {
@@ -116,6 +121,9 @@ class FakeStreet {
         return person(slot);
     }
 
+    /* Everything on the street is of the model that was made last, or of this one. */
+    static void useModel(ol::VehicleModel model) { std::memcpy(archetype + modelField, &model, sizeof model); }
+
     static ol::Person person(int32_t slot) { return ol::Person(Entities::handle(slot)); }
 
     static void place(int32_t slot, const ol::Vec3 &position) {
@@ -136,6 +144,9 @@ class FakeStreet {
 
     static bool isGone(const ol::Entity &entity) { return gone.contains(entity.handle().lo); }
 
+    /* Whether drivers do what they are told. */
+    static void setObedient(bool on) { vehicleTask.kind = on ? follows : standsStill; }
+
     /* How many the street has had. */
     static inline int32_t next;
 
@@ -154,6 +165,23 @@ class FakeStreet {
     static constexpr size_t originField = 0xe8;
     static constexpr size_t modelField = 0x60;
     static constexpr uint32_t nobody = 0x1ffff;
+
+    static constexpr uint32_t follows = 0x1d6;
+    static constexpr uint32_t standsStill = 0x1ff;
+
+    /* What every vehicle does. */
+    struct VehicleTask {
+        uint8_t unknown[0xd0];
+        uint32_t kind;
+    };
+
+    struct VehicleTasks {
+        uint8_t unknown[0x10];
+        int32_t current;
+        uint32_t unused;
+        uint64_t unknown2;
+        const VehicleTask *all[8];
+    };
 
     struct Seat {
         uint64_t car;
@@ -223,6 +251,14 @@ class FakeStreet {
         return reinterpret_cast<uintptr_t>(data);
     }
 
+    static uintptr_t tasksOf(uint32_t /*number*/) {
+        static const VehicleTasks tasks = {
+            .unknown = {}, .current = 0, .unused = 0, .unknown2 = 0, .all = {&vehicleTask}};
+        static const void *data[0x10];
+        data[0xf] = &tasks;
+        return reinterpret_cast<uintptr_t>(data);
+    }
+
     static uintptr_t ridersOf(uint32_t number) {
         static std::array<uint32_t, 16> riders;
         riders.fill(nobody);
@@ -271,6 +307,7 @@ class FakeStreet {
                                              .unknown3 = 0,
                                              .places = &wantedPlace,
                                              .unknown4 = {}};
+    static inline VehicleTask vehicleTask;
     static inline uint32_t outside;
     alignas(8) static inline uint8_t archetype[modelField + sizeof(uint64_t)];
 };
