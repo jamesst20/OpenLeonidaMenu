@@ -149,6 +149,37 @@ TEST(placesUsedLastStandAboveTheKinds) {
     CHECK((placedAt() - first).length() < 0.2F);
 }
 
+/* Which row the position stands for, with the letter of its place, or -1. */
+int32_t rowWithLetter(List<const CatalogEntry> entries) {
+    for (int32_t i = 0; i < entries.size(); i++) {
+        const std::string row = std::to_string(i + 1) + "/" + std::to_string(entries.size());
+        if (test::shows((">" + std::string(1, entries[i].name[0]) + "   " + row + "<").c_str())) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+TEST(showsTheLetterWhileGoingThroughPlaces) {
+    const CatalogGroup *longest = &placeGroups[0][0];
+    for (const CatalogGroup &group : placeGroups[0]) {
+        longest = group.entries.size() > longest->entries.size() ? &group : longest;
+    }
+    start();
+    openTeleport();
+    CHECK(rows::choose("Places"));
+    CHECK(rows::choose("Shops"));
+    CHECK(rows::choose((std::string(longest->name) + " (" + std::to_string(longest->entries.size()) + ")").c_str()));
+    test::frame(buttons::padDown);
+    CHECK_EQUAL(rowWithLetter(longest->entries), -1);
+    for (int32_t i = 0; i < 60; i++) {
+        test::frame(buttons::padDown);
+    }
+    CHECK(rowWithLetter(longest->entries) > 0);
+    test::frame();
+    CHECK_EQUAL(rowWithLetter(longest->entries), -1);
+}
+
 TEST(savesPlaces) {
     start();
     openTeleport();
