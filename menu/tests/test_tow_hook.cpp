@@ -113,3 +113,19 @@ TEST(keepsWhatTheGameChangedOnTheTowHook) {
     drive(load);
     CHECK_EQUAL(get<uint8_t>(hook, explosionField), 1);
 }
+
+TEST(leavesTheHitchToATeleport) {
+    start("tow_hook_holds=1\n");
+    drive(truck);
+    CHECK(Player::teleport({.x = 100.0F}));
+    set<uint8_t>(hitch, staysField, 0); /* the game does it when it unhooks */
+    test::frames(5);
+    CHECK(Player::isTeleporting());
+    CHECK_EQUAL(get<uint8_t>(hitch, staysField), 0);
+    set<uint8_t>(hitch, staysField, 1); /* the teleport gives it back */
+    stopTeleport();
+    test::frames(2);
+    CHECK_EQUAL(get<uint8_t>(hitch, staysField), 1);
+    drive(load);
+    checkIsNormal();
+}

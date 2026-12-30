@@ -66,6 +66,10 @@ void release() {
 }
 
 void frame() {
+    /* A teleport unhooks the trailer, and gives the hitch back as it was. */
+    if (Player::isTeleporting()) {
+        return;
+    }
     const Vehicle vehicle = holdsTow ? Player::current().vehicle() : Vehicle();
     const Towing gear = Towing::of(vehicle);
     if (holder.handle() && (holder != vehicle || held != gear)) {
