@@ -112,7 +112,7 @@ TEST(thinsOutTheTrafficInEveryFrame) {
     openStreets("Traffic & people");
     test::frame();
     CHECK_EQUAL(TrafficDensity::count, 0);
-    CHECK(rows::select("Traffic density (%)"));
+    CHECK(rows::select("Amount of traffic"));
     test::press(buttons::padLeft);
     CHECK_EQUAL(TrafficDensity::args[0].f, 0.8F);
     const int32_t count = TrafficDensity::count;
@@ -124,7 +124,7 @@ TEST(thinsOutTheTrafficInEveryFrame) {
 
 TEST(addsTraffic) {
     openStreets("Traffic & people");
-    CHECK(rows::select("Traffic density (%)"));
+    CHECK(rows::select("Amount of traffic"));
     const int32_t count = TrafficDensity::count;
     test::press(buttons::padRight);
     CHECK_EQUAL(trafficScale, 1.2F);
@@ -149,7 +149,7 @@ TEST(packsTheStreets) {
 TEST(thinsOutThePeople) {
     openStreets("Traffic & people");
     test::press(buttons::circle);
-    CHECK(rows::select("People density (%)"));
+    CHECK(rows::select("Amount of people"));
     CHECK_EQUAL(PeopleDensity::count, 0);
     test::press(buttons::padLeft);
     CHECK_EQUAL(PeopleDensity::args[0].f, 0.8F);
@@ -165,7 +165,7 @@ TEST(thinsOutThePeople) {
 TEST(raisesTheLimitForPeople) {
     openStreets("Traffic & people");
     test::press(buttons::circle);
-    CHECK(rows::select("People density (%)"));
+    CHECK(rows::select("Amount of people"));
     test::press(buttons::padRight);
     CHECK_EQUAL(limitTable.people, 360);
     CHECK_EQUAL(PeopleDensity::args[0].f, 1.2F);
@@ -358,7 +358,7 @@ TEST(changesTheCloudsOfEveryWeather) {
     FakeWeathers::use();
     test::frame();
     CHECK(FakeWeathers::records[1].clouds == FakeWeathers::sets[0]);
-    CHECK(rows::select("Clouds"));
+    CHECK(rows::select("Kind of clouds"));
     test::press(buttons::padRight);
     test::frame();
     for (const auto &record : FakeWeathers::records) {
