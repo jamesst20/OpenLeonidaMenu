@@ -296,7 +296,7 @@ void throwAll() {
     constexpr float speed = 45.0F; /* metres per second */
     constexpr Vec3 upwards = {.z = 3.0F};
     if (floating.isEmpty()) {
-        showProblem("No cars float around you.");
+        showProblem("No vehicles float around you.");
     }
     for (const Entity &vehicle : floating) {
         vehicle.setVelocity((cameraForward() * speed) + upwards);
@@ -382,10 +382,8 @@ constexpr Item walkOnWaterItems[] = {
     Choice("Walk on", walkOn, walkNames)
         .needs(needs<floorNeeds, natives::surfaceHeight>)
         .about("You walk on the water, or in the air at the height where you are now"),
-    Toggle("Magic carpet (air + board)", carpet)
-        .needs(needs<floorNeeds>)
-        .about("You stand on a surfboard and walk through the air"),
-    Toggle("Sink in water (infinite breath)", sinking)
+    Toggle("Magic carpet", carpet).needs(needs<floorNeeds>).about("You stand on a surfboard and walk through the air"),
+    Toggle("Sink in water", sinking)
         .needs(needs<Entity::moveNeeds, menu::natives::pedSwimming, menu::natives::pedMaxBreath, natives::entityHeight,
                      menu::addresses::entityWater, values::entityId>)
         .about("While you swim, you go down to the bottom and walk there; you do not run out of air"),
@@ -395,13 +393,13 @@ constexpr Item walkOnWaterItems[] = {
 };
 
 constexpr Item floatingCarItems[] = {
-    Action("Smash (lift, then slam)", [] { smash.start(); })
+    Action("Smash", [] { smash.start(); })
         .needs(needs<Entity::moveNeeds, nearbyNeeds, natives::entityFreeze, natives::explosion>)
         .about("You rise, crash down and throw away everything within 25 m; on foot only"),
-    Toggle("Psychokinesis (cars float round me)", psychokinesis)
+    Toggle("Vehicles float around me", psychokinesis)
         .needs(floatNeeds)
-        .about("Up to 8 vehicles within 20 m float in a circle around you"),
-    Action("Throw the floating cars", throwAll)
+        .about("Up to 8 vehicles within 20 m circle above the ground around you"),
+    Action("Throw the floating vehicles", throwAll)
         .partOf(psychokinesis)
         .needs(floatNeeds)
         .about("Throws them to where you look and switches the row above off"),

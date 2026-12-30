@@ -100,11 +100,13 @@ constexpr Item forcefieldItems[] = {
         .needs(needs<nearbyNeeds, natives::entitySetVelocity, natives::vehicleExplode, natives::entitySetHealth,
                      natives::explosion>)
         .about("Works on the vehicles and people around you"),
-    Number("Range for vehicles (m)", vehicleRange, vehicleRanges)
+    Number("Range for vehicles", vehicleRange, vehicleRanges, " m")
         .partOf(isForcefieldOn)
-        .about("Parked cars further away than about 20 m do not move"),
-    Number("Range for people (m)", personRange, personRanges).partOf(isForcefieldOn),
-    Number("Push speed (m/s)", pushSpeed, speedRange)
+        .about("Parked vehicles further away than about 20 m do not move"),
+    Number("Range for people", personRange, personRanges, " m")
+        .partOf(isForcefieldOn)
+        .about("How close people have to be to feel it"),
+    Number("Push speed", pushSpeed, speedRange, " m/s")
         .partOf([] {
             return forcefield == static_cast<int32_t>(Force::Push) ||
                    forcefield == static_cast<int32_t>(Force::PushAndDestroy);
