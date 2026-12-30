@@ -1,5 +1,6 @@
 #include "check.hpp"
 #include "fake_keyboard.hpp"
+#include "fake_own_armour.hpp"
 #include "fake_wardrobe.hpp"
 #include "recorded.hpp"
 #include "rows.hpp"
@@ -16,6 +17,7 @@
 /* The Wardrobe Menu, for a man in a town with few shops. */
 
 using namespace ol;
+using test::FakeOwnArmour;
 using test::FakeWardrobe;
 
 namespace {
@@ -25,7 +27,6 @@ enum PieceId : uint32_t {
     Beret = 11,
     Tee = 20,
     Vest = 21,
-    Plates = 22,
     Chinos = 30,
     Shorts = 31,
     Sneakers = 40,
@@ -64,24 +65,49 @@ class Town {
     FakeWardrobe wardrobe;
 };
 
-/* Only who wears body armour has room for some. */
+/* Only who wears body armour has room for some. The shops list another one before the one that the game gives. */
 struct ArmouredTown {
-    ArmouredTown() {
-        wardrobe.sell(Tee, ClothesSlot::TShirts, FakeWardrobe::men);
-        wardrobe.sell(Plates, ClothesSlot::BodyArmour, FakeWardrobe::men);
-        wardrobe.sell(Chinos, ClothesSlot::Trousers, FakeWardrobe::men);
+    static constexpr uint32_t olive = 0x3fc7fc1;
+    static constexpr uint32_t blackForMen = textKeyOf("garment_s01_armortorsomilitary_mr1_000_001");
+    static constexpr uint32_t blackForWomen = textKeyOf("garment_s01_armortorsomilitary_fr1_000_001");
+    static constexpr uint32_t khaki = 0xcf6b169f;
+
+    explicit ArmouredTown(uint32_t wearer = FakeWardrobe::men) {
+        wardrobe.sell(Tee, ClothesSlot::TShirts, wearer);
+        wardrobe.sell(Chinos, ClothesSlot::Trousers, wearer);
+        sellArmour(olive, wearer);
+        sellArmour(khaki, wearer);
+        sellArmour(blackForMen, FakeWardrobe::men);
+        sellArmour(blackForWomen, FakeWardrobe::women);
         wardrobe.wear({Tee, Chinos});
         worn = &wardrobe;
         filled = 0;
         test::put(
             natives::pedMaxArmour, +[](NativeContext *context) {
-                const bool hasArmour = std::ranges::count(worn->worn(), uint32_t{Plates}) > 0;
+                const bool hasArmour = static_cast<bool>(armourOn(*worn));
                 context->result[0].u = hasArmour ? 0x42480000 : 0; /* 50.0 */
             });
         test::put(natives::pedSetArmour, +[](NativeContext * /*context*/) { filled++; });
         test::openMenu();
         rows::choose("Player");
     }
+
+    void sellArmour(uint32_t piece, uint32_t wearer) {
+        wardrobe.sell(piece, ClothesSlot::BodyArmour, wearer);
+        wardrobe.setTagsOf(piece, {FakeOwnArmour::bodyArmourTag});
+    }
+
+    /* Or 0. */
+    static uint32_t armourOn(const FakeWardrobe &wardrobe) {
+        for (const uint32_t piece : wardrobe.worn()) {
+            if (piece == olive || piece == khaki || piece == blackForMen || piece == blackForWomen) {
+                return piece;
+            }
+        }
+        return 0;
+    }
+
+    [[nodiscard]] uint32_t armour() const { return armourOn(wardrobe); }
 
     FakeWardrobe wardrobe;
     static inline const FakeWardrobe *worn = nullptr;
@@ -183,17 +209,69 @@ void waitForChange() {
 TEST(refillsArmourAndPutsSomeOnFirst) {
     test::start();
     const ArmouredTown town;
+    FakeOwnArmour owned(FakeOwnArmour::man);
+    owned.add(ArmouredTown::khaki);
     rows::choose("Refill armour");
     CHECK_EQUAL(ArmouredTown::filled, 0);
     test::frames(40);
-    CHECK(town.wardrobe.worn() == Ids({Tee, Plates, Chinos}));
+    CHECK_EQUAL(town.armour(), ArmouredTown::khaki);
     CHECK_EQUAL(ArmouredTown::filled, 6);
+    CHECK(owned.worn() == Ids({ArmouredTown::khaki}));
 
     rows::choose("Refill armour");
     CHECK_EQUAL(ArmouredTown::filled, 12);
     test::frames(400);
     CHECK_EQUAL(ArmouredTown::filled, 12);
     CHECK_EQUAL(town.wardrobe.drafts, 0);
+    CHECK(owned.pieces() == Ids({ArmouredTown::khaki}));
+}
+
+TEST(givesArmourToWhoOwnsNone) {
+    test::start();
+    const ArmouredTown town(FakeWardrobe::women);
+    const FakeOwnArmour owned(FakeOwnArmour::woman);
+    rows::choose("Refill armour");
+    test::frames(40);
+    CHECK_EQUAL(town.armour(), ArmouredTown::blackForWomen);
+    CHECK(owned.pieces() == Ids({ArmouredTown::blackForWomen}));
+    CHECK(owned.worn() == Ids({ArmouredTown::blackForWomen}));
+}
+
+/* A woman who wears the clothes of a man. */
+TEST(givesNoArmourThatIsNotMadeForTheCharacter) {
+    test::start();
+    const ArmouredTown town;
+    FakeOwnArmour owned(FakeOwnArmour::woman);
+    owned.add(ArmouredTown::blackForWomen);
+    rows::choose("Refill armour");
+    test::frames(40);
+    CHECK_EQUAL(town.armour(), ArmouredTown::blackForMen);
+    CHECK_EQUAL(ArmouredTown::filled, 6);
+    CHECK(owned.pieces() == Ids({ArmouredTown::blackForWomen}));
+    CHECK(owned.worn().empty());
+}
+
+TEST(refillsOtherArmourWithoutChangingIt) {
+    test::start();
+    ArmouredTown town;
+    FakeOwnArmour owned(FakeOwnArmour::man);
+    owned.add(ArmouredTown::blackForMen);
+    town.wardrobe.wear({Tee, Chinos, ArmouredTown::olive});
+    rows::choose("Refill armour");
+    test::frames(40);
+    CHECK_EQUAL(town.armour(), ArmouredTown::olive);
+    CHECK_EQUAL(ArmouredTown::filled, 6);
+    CHECK(owned.worn().empty());
+}
+
+TEST(refillingTellsTheGameThatOwnArmourIsWorn) {
+    test::start();
+    ArmouredTown town;
+    FakeOwnArmour owned(FakeOwnArmour::man);
+    owned.add(ArmouredTown::blackForMen);
+    town.wardrobe.wear({Tee, Chinos, ArmouredTown::blackForMen});
+    rows::choose("Refill armour");
+    CHECK(owned.worn() == Ids({ArmouredTown::blackForMen}));
 }
 
 TEST(picksTheColourOfAHatInPlace) {

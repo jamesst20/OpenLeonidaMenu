@@ -16,14 +16,40 @@ void frame() {
 
 /* --- Armour ---------------------------------------------------------------------------------- */
 
+/* What the game itself gives the two characters. */
+constexpr uint32_t blackVestForMen = textKeyOf("garment_s01_armortorsomilitary_mr1_000_001");
+constexpr uint32_t blackVestForWomen = textKeyOf("garment_s01_armortorsomilitary_fr1_000_001");
+
 Task filling;
 
-/* Puts on the first one that the shops have for the player. */
-bool putOnArmour(const Player &player) {
+/* The game takes off only their own one in its inventory, so everybody who can own one gets it. */
+ClothesPiece armourFor(const Player &player) {
     static ClothesPiece room[1];
-    const Clothes clothes = player.clothes();
-    const List<ClothesPiece> found = clothesFor(ClothesSlot::BodyArmour, clothes.madeFor(), room);
-    return found.size() > 0 && clothes.putOn(found[0]);
+    const OwnArmour own(player);
+    if (const ClothesPiece piece = own.piece()) {
+        return piece;
+    }
+    const MadeFor wearer = player.clothes().madeFor();
+    const ClothesPiece usual = pieceOf(wearer == MadeFor::Women ? blackVestForWomen : blackVestForMen);
+    if (usual && wearer != MadeFor::Anyone) {
+        own.give(usual);
+        return usual;
+    }
+    const List<ClothesPiece> found = clothesFor(ClothesSlot::BodyArmour, wearer, room);
+    return found.size() > 0 ? found[0] : ClothesPiece();
+}
+
+bool putOnArmour(const Player &player) {
+    if (Clothes::isChanging()) {
+        return false;
+    }
+    const ClothesPiece armour = armourFor(player);
+    return armour && player.clothes().putOn(armour);
+}
+
+/* Without this, the game's inventory shows the armour as worn, but does not take it off. */
+void markArmourWorn(const Player &player) {
+    OwnArmour(player).markWorn(player.clothes().pieceIn(ClothesSlot::BodyArmour));
 }
 
 /* The armour is there some frames after the clothes changed. */
@@ -33,7 +59,9 @@ void fillWhenWorn() {
     tries = 0;
     filling.cancel();
     filling = Scheduler::every({.frames = 10}, [] {
-        if (!Clothes::isChanging() && Player::current().refillArmour()) {
+        const Player player = Player::current();
+        if (!Clothes::isChanging() && player.refillArmour()) {
+            markArmourWorn(player);
             filling.cancel();
         } else if (++tries == mostTries) {
             filling.cancel();
@@ -45,6 +73,7 @@ void fillWhenWorn() {
 void refillArmour() {
     const Player player = Player::current();
     if (player.refillArmour()) {
+        markArmourWorn(player);
         return;
     }
     if (putOnArmour(player)) {
@@ -62,7 +91,7 @@ constexpr Item healItems[] = {
     Toggle("God mode", godMode).needs(needs<Entity::invincibleNeeds>).about("Nothing can hurt you"),
     Action("Full heal", [] { Player::current().heal(); }).needs(needs<Person::healthNeeds>).about("Fills your health"),
     Action("Refill armour", refillArmour)
-        .needs(needs<Person::armourNeeds, Clothes::needs>)
+        .needs(needs<Person::armourNeeds, Clothes::needs, OwnArmour::needs>)
         .about("Fills your body armour, and puts one on first if you wear none"),
 };
 
