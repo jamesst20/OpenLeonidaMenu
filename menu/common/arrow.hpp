@@ -15,4 +15,9 @@ enum class Arrow : uint8_t {
 /* Points at it from above, for one frame. Does nothing when it is gone. */
 void showArrow(const ol::Entity &entity, Arrow arrow = Arrow::Chosen);
 
+/* Keeps the arrow of this one above a height in the world, for what is drawn above its head. It stays so until
+ * lowerArrows. */
+void raiseArrow(const ol::Entity &entity, float height);
+void lowerArrows();
+
 inline constexpr auto arrowNeeds = ol::listOf<menu::addresses::markerShow>;

@@ -82,14 +82,27 @@ void drawSkeleton(const Entity &person, uint32_t color, float line) {
     }
 }
 
-void drawHead(const Entity &person, uint32_t color, float line) {
-    constexpr Vec3 toMiddle = {.z = 0.08F}; /* metres; the bone is where the head turns */
-    constexpr Vec3 toTop = {.z = 0.16F};
+float HeadView::heightAt(float y) const {
+    constexpr float most = 4.0F; /* metres; it would have no end for a head that is seen from right above */
+    return height + clamp((top() - y) / metre, 0.0F, most);
+}
+
+bool findHead(const Entity &person, HeadView &head) {
+    constexpr float toMiddle = 0.08F; /* metres; the bone is where the head turns */
+    constexpr float radius = 0.16F;
     Vec3 place;
-    ScreenPoint middle;
-    ScreenPoint top;
-    if (findBone(person, names[Head], place) && findPoint(place + toMiddle, middle) &&
-        findPoint(place + toMiddle + toTop, top)) {
-        drawCircle(middle, middle.y - top.y, color, line);
+    head.hasBone = areKnown(needs<skeletonNeeds>) && findBone(person, names[Head], place);
+    if (!head.hasBone) {
+        place = objectPosition(person.object()) + Vec3{.z = topOfHead - radius - toMiddle};
     }
+    const Vec3 middle = place + Vec3{.z = toMiddle};
+    const Vec3 end = middle + Vec3{.z = radius};
+    ScreenPoint top;
+    if (!findPoint(middle, head.circle.middle) || !findPoint(end, top)) {
+        return false;
+    }
+    head.circle.radius = head.circle.middle.y - top.y;
+    head.metre = head.circle.radius / radius;
+    head.height = end.z;
+    return true;
 }
