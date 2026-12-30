@@ -1,5 +1,6 @@
 #include "about/about.hpp"
 #include "adult/adult.hpp"
+#include "adult/npc_actions.hpp"
 #include "animations/animations.hpp"
 #include "animations/behaviour.hpp"
 #include "animations/expressions.hpp"
@@ -199,6 +200,7 @@ const Feature *const features[] = {
     &particlesFeature,
     &animationsFeature,
     &adultFeature,
+    &npcActionsFeature,
     &behaviourFeature,
     &expressionsFeature,
     &pairedFeature,

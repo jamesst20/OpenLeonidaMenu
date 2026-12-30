@@ -76,4 +76,6 @@ extern const ol::Feature chauffeurFeature;
 /* Clothes and guns: how the guards look */
 extern const Rows guardLookRows;
 void listOutfits(const ol::Page &page); /* for the `opened` of their page */
+void eachChosenGuard(void (*visit)(const ol::Person &guard));
+void showNoChosenGuard();
 extern const ol::Feature guardLooksFeature;

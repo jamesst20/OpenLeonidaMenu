@@ -1,9 +1,11 @@
 #include "rows.hpp"
 #include "self/body_rating.hpp"
 #include "stats/fitness.hpp"
+#include "stats/relationship.hpp"
 
 #include "check.hpp"
 #include "game.hpp"
+#include "recorded.hpp"
 
 #include <algorithm>
 #include <cstring>
@@ -398,6 +400,76 @@ TEST(changesARelationshipThatTheStoryLimits) {
     test::frames(11);
     CHECK_EQUAL(shownTier, 2);
     CHECK_EQUAL(together.isLocked, 1);
+}
+
+TEST(makesIntimacyReadyAndSetsHomeWaypoint) {
+    using ClearCondition = test::Recorded<menu::natives::conditionClear>;
+    using ClearDrunk = test::Recorded<menu::natives::pedClearDrunk>;
+    using Waypoint = test::Recorded<menu::natives::setWaypoint>;
+    using Gain = test::Recorded<menu::natives::relationshipGain>;
+    test::start();
+    together = {.max = 50, .min = 0, .isLocked = 1};
+    points = 20;
+    shownTier = -1;
+    ClearCondition::use();
+    ClearDrunk::use();
+    Waypoint::use();
+    Gain::use();
+    test::put(menu::addresses::relationship, &togetherPointer);
+    test::put(
+        menu::natives::relationshipPoints,
+        +[](NativeContext *context) { context->result[0].f = static_cast<float>(points); });
+    test::put(
+        menu::natives::relationshipSetPoints, +[](NativeContext *context) {
+            const int32_t wanted = firstOf(context);
+            if (together.isLocked == 0 && wanted <= together.max && wanted >= together.min) {
+                points = wanted;
+            }
+        });
+    test::put(
+        menu::natives::relationshipSetTier,
+        +[](NativeContext *context) { shownTier = together.isLocked == 0 ? firstOf(context) : -1; });
+    test::put(menu::natives::relationshipSetMax, +[](NativeContext *context) { together.max = firstOf(context); });
+    test::put(menu::natives::relationshipSetMin, +[](NativeContext *context) { together.min = firstOf(context); });
+    test::put(menu::natives::relationshipState, +[](NativeContext *context) { context->result[0].i = 1; });
+    test::put(
+        menu::natives::conditionActive, +[](NativeContext *context) {
+            const auto hash = static_cast<uint32_t>(context->args[0].u);
+            context->result[0].u = hash == 0x710bcfe7U || hash == 0x954f931dU ? 1 : 0;
+        });
+    test::put(menu::natives::locationClosest, +[](NativeContext *context) { context->result[0].u = 7; });
+    test::put(
+        menu::natives::locationPlace, +[](NativeContext *context) {
+            const Vec3 home = {.x = 120.0F, .y = 340.0F, .z = 12.0F};
+            const Handle packed = __builtin_bit_cast(Handle, home);
+            context->result[0].u = packed.lo;
+            context->result[1].u = packed.hi;
+        });
+    test::put(menu::natives::statModeActive, +[](NativeContext *context) { context->result[0].u = 1; });
+    test::putRest(needs<intimacyNeeds>);
+    test::openMenu();
+    CHECK(rows::choose("Story & progress"));
+    /* First asks Yes/No; No changes nothing. */
+    CHECK(rows::choose("Intimacy ready"));
+    CHECK(test::shows(">Make intimacy ready?<"));
+    CHECK(rows::choose("No"));
+    CHECK_EQUAL(points, 20);
+    CHECK_EQUAL(ClearCondition::count, 0);
+    CHECK_EQUAL(Waypoint::count, 0);
+
+    /* Confirming Yes applies everything and schedules follow-up nudges. */
+    CHECK(rows::choose("Intimacy ready"));
+    CHECK(rows::choose("Yes"));
+    CHECK_EQUAL(points, 100);
+    CHECK_EQUAL(ClearCondition::count, 2);
+    CHECK_EQUAL(ClearDrunk::count, 1);
+    CHECK_EQUAL(Waypoint::count, 1);
+    CHECK(test::game.message.find("BLIP_EMOJI_INTIMACY_ACTION_01_STATIC") != std::string::npos);
+    for (int32_t i = 0; i < 25; i++) {
+        test::game.clock += 100'000;
+        test::frame();
+    }
+    CHECK_EQUAL(Gain::count, 2);
 }
 
 TEST(keepsTheChosenRatingsOfTheBody) {
