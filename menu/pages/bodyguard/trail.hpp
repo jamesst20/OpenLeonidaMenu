@@ -27,10 +27,12 @@ class Trail {
         points_.add(player);
     }
 
-    /* The last place at least that many metres away, or nullptr when the trail is too short. */
-    [[nodiscard]] const Point *behind(const ol::Vec3 &player, float distance) const {
+    /* The last place at least that many metres away for which `isFree` returns true, or nullptr when the trail is too
+     * short. */
+    template <typename Check>
+    [[nodiscard]] const Point *behind(const ol::Vec3 &player, float distance, Check isFree) const {
         for (int32_t i = points_.size() - 1; i >= 0; i--) {
-            if (points_[i].position.distance(player) >= distance) {
+            if (points_[i].position.distance(player) >= distance && isFree(points_[i].position)) {
                 return &points_[i];
             }
         }
@@ -42,5 +44,5 @@ class Trail {
   private:
     [[nodiscard]] const Point &last() const { return points_[points_.size() - 1]; }
 
-    FixedList<Point, 16> points_;
+    FixedList<Point, 32> points_;
 };
