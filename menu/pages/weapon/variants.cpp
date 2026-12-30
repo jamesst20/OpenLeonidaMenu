@@ -2,6 +2,7 @@
 
 #include "common/game_lists.hpp"
 #include "common/natural_order.hpp"
+#include "weapon/weapon_card.hpp"
 
 using namespace ol;
 
@@ -70,12 +71,18 @@ class VariantList {
 
 VariantList list;
 
+/* Some have another magazine than the ordinary gun. */
+void writeFacts(PictureFacts &out, const CatalogEntry &entry) {
+    WeaponCard{.weapon = list.variantOf(entry).weapon}.write(out);
+}
+
 void openGroups(const Page & /*page*/) {
     static Catalog catalog;
     catalog = {
         .groups = list.write(),
         .choose = [](const CatalogEntry &entry) { giveWeapon(list.variantOf(entry)); },
         .needs = needs<Inventory::weaponNeeds, weaponVariantNeeds>,
+        .factsOf = writeFacts,
     };
     catalog.open(variantsPage);
 }
