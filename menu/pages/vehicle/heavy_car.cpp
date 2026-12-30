@@ -6,7 +6,7 @@
 #include "bodyguard/bodyguard.hpp"
 #include "common/entity_data.hpp"
 #include "common/fixed_list.hpp"
-#include "common/vehicle_room.hpp"
+#include "common/vehicle_gap.hpp"
 
 using namespace ol;
 
