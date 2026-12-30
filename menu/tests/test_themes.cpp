@@ -14,7 +14,7 @@ TEST(theThemesOfThePlayerAreInTheSettings) {
     test::openMenu();
     CHECK(rows::choose("Settings"));
     CHECK(rows::select("Theme"));
-    CHECK(test::shows(">Dusk"));
+    CHECK(test::shows(">Dusk Compact"));
     test::press(buttons::padLeft); /* from the first one to the last one */
     CHECK(test::shows(">Beach"));
     CHECK_EQUAL(colorOf(config.theme, ColoredPart::Controls), 0x112233U);
@@ -23,7 +23,7 @@ TEST(theThemesOfThePlayerAreInTheSettings) {
 
     test::openMenu();
     test::press(buttons::square);
-    CHECK(test::shows(">Dusk"));
+    CHECK(test::shows(">Dusk Compact"));
 }
 
 TEST(everyThemeCanBeRead) {
