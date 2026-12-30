@@ -323,7 +323,7 @@ TEST(namesAJumpLikeTheGame) {
     texts.groups[test::FakeTexts::groupOf(heathBank)].put(3, heathBank, texts.plain);
     openTeleport();
     CHECK(rows::choose("Jumps & sights"));
-    CHECK(rows::choose("Base jumps (25)"));
+    CHECK(rows::choose("Base jumps"));
     CHECK(rows::choose("Buffalo (2007)"));
     test::frames(20);
     CHECK_EQUAL(static_cast<int32_t>(placedAt().x), -795);
