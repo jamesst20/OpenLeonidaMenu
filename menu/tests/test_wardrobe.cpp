@@ -730,7 +730,7 @@ TEST(aSavedOutfitOnAHotkeyStaysWithItsSlot) {
     CHECK(test::shows(">Add to: Outfit 2 (for men, 4 pieces)<"));
     CHECK(rows::choose("Hotkey"));
     CHECK(rows::choose("Square"));
-    CHECK(findHotkey(RowPath("clothes_looks/my_outfits/all_saved_outfits/slot_2")) >= 0);
+    CHECK(findHotkey(RowPath("clothes_looks/my_outfits/slot_2")) >= 0);
     test::press(test::openCombo);
     CHECK(!isMenuOpen());
 
