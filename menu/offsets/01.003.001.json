@@ -222,7 +222,6 @@
     "radio_request": { "uid": "0x9d27516d9f8be4f7", "address": "0x6dfe6a0", "note": "the radio that the player hears in a vehicle; what it should do" },
     "headphones_request": { "uid": "0x9204cfc4e4c4bc4b", "address": "0x6e02690", "note": "the same for the radio that the player carries" },
     "radio_station": { "uid": "0x3f95236c1750883b", "address": "0x6df62b0", "note": "place in the list of stations, or 255 when none is on" },
-    "entity_detach": { "uid": "0x4071352c9b321629", "address": "0x6e7cae0", "note": "from what it is attached to: 1, 1" },
     "ped_shift_seat": { "uid": "0x4259bc148557fdf6", "address": "0x705d840", "note": "climbs over to a seat: vehicle, seat" },
     "entity_attached": { "uid": "0x40a63f48119529c5", "address": "0x6e80a70", "note": "whether it is attached to something" },
     "entity_attached_to": { "uid": "0x75a99b7ea928ec77", "address": "0x6e849e0", "note": "what it is attached to" },
