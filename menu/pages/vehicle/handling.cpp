@@ -196,7 +196,7 @@ void copyHandling() {
     if (handlingCopy.isEmpty()) {
         showProblem("This vehicle has no handling to copy.");
     } else {
-        showHelp("Copied. Get in another vehicle and turn on Use copied handling.");
+        showHelp("Copied. Get in another vehicle and switch on Use copied handling.");
     }
 }
 
@@ -289,16 +289,22 @@ constexpr const OffsetId *numberNeeds = needs<handlingNeeds, menu::addresses::ha
                                               menu::addresses::handlingWheels, menu::addresses::handlingBody>;
 
 constexpr Item handlingItems[] = {
-    Number("Engine power", engine, strongRange, "%").needs(numberNeeds),
-    Number("Top speed", topSpeed, speedRange, "%").needs(needs<menu::natives::vehicleTopSpeed>),
-    Number("Brake force", brakes, strongRange, "%").needs(numberNeeds),
-    Number("Handbrake", handbrake, strongRange, "%").needs(numberNeeds),
+    Number("Engine power", engine, strongRange, "%")
+        .needs(numberNeeds)
+        .about("How strong the engine is; 100% is normal"),
+    Number("Top speed", topSpeed, speedRange, "%")
+        .needs(needs<menu::natives::vehicleTopSpeed>)
+        .about("How fast it can go; 100% is normal"),
+    Number("Brakes", brakes, strongRange, "%").needs(numberNeeds).about("How hard the brakes work"),
+    Number("Handbrake", handbrake, strongRange, "%").needs(numberNeeds).about("How hard the handbrake works"),
     Number("Grip", grip, gripRange, "%").needs(numberNeeds).about("How well the tyres hold the road"),
     Number("Slide grip", slideGrip, gripRange, "%")
         .needs(numberNeeds)
-        .about("How well the tyres hold while the car slides; low is good for drifting"),
-    Number("Steering lock", steering, steeringRange, "%").needs(numberNeeds).about("How far the front wheels can turn"),
-    Number("Mass", mass, massRange, "%").needs(numberNeeds).about("A heavy car pushes others away more easily"),
+        .about("How well the tyres hold while the vehicle slides; low is good for drifting"),
+    Number("Steering angle", steering, steeringRange, "%")
+        .needs(numberNeeds)
+        .about("How far the front wheels can turn"),
+    Number("Weight", mass, massRange, "%").needs(numberNeeds).about("A heavy vehicle pushes others away more easily"),
     Action("Copy this vehicle's handling", copyHandling)
         .needs(numberNeeds)
         .about("Remembers how it drives, to use it in another vehicle"),
@@ -306,7 +312,7 @@ constexpr Item handlingItems[] = {
         .onChange(changeUseCopied)
         .needs(numberNeeds)
         .about("Every vehicle you drive gets the grip, brakes and steering you copied"),
-    Action("Reset handling", reset).about("Everything on this page back to 100 %, and Drift mode off"),
+    Action("Reset handling", reset).about("All of these back to 100%, and Drift mode off"),
 };
 
 } // namespace

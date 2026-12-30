@@ -140,7 +140,7 @@ TEST(endsDrivingThroughOthersFromAnEarlierStart) {
 TEST(drivesThroughOthersUntilItIsOff) {
     openMenuInCar();
     CHECK(rows::choose("Boost, jump & fly"));
-    CHECK(rows::choose("No contact (drive through cars)"));
+    CHECK(rows::choose("Drive through vehicles"));
     test::frames(5);
     CHECK(PassThrough::count > 0);
     CHECK_EQUAL(PassThrough::args[0].u, Cars::handle(0).lo);
@@ -153,7 +153,7 @@ TEST(drivesThroughOthersUntilItIsOff) {
     test::put(menu::natives::entityPassThroughNone, +[](NativeContext * /*context*/) { pairs = 0; });
     test::frames(5);
     CHECK(pairs > 0);
-    CHECK(rows::choose("No contact (drive through cars)"));
+    CHECK(rows::choose("Drive through vehicles"));
     test::frames(10);
     CHECK_EQUAL(pairs, 0);
 }

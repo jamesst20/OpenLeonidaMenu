@@ -148,7 +148,7 @@ TEST(holdsTheTrafficAndLetsGo) {
 
 TEST(doesABackflip) {
     openPage(EntityKind::Vehicle, "Vehicles", "Handling & speed");
-    CHECK(rows::select("Trick (in a car, X runs it)"));
+    CHECK(rows::select("Trick"));
     test::press(buttons::padRight);
     CHECK_EQUAL(Spin::count, 0);
     test::press(buttons::cross);
@@ -168,7 +168,7 @@ TEST(staysOnTwoWheels) {
     constexpr int32_t steps = 3;
     openPage(EntityKind::Vehicle, "Vehicles", "Handling & speed");
     drive();
-    CHECK(rows::select("R1 stunt (hold R1)"));
+    CHECK(rows::select("Drive on two wheels"));
     for (int32_t i = 0; i < steps; i++) {
         test::press(buttons::padRight);
     }
@@ -193,7 +193,7 @@ TEST(staysOnTwoWheels) {
 TEST(staysOnTheOtherTwoWheels) {
     openPage(EntityKind::Vehicle, "Vehicles", "Handling & speed");
     drive();
-    CHECK(rows::select("R1 stunt (hold R1)"));
+    CHECK(rows::select("Drive on two wheels"));
     test::press(buttons::padLeft); /* the last one */
     const float level = rollWhileHoldingR1();
     lean(-0.4F, 0.917F);
@@ -208,7 +208,7 @@ TEST(slingsAVehicle) {
     constexpr int32_t enoughFrames = 60;
     openPage(EntityKind::Vehicle, "Vehicles", "Handling & speed");
     drive();
-    CHECK(rows::select("Trick (in a car, X runs it)"));
+    CHECK(rows::select("Trick"));
     test::press(buttons::padLeft); /* the last one */
     test::press(buttons::cross);
     test::frame();
@@ -229,7 +229,7 @@ TEST(limitsTheSpeed) {
             const Vec3 fast = {.y = 50.0F, .z = -1.0F};
             std::memcpy(context->result, &fast, sizeof fast);
         });
-    CHECK(rows::select("Speed limiter (km/h, 0 = off)"));
+    CHECK(rows::select("Speed limiter"));
     test::press(buttons::padRight);
     test::frame();
     const auto limited = SetVelocity::argument<Vec3>(2);

@@ -14,7 +14,8 @@ namespace {
 
 constexpr Part getVehicleParts[] = {
     getVehicleRows,
-    Submenu("When I get one", spawnOptionsPage),
+    Submenu("When I get one", spawnOptionsPage)
+        .about("Sit in it at once, a random colour, and what happens to the one before"),
     deleteSpawnRows,
 };
 Page getVehiclePage = {.title = "Get a vehicle"};
@@ -28,7 +29,7 @@ constexpr Part myVehiclesParts[] = {
     garageRows,
     Section("Personal vehicle"),
     personalVehicleRows,
-    Section("Last car"),
+    Section("Last vehicle"),
     lastCarRows,
 };
 Page myVehiclesPage = {.title = "My vehicles"};
@@ -40,7 +41,11 @@ constexpr Part glowParts[] = {
 Page glowPage = {.title = "Lights & glow", .opened = showNeon, .hasFixedRows = true};
 
 constexpr Part customizeParts[] = {
-    customizeRows, Submenu("Lights & glow", glowPage), Section("License plate"), plateRows, Section("All at once"),
+    customizeRows,
+    Submenu("Lights & glow", glowPage).about("Neon, tyre smoke and a see-through vehicle"),
+    Section("License plate"),
+    plateRows,
+    Section("All at once"),
     maxOutRows,
 };
 Page customizePage = {.title = "Customize"};
@@ -92,18 +97,20 @@ Page towingPage = {.title = "Towing & carrying"};
 constexpr Part vehiclesParts[] = {
     quickFixRows,
     vehicleGodRows,
-    Submenu("Get a vehicle", getVehiclePage),
-    Submenu("My vehicles", myVehiclesPage),
-    Submenu("Customize", customizePage),
-    Submenu("Handling & speed", handlingPage),
-    Submenu("Boost, jump & fly", boostPage),
-    Submenu("Protection", protectionPage),
-    Submenu("Doors, lights & seats", doorsPage),
-    Submenu("Fix & clean", fixPage),
-    Submenu("Driving help", helpPage),
-    Submenu("Weapons & trouble", troublePage),
-    Submenu("Towing & carrying", towingPage),
-    Submenu("Vehicles near me", nearbyVehiclesPage).icon(icons::car),
+    Submenu("Get a vehicle", getVehiclePage).about("Any vehicle of the game, right in front of you"),
+    Submenu("My vehicles", myVehiclesPage).about("Those you own, those you saved, and the last one you drove"),
+    Submenu("Customize", customizePage).about("Parts, paint, wheels, lights and the license plate"),
+    Submenu("Handling & speed", handlingPage).about("Faster, more grip, better brakes, or made to drift"),
+    Submenu("Boost, jump & fly", boostPage).about("Nitro, jumps, tricks, and driving in the air or on water"),
+    Submenu("Protection", protectionPage).about("No dents, no flat tyres, and never out of fuel"),
+    Submenu("Doors, lights & seats", doorsPage).about("Also windows, the engine, the alarm and the siren"),
+    Submenu("Fix & clean", fixPage).about("Repair the engine, fill it up, or wash it"),
+    Submenu("Driving help", helpPage).about("Let the game drive, a speed limiter and a speedometer"),
+    Submenu("Weapons & trouble", troublePage).about("Shoot from your vehicle, push others away, or break it"),
+    Submenu("Towing & carrying", towingPage).about("Trailers, and a vehicle that comes along with yours"),
+    Submenu("Vehicles near me", nearbyVehiclesPage)
+        .icon(icons::car)
+        .about("Stop them, repaint them, blow them up and more"),
 };
 
 } // namespace

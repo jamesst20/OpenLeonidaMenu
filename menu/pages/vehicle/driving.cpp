@@ -1,5 +1,6 @@
 #include "vehicle/vehicle.hpp"
 
+#include "common/lowest_is.hpp"
 #include "vehicle/crowd.hpp"
 #include "vehicle/diving.hpp"
 #include "vehicle/handling.hpp"
@@ -230,63 +231,71 @@ const Setting settings[] = {
 constexpr const OffsetId *speedNeeds = needs<Entity::velocityNeeds>;
 
 constexpr Item speedItems[] = {
-    Toggle("No speed cap (over 335 mph)", noSpeedCap)
+    Toggle("No speed limit", noSpeedCap)
         .needs(needs<handlingNeeds>)
-        .about("Takes away the limit of the game; you still need the power"),
-    Number("R2 boost to (km/h, 0 = off)", throttleSpeed, throttleRange)
+        .about("Goes over the 540 km/h (335 mph) that the game allows, if there is enough power"),
+    Number("Boost up to", throttleSpeed, throttleRange, " km/h")
+        .shows(lowestIs<"Off">)
         .needs(speedNeeds)
         .about("Hold R2 to get faster than the engine alone, up to this speed"),
 };
 
 constexpr Item stickToGroundItems[] = {
-    Toggle("Stick to ground", stickToGround).needs(speedNeeds).about("Pushes the car down when it leaves the road"),
+    Toggle("Stick to the ground", stickToGround)
+        .needs(speedNeeds)
+        .about("Pushes the vehicle down when it leaves the road"),
 };
 
 constexpr Item boostItems[] = {
-    Toggle("Nitro (fire with L3)", nitro).needs(speedNeeds).about("Lasts 4 seconds, and is full again after 12"),
+    Toggle("Nitro", nitro).needs(speedNeeds).about("L3 fires it for 4 seconds; it is full again after 12"),
     Toggle("Infinite nitro", endlessNitro)
         .needs(speedNeeds)
-        .about("Hold L3 for as long as you like; the car's own nitrous stays full too"),
+        .about("Hold L3 for as long as you like; the vehicle's own nitrous stays full too"),
     Action("Boost now", boost).needs(speedNeeds).about("One push forward"),
-    Toggle("Jump (L3)", jump).needs(speedNeeds).about("Works while the wheels are on the ground"),
-    Toggle("Flying car (hold R1)", flying).needs(speedNeeds).about("The car flies to where the camera looks"),
-    Number("Flying top speed", flyingSpeed, flyingRange, " km/h").partOf(flying).needs(speedNeeds),
-    Number("Lift car (m)", lift, liftRange)
+    Toggle("Jump", jump).needs(speedNeeds).about("Press L3 while the wheels are on the ground"),
+    Toggle("Flying vehicle", flying).needs(speedNeeds).about("Hold R1 to fly where the camera looks"),
+    Number("Flying top speed", flyingSpeed, flyingRange, " km/h")
+        .partOf(flying)
+        .needs(speedNeeds)
+        .about("How fast it flies"),
+    Number("Height in the air", lift, liftRange, " m")
         .partOf(airDrive)
-        .about("For Drive in air: how many metres above where you started"),
-    Toggle("Drive in air", airDrive)
+        .about("For Drive in the air: how far above the place where you started"),
+    Toggle("Drive in the air", airDrive)
         .needs(needs<Entity::velocityNeeds, natives::entitySpin>)
-        .about("The car stays at its height; R2 and L2 drive, the left stick turns"),
+        .about("The vehicle stays at its height; R2 and L2 drive, the left stick turns"),
     Toggle("Drive on water", waterDrive)
         .needs(needs<Entity::velocityNeeds, natives::entitySpin, natives::surfaceHeight>)
-        .about("The car floats; R2 and L2 drive, the left stick turns"),
+        .about("The vehicle floats; R2 and L2 drive, the left stick turns"),
     Toggle("Drive under water", seaFloorDrive)
         .needs(needs<divingNeeds>)
-        .about("The car drives on the bottom, and you do not run out of air"),
-    Choice("Car gravity", gravityChoice, gravityNames)
+        .about("The vehicle drives on the bottom, and you do not run out of air"),
+    Choice("Vehicle gravity", gravityChoice, gravityNames)
         .needs(speedNeeds)
-        .about("How fast your car falls when it is in the air"),
-    Toggle("Slow-mo jumps", slowJumps)
+        .about("How fast your vehicle falls when it is in the air"),
+    Toggle("Slow motion jumps", slowJumps)
         .needs(needs<World::slowMotionNeeds, natives::entityHeight>)
-        .about("Slows the game down while your car is in the air"),
+        .about("Slows the game down while your vehicle is in the air"),
 };
 
 constexpr Item speedometerItems[] = {
-    Choice("Speedometer", speedometer::unit, speedometer::unitNames).needs(needs<natives::entityVelocity>),
-    Choice("Speedometer position", speedometer::place, speedometer::placeNames).partOf([] {
-        return speedometer::unit != 0;
-    }),
-    Number("Speedometer height", speedometer::height, speedometer::heights).partOf([] {
-        return speedometer::unit != 0;
-    }),
+    Choice("Speedometer", speedometer::unit, speedometer::unitNames)
+        .needs(needs<natives::entityVelocity>)
+        .about("Shows how fast you drive on the screen"),
+    Choice("Speedometer position", speedometer::place, speedometer::placeNames)
+        .partOf([] { return speedometer::unit != 0; })
+        .about("Where on the screen it stands"),
+    Number("Speedometer height", speedometer::height, speedometer::heights)
+        .partOf([] { return speedometer::unit != 0; })
+        .about("Moves it up or down from there"),
 };
 
 constexpr Item crowdItems[] = {
-    Toggle("No contact (drive through cars)", crowd::noContact).needs(needs<noContactNeeds>),
-    Toggle("Magnet mode", crowd::magnet).needs(needs<crowdNeeds>).about("Vehicles within 50 m come to your car"),
-    Toggle("Pinball mode", crowd::pinball)
-        .needs(needs<crowdNeeds>)
-        .about("Vehicles near you bounce away while you drive"),
+    Toggle("Drive through vehicles", crowd::noContact)
+        .needs(needs<noContactNeeds>)
+        .about("You do not crash into other vehicles, but pass through them"),
+    Toggle("Magnet", crowd::magnet).needs(needs<crowdNeeds>).about("Vehicles within 50 m come to yours"),
+    Toggle("Pinball", crowd::pinball).needs(needs<crowdNeeds>).about("Vehicles near you bounce away while you drive"),
 };
 
 } // namespace
