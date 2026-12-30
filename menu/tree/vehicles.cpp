@@ -20,19 +20,10 @@ constexpr Part getVehicleParts[] = {
 };
 Page getVehiclePage = {.title = "Get a vehicle"};
 
-constexpr Part myVehiclesParts[] = {
-    Submenu("Owned in the game", ownedVehiclesPage)
-        .needs(needs<ownedVehiclesNeeds, Player::teleportNeeds, nearbyNeeds, bringVehicleNeeds>)
-        .about("The vehicles that your phone lists"),
-    deliveryRows,
-    Section("Saved with this menu"),
-    garageRows,
-    Section("Personal vehicle"),
-    personalVehicleRows,
-    Section("Last vehicle"),
-    lastCarRows,
+constexpr Part personalVehiclesParts[] = {
+    savedVehicleRows, Section("Marked on the map"), personalVehicleRows, Section("Last vehicle"), lastCarRows,
 };
-Page myVehiclesPage = {.title = "My vehicles"};
+Page personalVehiclesPage = {.title = "Personal vehicles"};
 
 constexpr Part glowParts[] = {
     neonRows,
@@ -97,10 +88,17 @@ Page towingPage = {.title = "Towing & carrying"};
 constexpr Part vehiclesParts[] = {
     quickFixRows,
     vehicleGodRows,
+    deliveryRows,
     Submenu("Get a vehicle", getVehiclePage)
         .foundBy("spawn cars")
         .about("Any vehicle of the game, right in front of you"),
-    Submenu("My vehicles", myVehiclesPage).about("Those you own, those you saved, and the last one you drove"),
+    Submenu("Garage", ownedVehiclesPage)
+        .foundBy("my owned cars")
+        .needs(needs<ownedVehiclesNeeds, Player::teleportNeeds, nearbyNeeds, bringVehicleNeeds>)
+        .about("The vehicles you own in the game, as your phone lists them"),
+    Submenu("Personal vehicles", personalVehiclesPage)
+        .foundBy("my cars")
+        .about("Those you saved with this menu, the one marked on the map and the last one you drove"),
     Submenu("Customize", customizePage).about("Parts, paint, wheels, lights and the license plate"),
     Submenu("Handling & speed", handlingPage).about("Faster, more grip, better brakes, or made to drift"),
     Submenu("Boost, jump & fly", boostPage).about("Nitro, jumps, tricks, and driving in the air or on water"),
@@ -124,7 +122,7 @@ namespace {
 
 constexpr ArrangedPage pages[] = {
     {getVehiclePage, getVehicleParts},
-    {myVehiclesPage, myVehiclesParts},
+    {personalVehiclesPage, personalVehiclesParts},
     {glowPage, glowParts},
     {customizePage, customizeParts},
     {handlingPage, handlingParts},
