@@ -183,7 +183,7 @@ constexpr CarWeapon weapons[] = {
 
 int32_t weapon;
 const char *const weaponNames[] = {
-    "Off", "Machine gun", "Grenade", "Rocket", "Molotov", "Flare", "Bombs (in the air)", nullptr,
+    "Off", "Machine gun", "Grenade", "Rocket", "Molotov", "Flare", "Bombs", nullptr,
 };
 static_assert(count(weaponNames) == count(weapons) + 2, "one name for each weapon");
 

@@ -56,7 +56,7 @@ TEST(partsOfACarShowTheirColour) {
     test::press(buttons::circle);
     test::press(buttons::circle);
 
-    rows::choose("Lights & Windows");
+    rows::choose("Lights & windows");
     rows::select("Front neon");
     CHECK_EQUAL(selectedSample(), noColor);
     CHECK_EQUAL(nextSample(), 0xff0101U);

@@ -96,7 +96,7 @@ void spawned(const Vehicle &vehicle, VehicleResult result) {
 
 void deleteLast() {
     if (!lastSpawned.remove()) {
-        showProblem("Nothing to delete, or you are in it.");
+        showProblem("There is nothing to remove, or you are in it.");
     }
 }
 
@@ -131,23 +131,22 @@ void openGroups(const Page & /*page*/) {
 }
 
 constexpr Item optionItems[] = {
-    Toggle("Spawn inside", spawnInside).about("You sit in every vehicle that you spawn"),
-    Toggle("Aircraft spawn in the air", spawnInAir)
+    Toggle("Put me in it", spawnInside).about("You sit in every vehicle that you get"),
+    Toggle("Aircraft start in the air", spawnInAir)
         .needs(needs<natives::entitySetVelocity, natives::vehicleKeepEngine, natives::vehicleStartEngine>)
-        .about("They start 100 m up and already fly; needs Spawn inside"),
-    Toggle("Delete previous spawn", deletePrevious)
-        .about("The last vehicle you spawned goes away when you spawn a new one"),
-    Toggle("Random style", randomStyle)
+        .about("They start 100 m up and already fly; needs Put me in it"),
+    Toggle("Remove the one before", deletePrevious).about("The last vehicle you got goes away when you get a new one"),
+    Toggle("Random colour", randomStyle)
         .needs(needs<Vehicle::partNeeds>)
-        .about("Every vehicle you spawn gets a random colour"),
-    Toggle("Spawn customised", customised)
+        .about("Every vehicle you get has a random colour"),
+    Toggle("Random parts", customised)
         .needs(needs<Vehicle::partNeeds>)
-        .about("With random parts, a random colour and the best performance"),
-    Toggle("Clean cars", isClean).about("No dirt, rust or company logos; ready-made versions keep theirs"),
+        .about("Also a random colour and the best performance"),
+    Toggle("Clean vehicles", isClean).about("No dirt, rust or company logos; ready-made versions keep theirs"),
 };
 
 constexpr Item deleteSpawnItems[] = {
-    Action("Delete last spawned", deleteLast).needs(needs<Entity::removeNeeds>).about("Not while you sit in it"),
+    Action("Remove the last one I got", deleteLast).needs(needs<Entity::removeNeeds>).about("Not while you sit in it"),
 };
 
 } // namespace

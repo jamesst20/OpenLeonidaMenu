@@ -183,7 +183,7 @@ constexpr Group paintGroup = {.name = "Garage paints", .icon = icons::brush, .sl
 constexpr Group groups[] = {
     {.name = "Wheels", .icon = icons::carGear, .slots = wheels},
     {.name = "Bodywork", .icon = icons::wrenchDouble, .slots = body},
-    {.name = "Lights & Windows", .icon = icons::battery, .slots = lights},
+    {.name = "Lights & windows", .icon = icons::battery, .slots = lights},
     {.name = "Cosmetics", .icon = icons::brush, .slots = cosmetics},
     {.name = "Performance", .icon = icons::engine, .slots = performance},
     {.name = "Interior", .icon = icons::carKey, .slots = interior},
@@ -773,9 +773,9 @@ List<const Item> writeGroups() {
     int32_t used = 0;
     if (writeStyles().size() > 0) {
         stylesPage = {.title = "Styles", .items = {styleItems, 1}, .opened = openStyles};
-        groupItems[used++] = Submenu("Styles (whole car)", stylesPage)
+        groupItems[used++] = Submenu("Styles", stylesPage)
                                  .icon(icons::carSport)
-                                 .about("Complete looks of the game for this vehicle; other parts come off");
+                                 .about("Complete looks of the game for the whole vehicle; other parts come off");
     }
     for (int32_t i = 0; i < count(groups); i++) {
         if (garage.offers(groups[i])) {

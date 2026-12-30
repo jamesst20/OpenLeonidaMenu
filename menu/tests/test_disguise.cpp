@@ -201,7 +201,7 @@ TEST(movesTheDisguise) {
     openVehicles();
     test::press(buttons::padRight);
     drive(driven);
-    CHECK(rows::select("Disguise height (cm)"));
+    CHECK(rows::select("Disguise height"));
     test::press(buttons::padRight);
     test::frames(1);
     CHECK_EQUAL(Detach::count, 1);
