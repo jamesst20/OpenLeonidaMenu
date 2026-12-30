@@ -6,7 +6,7 @@
 
 /* Vehicles that the player saved, with everything they wear. */
 extern const Rows garageRows;
-extern const ol::Page garagePage; /* with only these rows */
+extern const ol::Page garagePage; /* to choose those of the convoy */
 extern const ol::Feature garageFeature;
 
 /* A saved vehicle, and what it wears. */
