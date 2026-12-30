@@ -1,7 +1,7 @@
 #include "self/shelf.hpp"
 
 #include "common/natural_order.hpp"
-#include "self/dresser.hpp"
+#include "self/fitting.hpp"
 
 using namespace ol;
 
@@ -88,15 +88,15 @@ List<const Item> Shelf::rows(ClothesSlot emptied) {
     return {items_, garments_.size() + (emptied != ClothesSlot::None ? 1 : 0)};
 }
 
-/* Marks what the player wears, and shows its colour first. */
+/* Marks what is worn, and shows its colour first. */
 void Shelf::writeRows(bool showsWorn) {
     int32_t used = 0;
     if (emptied_ != ClothesSlot::None) {
         const Item none = Action("None", [] {
-                              dresser.takeOff(shelf.emptied_);
+                              fitting::takeOff({.slot = shelf.emptied_});
                               shelf.writeRows(false);
                           }).needs(needs<Clothes::needs>);
-        items_[used++] = dresser.pieceIn(emptied_) ? none : none.icon(icons::check, colors::green);
+        items_[used++] = fitting::pieceIn(emptied_) ? none : none.icon(icons::check, colors::green);
     }
     ClothesPiece worn;
     for (Garment &garment : garments_) {
@@ -104,7 +104,7 @@ void Shelf::writeRows(bool showsWorn) {
         for (int32_t i = 0; i < garment.count; i++) {
             const ClothesPiece &piece = pieces_[garment.first + i];
             if (piece.slot != worn.slot) {
-                worn = dresser.pieceIn(piece.slot);
+                worn = fitting::pieceIn(piece.slot);
                 worn.slot = piece.slot;
             }
             if (piece == worn) {
@@ -127,12 +127,12 @@ bool Shelf::canBeTakenOff(const ClothesPiece &piece) const {
     return piece.slot == emptied_ || tattooAreaOf(piece) != TattooArea::None;
 }
 
-/* Puts it on, or takes it off when the player wears it already. */
+/* Puts it on, or takes it off when it is worn already. */
 void Shelf::choose(const Item &item) {
     const auto &garment = item.context<Garment>();
     const ClothesPiece &chosen = shelf.chosenOf(garment);
-    if (dresser.pieceIn(chosen.slot) == chosen && shelf.canBeTakenOff(chosen)) {
-        dresser.takeOff(chosen.slot);
+    if (fitting::pieceIn(chosen.slot) == chosen && shelf.canBeTakenOff(chosen)) {
+        fitting::takeOff(chosen);
         shelf.writeRows(false);
     } else {
         putOn(garment);
@@ -141,18 +141,18 @@ void Shelf::choose(const Item &item) {
 
 void Shelf::putOn(const Garment &garment) {
     const ClothesPiece &chosen = shelf.chosenOf(garment);
-    dresser.putOn(chosen);
+    fitting::putOn(chosen);
     if (const char *colour = colourOf(chosen)) {
         showHelp(colour);
     }
     shelf.writeRows(false);
 }
 
-/* What the player wears changes at once. For the others, this only tells the colour. */
+/* What is worn changes at once. For the others, this only tells the colour. */
 void Shelf::changeColour(const Item &item) {
     const auto &garment = item.context<Garment>();
     const ClothesPiece &chosen = shelf.chosenOf(garment);
-    const ClothesPiece worn = dresser.pieceIn(chosen.slot);
+    const ClothesPiece worn = fitting::pieceIn(chosen.slot);
     for (int32_t i = 0; i < garment.count; i++) {
         if (worn && shelf.pieces_[garment.first + i] == worn) {
             putOn(garment);
@@ -179,6 +179,6 @@ Texture Shelf::pictureOf(const Item &item) {
 void Shelf::takeOff(const Item &item) {
     const auto &garment = item.context<Garment>();
     for (int32_t i = 0; i < garment.count; i++) {
-        dresser.takeOff(shelf.pieces_[garment.first + i].slot);
+        fitting::takeOff(shelf.pieces_[garment.first + i]);
     }
 }
