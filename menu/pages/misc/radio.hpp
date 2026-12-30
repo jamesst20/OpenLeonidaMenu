@@ -19,6 +19,12 @@ uintptr_t stationData(StationId station);
  * one that is on it. */
 bool setOnTheWheel(StationId station, bool isShown);
 
+/* Stations stand on the wheel by this number, the lowest first. Returns the one from before. */
+uint32_t moveOnTheWheel(StationId station, uint32_t order);
+
+/* The texts of the game with the names of the stations. */
+ol::TextFile stationTexts();
+
 /* The number that the sounds of a station have, or 0. */
 uint16_t soundNumberOf(StationId station);
 
