@@ -328,7 +328,10 @@ constexpr const OffsetId *holeNeeds =
     needs<nearbyNeeds, Entity::velocityNeeds, menu::addresses::entityAttachment, menu::natives::entityWake>;
 
 constexpr Item gravityItems[] = {
-    Toggle("No gravity", noGravity).needs(moveNeeds).about("Vehicles within 60 m float a few metres above the ground"),
+    Toggle("No gravity", noGravity)
+        .foundBy("zero")
+        .needs(moveNeeds)
+        .about("Vehicles within 60 m float a few metres above the ground"),
     Toggle("Bouncy vehicles", bouncy).needs(moveNeeds).about("Vehicles within 60 m, and yours, bounce like a ball"),
     Number("Bounce strength", bounce, bounceRange, "%").partOf(bouncy).needs(moveNeeds).about("How high they bounce"),
 };

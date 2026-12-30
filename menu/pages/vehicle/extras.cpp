@@ -212,9 +212,11 @@ constexpr auto seatNeeds = listOf<menu::natives::pedSeat, Vehicle::seatNeeds>;
 
 constexpr Item lastCarItems[] = {
     Action("Bring my last vehicle", bringVehicle)
+        .foundBy("car come")
         .needs(needs<natives::entityMove, natives::vehicleOnGround, addresses::entityObject>)
         .about("Puts the last vehicle you used in front of you; on foot only"),
     Action("Copy my last vehicle", clone)
+        .foundBy("clone car")
         .needs(needs<vehicleNeeds>)
         .about("A new one of the same model, without its paint and parts"),
 };
@@ -246,6 +248,7 @@ constexpr Item stuntItems[] = {
         .needs(moveNeeds)
         .about("Cross does it with the vehicle you are in; Slingshot pulls it back, then shoots it forward"),
     Choice("Drive on two wheels", stunts::balance, stunts::balanceNames)
+        .foundBy("stunt")
         .needs(moveNeeds)
         .about("Keeps your vehicle on two wheels as long as you hold R1"),
     Toggle("Hydraulics", gadgets::hydraulics)
@@ -268,6 +271,7 @@ constexpr Item seatItems[] = {
 
 constexpr Item drivingHelpItems[] = {
     Toggle("Drive me to waypoint", gadgets::autoDrive)
+        .foundBy("auto autopilot car")
         .onChange(gadgets::changeAutoDrive)
         .needs(
             needs<menu::natives::pedDriveTo, natives::pedStopTasks, menu::natives::pedSeat, menu::addresses::waypoint>)
@@ -280,6 +284,7 @@ constexpr Item drivingHelpItems[] = {
 
 constexpr Item carWeaponItems[] = {
     Choice("Vehicle weapons", carWeapons::weapon, carWeapons::weaponNames)
+        .foundBy("car")
         .needs(needs<carWeapons::needed>)
         .about("Hold R3 to fire while you drive; bombs need a height of 20 m"),
     Toggle("Collision bomb", crowd::collisionBomb)
@@ -289,24 +294,29 @@ constexpr Item carWeaponItems[] = {
 
 constexpr Item troubleItems[] = {
     Toggle("Freeze vehicle", frozen)
+        .foundBy("car")
         .needs(needs<natives::entityFreeze, natives::entityMove, natives::entitySpin, Entity::velocityNeeds>)
         .about("Your vehicle does not move until you switch this off"),
     Toggle("Vehicle on fire", burning)
+        .foundBy("car burn")
         .needs(needs<menu::natives::entityBurn, menu::natives::entityStopBurning>)
         .about("Switching it off puts the fire out"),
 };
 
 constexpr Item breakVehicleItems[] = {
     Action("Break the engine", killEngine)
+        .foundBy("kill")
         .needs(needs<natives::vehicleSetEngineHealth>)
         .about("It stops until you repair the vehicle"),
     Action("Empty the tank", [] { Player::current().lastVehicle().setFuel(0.0F); })
+        .foundBy("fuel gas")
         .needs(needs<natives::vehicleSetFuel>)
         .about("Leaves no fuel or charge"),
     Action("Burst the tyres", [] { devices::burstTyres(Player::current().lastVehicle()); })
         .needs(needs<menu::natives::vehicleBreak>)
         .about("All of them at once"),
     Action("Wreck the body", [] { devices::wreckBody(Player::current().lastVehicle()); })
+        .foundBy("destroy")
         .needs(needs<menu::natives::vehicleBreak>)
         .about("It still drives, but looks like after a bad crash"),
     Action("Explode", [] { Player::current().lastVehicle().explode(); })

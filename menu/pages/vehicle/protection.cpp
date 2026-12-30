@@ -76,6 +76,7 @@ constexpr Item items[] = {
         .needs(needs<natives::vehicleSetFuel>)
         .about("The tank or charge never gets empty"),
     Toggle("Flip upright by itself", autoFlip)
+        .foundBy("auto")
         .needs(needs<uprightNeeds>)
         .about("Puts your vehicle on its wheels when it lies on its side or roof"),
     Section("When you get in a vehicle"),
@@ -92,6 +93,7 @@ constexpr Item items[] = {
 
 constexpr Item stealItems[] = {
     Toggle("Steal locked vehicles", opensLocked)
+        .foundBy("cars")
         .needs(needs<openNeeds>)
         .about("Locked vehicles within 12 m open for you; Off locks them again"),
     Toggle("No police tracker", noTracker)
@@ -110,6 +112,7 @@ constexpr Item vehicleGodItems[] = {
 
 constexpr Item carForcefieldItems[] = {
     Toggle("Vehicle forcefield", crowd::forcefield)
+        .foundBy("car force field")
         .needs(needs<crowdNeeds>)
         .about("Vehicles in front of you fly out of the way while you drive"),
 };

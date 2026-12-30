@@ -105,6 +105,7 @@ constexpr Item bulletItems[] = {
         .withoutPosition()
         .about("How big the explosions of your shots are"),
     Toggle("Fire bullets", fire)
+        .foundBy("ammo")
         .needs(needs<shotNeeds, natives::pedExplosion>)
         .about("Starts a fire where you hit, but not close to you"),
     Toggle("Forcefield bullets", pushing)

@@ -90,6 +90,7 @@ void openGroups(const Page & /*page*/) {
 constexpr Item animalItems[] = {
     Choice("Animal", animal, animalNames).about("The kind of animal for the rows below"),
     Action("Get a random one", [] { spawnPed(randomAnimal()); })
+        .foundBy("spawn")
         .needs(needs<personNeeds>)
         .about("Any animal of this kind, in front of you"),
     Toggle("Rain animals", isRaining).needs(needs<personNeeds>).about("They fall from the sky around you"),

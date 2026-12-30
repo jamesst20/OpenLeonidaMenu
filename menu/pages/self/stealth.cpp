@@ -58,6 +58,7 @@ constexpr Item invisibleItems[] = {
         .needs(alphaNeeds)
         .about("Only changes how you look; use Incognito mode so that nobody notices you"),
     Number("How visible", visibility, visibilityRange, "%")
+        .foundBy("alpha invisibility transparent")
         .partOf(invisible)
         .needs(alphaNeeds)
         .about("How much of you can still be seen; 0% is nothing"),
