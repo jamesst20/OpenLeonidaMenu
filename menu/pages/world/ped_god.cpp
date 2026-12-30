@@ -1,9 +1,7 @@
 #include "world/world.hpp"
 
-#include "common/entity_box.hpp"
-#include "common/entity_name.hpp"
 #include "common/fight.hpp"
-#include "common/fixed_list.hpp"
+#include "common/near_list.hpp"
 
 using namespace ol;
 
@@ -49,95 +47,46 @@ void frame() {
 
 /* --- One by one ------------------------------------------------------------------------------ */
 
-/* The people who were near when the page was opened, the nearest first. */
-class Picker {
-  public:
-    void collect();
-
-    /* While the cursor is on somebody, the player sees who it is. */
-    void markSelected() const {
-        constexpr uint32_t color = 0xFFC83C;
-        constexpr float line = 6.0F;
-        const Item *const selected = selectedItem();
-        for (int32_t i = 0; i < near_.size(); i++) {
-            ScreenBox box;
-            if (selected == &items_[i + 1] && near_[i].person && findOnScreen(near_[i].person, box)) {
-                drawOutline(box, color, line);
-            }
-        }
-    }
-
-  private:
-    static constexpr int32_t most = 24;
-
-    struct Near {
-        Entity person;
-        float distance = 0.0F;
-        bool isPicked = false;
-        char name[48] = {};
-    };
-
-    void add(const Person &person) {
-        const float distance = objectPosition(person.object()).distance(Player::current().position());
-        int32_t place = near_.size();
-        while (place > 0 && near_[place - 1].distance > distance) {
-            place--;
-        }
-        if (near_.isFull() && place < most) {
-            near_.remove(most - 1);
-        }
-        near_.insert(place, {.person = person, .distance = distance, .isPicked = picked.has(person)});
-    }
-
-    static void pick(const Item &item);
-
-    FixedList<Near, most> near_;
-    Item items_[most + 1];
-};
-
-Picker picker;
-
 constexpr auto protectNeeds = listOf<nearbyNeeds, natives::entityInvincible, natives::pedKeepSeat>;
 
 constexpr const OffsetId *pickNeeds = needs<protectNeeds, screenBoxNeeds>;
 
-Page pickPage = {
-    .title = "Pick nearby peds",
-    .opened = [](const Page & /*page*/) { picker.collect(); },
-};
+NearList list;
 
-void Picker::collect() {
-    near_.clear();
-    eachNear(EntityKind::Person, radius, [](const Entity &entity) {
-        const Person person = entity.asPerson();
-        if (person.isOut() && person.isAlive()) {
-            picker.add(person);
-        }
-    });
-    items_[0] = Action("Look again", [] { picker.collect(); }).needs(pickNeeds);
-    for (int32_t i = 0; i < near_.size(); i++) {
-        Near &near = near_[i];
-        TextWriter name(near.name);
-        writeEntityName(name, near.person);
-        name.append(" (", static_cast<int32_t>(near.distance), " m)");
-        items_[i + 1] = Toggle(near.name, near.isPicked).onChange(pick).with(&near).needs(pickNeeds);
-    }
-    pickPage.items = {items_, near_.size() + 1};
-}
-
-void Picker::pick(const Item &item) {
-    const auto &near = item.context<Near>();
+void pick(const Item &item) {
+    const auto &row = item.context<NearList::Row>();
     for (int32_t i = picked.size() - 1; i >= 0; i--) {
-        if (!picked[i] || picked[i] == near.person) {
+        if (!picked[i] || picked[i] == row.entity) {
             picked.remove(i);
         }
     }
-    if (near.isPicked && !picked.add(near.person)) {
+    if (row.isOn && !picked.add(row.entity)) {
         item.toggle() = false;
         showHelp("That is as many as it can protect one by one.");
-    } else if (near.person) {
-        protect(near.person, isChosen(near.person));
+    } else if (row.entity) {
+        protect(row.entity, isChosen(row.entity));
     }
+}
+
+void openPicker(const Page &page);
+
+Page pickPage = {.title = "Pick nearby peds", .opened = openPicker};
+
+void openPicker(const Page & /*page*/) {
+    list.open(pickPage, {
+                            .kind = EntityKind::Person,
+                            .radius = radius,
+                            .isWanted =
+                                [](uintptr_t object) {
+                                    const Person person = Entity::of(object).asPerson();
+                                    return person.isOut() && person.isAlive();
+                                },
+                            .itemFor = [](NearList::Row &row) -> Item {
+                                row.isOn = picked.has(row.entity);
+                                return Toggle(row.label, row.isOn).onChange(pick);
+                            },
+                            .needs = pickNeeds,
+                        });
 }
 
 /* --- The page -------------------------------------------------------------------------------- */
@@ -162,7 +111,7 @@ const Feature pedGodFeature = {
         [] {
             frame();
             if (areKnown(pickNeeds)) {
-                picker.markSelected();
+                list.markSelected();
             }
         },
 };

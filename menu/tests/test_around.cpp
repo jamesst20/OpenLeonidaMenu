@@ -152,17 +152,16 @@ void openPage() {
 TEST(listsTheKindsOfObjectsAroundThePlayer) {
     openPage();
     CHECK(rows::choose("Copy an object from here"));
-    CHECK(test::shows("Traffic cone x2"));
-    CHECK(test::shows("Go there (5 m)"));
-    CHECK(test::shows("Go there (9 m)"));
-    CHECK(!test::shows("Go there (20 m)"));
-    CHECK(!test::shows("Go there (500 m)"));
+    CHECK(test::shows("Traffic cone x2 (5 m)"));
+    CHECK(test::shows("(9 m)"));
+    CHECK(!test::shows("(20 m)"));
+    CHECK(!test::shows("(500 m)"));
 }
 
 TEST(goesBesideTheNearestObjectOfAKind) {
     openPage();
     CHECK(rows::choose("Copy an object from here"));
-    CHECK(rows::choose("Traffic cone x2"));
+    CHECK(rows::choose("Traffic cone x2 (5 m)"));
     test::frames(20);
     const Vec3 end = Place::argument<Vec3>(2);
     CHECK_EQUAL(end.x, fake::playerPosition.x + 3.5F);
@@ -172,7 +171,7 @@ TEST(goesBesideTheNearestObjectOfAKind) {
 TEST(deletesOneOrAllOfAKind) {
     openPage();
     CHECK(rows::choose("Copy an object from here"));
-    CHECK(rows::select("Traffic cone x2"));
+    CHECK(rows::select("Traffic cone x2 (5 m)"));
     test::press(buttons::padRight);
     test::press(buttons::padRight);
     CHECK(test::shows("Delete the nearest"));
@@ -188,9 +187,9 @@ TEST(leavesWhatSomeoneHoldsAlone) {
     attached = 2;
     CHECK(rows::choose("Copy an object from here"));
     CHECK(test::shows("Traffic cone"));
-    CHECK(test::shows("Go there (20 m)"));
+    CHECK(test::shows("(20 m)"));
     put(1, unknown, 20.0F);
-    CHECK(rows::choose("Traffic cone"));
+    CHECK(rows::choose("Traffic cone (20 m)"));
     CHECK(test::game.message == "There is none of these left nearby.");
     CHECK(rows::choose("Look again"));
     CHECK(!test::shows("Traffic cone"));
@@ -233,7 +232,7 @@ TEST(marksTheObjectsOfTheSelectedRow) {
     DrawBar::use();
     test::frame();
     CHECK_EQUAL(DrawBar::count, 0);
-    CHECK(rows::select("Traffic cone x2"));
+    CHECK(rows::select("Traffic cone x2 (5 m)"));
     test::frame();
     DrawBar::use();
     test::frame();
@@ -254,7 +253,7 @@ TEST(pointsToAnObjectThatIsNotInThePicture) {
         +[](NativeContext *context) { std::memcpy(context->result, &fake::playerPosition, sizeof(Vec3)); });
     test::put(addresses::cameraForward, &north);
     CHECK(rows::choose("Copy an object from here"));
-    CHECK(rows::select("Traffic cone x2"));
+    CHECK(rows::select("Traffic cone x2 (5 m)"));
     test::frames(2);
     CHECK(test::shows("5 m &gt;"));
     CHECK_EQUAL(DrawBar::count, 0);
