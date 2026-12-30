@@ -38,14 +38,15 @@ void removeTracker() {
 
 /* --- Locks ----------------------------------------------------------------------------------- */
 
-/* How the game keeps the player out of a vehicle. */
+/* How the game keeps the player from taking a vehicle. */
 struct Barriers {
     uint32_t lock = 0; /* or 0 when it is open */
     bool noEntry = false;
     bool noPrompt = false;
     bool sealed = false;
+    bool needsHack = false; /* before its engine starts */
 
-    [[nodiscard]] bool isAny() const { return lock != 0 || noEntry || noPrompt || sealed; }
+    [[nodiscard]] bool isAny() const { return lock != 0 || noEntry || noPrompt || sealed || needsHack; }
 };
 
 struct OpenedVehicle {
@@ -67,9 +68,20 @@ bool isShut(uint32_t lock) {
     return false;
 }
 
+constexpr uintptr_t flagsPlace = 0x10;
+constexpr uint32_t hackBit = 19;
+
 bool hasFlag(uintptr_t data, uint32_t bit) {
-    constexpr uintptr_t flags = 0x10;
-    return data && (memory::read<uint32_t>(data + flags) >> bit & 1U) != 0;
+    return data && (memory::read<uint32_t>(data + flagsPlace) >> bit & 1U) != 0;
+}
+
+/* The game has no function for this one. */
+void setNeedsHack(const Vehicle &vehicle, bool on) {
+    if (const uintptr_t data = dataOf(vehicle, menu::addresses::vehicleSeal)) {
+        const auto flags = memory::read<uint32_t>(data + flagsPlace);
+        constexpr uint32_t mask = 1U << hackBit;
+        memory::write<uint32_t>(data + flagsPlace, on ? flags | mask : flags & ~mask);
+    }
 }
 
 Barriers barriersOf(const Vehicle &vehicle) {
@@ -77,12 +89,14 @@ Barriers barriersOf(const Vehicle &vehicle) {
     constexpr uint32_t sealBit = 13;
     const uintptr_t riders = dataOf(vehicle, addresses::vehicleRiders);
     const uintptr_t prompts = dataOf(vehicle, menu::addresses::entityPrompts);
+    const uintptr_t seal = dataOf(vehicle, menu::addresses::vehicleSeal);
     const auto lock = riders ? memory::read<uint32_t>(riders + menu::values::vehicleLockState.get()) : 0;
     return {
         .lock = isShut(lock) ? lock : 0,
         .noEntry = hasFlag(riders, noEntryBit),
         .noPrompt = prompts && memory::read<uint8_t>(prompts + menu::values::promptAllowed.get()) == 0,
-        .sealed = lock == sealedLock && hasFlag(dataOf(vehicle, menu::addresses::vehicleSeal), sealBit),
+        .sealed = lock == sealedLock && hasFlag(seal, sealBit),
+        .needsHack = hasFlag(seal, hackBit),
     };
 }
 
@@ -102,6 +116,9 @@ void setBarriers(const OpenedVehicle &opened, bool on) {
     if (barriers.sealed || (on && barriers.lock == sealedLock)) {
         menu::natives::vehicleSetSeal.call(vehicle, on && barriers.sealed);
     }
+    if (barriers.needsHack) {
+        setNeedsHack(vehicle, on);
+    }
 }
 
 FixedList<OpenedVehicle, 24> openedVehicles;
@@ -115,6 +132,7 @@ void remember(const OpenedVehicle &now) {
             all.noEntry |= now.barriers.noEntry;
             all.noPrompt |= now.barriers.noPrompt;
             all.sealed |= now.barriers.sealed;
+            all.needsHack |= now.barriers.needsHack;
             return;
         }
     }
