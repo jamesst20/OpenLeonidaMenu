@@ -61,21 +61,6 @@ void show(const Vehicle &vehicle) {
     vehicle.setVisible(true);
 }
 
-void put(const Vehicle &vehicle, const VehicleSize &size, const VehiclePose &pose, bool onGround) {
-    constexpr float wrongPlace = 1.0F; /* metres */
-    const Vec3 position = size.positionIn(pose);
-    vehicle.setPosition(position);
-    vehicle.turnTo(pose.forward, pose.right);
-    if (!onGround) {
-        return;
-    }
-    vehicle.putOnGround(); /* the game knows better how far the wheels reach down */
-    if (vehicle.distanceTo(position) > wrongPlace) {
-        vehicle.setPosition(position);
-        vehicle.turnTo(pose.forward, pose.right);
-    }
-}
-
 void removeOrHide(const Vehicle &vehicle) {
     if (vehicle && !vehicle.remove()) {
         hide(vehicle);
@@ -334,7 +319,7 @@ bool VehicleSwap::planSky() {
     // NOLINTNEXTLINE(readability-use-anyofallof): there is no standard library here
     for (const float height : heights) {
         after_.pose = start.movedBy({.z = height});
-        if (hasRoom(after_.pose, after_.size, order_.old)) {
+        if (after_.size.fitsIn(after_.pose, order_.old)) {
             return true;
         }
     }
@@ -393,7 +378,7 @@ void VehicleSwap::changeOver() {
     menu::natives::entityCollision.call(order_.old, false, 0, 1);
     order_.old.setFrozen(true);
     show(new_);
-    put(new_, after_.size, after_.pose, after_.isOnGround);
+    putVehicle(new_, after_.size, after_.pose, after_.isOnGround);
     new_.setVelocity(after_.velocity);
     new_.setSpin(after_.spin);
     for (const Change &change : changes_) {
@@ -466,7 +451,7 @@ void VehicleSwap::undo() {
 void VehicleSwap::leaveOldBehind() const {
     const Vehicle &old = order_.old;
     show(old);
-    put(old, before_.size, behind_, before_.isOnGround);
+    putVehicle(old, before_.size, behind_, before_.isOnGround);
     old.setVelocity({});
     old.setSpin(Vec3{});
 }
