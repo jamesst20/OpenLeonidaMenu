@@ -1,5 +1,7 @@
 #include "tree/tree.hpp"
 
+#include "about/about.hpp"
+
 using namespace ol;
 
 namespace {
@@ -26,7 +28,7 @@ constexpr Item items[] = {
         .icon(icons::backpack)
         .about("Add, move and remove objects, and make fire and smoke"),
     Submenu("Screen & sound", screenTree).icon(icons::screen).about("Camera, map, picture, radio and your own music"),
-    Submenu("Settings", settingsTree).icon(icons::toolbox).about("How the menu looks and works"),
+    Submenu("Settings", settingsTree).icon(icons::toolbox).dotWhile(hasUpdate).about("How the menu looks and works"),
 };
 
 } // namespace
