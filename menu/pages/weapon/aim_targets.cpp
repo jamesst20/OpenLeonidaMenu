@@ -1,5 +1,6 @@
 #include "weapon/aim_targets.hpp"
 
+#include "common/camera_turn.hpp"
 #include "common/fight.hpp"
 #include "common/skeleton.hpp"
 
@@ -9,11 +10,6 @@ namespace {
 
 constexpr float searchSeconds = 0.1F; /* between two searches */
 constexpr float checkSeconds = 0.1F;  /* between two looks for walls at the same one */
-
-float withinHalfTurn(float angle) {
-    const float turned = withinTurn(angle);
-    return turned > pi ? turned - fullTurn : turned;
-}
 
 bool isWanted(const Person &person) {
     if (!person.isAlive() || !person.isOut()) {

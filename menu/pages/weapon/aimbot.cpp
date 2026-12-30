@@ -2,6 +2,7 @@
 #include "weapon/weapon.hpp"
 
 #include "common/bullet.hpp"
+#include "common/camera_turn.hpp"
 #include "common/lowest_is.hpp"
 #include "common/screen_box.hpp"
 #include "common/topple.hpp"
@@ -40,17 +41,9 @@ float partOf(float perSecond, float seconds) {
     return 1.0F - (1.0F / (1.0F + x + (x * x * 0.5F))); /* near enough to 1 - e^-x */
 }
 
-float pitchOf(const Vec3 &direction) {
-    return headingOf(-direction.z, direction.horizontalLength());
-}
-
-/* Turns the camera from where it looks now. In a frame with this the game does not turn it with the stick. */
+/* Turns the camera from where it looks now. */
 void turnCamera(const Gaze &gaze, const Turn &turn) {
-    const Player player = Player::current();
-    const Vehicle vehicle = player.vehicle();
-    const Vec3 body = vehicle ? vehicle.forward() : player.forward();
-    const float heading = withinTurn(gaze.heading() + turn.left - headingOf(body.x, body.y));
-    menu::natives::cameraAim.call(heading > pi ? heading - fullTurn : heading, gaze.pitch() + turn.up - pitchOf(body));
+    turnCameraTo(gaze.heading() + turn.left, gaze.pitch() + turn.up);
 }
 
 /* The right stick. */
