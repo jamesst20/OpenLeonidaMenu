@@ -9,6 +9,7 @@
 #include "vehicle/stunts.hpp"
 #include "vehicle/tyre_smoke.hpp"
 #include "vehicle/vehicle.hpp"
+#include "vehicle/vehicle_card.hpp"
 
 using namespace ol;
 
@@ -212,10 +213,12 @@ constexpr auto seatNeeds = listOf<menu::natives::pedSeat, Vehicle::seatNeeds>;
 
 constexpr Item lastCarItems[] = {
     Action("Bring my last vehicle", bringVehicle)
+        .with(&lastVehicleCard)
         .foundBy("car come")
         .needs(needs<natives::entityMove, natives::vehicleOnGround, addresses::entityObject>)
         .about("Puts the last vehicle you used in front of you; on foot only"),
     Action("Copy my last vehicle", clone)
+        .with(&lastVehicleCard)
         .foundBy("clone car")
         .needs(needs<vehicleNeeds>)
         .about("A new one of the same model, without its paint and parts"),

@@ -14,6 +14,14 @@ extern const char *const placeNames[];
 extern int32_t height;
 inline constexpr ol::IntRange heights = {.min = -10, .max = 10, .step = 1, .initial = 0};
 
+struct Speed {
+    int32_t number;
+    const char *unit; /* with a space before it */
+};
+
+/* As the speedometer shows it, or in km/h while that is off. */
+Speed inUnit(float metresPerSecond);
+
 /* Call every frame. */
 void draw();
 
