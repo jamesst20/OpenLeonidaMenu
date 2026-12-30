@@ -52,6 +52,7 @@
 #include "vehicle/tyre_smoke.hpp"
 #include "vehicle/ufo.hpp"
 #include "vehicle/vehicle.hpp"
+#include "wanted/other_clothes.hpp"
 #include "wanted/wanted.hpp"
 #include "weapon/crosshair.hpp"
 #include "weapon/flamethrower.hpp"
@@ -105,6 +106,7 @@ const Feature *const features[] = {
     &characterFeature,
     &bodyRatingFeature, /* after the pages where the ratings are chosen */
     &wantedFeature,
+    &otherClothesFeature,
     &spawnFeature,
     &controlsFeature,
     &protectionFeature,
