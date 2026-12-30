@@ -63,7 +63,6 @@ void openPage(const char *page, const char *settings = nullptr) {
     MaxHealth::result = 200;
     test::openMenu();
     CHECK(rows::choose("Player"));
-    CHECK(rows::choose("Health & needs"));
     CHECK(rows::choose(page));
 }
 
@@ -126,20 +125,35 @@ namespace {
 alignas(8) uint8_t inventory[0x400];
 const void *const component[4] = {nullptr, nullptr, nullptr, inventory};
 
+void openHunger(const char *settings, int32_t (*carriedOf)(const void *inventory, ItemId item)) {
+    openPage("Hunger and thirst", settings);
+    test::put(addresses::inventoryOf, +[](uint32_t /*number*/) { return reinterpret_cast<uintptr_t>(&component); });
+    test::put(addresses::inventoryAmount, carriedOf);
+    test::putRest(needs<Inventory::itemNeeds>);
+}
+
+int32_t nothing(const void * /*inventory*/, ItemId /*item*/) {
+    return 0;
+}
+
 } // namespace
+
+TEST(hungerDoesNothingByItself) {
+    openHunger("hunger_minutes=10\nthirst_minutes=10\n", nothing);
+    test::frames(6100);
+    CHECK(test::shows("100%"));
+    CHECK_EQUAL(SetHealth::count, 0);
+}
 
 TEST(hungerGrowsUntilSomethingIsEaten) {
     static int32_t carried;
     constexpr uint32_t apple = 0xf7680b7a;
-    openPage("Hunger and thirst", "hunger_minutes=10\nthirst_minutes=10\n");
-    test::put(addresses::inventoryOf, +[](uint32_t /*number*/) { return reinterpret_cast<uintptr_t>(&component); });
-    test::put(
-        addresses::inventoryAmount, +[](const void * /*inventory*/, ItemId item) -> int32_t {
+    openHunger(
+        "hunger_minutes=10\nthirst_minutes=10\n", +[](const void * /*inventory*/, ItemId item) -> int32_t {
             return static_cast<uint32_t>(item) == apple ? carried : 0;
         });
-    test::putRest(needs<Inventory::itemNeeds>);
     carried = 3;
-    CHECK(rows::choose("Hunger and thirst"));
+    CHECK(rows::choose("Lose health when empty"));
     test::frames(600); /* a minute of ten */
     CHECK(test::shows("90%"));
     carried = 2;
@@ -151,17 +165,25 @@ TEST(hungerGrowsUntilSomethingIsEaten) {
     CHECK(test::shows("0%"));
     CHECK(SetHealth::count > 0);
     CHECK_EQUAL(SetHealth::args[2].i, 96);
-    CHECK(rows::choose("Eat and drink"));
-    CHECK(test::shows("100%"));
-    CHECK(rows::choose("Hunger and thirst"));
+    CHECK(rows::choose("Lose health when empty"));
+}
+
+TEST(theBarsSetHungerAndThirst) {
+    openHunger("hunger_on_screen=1\nhunger_minutes=240\nthirst_minutes=240\n", nothing);
+    CHECK(rows::select("Food"));
+    test::press(buttons::padLeft);
+    test::press(buttons::padLeft);
+    CHECK(test::shows("90%"));
+    test::frames(10);
+    CHECK(test::shows("90%"));
+    CHECK(rows::select("Water"));
+    test::press(buttons::padLeft);
+    CHECK(test::shows("95%"));
 }
 
 TEST(thirstHasItsOwnTimeAndWarns) {
-    openPage("Hunger and thirst", "hunger_minutes=20\nthirst_minutes=10\nhunger_harm=10\nhunger_warn_below=50\n");
-    test::put(addresses::inventoryOf, +[](uint32_t /*number*/) { return reinterpret_cast<uintptr_t>(&component); });
-    test::put(addresses::inventoryAmount, +[](const void * /*inventory*/, ItemId /*item*/) { return 0; });
-    test::putRest(needs<Inventory::itemNeeds>);
-    CHECK(rows::choose("Hunger and thirst"));
+    openHunger("hunger_minutes=20\nthirst_minutes=10\nhunger_harm=10\nhunger_warning=50\nhunger_takes_health=1\n",
+               nothing);
     test::frames(3060);
     CHECK_EQUAL(test::game.message, "You are thirsty.");
     CHECK(test::shows("49%"));
@@ -169,18 +191,12 @@ TEST(thirstHasItsOwnTimeAndWarns) {
     test::frames(3600);
     CHECK_EQUAL(test::game.message, "You are hungry.");
     CHECK_EQUAL(SetHealth::args[2].i, 80);
-    CHECK(rows::choose("Hunger and thirst"));
 }
 
 TEST(hungerAloneDoesNotKill) {
-    openPage("Hunger and thirst", "hunger_minutes=10\nthirst_minutes=10\nhunger_harm=20\n");
-    test::put(addresses::inventoryOf, +[](uint32_t /*number*/) { return reinterpret_cast<uintptr_t>(&component); });
-    test::put(addresses::inventoryAmount, +[](const void * /*inventory*/, ItemId /*item*/) { return 0; });
-    test::putRest(needs<Inventory::itemNeeds>);
+    openHunger("hunger_minutes=10\nthirst_minutes=10\nhunger_harm=20\nhunger_takes_health=1\n", nothing);
     Health::result = 30;
-    CHECK(rows::choose("Hunger and thirst"));
     test::frames(6100);
     CHECK(SetHealth::count > 0);
     CHECK_EQUAL(SetHealth::args[2].i, 20);
-    CHECK(rows::choose("Hunger and thirst"));
 }

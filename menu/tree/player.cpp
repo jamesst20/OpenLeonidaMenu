@@ -8,19 +8,19 @@ using namespace ol;
 
 namespace {
 
-constexpr Part healthParts[] = {
+constexpr Part toughnessParts[] = {
     healthRows,
     seatbeltRows,
     painSoundRows,
-    Section("Food"),
-    Submenu("Hunger and thirst", hungerPage),
-    Submenu("Food, drinks and medicine", consumablesPage),
-    Section("Body"),
+};
+Page toughnessPage = {.title = "Toughness"};
+
+constexpr Part bodyParts[] = {
     cleanBodyRows,
     Submenu("Wet, wounded, on fire", conditionPage),
     suicideRows,
 };
-Page healthPage = {.title = "Health & needs"};
+Page bodyPage = {.title = "Body condition"};
 
 constexpr Part runParts[] = {
     runJumpRows,
@@ -48,7 +48,10 @@ Page powersPage = {.title = "Powers"};
 
 constexpr Part playerParts[] = {
     healRows,
-    Submenu("Health & needs", healthPage),
+    Submenu("Toughness", toughnessPage),
+    Submenu("Body condition", bodyPage),
+    Submenu("Hunger and thirst", hungerPage),
+    Submenu("Food, drinks and medicine", consumablesPage),
     Submenu("Run & jump", runPage),
     Submenu("Fly & walk anywhere", flyPage),
     Submenu("Powers", powersPage),
@@ -61,8 +64,8 @@ Page playerTree = {.title = "Player"};
 namespace {
 
 constexpr ArrangedPage pages[] = {
-    {healthPage, healthParts}, {runPage, runParts},       {flyPage, flyParts},
-    {powersPage, powersParts}, {playerTree, playerParts},
+    {toughnessPage, toughnessParts}, {bodyPage, bodyParts},     {runPage, runParts}, {flyPage, flyParts},
+    {powersPage, powersParts},       {playerTree, playerParts},
 };
 
 } // namespace
