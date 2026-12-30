@@ -292,7 +292,8 @@ constexpr Item items[] = {
         .needs(moveNeeds)
         .about("Cross lets the vehicle do it"),
     act<bringVehicle>("Teleport to me", needs<needed, bringVehicleNeeds>),
-    act<setOnWheels>("Set on its wheels", needs<needed, natives::vehicleOnGround>),
+    act<setOnWheels>("Set on its wheels", needs<needed, natives::vehicleOnGround>)
+        .about("For one that lies on its side or roof"),
     Section("Destroy"),
     act<explode>("Explode", needs<needed, natives::vehicleExplode>),
     action<pick, nearbyActs::setOnFire>("Set on fire", needs<nearbyActs::burnNeeds>),
@@ -302,10 +303,11 @@ constexpr Item items[] = {
     act<killEngine>("Break the engine", needs<needed, natives::vehicleSetEngineHealth>),
     act<devices::burstTyres>("Burst the tyres", needs<needed, menu::natives::vehicleBreak>),
     act<devices::smashWindows>("Smash the windows", needs<needed, menu::natives::vehicleSmashWindow>),
-    act<devices::wreckBody>("Wreck the body", needs<needed, menu::natives::vehicleBreak>),
+    act<devices::wreckBody>("Wreck the body", needs<needed, menu::natives::vehicleBreak>)
+        .about("It still drives, but looks like after a bad crash"),
     act<emptyFuel>("Empty the tank", needs<needed, natives::vehicleSetFuel>),
     Section("Fix"),
-    act<repairVehicle>("Repair", needs<needed, Vehicle::repairNeeds>),
+    act<repairVehicle>("Repair", needs<needed, Vehicle::repairNeeds>).about("As good as new"),
     act<refuel>("Refuel", needs<needed, natives::vehicleSetFuel>),
     act<wash>("Wash", needs<needed, natives::vehicleWash>),
     Section("Look"),
@@ -324,10 +326,13 @@ constexpr Item items[] = {
     NearbySwitch::item<seeThrough>("See-through", needs<nearbyActs::seeThroughNeeds>),
     NearbySwitch::item<invisible>("Invisible", needs<needed, natives::entityVisible>),
     Section("Switches"),
-    NearbySwitch::item<frozen>("Freeze", needs<needed, menu::natives::entityHold>),
-    NearbySwitch::item<invincible>("Invincible", needs<needed, Entity::invincibleNeeds>),
-    NearbySwitch::item<solidTyres>("Bulletproof tyres", needs<needed, menu::natives::vehicleTyresBurst>),
-    NearbySwitch::item<locked>("Lock the doors", needs<needed, menu::natives::vehicleLock>),
+    NearbySwitch::item<frozen>("Freeze", needs<needed, menu::natives::entityHold>)
+        .about("It stays where it is, also in the air"),
+    NearbySwitch::item<invincible>("Invincible", needs<needed, Entity::invincibleNeeds>).about("Nothing can damage it"),
+    NearbySwitch::item<solidTyres>("Bulletproof tyres", needs<needed, menu::natives::vehicleTyresBurst>)
+        .about("Nothing can burst them"),
+    NearbySwitch::item<locked>("Lock the doors", needs<needed, menu::natives::vehicleLock>)
+        .about("Nobody gets in, not even you"),
     NearbySwitch::item<open>("Open the doors",
                              needs<needed, menu::natives::vehicleOpenDoor, menu::natives::vehicleShutDoor>),
     NearbySwitch::item<lit>("Headlights on", needs<needed, menu::natives::vehicleSetLights>),
