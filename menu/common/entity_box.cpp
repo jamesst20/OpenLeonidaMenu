@@ -51,11 +51,10 @@ bool findVehicle(const Entity &vehicle, ScreenBox &box) {
 }
 
 bool findPerson(const Entity &person, ScreenBox &box) {
-    constexpr float toHead = 0.9F; /* metres from the middle */
     constexpr float toFeet = 1.0F;
     constexpr float width = 0.45F; /* of the height */
     const Vec3 place = objectPosition(person.object());
-    if (!box.include(place + Vec3{.z = toHead}) || !box.include(place - Vec3{.z = toFeet})) {
+    if (!box.include(place + Vec3{.z = topOfHead}) || !box.include(place - Vec3{.z = toFeet})) {
         return false;
     }
     const float half = (box.bottom - box.top) * width * 0.5F * stageHeight / stageWidth;

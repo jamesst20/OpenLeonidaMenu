@@ -16,7 +16,13 @@ bool findPoint(const ol::Vec3 &place, ScreenPoint &point);
 /* `line` is how thick it is on the stage. */
 void drawLine(const ScreenPoint &from, const ScreenPoint &to, uint32_t color, float line = 4.0F);
 void drawDot(const ScreenPoint &middle, float size, uint32_t color);
-void drawCircle(const ScreenPoint &middle, float radius, uint32_t color, float line = 4.0F);
+
+struct ScreenCircle {
+    ScreenPoint middle;
+    float radius = 0.0F; /* of the height of the screen */
+};
+
+void drawCircle(const ScreenCircle &circle, uint32_t color, float line = 4.0F);
 
 /* A part of the screen, from 0 to 1. */
 struct ScreenBox {
@@ -31,8 +37,12 @@ struct ScreenBox {
 
 void drawOutline(const ScreenBox &box, uint32_t color, float line = 4.0F);
 
-/* A filled bar on its left side, from the bottom up. `part` is from 0 to 1. */
-void drawMeter(const ScreenBox &box, float part, uint32_t color);
+/* Where a slim bar above that place is. `metre` is how long one is there, as a part of the height of the screen:
+ * the bar is wider for who is near, within limits. */
+ScreenBox meterAbove(const ScreenPoint &place, float metre);
+
+/* A bar that fills from the left, on a dark back. `part` is from 0 to 1. */
+void drawMeter(const ScreenBox &meter, float part, uint32_t color);
 
 /* Below the box, in the middle. */
 void writeBelow(const ScreenBox &box, const char *text, uint32_t color);
