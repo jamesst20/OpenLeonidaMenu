@@ -165,8 +165,7 @@ struct FakeWall {
 
 void openOwned(const char *way) {
     CHECK(rows::choose("Vehicles"));
-    CHECK(rows::choose("My vehicles"));
-    CHECK(rows::choose("Owned in the game"));
+    CHECK(rows::choose("Garage"));
     for (int32_t i = 0; i < 2 && !test::shows(way); i++) {
         test::press(buttons::padRight);
     }

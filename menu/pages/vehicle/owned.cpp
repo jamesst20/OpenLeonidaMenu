@@ -331,6 +331,6 @@ const char *nameOf(const OwnedVehicle &vehicle) {
     return info ? nameOf(*info) : gameText(vehicle.nameKey);
 }
 
-Page ownedVehiclesPage = {.title = "Owned in the game", .opened = open};
+Page ownedVehiclesPage = {.title = "Garage", .opened = open};
 
 const Feature ownedVehiclesFeature = {.frame = refresh};
