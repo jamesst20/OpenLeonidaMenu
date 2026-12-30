@@ -95,7 +95,7 @@ constexpr Item stealItems[] = {
     Toggle("Steal locked vehicles", opensLocked)
         .foundBy("cars")
         .needs(needs<openNeeds>)
-        .about("Locked vehicles within 12 m open for you; Off locks them again"),
+        .about("Those within 12 m open and start without hacking; Off locks them again"),
     Toggle("No police tracker", noTracker)
         .needs(needs<Vehicle::partNeeds>)
         .about("The police cannot find the vehicle you drive by its tracker"),

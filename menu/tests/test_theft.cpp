@@ -110,6 +110,20 @@ TEST(opensAParkedCarWithoutBreakingIn) {
     CHECK_EQUAL(Lock::args[2].u, 7);
 }
 
+TEST(startsACarWithoutHackingIt) {
+    constexpr uint32_t needsHack = 1U << 19U;
+    constexpr uint32_t other = 1U << 2U;
+    openProtection();
+    setData<uint32_t>(flagsField, needsHack | other);
+    const auto flags = [] { return memory::read<uint32_t>(dataOf(0) + flagsField); };
+    CHECK(rows::choose("Steal locked vehicles"));
+    test::frames(20);
+    CHECK_EQUAL(flags(), other);
+    CHECK_EQUAL(Lock::count, 0);
+    CHECK(rows::choose("Steal locked vehicles"));
+    CHECK_EQUAL(flags(), needsHack | other);
+}
+
 TEST(opensASealedCar) {
     openProtection();
     setData<uint32_t>(lockField, 20);
