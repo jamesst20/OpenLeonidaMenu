@@ -13,7 +13,7 @@ bool mayBeLeft;           /* on the vehicle, from an earlier start of the menu *
 constexpr float reach = 25.0F; /* metres */
 
 void letGo(const Entity &vehicle) {
-    menu::natives::entityDetach.call(vehicle, true, true);
+    ol::natives::entityDetach.call(vehicle, true, true);
 }
 
 bool isAttached(const Entity &vehicle) {

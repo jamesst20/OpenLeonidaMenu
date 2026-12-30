@@ -39,7 +39,7 @@ void Shell::put(const Entity &object, const Vehicle &vehicle, const Place &place
 }
 
 void Shell::move(const Place &place) const {
-    menu::natives::entityDetach.call(object_, true, true);
+    ol::natives::entityDetach.call(object_, true, true);
     attach(place);
 }
 
