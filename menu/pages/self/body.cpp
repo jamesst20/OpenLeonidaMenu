@@ -14,8 +14,8 @@ bool infiniteFocus;
 bool focusForAll;
 bool autoClean;
 bool lockSweat;
-int32_t sweat;       /* percent */
-int32_t health = 50; /* percent */
+int32_t sweat;        /* percent */
+int32_t health = 100; /* percent, as it is now */
 
 bool isBraced;
 uint32_t bracedAt; /* the frame, while it lasts */
@@ -190,6 +190,12 @@ void healWounds(const Player &player) {
     }
 }
 
+int32_t healthOf(const Player &player) {
+    constexpr int32_t full = 100;
+    const int32_t most = player.maxHealth();
+    return most > 0 ? player.health() * full / most : full;
+}
+
 void clean(const Player &player) {
     constexpr int32_t allMarks = 17;
     menu::natives::pedCleanBlood.call(player);
@@ -209,6 +215,9 @@ void frame() {
     }
     if (infiniteHealth) {
         healWounds(player);
+    }
+    if (isMenuOpen()) {
+        health = healthOf(player);
     }
     borrowedFocus.update(player);
     if (infiniteFocus) {
@@ -232,7 +241,7 @@ void changeSweat() {
 }
 
 constexpr IntRange sweatRange = {.min = 0, .max = 100, .step = 10, .initial = 0};
-constexpr IntRange healthRange = {.min = 5, .max = 100, .step = 5, .initial = 50};
+constexpr IntRange healthRange = {.min = 5, .max = 100, .step = 5, .initial = 100};
 
 const Setting settings[] = {
     {"infinite_health", infiniteHealth, false},
@@ -274,8 +283,10 @@ constexpr Item healthItems[] = {
 };
 
 constexpr Item cleanBodyItems[] = {
-    Number("Amount of health", health, healthRange, "%").about("How much health the row below gives you"),
-    Action("Set health", setHealth).needs(healthNeeds).about("Gives you the amount above, also when you have more"),
+    Number("Health", health, healthRange, "%")
+        .onChange(setHealth)
+        .needs(healthNeeds)
+        .about("How much health you have; it changes at once"),
     Action("Clean me", cleanPlayer).needs(cleanNeeds).about("Removes blood, dirt, marks and water from you"),
     Toggle("Always clean", autoClean)
         .foundBy("auto")
