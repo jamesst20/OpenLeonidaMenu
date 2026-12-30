@@ -13,7 +13,7 @@ constexpr Item allOffItems[] = {
 };
 
 constexpr Item lookSettingItems[] = {
-    Choice("Theme", config.theme.accent, themeNames)
+    Choice("Theme", config.theme.accent, Names::asTheyAre(themeNames))
         .icon(icons::brush)
         .color([](const Item & /*item*/) { return colorOf(config.theme, ColoredPart::Message); })
         .about("Your own ones go into the folder \"themes\" beside the settings on the console"),
@@ -21,6 +21,9 @@ constexpr Item lookSettingItems[] = {
         .icon(icons::brush)
         .about("Your own colours for the menu, and how its texts look"),
     Submenu("Layout", layoutPage).icon(icons::laptop).about("Where the menu is, how big it is, and what it shows"),
+    Submenu("Language", languagePage)
+        .icon(icons::people)
+        .about("Your own ones go into the folder \"languages\" beside the settings on the console"),
 };
 
 constexpr Item shortcutItems[] = {
