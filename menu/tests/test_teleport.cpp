@@ -5,9 +5,11 @@
 #include "recorded.hpp"
 #include "rows.hpp"
 
+#include "core/shortcuts.hpp"
 #include "ol/ol.hpp"
 
 #include <cstring>
+#include <string>
 
 using namespace ol;
 
@@ -110,58 +112,115 @@ TEST(teleportsBack) {
 TEST(savesPlaces) {
     start();
     openTeleport();
-    CHECK(rows::choose("Saved locations"));
-    CHECK(rows::choose("1: empty, X saves here"));
-    CHECK(!test::shows("1: empty, X saves here"));
-    CHECK(test::shows("2: empty, X saves here"));
+    CHECK(rows::choose("My places"));
+    CHECK(test::shows(">1/1<")); /* empty slots have no row */
+    CHECK(rows::choose("Save the place where I am now"));
+    CHECK_EQUAL(test::game.message.substr(0, 7), "Saved: ");
+    test::frame();
+    CHECK(test::shows(">2/2<"));
     CHECK_EQUAL(Place::count, 0);
     test::press(test::openCombo);
-    CHECK(test::game.saved.find("place0_x") != std::string::npos);
-}
-
-TEST(namesAPlace) {
-    start("place3_x=1000\nplace3_y=-2000\nplace3_z=300\n");
-    fake::Keyboard::use();
-    openTeleport();
-    CHECK(rows::choose("Saved locations"));
-    CHECK(rows::choose("Name the next one I choose"));
-    CHECK(rows::choose("4: 100, -200"));
-    CHECK_EQUAL(fake::Keyboard::opened, 1);
-    fake::Keyboard::confirm("  Beach house");
-    CHECK(test::shows(">4: Beach house<"));
-    CHECK_EQUAL(Freeze::count, 0);
-    CHECK(rows::choose("4: Beach house")); /* now it goes there */
-    test::frames(200);
-    CHECK_EQUAL(placedAt().x, 100.0F);
-    test::press(test::openCombo);
-    CHECK(test::game.saved.find("place_name3=Beach house\n") != std::string::npos);
-}
-
-TEST(goesToTheSavedPositionAfterARestart) {
-    start("");
-    openTeleport();
-    CHECK(rows::choose("Teleport to saved position"));
-    CHECK_EQUAL(test::game.message, "Save a position first.");
-    CHECK(rows::choose("Save current position"));
-    test::press(test::openCombo);
     const std::string saved = test::game.saved;
+    CHECK(saved.find("place0_x=0\n") == std::string::npos);
+
     start(saved.c_str());
     openTeleport();
-    CHECK(rows::choose("Teleport to saved position"));
+    CHECK(rows::choose("My places"));
+    test::press(buttons::cross); /* the first row */
     test::frames(200);
     CHECK(Freeze::count > 0);
     CHECK((placedAt() - fake::playerPosition).length() < 0.2F);
 }
 
-TEST(goesToAPlaceFromTheLastSession) {
-    start("place3_x=1000\nplace3_y=-2000\nplace3_z=300\n");
+constexpr const char *twoPlaces = "place3_x=1000\nplace3_y=-2000\nplace3_z=300\nplace_name3=Pier\n"
+                                  "saved_position_x=5000\nsaved_position_y=6000\nsaved_position_z=70\n";
+
+TEST(goesToPlacesFromTheLastSession) {
+    start(twoPlaces);
     openTeleport();
-    CHECK(rows::choose("Saved locations"));
-    CHECK(rows::choose("4: 100, -200"));
+    CHECK(rows::choose("My places"));
+    CHECK(test::shows(">Go there<"));
+    CHECK(rows::choose("500, 600"));
     test::frames(200);
-    CHECK(Place::count > 0);
+    CHECK_EQUAL(placedAt().x, 500.0F);
+    CHECK(rows::choose("Pier"));
+    test::frames(200);
     CHECK_EQUAL(placedAt().x, 100.0F);
     CHECK_EQUAL(placedAt().y, -200.0F);
+}
+
+TEST(namesAPlace) {
+    start(twoPlaces);
+    fake::Keyboard::use();
+    openTeleport();
+    CHECK(rows::choose("My places"));
+    CHECK(rows::select("Pier"));
+    test::press(buttons::padRight);
+    test::press(buttons::padRight);
+    CHECK(test::shows(">Rename<"));
+    test::press(buttons::cross);
+    CHECK_EQUAL(fake::Keyboard::opened, 1);
+    CHECK(fake::Keyboard::start == u"Pier");
+    fake::Keyboard::confirm("  Beach house");
+    CHECK(test::shows(">Beach house<"));
+    CHECK(!test::shows(">Rename<")); /* Cross goes there again */
+    CHECK_EQUAL(Freeze::count, 0);
+    test::press(test::openCombo);
+    CHECK(test::game.saved.find("place_name3=Beach house\n") != std::string::npos);
+}
+
+TEST(replacesAndClearsAPlace) {
+    start(twoPlaces);
+    openTeleport();
+    CHECK(rows::choose("My places"));
+    CHECK(rows::select("Pier"));
+    test::press(buttons::padRight);
+    test::press(buttons::cross);
+    CHECK(test::game.message.find("Press again to replace") != std::string::npos);
+    test::press(buttons::cross);
+    CHECK_EQUAL(test::game.message, "It is replaced.");
+    test::press(buttons::cross);
+    test::frames(200);
+    CHECK((placedAt() - fake::playerPosition).length() < 0.2F);
+
+    test::press(buttons::padLeft);
+    test::press(buttons::cross);
+    CHECK(test::game.message.find("Press again to clear") != std::string::npos);
+    CHECK(test::shows(">Pier<"));
+    test::press(buttons::cross);
+    test::frame();
+    CHECK(!test::shows(">Pier<"));
+    CHECK(test::shows(">1/2<"));
+    test::press(test::openCombo);
+    CHECK(test::game.saved.find("place3_x=0\n") != std::string::npos);
+    CHECK(test::game.saved.find("place_name3=\n") != std::string::npos);
+    CHECK(test::game.saved.find("saved_position_x=5000\n") != std::string::npos);
+}
+
+TEST(saysWhenAllPlacesAreTaken) {
+    std::string settings = "saved_position_x=1\n";
+    for (int32_t i = 0; i < 10; i++) {
+        settings += "place" + std::to_string(i) + "_x=" + std::to_string(i + 1) + "\n";
+    }
+    start(settings.c_str());
+    openTeleport();
+    CHECK(rows::choose("My places"));
+    CHECK(rows::choose("Save the place where I am now"));
+    CHECK(test::game.message.find("no room") != std::string::npos);
+}
+
+TEST(aPlaceOnTheWheelIsUsedWhateverLeftAndRightChose) {
+    start(twoPlaces);
+    openTeleport();
+    CHECK(rows::choose("My places"));
+    CHECK(rows::select("Pier"));
+    test::press(buttons::padLeft);
+    CHECK(test::shows(">Clear<"));
+    test::press(test::openCombo);
+    const RowPath path("teleport/my_places/slot_4");
+    CHECK(useRowAt(path).result == UsedRow::Acted);
+    test::frames(200);
+    CHECK_EQUAL(placedAt().x, 100.0F);
 }
 
 TEST(namesASafeAfterItsPlace) {
