@@ -1,5 +1,7 @@
 #include "settings/settings.hpp"
 
+#include "common/lowest_is.hpp"
+
 using namespace ol;
 
 namespace {
@@ -8,25 +10,30 @@ constexpr Item items[] = {
     Choice("Menu style", config.theme.style, menuStyleNames)
         .about("Categories shows the main pages on the left and their rows beside them"),
     Section("Size"),
-    Number("Menu scale", config.theme.scale, layout::scale, "%"),
-    Number("Menu width", config.theme.width, layout::width),
-    Number("Max visible options", config.theme.rows, layout::rows).about("Longer pages scroll"),
-    Number("Header height", config.theme.header, layout::header),
-    Number("Row height", config.theme.row, layout::row),
-    Number("Corner radius", config.theme.radius, layout::radius).about("0 for sharp corners"),
+    Number("Menu size", config.theme.scale, layout::scale, "%").about("Makes the whole menu bigger or smaller"),
+    Number("Menu width", config.theme.width, layout::width).about("Wider leaves more room for long names"),
+    Number("Rows on the screen", config.theme.rows, layout::rows)
+        .about("The most at the same time; longer pages scroll"),
+    Number("Header height", config.theme.header, layout::header).about("Of the picture at the top of the menu"),
+    Number("Row height", config.theme.row, layout::row).about("Higher rows are easier to read from far away"),
+    Number("Round corners", config.theme.radius, layout::radius)
+        .shows(lowestIs<"Sharp">)
+        .about("How round the corners of the menu are"),
     Section("Position"),
-    Choice("Anchor", config.theme.anchor, anchorNames).about("The side of the screen where the menu is"),
-    Number("Horizontal offset", config.theme.offsetX, layout::offsetX),
-    Number("Vertical offset", config.theme.offsetY, layout::offsetY),
+    Choice("Side of the screen", config.theme.anchor, anchorNames).about("Where the menu is"),
+    Number("Move left or right", config.theme.offsetX, layout::offsetX)
+        .about("How far the menu is from its usual place"),
+    Number("Move up or down", config.theme.offsetY, layout::offsetY).about("How far the menu is from its usual place"),
     Section("Show"),
     Choice("Button hints", config.theme.hints, hintPlaceNames).about("Shows what the buttons do"),
-    Toggle("Header picture", config.theme.showsHeader),
-    Toggle("Scroll bar", config.theme.showsScrollbar),
-    Toggle("Icons on the rows", config.theme.showsIcons),
-    Toggle("Pictures beside the menu", config.theme.showsPictures),
+    Toggle("Header picture", config.theme.showsHeader).about("The picture at the top of the menu"),
+    Toggle("Footer", config.theme.showsFooter).about("The line at the bottom of the menu"),
+    Toggle("Scroll bar", config.theme.showsScrollbar).about("Shows where you are on a long page"),
+    Toggle("Icons on the rows", config.theme.showsIcons).about("The small pictures at the start of a row"),
+    Toggle("Pictures beside the menu", config.theme.showsPictures).about("Of vehicles, weapons and clothes in lists"),
     Toggle("Explain the rows", config.theme.showsExplanations).about("Shows texts like this one"),
     Toggle("Smooth movement", config.theme.movesSmoothly).about("The selection, pages and switches glide into place"),
-    Action("Reset layout", resetLayout),
+    Action("Reset layout", resetLayout).about("Everything on this page goes back to its first value"),
 };
 
 } // namespace
