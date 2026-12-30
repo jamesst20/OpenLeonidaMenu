@@ -24,7 +24,10 @@ class MissionControl {
   private:
     static constexpr int32_t commandCount = static_cast<int32_t>(MissionCommand::Quit) + 1;
 
+    enum class Step : uint8_t { Idle, Sending, Reacting };
+
     void read();
+    void watch();
     void start(MissionCommand command);
 
     /* Returns the one from before. */
@@ -32,8 +35,11 @@ class MissionControl {
 
     const char *reasons_[commandCount] = {};
     MissionCommand wanted_ = MissionCommand::None; /* both threads use it */
-    bool isWaiting_ = false;                       /* for the other thread */
+    Step step_ = Step::Idle;
     int32_t waited_ = 0;
+    uint32_t offered_ = 0; /* a bit for each command */
+    uint32_t offeredBefore_ = 0;
+    ol::Vec3 lastPlace_;
 };
 
 inline constexpr auto missionControlNeeds =
