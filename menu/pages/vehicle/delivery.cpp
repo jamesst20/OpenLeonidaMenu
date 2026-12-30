@@ -9,15 +9,30 @@ namespace {
 /* The script that delivers vehicles counts the free ones of the day, and so does what it saves of itself. */
 constexpr uint64_t serviceClass = 0x2051f5e3c2e1b958;
 constexpr uintptr_t serviceSaved = 0x28;
+constexpr uintptr_t serviceState = 0x68;
 constexpr uintptr_t serviceCount = 0x110;
+constexpr uint32_t isDelivering = 0x2; /* in the state */
 
 constexpr uint64_t savedClass = 0x56363ce79c66fa4c;
 constexpr uintptr_t savedCount = 0x10;
 constexpr uintptr_t savedService = 0x18;
 
 bool endless;
+bool isPrepared;   /* somebody may order a vehicle */
 uintptr_t service; /* 0 until it is found */
 uint64_t searched; /* how much of the memory */
+
+/* What the phone tells the script. */
+struct DeliveryOrder {
+    uint32_t vehicle;
+    uint32_t user;
+    VehicleModel model;
+    uint8_t options[8];
+    uint32_t price; /* 0 for a free one */
+    uint32_t unknown;
+};
+
+static_assert(sizeof(DeliveryOrder) == 0x20, "the order must match the game");
 
 bool isService(uintptr_t address) {
     const uintptr_t saved = memory::readPointer(address + serviceSaved);
@@ -49,8 +64,8 @@ void searchOn() {
     }
 }
 
-void refill() {
-    if (!endless) {
+void frame() {
+    if (!endless && !isPrepared) {
         return;
     }
     if (service == 0 || !isService(service)) {
@@ -58,7 +73,7 @@ void refill() {
         searchOn();
         return;
     }
-    if (memory::read<uint32_t>(service + serviceCount) != 0) {
+    if (endless && memory::read<uint32_t>(service + serviceCount) != 0) {
         memory::write<uint32_t>(service + serviceCount, 0);
         memory::write<uint32_t>(memory::readPointer(service + serviceSaved) + savedCount, 0);
     }
@@ -77,4 +92,26 @@ const Setting settings[] = {
 } // namespace
 
 const List<const Item> deliveryRows = items;
-const Feature deliveryFeature = {.settings = settings, .frame = refill};
+
+void prepareDelivery() {
+    isPrepared = true;
+}
+
+void orderDelivery(const OwnedVehicle &vehicle, VehicleModel model) {
+    constexpr uint32_t orderEvent = 0x8ae82c70;
+    if (service != 0 && (memory::read<uint32_t>(service + serviceState) & isDelivering) != 0) {
+        showProblem("Another vehicle is on its way. Wait a moment.");
+        return;
+    }
+    const DeliveryOrder order = {
+        .vehicle = vehicle.id,
+        .user = vehicle.user,
+        .model = model,
+        .options = {},
+        .price = 0,
+        .unknown = 0,
+    };
+    auto *const tell = menu::addresses::scriptEvent.function<void(uint32_t event, const void *data, uint32_t size)>();
+    tell(orderEvent, &order, sizeof order);
+}
+const Feature deliveryFeature = {.settings = settings, .frame = frame};
