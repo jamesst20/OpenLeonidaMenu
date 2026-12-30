@@ -62,9 +62,13 @@ const VehicleInfo *infoOf(const OwnedVehicle &vehicle) {
 
 /* --- Those on the map ------------------------------------------------------------------------ */
 
+enum Way : uint8_t { Bring, GoTo };
+constexpr const char *wayNames[] = {"Bring it", "Go to it", nullptr};
+
 struct MarkedVehicle {
     GameMark mark;
     OwnedVehicle vehicle; /* with id 0 when the game does not say which one it is */
+    int32_t way = Bring;  /* what Cross does with it */
     char label[64] = "";
 };
 
@@ -73,12 +77,9 @@ constexpr int32_t mostOnMap = 16;
 constexpr int32_t mostSearches = 3;
 int32_t searchesLeft; /* for the names of the vehicles on the map */
 
-int32_t wayChoice;
-constexpr const char *wayNames[] = {"Go to it", "Bring it to me", nullptr};
-
 FixedList<MarkedVehicle, mostOnMap> marked;
 FixedList<OwnedVehicle, OwnedVehicle::most> parked; /* in a garage */
-FixedList<Item, 4 + mostOnMap + OwnedVehicle::most> rows;
+FixedList<Item, 3 + mostOnMap + OwnedVehicle::most> rows;
 
 void fillRows();
 
@@ -157,7 +158,7 @@ void use(const Item &row) {
     MarkedVehicle chosen = row.context<MarkedVehicle>();
     if (!findMarkAgain(chosen)) {
         showProblem("It has moved. Pick it again.");
-    } else if (wayChoice == 0) {
+    } else if (chosen.way == GoTo) {
         constexpr Vec3 beside = {.x = 3.0F};
         teleportToMark(chosen.mark.position + beside);
     } else {
@@ -179,7 +180,22 @@ void writeLabel(MarkedVehicle &marked) {
     label.append(", ", static_cast<int32_t>(distance), " m");
 }
 
+/* The rows are made anew now and then, which must not change what Cross does. */
+void keepWays(List<const MarkedVehicle> before) {
+    for (MarkedVehicle &each : marked) {
+        for (const MarkedVehicle &old : before) {
+            const bool isSame =
+                each.vehicle.id != 0 ? each.vehicle.id == old.vehicle.id : each.mark.number == old.mark.number;
+            if (isSame) {
+                each.way = old.way;
+            }
+        }
+    }
+}
+
 void addThoseOnMap() {
+    static FixedList<MarkedVehicle, mostOnMap> before;
+    before = marked;
     marked.clear();
     for (const GameMark &mark : GameMarks()) {
         if (mark.style == markStyles::personalVehicle && marked.size() < mostOnMap) {
@@ -191,9 +207,14 @@ void addThoseOnMap() {
         return;
     }
     findWhichIsWhich();
+    keepWays({before.begin(), before.size()});
     for (MarkedVehicle &each : marked) {
         writeLabel(each);
-        rows.add(Action(each.label, use).with(&each));
+        rows.add(Choice(each.label, each.way, wayNames)
+                     .withoutPosition()
+                     .onConfirm(use)
+                     .with(&each)
+                     .about("Left and right choose whether it comes to you or you go to it"));
     }
 }
 
@@ -216,7 +237,7 @@ void addThoseInGarage() {
             rows.add(Action(nameOf(vehicle), callOut)
                          .with(&vehicle)
                          .needs(needs<deliveryNeeds>)
-                         .about("Has it brought to you for free, like a call with your phone"));
+                         .about("Cross has it delivered to you for free, like a call with your phone"));
         } else {
             rows.add(Info(nameOf(vehicle), nullptr));
         }
@@ -228,7 +249,6 @@ void addThoseInGarage() {
 
 void fillRows() {
     rows.clear();
-    rows.add(Choice("When I pick one", wayChoice, wayNames).about("What happens with the vehicle you choose below"));
     rows.add(Section("On the map"));
     addThoseOnMap();
     rows.add(Section("In the garage"));
@@ -238,6 +258,7 @@ void fillRows() {
 
 void open(const Page & /*page*/) {
     prepareDelivery();
+    marked.clear();
     searchesLeft = mostSearches;
     fillRows();
 }
