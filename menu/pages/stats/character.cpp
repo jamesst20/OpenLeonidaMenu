@@ -352,6 +352,7 @@ constexpr Item sheetItems[] = {
         .needs(profileNeeds)
         .about("What the game thinks of how this character plays"),
     Toggle("Lock profile", sheet.lockProfile)
+        .foundBy("freeze")
         .icon(icons::lock)
         .needs(profileNeeds)
         .about("The game cannot change the criminal profile"),
@@ -363,6 +364,7 @@ constexpr Item sheetItems[] = {
     healthBadge(attribute<sheet, 0>("Max health").about("The most health this character can have")),
     staminaBadge(attribute<sheet, 1>("Max stamina").about("The most stamina this character can have")),
     staminaBadge(attribute<sheet, 2>("Max fighting stamina")
+                     .foundBy("melee")
                      .about("The most stamina this character can have in fights without a gun")),
     focusBadge(attribute<sheet, 3>("Max focus").about("The most focus this character can have")),
     Section("Fitness"),
@@ -395,6 +397,7 @@ constexpr Item sheetItems[] = {
                     .needs(skillNeeds)
                     .about("Good health: never tired or hungry")),
     Action("Max out everything", [] { sheet.maxAll(); })
+        .foundBy("all")
         .icon(icons::arrowUp)
         .needs(attributeNeeds)
         .about("All attributes and fitness of this character"),

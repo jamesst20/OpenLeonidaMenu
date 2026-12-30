@@ -210,6 +210,7 @@ constexpr Item enemyItems[] = {
     Choice("Who they are", model, modelNames).about("For attackers and sentries"),
     Number("How many", amount, amountRange).about("How many attackers come on foot"),
     Action("Attackers on foot", [] { wanted = amount; })
+        .foundBy("spawn")
         .needs(fighterNeeds)
         .about("They come from 12 to 20 m away and attack you"),
     Action("Attackers in a parked vehicle", [] { attackVehicle.sendCar(); })
@@ -221,7 +222,10 @@ constexpr Item enemyItems[] = {
     Action("Put a sentry here", [] { spawnAhead(nextModel(), sentryAppeared); })
         .needs(fighterNeeds)
         .about("Somebody on your side who stays here and fights"),
-    Action("Remove attackers", deleteAttackers).needs(removeNeeds).about("Also those in a vehicle or a helicopter"),
+    Action("Remove attackers", deleteAttackers)
+        .foundBy("delete")
+        .needs(removeNeeds)
+        .about("Also those in a vehicle or a helicopter"),
 };
 
 } // namespace

@@ -263,9 +263,11 @@ constexpr Item healthItems[] = {
         .needs(needs<menu::natives::pedMaxBreath>)
         .about("You can stay under water as long as you want"),
     Toggle("Never fall over", noRagdoll)
+        .foundBy("ragdoll")
         .needs(needs<menu::natives::pedCanRagdoll>)
         .about("You stay on your feet, whatever hits you"),
     Toggle("Focus with any character", focusForAll)
+        .foundBy("model")
         .needs(needs<addresses::entityObject, menu::addresses::pedMeters, menu::natives::pedGiveMeter,
                      menu::natives::pedMeterActive, menu::natives::pedStopMeter, menu::natives::pedSetFocus>)
         .about("Everybody you play as can use focus, not only the two main characters"),
@@ -275,7 +277,10 @@ constexpr Item cleanBodyItems[] = {
     Number("Amount of health", health, healthRange, "%").about("How much health the row below gives you"),
     Action("Set health", setHealth).needs(healthNeeds).about("Gives you the amount above, also when you have more"),
     Action("Clean me", cleanPlayer).needs(cleanNeeds).about("Removes blood, dirt, marks and water from you"),
-    Toggle("Always clean", autoClean).needs(cleanNeeds).about("Removes blood, dirt and water from you all the time"),
+    Toggle("Always clean", autoClean)
+        .foundBy("auto")
+        .needs(cleanNeeds)
+        .about("Removes blood, dirt and water from you all the time"),
     Toggle("Lock sweat", lockSweat)
         .needs(needs<menu::natives::pedSetSweat>)
         .about("Keeps your sweat at the number below"),

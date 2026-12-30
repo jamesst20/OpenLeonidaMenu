@@ -126,29 +126,43 @@ constexpr Setting settings[] = {
 constexpr const OffsetId *removeNeeds = needs<Entity::removeNeeds>;
 
 constexpr Item spawnObjectItems[] = {
-    Submenu("Add objects", objectsPage).about("Things of the game, by group; they appear in front of you"),
+    Submenu("Add objects", objectsPage)
+        .foundBy("spawn props")
+        .about("Things of the game, by group; they appear in front of you"),
 };
 
 constexpr Item spawnedThingItems[] = {
     Submenu("Everything I added", madePage)
+        .foundBy("spawned delete")
         .needs(needs<menu::natives::entityAttached>)
         .about("Go to each one, bring it to you or remove it"),
     Toggle("Freeze my objects", isHeld)
+        .foundBy("spawned")
         .onChange(changeHold)
         .needs(needs<menu::natives::entityHold>)
         .about("They stay in place when something hits them"),
     Toggle("Show what I added on the map", isOnMap)
+        .foundBy("spawned blips")
         .needs(needs<mapMarkNeeds>)
         .about("A mark for each object, person and animal that you added"),
-    Action("Remove the last object", deleteLastObject).needs(removeNeeds).about("The one you added last"),
-    Action("Remove all my objects", [] { placed.removeAll(); }).needs(removeNeeds).about("Only those that you added"),
+    Action("Remove the last object", deleteLastObject)
+        .foundBy("delete spawned")
+        .needs(removeNeeds)
+        .about("The one you added last"),
+    Action("Remove all my objects", [] { placed.removeAll(); })
+        .foundBy("delete spawned")
+        .needs(removeNeeds)
+        .about("Only those that you added"),
     Action("Remove the last person", deleteLastSpawned)
+        .foundBy("delete ped spawned")
         .needs(removeNeeds)
         .about("Or the last animal, if you added that later"),
     Action("Remove my people & animals", deleteSpawnedPeds)
+        .foundBy("delete peds spawned")
         .needs(removeNeeds)
         .about("Those that you added, and the raining animals"),
     Action("Remove everything I added", deleteEverything)
+        .foundBy("delete spawned")
         .needs(removeNeeds)
         .about("All my objects, people and animals; vehicles and bodyguards stay"),
 };

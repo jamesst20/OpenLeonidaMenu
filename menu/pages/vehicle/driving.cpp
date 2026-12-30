@@ -232,6 +232,7 @@ constexpr const OffsetId *speedNeeds = needs<Entity::velocityNeeds>;
 
 constexpr Item speedItems[] = {
     Toggle("No speed limit", noSpeedCap)
+        .foundBy("cap")
         .needs(needs<handlingNeeds>)
         .about("Goes over the 540 km/h (335 mph) that the game allows, if there is enough power"),
     Number("Boost up to", throttleSpeed, throttleRange, " km/h")
@@ -253,7 +254,7 @@ constexpr Item boostItems[] = {
         .about("Hold L3 for as long as you like; the vehicle's own nitrous stays full too"),
     Action("Boost now", boost).needs(speedNeeds).about("One push forward"),
     Toggle("Jump", jump).needs(speedNeeds).about("Press L3 while the wheels are on the ground"),
-    Toggle("Flying vehicle", flying).needs(speedNeeds).about("Hold R1 to fly where the camera looks"),
+    Toggle("Flying vehicle", flying).foundBy("car").needs(speedNeeds).about("Hold R1 to fly where the camera looks"),
     Number("Flying top speed", flyingSpeed, flyingRange, " km/h")
         .partOf(flying)
         .needs(speedNeeds)
@@ -271,6 +272,7 @@ constexpr Item boostItems[] = {
         .needs(needs<divingNeeds>)
         .about("The vehicle drives on the bottom, and you do not run out of air"),
     Choice("Vehicle gravity", gravityChoice, gravityNames)
+        .foundBy("car")
         .needs(speedNeeds)
         .about("How fast your vehicle falls when it is in the air"),
     Toggle("Slow motion jumps", slowJumps)
@@ -292,6 +294,7 @@ constexpr Item speedometerItems[] = {
 
 constexpr Item crowdItems[] = {
     Toggle("Drive through vehicles", crowd::noContact)
+        .foundBy("no contact collision cars")
         .needs(needs<noContactNeeds>)
         .about("You do not crash into other vehicles, but pass through them"),
     Toggle("Magnet", crowd::magnet).needs(needs<crowdNeeds>).about("Vehicles within 50 m come to yours"),

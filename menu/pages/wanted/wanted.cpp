@@ -244,6 +244,7 @@ constexpr Item wantedItems[] = {
 
 constexpr Item policeItems[] = {
     Toggle("Lock wanted level", frozen)
+        .foundBy("freeze")
         .icon(icons::cctv)
         .needs(levelNeeds)
         .about("You keep the number of stars that you have now"),

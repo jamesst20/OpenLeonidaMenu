@@ -262,12 +262,17 @@ constexpr const OffsetId *effectNeeds = needs<particleNeeds>;
 
 constexpr Item moreParticleItems[] = {
     Choice("Short effect on", burstTarget, targetNames).about("My target: whoever or whatever you aimed at with L2"),
-    Toggle("Repeat the short effect", repeat).needs(effectNeeds).about("Shows it again and again"),
+    Toggle("Repeat the short effect", repeat)
+        .foundBy("one-shot fx loop")
+        .needs(effectNeeds)
+        .about("Shows it again and again"),
     Number("Repeat every", repeatEvery, repeatRange, " s").partOf(repeat).about("The time between two short effects"),
     Choice("Effect on my target", aimedEffect, loopNames)
+        .foundBy("looped fx")
         .needs(needs<particleNeeds, cameraRayNeeds>)
         .about("Stays on whoever or whatever you aimed at with L2, until you choose Off"),
     Choice("Effect on my vehicle", vehicleEffect, loopNames)
+        .foundBy("looped fx car")
         .needs(effectNeeds)
         .about("Stays on it until you choose Off"),
     Choice("Colour of the effects", color, particleColors)
@@ -275,21 +280,25 @@ constexpr Item moreParticleItems[] = {
         .needs(needs<natives::particleColor>)
         .about("For effects that stay; not every one can change its colour"),
     Choice("Leave an effect here", placedEffect, loopNames)
+        .foundBy("place looped fx")
         .onConfirm([] { isPlaceWanted = true; })
         .needs(needs<particleNeeds, natives::particlePlace>)
         .about("Cross puts it where you stand, and it stays there; up to 8 of them"),
     Action("Remove the effects I left", [] { placedEffects.removeAll(); })
+        .foundBy("delete fx")
         .needs(needs<natives::particleStop>)
         .about("All those from Leave an effect here"),
 };
 
 constexpr Item particleItems[] = {
     Choice("Short effect", burst, burstNames)
+        .foundBy("one-shot fx")
         .onConfirm([] { isBurstWanted = true; })
         .needs(effectNeeds)
         .about("Cross shows it once"),
     Choice("Part of the body", burstBone, burstBoneNames).about("Where on you the short effect appears"),
     Choice("Effect on my body", bodyEffect, loopNames)
+        .foundBy("looped fx")
         .needs(effectNeeds)
         .about("Stays on your head and hands until you choose Off"),
     Choice("Wheel trail", wheelEffect, loopNames)
@@ -298,7 +307,9 @@ constexpr Item particleItems[] = {
     Choice("Exhaust effect", exhaustEffect, exhaustNames)
         .needs(effectNeeds)
         .about("Backfire pops when you let go of R2; Coal roll while you hold it"),
-    Number("Size of the effects", scale, scaleRange, "%").about("For all effects of this page; 100% is normal"),
+    Number("Size of the effects", scale, scaleRange, "%")
+        .foundBy("fx scale")
+        .about("For all effects of this page; 100% is normal"),
 };
 
 } // namespace

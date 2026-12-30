@@ -97,7 +97,9 @@ Page towingPage = {.title = "Towing & carrying"};
 constexpr Part vehiclesParts[] = {
     quickFixRows,
     vehicleGodRows,
-    Submenu("Get a vehicle", getVehiclePage).about("Any vehicle of the game, right in front of you"),
+    Submenu("Get a vehicle", getVehiclePage)
+        .foundBy("spawn cars")
+        .about("Any vehicle of the game, right in front of you"),
     Submenu("My vehicles", myVehiclesPage).about("Those you own, those you saved, and the last one you drove"),
     Submenu("Customize", customizePage).about("Parts, paint, wheels, lights and the license plate"),
     Submenu("Handling & speed", handlingPage).about("Faster, more grip, better brakes, or made to drift"),
@@ -109,6 +111,7 @@ constexpr Part vehiclesParts[] = {
     Submenu("Weapons & trouble", troublePage).about("Shoot from your vehicle, push others away, or break it"),
     Submenu("Towing & carrying", towingPage).about("Trailers, and a vehicle that comes along with yours"),
     Submenu("Vehicles near me", nearbyVehiclesPage)
+        .foundBy("nearby cars")
         .icon(icons::car)
         .about("Stop them, repaint them, blow them up and more"),
 };
