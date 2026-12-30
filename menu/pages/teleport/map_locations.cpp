@@ -1,3 +1,4 @@
+#include "common/distance_text.hpp"
 #include "common/fixed_list.hpp"
 #include "common/game_marks.hpp"
 #include "teleport/teleport.hpp"
@@ -164,16 +165,10 @@ class MapLocations {
     }
 
     void writeDistances() {
-        constexpr float kilometre = 1000.0F;
         const Vec3 center = Player::current().position();
         for (Place &place : places_) {
-            const float distance = center.distance(place.position());
             TextWriter text(place.text);
-            if (distance < kilometre) {
-                text.append(static_cast<int32_t>(distance), " m");
-            } else {
-                text.appendFixed(distance / kilometre, 1).append(" km");
-            }
+            writeDistance(text, center.distance(place.position()));
         }
     }
 
