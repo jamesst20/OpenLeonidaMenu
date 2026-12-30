@@ -84,6 +84,11 @@ bool isActive(const Item &item) {
     }
 }
 
+/* Not the settings of the menu, nor quick access, whose rows are copies of others. */
+bool canHaveMods(const Page &page) {
+    return &page != &settingsTree && &page != &quickAccessPage;
+}
+
 /* Calls the function with each row and its page: first those of this page, then those of the pages below it. */
 // NOLINTNEXTLINE(misc-no-recursion): never deeper than mostLevels
 template <typename Function> void eachRow(const Page &page, int32_t level, Function function) {
@@ -93,8 +98,7 @@ template <typename Function> void eachRow(const Page &page, int32_t level, Funct
         }
     }
     for (const Item &item : page.items) {
-        const bool isPage = item.kind() == ItemKind::Submenu;
-        if (isPage && &item.page() != &settingsTree && level < mostLevels) { /* those are no mods */
+        if (item.kind() == ItemKind::Submenu && canHaveMods(item.page()) && level < mostLevels) {
             eachRow(item.page(), level + 1, function);
         }
     }
@@ -165,50 +169,6 @@ struct SwitchedOff {
 };
 
 FixedList<SwitchedOff, 200> switchedOff;
-
-/* --- The page -------------------------------------------------------------------------------- */
-
-constexpr int32_t mostRows = 100;
-FixedList<Item, mostRows> rows;
-
-/* Some rows are on several pages. */
-bool isListed(const Item &item) {
-    // NOLINTNEXTLINE(readability-use-anyofallof): there is no standard library here
-    for (const Item &row : rows) {
-        if (row.kind() != ItemKind::Section && variableOf(row) == variableOf(item)) {
-            return true;
-        }
-    }
-    return false;
-}
-
-void openActive(const Page & /*page*/) {
-    constexpr int32_t mostAtOnce = 3; /* a heading, a row, and the note at the end */
-    const Page *last = nullptr;
-    bool areAll = true;
-    rows.clear();
-    eachActive([&](const Page &page, const Item &item) {
-        if (isListed(item)) {
-            return;
-        }
-        if (rows.size() + mostAtOnce > mostRows) {
-            areAll = false;
-            return;
-        }
-        if (&page != last) {
-            rows.add(Section(page.title));
-            last = &page;
-        }
-        rows.add(item);
-    });
-    if (rows.isEmpty()) {
-        rows.add(Info("No mod is on", nullptr));
-    }
-    if (!areAll) {
-        rows.add(Info("There are more: switch some off first", nullptr));
-    }
-    activeModsPage.items = rows;
-}
 
 /* Tells the function what each one was before. */
 template <typename Remember> void switchOff(Remember remember) {
@@ -293,6 +253,11 @@ void undoAllOff() {
     showHelp("Your mods are on again.");
 }
 
-const Feature allOffFeature = {.init = [] { isStopped = false; }, .stop = stop};
-
-Page activeModsPage = {.title = "Active mods", .opened = openActive};
+const Feature allOffFeature = {
+    .init =
+        [] {
+            isStopped = false;
+            showActiveRows([](AddActiveRow add) { eachActive(add); });
+        },
+    .stop = stop,
+};

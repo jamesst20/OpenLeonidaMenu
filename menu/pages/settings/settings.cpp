@@ -9,7 +9,6 @@ constexpr Item allOffItems[] = {
         .about("Switches off everything that changes the game; the settings of the menu stay"),
     Action("Undo: disable all mods", undoAllOff)
         .about("Switches on again what that switched off, until the game closes"),
-    Submenu("Active mods", activeModsPage).about("All that is on now, from every page; switch it off here"),
 };
 
 constexpr Item lookSettingItems[] = {

@@ -165,35 +165,51 @@ TEST(disablingAllModsCanBeUndone) {
     CHECK(saved.find("spawn_random_style=1\n") != std::string::npos);
 }
 
-TEST(showsTheActiveMods) {
-    test::start("spawn_inside=1\n");
+/* The rows under a heading of quick access. */
+std::vector<std::string> quickAccessRowsUnder(std::string_view heading) {
+    std::vector<std::string> labels;
+    bool isUnder = false;
+    for (const Item &row : quickAccessPage.items) {
+        if (row.kind() == ItemKind::Section) {
+            isUnder = heading == row.label();
+        } else if (isUnder) {
+            labels.emplace_back(row.label());
+        }
+    }
+    return labels;
+}
+
+TEST(quickAccessShowsWhatIsOnNow) {
+    using Labels = std::vector<std::string>;
+    test::start("spawn_inside=1\nexternal_input=1\n"); /* the first is on by itself, the other is no mod */
     test::openMenu();
-    CHECK(rows::choose("Settings"));
-    CHECK(rows::choose("Active mods"));
-    CHECK(test::shows(">No mod is on<"));
+    CHECK(rows::choose("Quick access"));
+    CHECK(!test::shows(">On now<"));
     test::press(test::openCombo);
 
     test::start("god_mode=1\nvehicle_gravity=2\n");
     test::putRest(needs<Entity::invincibleNeeds>);
     test::openMenu();
-    CHECK(rows::choose("Settings"));
-    CHECK(rows::choose("Active mods"));
-    CHECK(test::shows(">Player<"));
-    CHECK(test::shows(">God mode<"));
-    CHECK(test::shows(">Boost, jump &amp; fly<"));
-    CHECK(!test::shows(">Spawn inside<"));
-    int32_t godModes = 0;
-    for (const Item &row : activeModsPage.items) {
-        godModes += std::string_view(row.label()) == "God mode" ? 1 : 0;
-    }
-    CHECK_EQUAL(godModes, 1);
+    CHECK(rows::choose("Quick access"));
+    CHECK(test::shows(">On now<"));
+    CHECK_EQUAL(quickAccessRowsUnder("On now") == Labels({"God mode", "Car gravity"}), true);
+    CHECK(rows::select("Car gravity"));
     CHECK(rows::choose("God mode"));
     test::press(test::openCombo);
     CHECK(test::game.saved.find("god_mode=0\n") != std::string::npos);
+    CHECK(test::game.saved.find("used_last=player/god_mode\n") != std::string::npos);
+}
+
+TEST(theSettingsHaveNoListOfTheirOwnOfWhatIsOn) {
+    test::start("god_mode=1\n");
+    test::openMenu();
+    CHECK(rows::choose("Settings"));
+    CHECK(!rows::select("Active mods"));
 }
 
 TEST(tellsWhenMoreModsAreOnThanFit) {
     test::start();
+    test::frame();
     std::vector<bool *> toggles;
     for (const Feature *feature : menuDefinition.features) {
         for (const Setting &setting : feature->settings) {
@@ -203,15 +219,24 @@ TEST(tellsWhenMoreModsAreOnThanFit) {
             }
         }
     }
-    activeModsPage.opened(activeModsPage);
-    const List<const Item> rows = activeModsPage.items;
-    const std::string last = rows[rows.size() - 1].label();
-    const bool isRowBefore = rows[rows.size() - 2].kind() != ItemKind::Section;
+    quickAccessPage.opened(quickAccessPage);
+    const std::vector<std::string> labels = quickAccessRowsUnder("On now");
     for (bool *toggle : toggles) {
         *toggle = false;
     }
-    CHECK_EQUAL(last, "There are more: switch some off first");
-    CHECK(isRowBefore);
+    CHECK(labels.size() > 2);
+    CHECK_EQUAL(labels.back(), "There are more: switch some off first");
+}
+
+TEST(everyRowThatIsOnCanBeFoundAgain) {
+    test::start("god_mode=1\nvehicle_gravity=2\nspawn_random_style=1\n");
+    test::frame();
+    quickAccessPage.opened(quickAccessPage);
+    for (const Item &row : quickAccessPage.items) {
+        if (row.kind() != ItemKind::Section) {
+            CHECK(quickAccessPathOf(row));
+        }
+    }
 }
 
 TEST(undoesWhatTheUserDidNotChangeSince) {
