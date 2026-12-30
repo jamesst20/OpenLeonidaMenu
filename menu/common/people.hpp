@@ -22,6 +22,10 @@ Sex sexOf(uint64_t model);
 /* The game knows it for everybody. */
 Sex sexOf(const ol::Person &person);
 
+/* Whether the game draws both of them with the same body, so that the clothes and the head of one fit the other. Known
+ * for every model, also for one that is not loaded. */
+bool haveSameBody(uint64_t model, uint64_t other);
+
 /* The few models that are young or may be. */
 bool isYoung(uint64_t model);
 
