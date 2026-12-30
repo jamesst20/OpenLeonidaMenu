@@ -45,10 +45,10 @@ MissionReplay replay;
 MissionControl control;
 
 void startReplay() {
-    static SecondPress press;
-    if (press.confirms("It counts as not done until you finish it. Make a save of your own first, then press again.")) {
-        replay.start(chosen.part);
-    }
+    static MissionPart part; /* another program may open the page of another mission meanwhile */
+    part = chosen.part;
+    ask("Replay this mission?", "It counts as not done until you finish it. Make a save of your own first.",
+        [] { replay.start(part); });
 }
 
 /* On foot, because many missions start inside a building. */
@@ -103,9 +103,9 @@ void markStart() {
 }
 
 void putBack() {
-    static SecondPress press;
-    if (!replay.isUndone() ||
-        press.confirms("This marks it as done. Press again if this is the save you replay it in.")) {
+    if (replay.marksAsDone()) {
+        ask("Mark the mission as done?", "Only do this in the save that you replay it in.", [] { replay.putBack(); });
+    } else {
         replay.putBack();
     }
 }
@@ -225,28 +225,45 @@ template <MissionCommand command> constexpr const char *whyNot() {
     return control.reasonAgainst(command);
 }
 
+template <MissionCommand command> void askToUse() {
+    switch (command) {
+    case MissionCommand::RestartCheckpoint:
+        control.use(command, "Go back to the checkpoint?", "What you did since the last checkpoint is lost.");
+        break;
+    case MissionCommand::Restart:
+        control.use(command, "Restart this mission?", "It starts from its beginning. What you did in it is lost.");
+        break;
+    case MissionCommand::Skip:
+        control.use(command, "Skip this section?", "The mission goes on with its next part.");
+        break;
+    case MissionCommand::Quit:
+        control.use(command, "Quit this mission?", "What you did in it is lost. You can start it again later.");
+        break;
+    default:
+        break;
+    }
+}
+
 constexpr Item items[] = {
     groupItem<0>(),
     groupItem<1>(),
     groupItem<2>(),
     groupItem<3>(),
     Section("Current mission"),
-    Action("Restart from checkpoint",
-           [] { control.use(MissionCommand::RestartCheckpoint, "Press again to go back to the last checkpoint."); })
+    Action("Restart from checkpoint", askToUse<MissionCommand::RestartCheckpoint>)
         .icon(icons::clock)
         .needs(needs<missionControlNeeds>)
         .disabledFor(whyNot<MissionCommand::RestartCheckpoint>)
         .about("Goes back to the last checkpoint of the mission"),
-    Action("Restart mission",
-           [] { control.use(MissionCommand::Restart, "Press again to start the mission from its beginning."); })
+    Action("Restart mission", askToUse<MissionCommand::Restart>)
         .needs(needs<missionControlNeeds>)
         .disabledFor(whyNot<MissionCommand::Restart>)
         .about("Starts the mission from its beginning"),
-    Action("Skip this section", [] { control.use(MissionCommand::Skip, "Press again to skip this section."); })
+    Action("Skip this section", askToUse<MissionCommand::Skip>)
         .needs(needs<missionControlNeeds>)
         .disabledFor(whyNot<MissionCommand::Skip>)
         .about("Only when the game offers it, such as after failing it several times"),
-    Action("Quit mission", [] { control.use(MissionCommand::Quit, "Press again to leave the mission."); })
+    Action("Quit mission", askToUse<MissionCommand::Quit>)
         .needs(needs<missionControlNeeds>)
         .disabledFor(whyNot<MissionCommand::Quit>)
         .about("Leaves the mission, which you can start again later"),

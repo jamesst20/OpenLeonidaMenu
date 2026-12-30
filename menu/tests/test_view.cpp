@@ -296,7 +296,7 @@ TEST(staysInFirstPersonOnFoot) {
 
 /* --- Map Menu -------------------------------------------------------------------------------- */
 
-TEST(revealsTheMapAfterASecondPress) {
+TEST(revealsTheMapAfterYes) {
     using MapReveal = test::Recorded<menu::natives::mapReveal>;
     constexpr int32_t places = 261 * 381;
     test::start();
@@ -306,8 +306,9 @@ TEST(revealsTheMapAfterASecondPress) {
     CHECK(rows::choose("HUD & map"));
     CHECK(rows::choose("Reveal the whole map"));
     test::frames(5);
+    CHECK(test::shows(">Reveal the whole map?<"));
     CHECK_EQUAL(MapReveal::count, 0);
-    test::press(buttons::cross);
+    CHECK(test::choose("Yes"));
     test::frames((places / 500) + 1);
     CHECK_EQUAL(MapReveal::count, places);
     const auto last = MapReveal::argument<Vec3>(0);

@@ -213,11 +213,13 @@ TEST(missionControlAsksBeforeItTellsTheGame) {
     open(missions, true);
     CHECK(rows::choose("Quit mission"));
     test::frames(2);
-    CHECK(FakePauseMenu::sent.empty());
-    CHECK(rows::choose("Restart mission")); /* another one, so it asks again */
-    test::frames(2);
-    CHECK(FakePauseMenu::sent.empty());
+    CHECK(test::shows(">Quit this mission?<"));
+    CHECK(test::choose("No"));
     CHECK(rows::choose("Restart mission"));
+    test::frames(2);
+    CHECK(test::shows(">Restart this mission?<"));
+    CHECK(FakePauseMenu::sent.empty());
+    CHECK(test::choose("Yes"));
     test::frames(readFrames);
     CHECK_EQUAL(FakePauseMenu::sent.size(), 1U);
     CHECK_EQUAL(FakePauseMenu::menu, 0x01c46ad2U);
@@ -241,7 +243,7 @@ TEST(missionControlFollowsWhatTheMissionOffers) {
     pauseMenu.offer(true, true, true, true);
     test::frames(readFrames);
     CHECK(rows::choose("Skip this section"));
-    CHECK(rows::choose("Skip this section"));
+    CHECK(test::choose("Yes"));
     test::frames(2);
     CHECK_EQUAL(FakePauseMenu::sent.size(), 1U);
     CHECK_EQUAL(FakePauseMenu::sent[0].action, 0xb0d1f534U);
@@ -257,7 +259,7 @@ TEST(aMissionThatSaysNothingCanBeLeftButNotSkipped) {
     test::frames(2);
     CHECK(FakePauseMenu::sent.empty());
     CHECK(rows::choose("Quit mission"));
-    CHECK(rows::choose("Quit mission"));
+    CHECK(test::choose("Yes"));
     test::frames(2);
     CHECK_EQUAL(FakePauseMenu::sent.size(), 1U);
     CHECK_EQUAL(FakePauseMenu::sent[0].action, 0xc9738cd6U);
@@ -283,6 +285,7 @@ TEST(missionControlGivesUpWithoutAHud) {
     pauseMenu.offer(true, true, true, true);
     open(missions, true);
     CHECK(rows::choose("Quit mission"));
+    CHECK(test::select("Yes"));
     test::game.isHudVisible = false;
     test::press(buttons::cross);
     test::frames(100);
@@ -290,4 +293,21 @@ TEST(missionControlGivesUpWithoutAHud) {
     test::frames(5);
     CHECK(FakePauseMenu::sent.empty());
     CHECK(test::game.message.find("did not take it") != std::string::npos);
+}
+
+TEST(aMissionThatEndsMeanwhileIsNotQuit) {
+    test::start();
+    FakeMissions missions;
+    FakePauseMenu pauseMenu;
+    pauseMenu.offer(true, true, true, true);
+    open(missions, true);
+    CHECK(rows::choose("Quit mission"));
+    CHECK(test::select("Yes"));
+    pauseMenu.offer(true, true, true, false);
+    test::frames(readFrames);
+    test::press(buttons::cross);
+    test::frames(2);
+    CHECK(FakePauseMenu::sent.empty());
+    CHECK(!test::shows(">Quit this mission?<"));
+    CHECK(test::shows("The game does not offer this now"));
 }
