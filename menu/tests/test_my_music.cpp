@@ -50,6 +50,7 @@ struct MusicPage {
     }
 
     void addSongs(std::initializer_list<const char *> names) const {
+        box.stations.count = 1;
         for (const char *const name : names) {
             std::strcpy(box.names[box.songCount++], name);
         }

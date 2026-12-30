@@ -4,6 +4,7 @@
 
 #include "misc/misc.hpp"
 #include "misc/my_music.hpp"
+#include "misc/my_stations.hpp"
 #include "misc/radio_options.hpp"
 #include "misc/radio_songs.hpp"
 
@@ -22,6 +23,7 @@ struct StationSettings {
     uint8_t flags[4]; /* two bits for each, of which 1 is yes */
     uint8_t unknown[3];
     StationId name;
+    uint32_t order; /* on the radio wheel */
 
     /* The one for a place of its own and the one that a mission unlocks are not on the radio wheel. */
     [[nodiscard]] bool isOnTheWheel() const { return !isSet(1) && !isSet(2); }
@@ -125,11 +127,11 @@ void writeTime(TextWriter &out) {
 
 void readStations() {
     ids.clear();
-    const TextFile texts = TextFile::with(settingsAt(0).name);
+    const TextFile texts = stationTexts();
     for (int32_t i = 0; i < mostInGame && !ids.isFull(); i++) {
         const StationSettings settings = settingsAt(i);
         const char *const name = settings.name != 0 ? texts.text(settings.name) : nullptr;
-        if (name && settings.isOnTheWheel()) {
+        if (name && settings.isOnTheWheel() && MyStations::placeOf(settings.name) < 0) {
             const int32_t place = ids.size();
             TextWriter(nameTexts[place]).append(name);
             names[place] = nameTexts[place];
@@ -186,6 +188,7 @@ constexpr Setting settings[] = {
     {"radio_on_foot", radioOnFoot, false},
     {"radio_volume", radioVolume, radioVolumeRange},
     {"my_music_shuffle", myMusicShuffle, false},
+    {"my_music_station", myMusicStation},
 };
 
 } // namespace
@@ -216,6 +219,21 @@ bool setOnTheWheel(StationId station, bool isShown) {
     const auto others = static_cast<uint8_t>(memory::read<uint8_t>(settings + flagsAt) & ~hiddenFlag);
     const auto flags = isShown ? others : static_cast<uint8_t>(others + isHidden);
     return memory::write<uint8_t>(settings + flagsAt, flags) && memory::write<uint8_t>(all + wheelChangedAt, 1);
+}
+
+uint32_t moveOnTheWheel(StationId station, uint32_t order) {
+    constexpr uintptr_t orderAt = offsetof(StationSettings, order);
+    const uintptr_t data = stationData(station);
+    const uintptr_t settings = data ? memory::readPointer(data + menu::values::stationSettings.get()) : 0;
+    const auto before = settings ? memory::read<uint32_t>(settings + orderAt) : 0;
+    if (settings) {
+        memory::write<uint32_t>(settings + orderAt, order);
+    }
+    return before;
+}
+
+TextFile stationTexts() {
+    return TextFile::with(settingsAt(0).name);
 }
 
 uint16_t soundNumberOf(StationId station) {
@@ -267,7 +285,7 @@ const Feature radioFeature = {
     .stop =
         [] {
             radioVolume = radioVolumeRange.initial; /* or the next build would turn it down once more */
-            return true;
+            return stopMyMusic();
         },
 };
 
