@@ -119,15 +119,6 @@ void walkAway(const Entity &entity) {
     walkAround(entity.asPerson());
 }
 
-void calmDown(const Entity &entity) {
-    const Person person = entity.asPerson();
-    if (groupOf(person) == PersonGroup::HatesPlayer) {
-        setGroup(person, PersonGroup::None);
-    }
-    ignoreEvents(person, false);
-    person.stop();
-}
-
 /* --- The police ------------------------------------------------------------------------------- */
 
 PoliceCalls policeCalls;
