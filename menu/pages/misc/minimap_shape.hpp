@@ -16,7 +16,8 @@ inline constexpr ol::Item minimapShapeItem =
                          menu::values::mapPartDrawing, menu::values::mapPartInner, menu::values::mapPartIcons,
                          menu::values::mapCorners, menu::values::mapPlayer, menu::values::mapOutline,
                          menu::values::mapEdges, menu::addresses::mapSettings, menu::values::mapTilt,
-                         menu::values::mapScale, menu::values::mapPartCloseness, menu::values::mapPartView>);
+                         menu::values::mapScale, menu::values::mapPartCloseness, menu::values::mapPartView>)
+        .about("How the small map in the corner looks");
 
 /* How close the minimap is. The circle takes over from the game's own way to set it. */
 inline int32_t minimapZoom;
