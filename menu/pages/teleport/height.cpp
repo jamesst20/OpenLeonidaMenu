@@ -13,7 +13,7 @@ void goForward() {
     const Entity moved = vehicle ? Entity(vehicle) : Entity(player);
     Vec3 step = moved.forward() * static_cast<float>(distance);
     step.z = 0.0F;
-    Player::teleport(moved.position() + step);
+    Player::teleport(moved.position() + step, Arrival::Level);
 }
 
 void goUpTo(float height) {
@@ -34,8 +34,8 @@ constexpr Setting settings[] = {
 
 constexpr Item items[] = {
     Action("Teleport forward", goForward)
-        .needs(needs<Player::teleportNeeds>)
-        .about("Through walls too, at the height where you are"),
+        .needs(needs<Player::teleportNeeds, rayNeeds>)
+        .about("Through walls too, on the same floor or along the ground"),
     Number("How far forward", distance, distanceRange, " m").about("For Teleport forward"),
     Action("Teleport up", [] { goUpTo(static_cast<float>(altitude)); })
         .needs(needs<Player::teleportNeeds>)
