@@ -9,7 +9,7 @@ using namespace ol;
 
 TEST(theThemesOfThePlayerAreInTheSettings) {
     OwnTheme themes[] = {test::ownTheme("Beach")};
-    themes[0].colors[static_cast<int32_t>(ColoredPart::Controls)] = 0x112233;
+    themes[0].look.row.switchOn.background.from = 0x112233;
     test::start(nullptr, themes);
     test::openMenu();
     CHECK(rows::choose("Settings"));
@@ -41,5 +41,8 @@ TEST(everyThemeCanBeRead) {
         CHECK(isReadable(ColoredPart::SelectedValues, ColoredPart::SelectionRight));
         CHECK(isReadable(ColoredPart::ButtonText, ColoredPart::ButtonBar));
         CHECK(isReadable(ColoredPart::ExplanationText, ColoredPart::ExplanationBar));
+        const Look &look = builtInThemes[i].look;
+        CHECK(isBright(look.message.text) != isBright(look.message.background.from));
+        CHECK(isBright(look.problem.text) != isBright(look.problem.background.from));
     }
 }
