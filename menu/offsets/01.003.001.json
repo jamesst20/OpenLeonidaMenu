@@ -356,6 +356,7 @@
     "door_find": { "address": "0x654ba0", "note": "from the number of a door to its data, or 0" },
     "safe_codes": { "address": "0xc8d25a8", "note": "how many groups of 16 codes there are, then a pointer to them" },
     "object_lock_part": { "address": "0x7eeae0", "note": "from an entity id to what is there to open or to use on it, or 0" },
+    "script_texts": { "address": "0xe9d31e8", "note": "pointer to the pool of the parts of texts that scripts make; the game stops itself when it is full" },
     "entity_water": { "address": "0x561f40", "note": "from an entity id to how it is in the water, or 0" },
     "camera_under_water": { "address": "0x1b38cd0", "note": "whether the camera is under water" },
     "vehicle_set_stopped": { "address": "0x8ceb30", "note": "from what vehicle_riders gives, a reason and whether it stops the vehicle: 2 for a broken engine, 5 for water" },
