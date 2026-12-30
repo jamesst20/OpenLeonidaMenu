@@ -167,6 +167,99 @@ TEST(neverPicksSomethingElseThatThePoliceKnow) {
     CHECK(sorted(town.wardrobe.worn()) == Ids({Cap, Tee, Jeans, Sneakers}));
 }
 
+TEST(picksSomethingThatLooksDifferent) {
+    constexpr uint32_t inCream = 24;
+    constexpr uint32_t inGrey = 25;
+    constexpr uint32_t withoutColour = 26;
+    Town town;
+    for (const uint32_t tee : {inCream, inGrey, withoutColour}) {
+        town.wardrobe.sell(tee, ClothesSlot::TShirts, FakeWardrobe::men);
+    }
+    town.wardrobe.setColourOf(Tee, ClothesColour::White);
+    town.wardrobe.setColourOf(inCream, ClothesColour::Cream);
+    town.wardrobe.setColourOf(inGrey, ClothesColour::Grey);
+    town.wardrobe.setColourOf(Vest, ClothesColour::Black);
+    Town::known = {Tee};
+    for (int32_t i = 0; i < 8; i++) {
+        change();
+        CHECK(sorted(town.wardrobe.worn()) == Ids({Cap, Vest, Chinos, Sneakers}));
+        CHECK(rows::choose("Wear the old clothes again"));
+        test::frames(150);
+    }
+}
+
+TEST(picksAClearColourForSomethingWithoutOne) {
+    constexpr uint32_t first = 24;
+    constexpr ClothesColour plain[] = {ClothesColour::White, ClothesColour::HeatherGrey, ClothesColour::Black,
+                                       ClothesColour::Khaki, ClothesColour::Silver};
+    Town town;
+    for (uint32_t i = 0; i < std::size(plain); i++) {
+        town.wardrobe.sell(first + i, ClothesSlot::TShirts, FakeWardrobe::men);
+        town.wardrobe.setColourOf(first + i, plain[i]);
+    }
+    town.wardrobe.setColourOf(Vest, ClothesColour::Red);
+    Town::known = {Tee};
+    for (int32_t i = 0; i < 8; i++) {
+        change();
+        CHECK(sorted(town.wardrobe.worn()) == Ids({Cap, Vest, Chinos, Sneakers}));
+        CHECK(rows::choose("Wear the old clothes again"));
+        test::frames(150);
+    }
+}
+
+TEST(knowsAColourByItsText) {
+    constexpr uint32_t scarlet = 24;
+    constexpr uint32_t inGreen = 25;
+    Town town;
+    town.wardrobe.sell(scarlet, ClothesSlot::TShirts, FakeWardrobe::men);
+    town.wardrobe.sell(inGreen, ClothesSlot::TShirts, FakeWardrobe::men);
+    town.wardrobe.name(Tee, "T-shirt", "Scarlet");
+    town.wardrobe.name(scarlet, "Tank top", "Scarlet");
+    town.wardrobe.setColourOf(scarlet, ClothesColour::Red);
+    town.wardrobe.setColourOf(Vest, ClothesColour::Orange);
+    town.wardrobe.setColourOf(inGreen, ClothesColour::Green);
+    Town::known = {Tee};
+    for (int32_t i = 0; i < 8; i++) {
+        change();
+        CHECK(sorted(town.wardrobe.worn()) == Ids({Cap, inGreen, Chinos, Sneakers}));
+        CHECK(rows::choose("Wear the old clothes again"));
+        test::frames(150);
+    }
+}
+
+TEST(picksSomethingSimilarWhenThereIsNothingElse) {
+    Town town;
+    town.wardrobe.setColourOf(Tee, ClothesColour::White);
+    town.wardrobe.setColourOf(Vest, ClothesColour::Cream);
+    Town::known = {Tee};
+    change();
+    CHECK(sorted(town.wardrobe.worn()) == Ids({Cap, Vest, Chinos, Sneakers}));
+}
+
+TEST(neverLeavesSomebodyBare) {
+    constexpr uint32_t alwaysOpen = 24;
+    constexpr uint32_t buttoned = 6;
+    Town town;
+    town.wardrobe.sell(alwaysOpen, ClothesSlot::Shirts, FakeWardrobe::men);
+    town.wardrobe.setStylesOf(alwaysOpen, {FakeWardrobe::usualStyle});
+    town.wardrobe.setTagsOfStyle(alwaysOpen, FakeWardrobe::usualStyle, {FakeWardrobe::open});
+    town.wardrobe.setStylesOf(Shirt, {FakeWardrobe::usualStyle, buttoned});
+    town.wardrobe.setTagsOfStyle(Shirt, FakeWardrobe::usualStyle, {FakeWardrobe::open});
+    town.wardrobe.setColourOf(Polo, ClothesColour::White);
+    town.wardrobe.setColourOf(alwaysOpen, ClothesColour::Black); /* it would look different */
+    Town::known = {Polo};
+    for (int32_t i = 0; i < 6; i++) {
+        town.wardrobe.wear({Polo, Chinos, Sneakers});
+        change();
+        CHECK(sorted(town.wardrobe.worn()) == Ids({Shirt, Chinos, Sneakers}));
+        CHECK_EQUAL(town.wardrobe.styleOf(Shirt), buttoned);
+    }
+    Town::known = {Polo, Shirt};
+    town.wardrobe.wear({Polo, Chinos, Sneakers});
+    change();
+    CHECK(sorted(town.wardrobe.worn()) == Ids({Polo, Chinos, Sneakers}));
+}
+
 TEST(keepsOverallsOnOverAnotherShirt) {
     Town town;
     town.wardrobe.wear({Polo, Overall, Sneakers});
