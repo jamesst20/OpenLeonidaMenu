@@ -134,6 +134,11 @@ int32_t speedLimit;
 int32_t balance;
 const char *const balanceNames[] = {"Off", "Wheelie", "Stoppie", "Two wheels, left", "Two wheels, right", nullptr};
 
+bool isStopping() {
+    const Input &input = padInput();
+    return instantStop && input.isHeld(buttons::l2) && input.isHeld(buttons::cross);
+}
+
 void runTrick() {
     const Vehicle vehicle = Player::current().vehicle();
     if (!vehicle) {
@@ -166,7 +171,7 @@ void update() {
         return;
     }
     const Input &input = padInput();
-    if (instantStop && input.isHeld(buttons::l2) && input.isHeld(buttons::cross)) {
+    if (isStopping()) {
         vehicle.setVelocity({});
     }
     if (speedLimit != 0) {
