@@ -102,13 +102,13 @@ TEST(themesShowTheirColour) {
     test::openMenu();
     rows::choose("Settings");
     CHECK(rows::select("Theme"));
-    CHECK_EQUAL(selectedSample(), builtInThemes[0].look.colors.message);
-    CHECK_EQUAL(nextSample(), builtInThemes[1].look.colors.message);
+    CHECK_EQUAL(selectedSample(), builtInThemes[0].look.message.background.from);
+    CHECK_EQUAL(nextSample(), builtInThemes[1].look.message.background.from);
 
     rows::choose("Colours & fonts");
     rows::choose("Own colours");
     CHECK(rows::select("Colour"));
-    CHECK_EQUAL(selectedSample(), builtInThemes[1].look.colors.titleBar);
+    CHECK_EQUAL(selectedSample(), builtInThemes[1].look.title.bar.background.from);
     CHECK(rows::select("Red"));
     CHECK_EQUAL(selectedSample(), noColor);
 }
