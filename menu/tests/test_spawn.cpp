@@ -6,6 +6,7 @@
 #include "vehicle/personal.hpp"
 
 #include "check.hpp"
+#include "common/bring_vehicle.hpp"
 #include "fake_entities.hpp"
 #include "fake_natives.hpp"
 #include "recorded.hpp"
@@ -267,7 +268,7 @@ TEST(bringsThePersonalVehicleAfterARestart) {
     openVehicles("personal_vehicle=000005000001\n");
     AddMark::use();
     AddMark::result = 7;
-    test::putRest(needs<personalNeeds, Vehicle::partNeeds, natives::entityMove>);
+    test::putRest(needs<personalNeeds, Vehicle::partNeeds, bringVehicleNeeds>);
     CHECK(rows::choose("Bring my personal vehicle"));
     waitForVehicle(101);
     CHECK_EQUAL(requested, 0x100000005);
