@@ -55,8 +55,9 @@ void drawDot(const ScreenPoint &middle, float size, uint32_t color) {
     drawBar(middle, size / stageWidth, size / stageHeight, 0.0F, color);
 }
 
-void drawCircle(const ScreenPoint &middle, float radius, uint32_t color, float line) {
+void drawCircle(const ScreenCircle &circle, uint32_t color, float line) {
     constexpr int32_t corners = 12;
+    const auto [middle, radius] = circle;
     const float across = radius * stageHeight / stageWidth;
     ScreenPoint last = {.x = middle.x + across, .y = middle.y};
     for (int32_t i = 1; i <= corners; i++) {
@@ -76,14 +77,32 @@ void drawOutline(const ScreenBox &box, uint32_t color, float line) {
     drawBar(box.right - across, box.top, box.right, box.bottom, color);
 }
 
-void drawMeter(const ScreenBox &box, float part, uint32_t color) {
-    constexpr uint32_t empty = 0x202020;
-    constexpr float width = 10.0F / stageWidth;
-    constexpr float gap = 6.0F / stageWidth;
-    const float right = box.left - gap;
-    const float height = box.bottom - box.top;
-    drawBar(right - width, box.top, right, box.bottom - (height * part), empty);
-    drawBar(right - width, box.bottom - (height * part), right, box.bottom, color);
+ScreenBox meterAbove(const ScreenPoint &place, float metre) {
+    constexpr float metres = 0.475F;
+    constexpr float minWidth = 56.0F; /* these are on the stage */
+    constexpr float maxWidth = 200.0F;
+    constexpr float partOfWidth = 0.08F;
+    constexpr float minHeight = 12.0F;
+    constexpr float maxHeight = 16.0F;
+    constexpr float gap = 8.0F;
+    const float width = clamp(metre * stageHeight * metres, minWidth, maxWidth);
+    const float height = clamp(width * partOfWidth, minHeight, maxHeight);
+    const float half = width * 0.5F / stageWidth;
+    const float bottom = place.y - (gap / stageHeight);
+    return {.left = place.x - half, .top = bottom - (height / stageHeight), .right = place.x + half, .bottom = bottom};
+}
+
+void drawMeter(const ScreenBox &meter, float part, uint32_t color) {
+    constexpr uint32_t back = 0x101010;
+    constexpr float edge = 2.0F;
+    drawBar(meter.left, meter.top, meter.right, meter.bottom, back);
+    if (part <= 0.0F) {
+        return;
+    }
+    const float left = meter.left + (edge / stageWidth);
+    const float whole = meter.right - (edge / stageWidth) - left;
+    const float down = edge / stageHeight;
+    drawBar(left, meter.top + down, left + (whole * part), meter.bottom - down, color);
 }
 
 void writeBelow(const ScreenBox &box, const char *text, uint32_t color) {
