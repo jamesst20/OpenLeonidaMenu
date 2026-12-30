@@ -213,8 +213,10 @@ template <int32_t index> constexpr Item presetItem() {
 }
 
 constexpr Item items[] = {
-    Action("Random face", makeRandomFace).needs(needs<shapeNeeds>),
-    Action("Reset face", [] { face = {}; }).needs(needs<shapeNeeds>),
+    Action("Random face", makeRandomFace).needs(needs<shapeNeeds>).about("Any head and ears; the skin stays"),
+    Action("Reset face", [] { face = {}; })
+        .needs(needs<shapeNeeds>)
+        .about("Head and ears are normal again; the skin stays"),
     Section("Head"),
     slider("Head size", FacePart::HeadSize, bothWays),
     Section("Ears"),
@@ -224,7 +226,9 @@ constexpr Item items[] = {
     slider("Right ear sticks out", FacePart::RightEarAngle, bothWays),
     Section("Skin"),
     Number("Skin tone", tone, toneRange).onChange(wearTone).needs(needs<Clothes::needs>).about("From light to dark"),
-    Action("Own skin tone", wearOwnTone).needs(needs<Clothes::needs>).about("The one you had before the first change"),
+    Action("My own skin tone", wearOwnTone)
+        .needs(needs<Clothes::needs>)
+        .about("The one you had before the first change"),
     Section("Presets"),
     presetItem<0>(),
     presetItem<1>(),

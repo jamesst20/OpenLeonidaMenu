@@ -423,26 +423,26 @@ constexpr Setting settings[] = {
 constexpr const OffsetId *possessNeeds = needs<menu::natives::playerBecome, natives::entityKeep, nearbyNeeds>;
 
 constexpr Item cloneMyselfItems[] = {
-    Action("Clone yourself", clone)
+    Action("Somebody like me", clone)
         .needs(needs<personNeeds>)
-        .about("Puts somebody with your model beside you, maybe in other clothes"),
+        .about("Puts another of your character beside you, maybe in other clothes"),
 };
 
 constexpr Item possessItems[] = {
-    Number("Possess radius (m)", radius, radiusRange).about("How far away the person may be"),
-    Action("Possess nearest ped", possess)
+    Number("Possess range", radius, radiusRange, " m").about("How far away the person may be"),
+    Action("Possess the nearest person", possess)
         .needs(possessNeeds)
-        .about("You become the nearest person on foot; your own body stays where it is"),
-    Action("Become the nearest animal", possessAnimal)
+        .about("You become whoever is nearest on foot; your own body stays where it is"),
+    Action("Possess the nearest animal", possessAnimal)
         .needs(needs<menu::natives::playerBecome, natives::entityKeep, nearbyNeeds, values::archetypeSpecies>)
-        .about("Takes over the nearest animal within 50 m"),
+        .about("You become the nearest animal within 50 m"),
     Action("Return to my character", goBack)
         .needs(possessNeeds)
         .about("If your body is gone, load your save to get it back"),
     Toggle("Hold Square to possess", holdSquare)
         .needs(possessNeeds)
         .about("Hold it for one second to become the nearest person or animal"),
-    Toggle("Attack with R2 as an animal", attacksAsAnimal)
+    Toggle("Attack as an animal", attacksAsAnimal)
         .needs(needs<AnimalAttack::needs>)
         .about("Hold R2 to run at whoever is in front of you and bite them"),
 };
