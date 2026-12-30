@@ -85,6 +85,10 @@ bool findStart(const MissionPart &part, ol::Vec3 &out);
 /* The name that natives know its script by, or an empty one. */
 ScriptId scriptOf(const MissionPart &part);
 
+/* What the game checks before it starts the mission: pointers to its own conditions, of many kinds. */
+using ConditionList = FixedList<uintptr_t, 24>;
+ConditionList findConditions(const MissionPart &part);
+
 /* Whether the player is in the middle of a mission. */
 bool isAnyMissionRunning();
 
