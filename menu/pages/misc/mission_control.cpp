@@ -50,19 +50,21 @@ const char *MissionControl::reasonAgainst(MissionCommand command) const {
     return reasons_[static_cast<int32_t>(command)];
 }
 
+/* Only the word of the game counts. Most missions have nothing that would listen to these commands. */
 void MissionControl::read() {
-    constexpr const char *notOffered = "The game does not offer this now";
-    const bool isRunning = isAnyMissionRunning();
-    const bool isListening = isAnyoneListening();
     const ScriptData offer = ScriptData::find(scriptNameOf("QuitInstancedMission"));
+    const char *reason = "No mission is running";
+    if (offer) {
+        reason = "The game does not offer this now";
+    } else if (isAnyMissionRunning()) {
+        reason = "The game does not offer this in this mission";
+    }
+    const bool isListening = isAnyoneListening();
+    offered_ = 0;
     for (int32_t i = 1; i < commandCount; i++) {
-        /* A part can only be skipped after failing it, so that needs the word of the game. */
-        const bool isOffered = offer ? offer.isOn(commands[i].field) : i != static_cast<int32_t>(MissionCommand::Skip);
-        if (!isRunning) {
-            reasons_[i] = "No mission is running";
-        } else {
-            reasons_[i] = isListening && isOffered ? nullptr : notOffered;
-        }
+        const bool isOffered = isListening && offer.isOn(commands[i].field);
+        offered_ |= isOffered ? 1U << static_cast<uint32_t>(i) : 0U;
+        reasons_[i] = isOffered ? nullptr : reason;
     }
 }
 
@@ -81,7 +83,9 @@ void MissionControl::start(MissionCommand command) {
         showProblem(reason);
     } else {
         waited_ = 0;
-        isWaiting_ = true;
+        step_ = Step::Sending;
+        offeredBefore_ = offered_;
+        lastPlace_ = Player::current().position();
         exchangeWanted(command);
     }
 }
@@ -94,15 +98,35 @@ MissionCommand MissionControl::exchangeWanted(MissionCommand command) {
 
 void MissionControl::update() {
     constexpr uint32_t readFrames = 15;
-    constexpr int32_t mostFrames = 60; /* without a HUD nothing is sent, and later it would come as a surprise */
     if (frameNumber() % readFrames == 0) {
         read();
     }
-    if (isWaiting_ && ++waited_ > mostFrames) {
-        isWaiting_ = false;
-        if (exchangeWanted(MissionCommand::None) != MissionCommand::None) {
+    if (step_ != Step::Idle) {
+        waited_++;
+        watch();
+    }
+}
+
+/* The game does not say whether it did what it was told, so this looks for what changes then. */
+void MissionControl::watch() {
+    constexpr int32_t mostSending = 60; /* without a HUD nothing is sent, and later it would come as a surprise */
+    constexpr int32_t mostReacting = 300;
+    constexpr float leastJump = 5.0F;
+    const Vec3 place = Player::current().position();
+    const bool hasJumped = place.distance(lastPlace_) > leastJump;
+    lastPlace_ = place;
+    if (step_ == Step::Sending && waited_ > mostSending) {
+        const bool isUnsent = exchangeWanted(MissionCommand::None) != MissionCommand::None;
+        step_ = isUnsent ? Step::Idle : Step::Reacting;
+        if (isUnsent) {
             showProblem("The game did not take it. Try again.");
         }
+    } else if (hasJumped || offered_ != offeredBefore_) {
+        step_ = Step::Idle;
+        exchangeWanted(MissionCommand::None); /* it would be for something else by now */
+    } else if (waited_ > mostReacting) {
+        step_ = Step::Idle;
+        showProblem("The game did not react to it.");
     }
 }
 
@@ -119,7 +143,7 @@ void MissionControl::send() {
 
 void MissionControl::reset() {
     exchangeWanted(MissionCommand::None);
-    isWaiting_ = false;
+    step_ = Step::Idle;
     for (const char *&reason : reasons_) {
         reason = "No mission is running";
     }
