@@ -1,7 +1,7 @@
 #include "animations/people.hpp"
 
-#include "common/entity_data.hpp"
 #include "common/fixed_list.hpp"
+#include "common/tasks.hpp"
 #include "who/who.hpp"
 
 using namespace ol;
@@ -12,18 +12,6 @@ namespace {
 
 who::People chosen;
 FixedList<Person, 2> pair;
-
-/* Whether somebody does one of the things to do, which may be one of their own. */
-bool doesThing(const Person &person) {
-    constexpr uintptr_t firstList = 0x650;
-    constexpr uintptr_t secondList = 0x660;
-    constexpr uint32_t thingToDo = 0xa4;
-    auto *const find =
-        menu::addresses::taskFind.function<uintptr_t(uintptr_t first, uintptr_t second, uint32_t kind, bool inBoth)>();
-    const uintptr_t tasks = person ? dataOf(person, menu::addresses::personTasks) : 0;
-    return find && tasks &&
-           find(memory::readPointer(tasks + firstList), memory::readPointer(tasks + secondList), thingToDo, true) != 0;
-}
 
 /* Everybody who got an animation and was not stopped yet. */
 class Players {
@@ -41,7 +29,7 @@ class Players {
             .person = person,
             .doing = doing,
             .askedAt = frameNumber(),
-            .isEndingLast = doesThing(person),
+            .isEndingLast = isDoing(person, TaskKind::ThingToDo),
         });
     }
 
@@ -89,7 +77,7 @@ class Players {
 
         void update() {
             constexpr uint32_t longestStart = 600; /* frames; it takes them some seconds to begin */
-            const bool isBusy = doesThing(person);
+            const bool isBusy = isDoing(person, TaskKind::ThingToDo);
             isEndingLast = isEndingLast && isBusy;
             hasBegun = hasBegun || (isBusy && !isEndingLast);
             isOver = !isBusy && (hasBegun || frameNumber() - askedAt > longestStart);
