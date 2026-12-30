@@ -32,7 +32,7 @@ TEST(layoutChangesApplyAndSave) {
     CHECK_EQUAL(config.theme.scale, 120);
     CHECK(test::shows(">120%<"));
     CHECK(test::shows(">Position<"));
-    CHECK(test::shows(">2/20<"));
+    CHECK(test::shows(">2/19<"));
     test::press(test::openCombo);
     CHECK(test::game.saved.find("menu_scale=120\n") != std::string::npos);
 }
@@ -51,6 +51,16 @@ TEST(searchAndExplanationsCanBeTurnedOff) {
     test::press(test::openCombo);
     CHECK(test::game.saved.find("search_r3=0\n") != std::string::npos);
     CHECK(test::game.saved.find("show_explanations=0\n") != std::string::npos);
+}
+
+TEST(movementCanBeTurnedOff) {
+    test::start();
+    openLayout();
+    CHECK(rows::choose("Smooth movement"));
+    CHECK(!config.theme.movesSmoothly);
+    test::press(test::openCombo);
+    CHECK(!test::shows(">Layout<")); /* without fading */
+    CHECK(test::game.saved.find("smooth_movement=0\n") != std::string::npos);
 }
 
 TEST(resetLayoutRestoresIt) {
