@@ -9,7 +9,7 @@ using namespace ol;
 
 namespace {
 
-using Wake = test::Recorded<menu::natives::entityWake>;
+using Wake = test::Recorded<natives::entityWake>;
 
 constexpr uint32_t higher1 = textKeyOf("cmn_statmod_suspension_raise_01");
 constexpr uint32_t higher2 = textKeyOf("cmn_statmod_suspension_raise_02");
