@@ -5,6 +5,8 @@
 
 #include "ol/ol.hpp"
 
+#include <cstring>
+
 /* What the menu does to the condition of the player: fire, water, wounds and hunger. */
 
 using namespace ol;
@@ -122,81 +124,104 @@ TEST(putsWoundsFromTheGameOnThePlayer) {
 
 namespace {
 
-alignas(8) uint8_t inventory[0x400];
-const void *const component[4] = {nullptr, nullptr, nullptr, inventory};
+constexpr uint32_t hour = 3600;
+constexpr uint32_t now = 1000 * hour;
+constexpr uint32_t mealLasts = 28 * hour;
+constexpr uint32_t sleepLasts = 48 * hour;
 
-void openHunger(const char *settings, int32_t (*carriedOf)(const void *inventory, ItemId item)) {
-    openPage("Hunger and thirst", settings);
-    test::put(addresses::inventoryOf, +[](uint32_t /*number*/) { return reinterpret_cast<uintptr_t>(&component); });
-    test::put(addresses::inventoryAmount, carriedOf);
-    test::putRest(needs<Inventory::itemNeeds>);
-}
+/* What the scripts know about one character: when they last ate and slept. */
+class FakeCharacter {
+  public:
+    void make(uint32_t owner, uint32_t stats, bool isPlayed) {
+        *this = {};
+        object_[0x0c / 4] = owner;
+        object_[0x14 / 4] = stats;
+        object_[0x5c / 4] = isPlayed ? 0 : 4;
+        object_[0x60 / 4] = now;
+        point(object_ + (0x50 / 4), data_);
+        data_[0x08 / 4] = owner;
+        point(data_ + (0x70 / 4), list_);
+        point(list_ + (0x08 / 4), times_);
+        list_[0x10 / 4] = 2;
+        times_[0x08 / 4] = 2;
+        sleep() = now;
+        times_[(0x28 / 4) + 1] = 8;
+        meal() = now;
+        times_[(0x30 / 4) + 1] = 9;
+    }
 
-int32_t nothing(const void * /*inventory*/, ItemId /*item*/) {
-    return 0;
+    uint32_t &sleep() { return times_[0x28 / 4]; }
+    uint32_t &meal() { return times_[0x30 / 4]; }
+
+  private:
+    static void point(uint32_t *place, const void *target) { std::memcpy(place, &target, sizeof target); }
+
+    alignas(16) uint32_t object_[0x90 / 4];
+    alignas(16) uint32_t data_[0x100 / 4];
+    alignas(16) uint32_t list_[0x20 / 4];
+    alignas(16) uint32_t times_[0x40 / 4];
+};
+
+struct ScriptPart {
+    const void *start;
+    uint64_t unknown[6];
+    uint64_t size;
+};
+
+alignas(16) FakeCharacter characters[0x100];
+FakeCharacter &jason = characters[1];
+FakeCharacter &lucia = characters[2];
+const ScriptPart scriptPart = {.start = characters, .unknown = {}, .size = sizeof characters};
+
+void openHunger() {
+    jason.make(0x072b3ff4, 0x25350e5c, true);
+    lucia.make(0xd058819f, 0xb3634b85, false);
+    openPage("Hunger and tiredness");
+    test::put(menu::addresses::fitnessMemory, &scriptPart);
+    test::frames(2);
 }
 
 } // namespace
 
-TEST(hungerDoesNothingByItself) {
-    openHunger("hunger_minutes=10\nthirst_minutes=10\n", nothing);
-    test::frames(6100);
-    CHECK(test::shows("100%"));
-    CHECK_EQUAL(SetHealth::count, 0);
-}
-
-TEST(hungerGrowsUntilSomethingIsEaten) {
-    static int32_t carried;
-    constexpr uint32_t apple = 0xf7680b7a;
-    openHunger(
-        "hunger_minutes=10\nthirst_minutes=10\n", +[](const void * /*inventory*/, ItemId item) -> int32_t {
-            return static_cast<uint32_t>(item) == apple ? carried : 0;
-        });
-    carried = 3;
-    CHECK(rows::choose("Lose health when empty"));
-    test::frames(600); /* a minute of ten */
-    CHECK(test::shows("90%"));
-    carried = 2;
+TEST(showsTheHungerOfTheGameAndChangesNothing) {
+    openHunger();
+    jason.meal() = now - (mealLasts / 4);
+    jason.sleep() = now - (sleepLasts / 2);
     test::frames(60);
-    CHECK(test::shows("100%") || test::shows("99%"));
-    CHECK(test::shows("89%"));
-
-    test::frames(6000);
+    CHECK(test::shows("75%"));
+    CHECK(test::shows("50%"));
+    CHECK_EQUAL(jason.meal(), now - (mealLasts / 4));
+    CHECK_EQUAL(SetHealth::count, 0);
+    jason.meal() = now - (2 * mealLasts);
+    test::frames(2);
     CHECK(test::shows("0%"));
-    CHECK(SetHealth::count > 0);
-    CHECK_EQUAL(SetHealth::args[2].i, 96);
-    CHECK(rows::choose("Lose health when empty"));
 }
 
-TEST(theBarsSetHungerAndThirst) {
-    openHunger("hunger_on_screen=1\nhunger_minutes=240\nthirst_minutes=240\n", nothing);
+TEST(theBarsSetWhenTheyLastAteAndSlept) {
+    openHunger();
     CHECK(rows::select("Food"));
     test::press(buttons::padLeft);
     test::press(buttons::padLeft);
-    CHECK(test::shows("90%"));
+    CHECK_EQUAL(jason.meal(), now - (mealLasts / 10));
     test::frames(10);
     CHECK(test::shows("90%"));
-    CHECK(rows::select("Water"));
+    CHECK(rows::select("Rest"));
     test::press(buttons::padLeft);
-    CHECK(test::shows("95%"));
+    CHECK_EQUAL(jason.sleep(), now - (sleepLasts / 20));
+    CHECK_EQUAL(lucia.meal(), now);
 }
 
-TEST(thirstHasItsOwnTimeAndWarns) {
-    openHunger("hunger_minutes=20\nthirst_minutes=10\nhunger_harm=10\nhunger_warning=50\nhunger_takes_health=1\n",
-               nothing);
-    test::frames(3060);
-    CHECK_EQUAL(test::game.message, "You are thirsty.");
-    CHECK(test::shows("49%"));
-    CHECK(test::shows("75%") || test::shows("74%"));
-    test::frames(3600);
-    CHECK_EQUAL(test::game.message, "You are hungry.");
-    CHECK_EQUAL(SetHealth::args[2].i, 80);
-}
-
-TEST(hungerAloneDoesNotKill) {
-    openHunger("hunger_minutes=10\nthirst_minutes=10\nhunger_harm=20\nhunger_takes_health=1\n", nothing);
-    Health::result = 30;
-    test::frames(6100);
-    CHECK(SetHealth::count > 0);
-    CHECK_EQUAL(SetHealth::args[2].i, 20);
+TEST(neverHungryKeepsBothCharactersFed) {
+    openHunger();
+    CHECK(rows::choose("Never hungry"));
+    jason.meal() = now - mealLasts;
+    lucia.meal() = now - mealLasts;
+    jason.sleep() = now - sleepLasts;
+    test::frames(31);
+    CHECK_EQUAL(jason.meal(), now);
+    CHECK_EQUAL(lucia.meal(), now);
+    CHECK_EQUAL(jason.sleep(), now - sleepLasts);
+    CHECK(rows::choose("Never tired"));
+    test::frames(31);
+    CHECK_EQUAL(jason.sleep(), now);
 }

@@ -6,6 +6,6 @@
 extern const ol::Page conditionPage;
 extern const ol::Feature conditionFeature;
 
-/* Hunger and thirst */
+/* Hunger and tiredness */
 extern const ol::Page hungerPage;
 extern const ol::Feature hungerFeature;
