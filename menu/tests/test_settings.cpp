@@ -29,7 +29,7 @@ void openLayout() {
 TEST(layoutChangesApplyAndSave) {
     test::start();
     openLayout();
-    CHECK(rows::select("Menu scale"));
+    CHECK(rows::select("Menu size"));
     test::press(buttons::padRight);
     CHECK_EQUAL(config.theme.scale, 120);
     CHECK(test::shows(">120%<"));
@@ -77,7 +77,7 @@ TEST(colorsOfAPartCanBeChanged) {
     test::start("accent=2\n");
     test::openMenu();
     CHECK(rows::choose("Settings"));
-    CHECK(rows::choose("Colours & Fonts"));
+    CHECK(rows::choose("Colours & fonts"));
     CHECK(rows::choose("Own colours"));
     CHECK(test::shows(">of the theme<"));
     CHECK(rows::select("Part"));

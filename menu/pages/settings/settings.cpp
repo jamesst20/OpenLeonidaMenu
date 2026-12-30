@@ -16,8 +16,10 @@ constexpr Item lookSettingItems[] = {
         .icon(icons::brush)
         .color([](const Item & /*item*/) { return colorOf(config.theme, ColoredPart::SelectionLeft); })
         .about("Your own ones go into the folder \"themes\" beside the settings on the console"),
-    Submenu("Colours & Fonts", colorsPage).icon(icons::brush),
-    Submenu("Layout", layoutPage).icon(icons::laptop),
+    Submenu("Colours & fonts", colorsPage)
+        .icon(icons::brush)
+        .about("Your own colours for the menu, and how its texts look"),
+    Submenu("Layout", layoutPage).icon(icons::laptop).about("Where the menu is, how big it is, and what it shows"),
 };
 
 constexpr Item shortcutItems[] = {
@@ -27,17 +29,19 @@ constexpr Item shortcutItems[] = {
 };
 
 constexpr Item buttonItems[] = {
-    Choice("Open menu: left button", config.openLeft, openLeftNames),
-    Choice("Open menu: right button", config.openRight, openRightNames),
+    Choice("Open menu: left button", config.openLeft, openLeftNames)
+        .about("Press it together with the right button to open the menu"),
+    Choice("Open menu: right button", config.openRight, openRightNames)
+        .about("Press it together with the left button to open the menu"),
     Toggle("Search with R3", config.search)
         .needs(needs<typingNeeds>)
         .about("Finds rows by their name, on this page and the pages below it"),
 };
 
 constexpr Item connectionItems[] = {
-    Toggle("Allow external apps (HTTP API)", config.otherPrograms)
-        .about("Every app and web page on your network can use this menu, through port 8114"),
-    Toggle("Enable external input", config.externalInput)
+    Toggle("Allow external apps", config.otherPrograms)
+        .about("Every app and web page on your network can use this menu: the HTTP API on port 8114"),
+    Toggle("Allow external input", config.externalInput)
         .about("A program can play like a controller, on port 8115; not part of the HTTP API"),
 };
 
