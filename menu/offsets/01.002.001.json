@@ -97,6 +97,7 @@
     "mark_name": { "uid": "0xddbb343e2839e45e", "address": "0x7114f20" },
     "mark_remove": { "uid": "0xb8555ab50d3c3625", "address": "0x7113d60", "note": "pointer to its number" },
     "entity_collision": { "uid": "0xf6bac47309907df6", "address": "0x6f62a10" },
+    "entity_touching": { "uid": "0xb3c37bdc65dcfb59", "address": "0x6f676b0", "note": "whether one entity touches another one" },
     "light": { "uid": "0xf206d80b2d261fb3", "address": "0x6f80860", "note": "for one frame: place, colour, range, strength" },
     "lamps_out": { "uid": "0x953d811632d7b1d0", "address": "0x6f80110", "note": "on: every lamp, window and sign goes dark until it is off" },
     "ped_melee_target": { "uid": "0xed6802c6e75c1611", "address": "0x7046ca0" },

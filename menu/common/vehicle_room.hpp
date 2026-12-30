@@ -58,3 +58,6 @@ bool findRoomInPlaceOf(const ol::Vehicle &old, const VehicleSize &oldSize, const
  * any the pose is the one straight behind, and this returns false. */
 bool findRoomBehind(const ol::Vehicle &vehicle, const VehiclePose &ahead, const VehicleSize &aheadSize,
                     const VehicleSize &size, bool onGround, VehiclePose &pose);
+
+/* Whether there is at most that much between the boxes around two vehicles, in metres. */
+bool areWithin(float gap, const ol::Vehicle &one, const ol::Vehicle &other);

@@ -39,6 +39,7 @@
 #include "vehicle/fetch.hpp"
 #include "vehicle/garage.hpp"
 #include "vehicle/handling.hpp"
+#include "vehicle/heavy_car.hpp"
 #include "vehicle/keep_vehicle.hpp"
 #include "vehicle/owned.hpp"
 #include "vehicle/personal.hpp"
@@ -108,6 +109,7 @@ const Feature *const features[] = {
     &controlsFeature,
     &protectionFeature,
     &softBodyFeature,
+    &heavyCarFeature,
     &theftFeature,
     &towHookFeature,
     &uprightFeature,
