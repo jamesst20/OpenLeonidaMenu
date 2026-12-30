@@ -74,7 +74,7 @@ TEST(healsToTheMaximum) {
 
 TEST(setsAPartOfTheHealth) {
     openSelf();
-    CHECK(rows::choose("Health & needs"));
+    CHECK(rows::choose("Body condition"));
     CHECK(rows::select("Health (%)"));
     test::press(buttons::padRight);
     CHECK(rows::choose("Set health"));
@@ -84,7 +84,7 @@ TEST(setsAPartOfTheHealth) {
 TEST(keepsTheBodyThinEveryFrame) {
     openSelf();
     CHECK(rows::choose("Powers"));
-    CHECK(rows::choose("Health & needs"));
+    CHECK(rows::choose("Toughness"));
     test::frame();
     CHECK_EQUAL(Thickness::count, 0);
     CHECK(rows::choose("Thin body (squeeze through gaps)"));
@@ -111,7 +111,7 @@ TEST(fillsTheFocusAsFarAsThePersonCan) {
     std::memcpy(&focusMeter[0x54], &scale, sizeof scale);
     test::put(values::entityId, 0x9c);
     test::put(menu::addresses::pedMeters, metersOf);
-    CHECK(rows::choose("Health & needs"));
+    CHECK(rows::choose("Toughness"));
     CHECK(rows::choose("Infinite focus"));
     test::frame();
     CHECK_EQUAL(SetFocus::args[2].i, 1);
@@ -146,7 +146,7 @@ TEST(lendsFocusToOtherModels) {
             std::memcpy(&given[place][0x54], &full, sizeof full);
             others.all[place] = given[place];
         });
-    CHECK(rows::choose("Health & needs"));
+    CHECK(rows::choose("Toughness"));
     CHECK(rows::choose("Focus with any model"));
     test::frames(60); /* the game first has to know the body */
     CHECK_EQUAL(given[0][0x78], 2);
@@ -190,7 +190,7 @@ TEST(leavesTheFocusOfAMainCharacterAlone) {
     test::put(values::entityId, 0x9c);
     test::put(menu::values::meterState, 0xb9);
     test::put(menu::addresses::pedMeters, +[](uint32_t /*number*/) { return reinterpret_cast<uintptr_t>(&all); });
-    CHECK(rows::choose("Health & needs"));
+    CHECK(rows::choose("Toughness"));
     CHECK(rows::choose("Focus with any model"));
     test::frame();
     own[0][0xb9] = own[1][0xb9] = 1; /* the game does this a bit after the player gets the body */
@@ -235,7 +235,7 @@ TEST(staysCrouchedUntilSwitchedOff) {
             movement.isCrouched = *on ? 1 : 0;
         });
     CHECK(rows::choose("Powers"));
-    CHECK(rows::choose("Health & needs"));
+    CHECK(rows::choose("Toughness"));
     CHECK(rows::choose("Stay crouched"));
     test::frame();
     CHECK_EQUAL(movement.isCrouched, 1);
@@ -298,7 +298,7 @@ TEST(walksLikeTheOtherCharacter) {
     test::put(values::entityArchetype, 0x20);
     test::put(values::archetypeModel, 0);
     CHECK(rows::choose("Powers"));
-    CHECK(rows::choose("Health & needs"));
+    CHECK(rows::choose("Toughness"));
     CHECK_EQUAL(WalkStyle::count, 0);
     CHECK(rows::choose("Walk like the other character"));
     test::frame();
@@ -318,7 +318,7 @@ TEST(walksLikeTheOtherCharacter) {
 TEST(keepsTheChosenSweatUntilItIsUnlocked) {
     openSelf();
     SetSweat::use();
-    CHECK(rows::choose("Health & needs"));
+    CHECK(rows::choose("Body condition"));
     CHECK(rows::choose("Lock sweat"));
     CHECK(rows::select("Sweat (%)"));
     test::press(buttons::padRight);
