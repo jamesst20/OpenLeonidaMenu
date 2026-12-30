@@ -107,7 +107,7 @@ void openCustomize(bool withCar = true) {
     test::put(addresses::vehicleVariants, &variantsPointer);
     test::put(addresses::assetMemory, &assetMemory);
     test::put(addresses::vehicleLook, +[](uint32_t /*number*/) { return reinterpret_cast<uintptr_t>(look); });
-    test::putRest(needs<Vehicle::partNeeds>);
+    test::putRest(needs<vehicleNeeds, Vehicle::partNeeds>);
     for (int32_t i = 0; i < parts; i++) {
         assets[i] = {.unknown1 = {}, .data = &data[i], .unknown2 = 0, .isLoaded = 1, .unknown3 = {}, .id = ids[i]};
         places[i] = static_cast<uint32_t>(static_cast<size_t>(i) * sizeof(Asset));
@@ -196,7 +196,7 @@ TEST(showsThePartOfASlotOnItsRow) {
 TEST(givesBackTheStandardPart) {
     test::start();
     FakeCar::use({{.id = 10, .slot = PartSlot::BrakeDiscs}, {.id = 20, .slot = PartSlot::BrakeDiscs}}, {10});
-    test::putRest(needs<Vehicle::partNeeds>);
+    test::putRest(needs<vehicleNeeds, Vehicle::partNeeds>);
     test::openMenu();
     rows::choose("Vehicles");
     rows::choose("Parts");
@@ -223,7 +223,7 @@ TEST(offersTheOnlyTyres) {
                   {.id = 30, .slot = tread},
                   {.id = 40, .slot = tread}},
                  {10, 30});
-    test::putRest(needs<Vehicle::partNeeds>);
+    test::putRest(needs<vehicleNeeds, Vehicle::partNeeds>);
     test::openMenu();
     rows::choose("Vehicles");
     rows::choose("Parts");
@@ -267,77 +267,66 @@ TEST(savesTheCarWithItsParts) {
     openCustomize();
     test::press(buttons::circle);
     rows::choose("My vehicles");
-    CHECK(test::shows("Empty"));
-    rows::choose("Save current car here");
-    CHECK_EQUAL(test::game.message, "Vehicle saved.");
+    rows::choose("Saved vehicles");
+    CHECK(test::shows(">1/1<"));
+    rows::choose("Save the vehicle I have now");
+    CHECK(test::game.message.starts_with("Saved: "));
     test::press(test::openCombo);
     CHECK(test::game.saved.find("garage0=000007000000" /* the model */
                                 "00000a00000k00000u00000E00000O00000T\n") != std::string::npos);
     CHECK(test::game.saved.find("garage1=\n") != std::string::npos);
 }
 
-TEST(namesASlotOfTheGarage) {
+TEST(namesASavedVehicle) {
     openCustomize();
     fake::Keyboard::use();
     test::press(buttons::circle);
     rows::choose("My vehicles");
-    rows::choose("Save current car here");
-    rows::choose("Name this slot");
-    fake::Keyboard::confirm("Sunday car");
+    rows::choose("Saved vehicles");
+    rows::choose("Save the vehicle I have now");
+    test::press(buttons::padUp);
+    const auto rename = [](const char *name) {
+        test::press(buttons::padRight);
+        test::press(buttons::padRight);
+        test::press(buttons::cross);
+        fake::Keyboard::confirm(name);
+    };
+    rename("Sunday car");
     CHECK(test::shows(">Sunday car<"));
-    rows::select("Garage slot");
-    test::press(buttons::padRight);
-    CHECK(test::shows(">Empty<"));
-    test::press(buttons::padLeft);
-    rows::choose("Name this slot");
+    rename("");
     CHECK(fake::Keyboard::start == u"Sunday car");
-    fake::Keyboard::confirm("");
     CHECK(!test::shows(">Sunday car<"));
-    CHECK(!test::shows(">Empty<"));
-
-    rows::choose("Name this slot");
-    fake::Keyboard::confirm("Caf\u00e9 racer");
+    rename("Caf\u00e9 racer");
     test::press(test::openCombo);
     CHECK(test::game.saved.find("garage_name0=Caf\u00e9 racer\n") != std::string::npos);
-    test::openMenu();
-    rows::choose("Clear this slot");
-    CHECK(test::shows("racer"));     /* the first press only asks */
-    rows::choose("Clear this slot"); /* its name goes too */
-    rows::choose("Save current car here");
-    test::frame();
-    CHECK(!test::shows("racer"));
 }
 
-TEST(asksBeforeASlotOfTheGarageChanges) {
+TEST(asksBeforeASavedVehicleIsLost) {
     openCustomize();
     test::press(buttons::circle);
     rows::choose("My vehicles");
-    rows::choose("Save current car here");
-    rows::choose("Save current car here");
-    CHECK(test::game.message.find("Press again to replace") != std::string::npos);
-    rows::choose("Save current car here");
-    CHECK_EQUAL(test::game.message, "Vehicle saved.");
-
-    rows::choose("Clear this slot");
+    rows::choose("Saved vehicles");
+    rows::choose("Save the vehicle I have now");
+    rows::choose("Save the vehicle I have now");
+    CHECK(test::shows(">3/3<"));
+    test::press(buttons::padUp);
+    test::press(buttons::padLeft);
+    test::press(buttons::cross);
     CHECK(test::game.message.find("Press again to clear") != std::string::npos);
-    CHECK(!test::shows("Empty"));
 
-    /* The question was about the other slot. */
-    rows::select("Garage slot");
-    test::press(buttons::padRight);
-    rows::choose("Clear this slot");
-    CHECK_EQUAL(test::game.message, "This slot is empty.");
-    rows::choose("Save current car here");
-    rows::choose("Clear this slot");
-    CHECK(test::game.message.find("Press again to clear") != std::string::npos);
-    CHECK(!test::shows("Empty"));
+    /* The question was about the other one. */
+    test::press(buttons::padUp);
+    test::press(buttons::padLeft);
+    test::press(buttons::cross);
+    CHECK(test::shows(">1/3<"));
 
     test::frames(200); /* too late */
-    rows::choose("Clear this slot");
-    CHECK(!test::shows("Empty"));
-    rows::choose("Clear this slot");
+    test::press(buttons::cross);
+    CHECK(test::shows(">1/3<"));
+    test::press(buttons::cross);
     test::frame();
-    CHECK(test::shows("Empty"));
+    CHECK(test::shows(">1/2<"));
+    CHECK(test::shows(">Clear<")); /* the other one still has what was chosen for it */
 }
 
 TEST(sortsNumbersByTheirSize) {

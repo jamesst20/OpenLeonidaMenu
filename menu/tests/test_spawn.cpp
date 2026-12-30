@@ -199,35 +199,34 @@ TEST(startsAircraftInTheAir) {
     CHECK_EQUAL(SetVelocity::count, 1);
 }
 
-TEST(spawnsASavedCar) {
-    openVehicles("garage_bank=2\ngarage_slot=3\ngarage12=000005000001\n");
+TEST(getsASavedVehicle) {
+    openVehicles("garage12=000005000001\ngarage99=000005000002\ngarage_name99=Last one\n");
     test::putRest(needs<Vehicle::partNeeds>);
     CHECK(rows::choose("My vehicles"));
-    CHECK(rows::choose("Spawn saved car"));
+    CHECK(rows::choose("Saved vehicles"));
+    CHECK(test::shows(">1/3<")); /* two vehicles, and the row that saves one more */
+    test::press(buttons::cross);
     waitForVehicle(101);
     CHECK_EQUAL(requested, 0x100000005);
-
-    CHECK(rows::choose("Clear this slot"));
-    CHECK(rows::choose("Clear this slot")); /* the first time only asks */
-    CHECK(rows::choose("Spawn saved car"));
-    CHECK_EQUAL(test::game.message, "This slot is empty.");
-    CHECK_EQUAL(requests, 1);
+    test::frames(200);
+    CHECK(rows::choose("Last one"));
+    waitForVehicle(101);
+    CHECK_EQUAL(requested, 0x200000005);
+    CHECK_EQUAL(requests, 2);
 }
 
-TEST(aSavedCarOnTheWheelStaysWithItsSlot) {
-    openVehicles("garage_bank=2\ngarage_slot=3\ngarage12=000005000001\ngarage_name12=Sunday car\n");
+TEST(aSavedVehicleOnTheWheelStaysWithItsSlot) {
+    openVehicles("garage12=000005000001\ngarage_name12=Sunday car\n");
     test::putRest(needs<Vehicle::partNeeds>);
     CHECK(rows::choose("My vehicles"));
-    CHECK(rows::select("Spawn saved car"));
+    CHECK(rows::choose("Saved vehicles"));
+    CHECK(rows::select("Sunday car"));
     test::press(buttons::triangle);
     test::frame();
     CHECK(test::shows(">Add to: Sunday car<"));
     CHECK(rows::choose("Quick wheel"));
     test::press(buttons::cross);
     CHECK_EQUAL(wheelRows.on(0).at(0), RowPath("vehicles/my_vehicles/all_saved_cars/slot_13"));
-    test::press(buttons::circle);
-    CHECK(rows::select("Garage slot"));
-    test::press(buttons::padRight); /* an empty one */
     test::press(test::openCombo);
 
     useFirstOnWheel("Sunday car");
@@ -237,10 +236,12 @@ TEST(aSavedCarOnTheWheelStaysWithItsSlot) {
     test::frames(200);
 
     test::openMenu();
-    CHECK(rows::select("Garage slot"));
+    CHECK(rows::choose("Saved vehicles"));
+    CHECK(rows::select("Sunday car"));
     test::press(buttons::padLeft);
-    CHECK(rows::choose("Clear this slot"));
-    CHECK(rows::choose("Clear this slot")); /* the first time only asks */
+    test::press(buttons::cross); /* the first time only asks */
+    test::press(buttons::cross);
+    CHECK_EQUAL(test::game.message, "It is cleared.");
     test::press(test::openCombo);
     useFirstOnWheel("Empty");
     CHECK_EQUAL(test::game.message, "This slot is empty.");
@@ -248,19 +249,14 @@ TEST(aSavedCarOnTheWheelStaysWithItsSlot) {
     CHECK_EQUAL(requests, 1);
 }
 
-TEST(everySlotOfTheGarageHasARow) {
-    openVehicles("garage0=000005000001\ngarage99=000005000001\ngarage_name99=Last one\n");
-    test::putRest(needs<Vehicle::partNeeds>);
-    const OpenedRow last = openRow(RowPath("vehicles/my_vehicles/all_saved_cars/slot_100"));
-    CHECK(last && last.on.isSteady);
-    CHECK_EQUAL(std::string(last.item->label()), "Last one");
-    CHECK(rows::choose("My vehicles"));
-    CHECK(rows::choose("All saved cars"));
-    CHECK(test::shows(">Bank 1<"));
+/* Otherwise the player could not take it off quick access. */
+TEST(aClearedVehicleStaysOnQuickAccess) {
+    constexpr const char *path = "vehicles/my_vehicles/all_saved_cars/slot_13";
+    openVehicles((std::string("quick_access_started=1\nquick_access=") + path + "\nused_last=" + path + "\n").c_str());
+    CHECK(rows::choose("Quick access"));
+    test::frame();
     CHECK(test::shows(">Empty<"));
-    CHECK(rows::choose("Last one"));
-    waitForVehicle(101);
-    CHECK_EQUAL(requested, 0x100000005);
+    CHECK(!test::shows(">Used last<"));
 }
 
 TEST(bringsThePersonalVehicleAfterARestart) {
