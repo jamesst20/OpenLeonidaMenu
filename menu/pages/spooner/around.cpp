@@ -111,7 +111,7 @@ class ObjectKinds {
     void markSelected() const {
         const Item *const selected = selectedItem();
         for (int32_t i = 0; i < kinds_.size(); i++) {
-            if (selected == &items_[i + 1]) {
+            if (selected == &items_[i]) {
                 markAll(kinds_[i].model);
             }
         }
@@ -125,7 +125,9 @@ class ObjectKinds {
   private:
     static constexpr int32_t mostKinds = 48;
 
-    enum Act : uint8_t { Go, Copy, DeleteNearest, DeleteAll, End };
+    enum Act : uint8_t { Go, Copy, DeleteNearest, DeleteAll };
+
+    static constexpr const char *acts[] = {"Go there", "Make a copy", "Delete the nearest", "Delete all", nullptr};
 
     struct Kind {
         uintptr_t nearest = 0; /* when the list was made */
@@ -133,9 +135,7 @@ class ObjectKinds {
         float distance = 0.0F; /* of the nearest one */
         int32_t count = 0;
         int32_t act = Go;
-        char name[36] = {};
-        char go[24] = {};
-        const char *acts[End + 1] = {};
+        char name[48] = {};
     };
 
     void add(uintptr_t object, uint64_t model, float distance) {
@@ -166,7 +166,6 @@ class ObjectKinds {
     }
 
     void writeRows() {
-        items_[0] = Action("Look again", [] { found().collect(); }).needs(rowNeeds);
         for (int32_t i = 0; i < kinds_.size(); i++) {
             Kind &kind = kinds_[i];
             TextWriter name(kind.name);
@@ -178,13 +177,10 @@ class ObjectKinds {
             if (kind.count > 1) {
                 name.append(" x", kind.count);
             }
-            TextWriter(kind.go).append("Go there (", static_cast<int32_t>(kind.distance), " m)");
-            kind.acts[Go] = kind.go;
-            kind.acts[Copy] = "Make a copy";
-            kind.acts[DeleteNearest] = "Delete the nearest";
-            kind.acts[DeleteAll] = "Delete all";
-            items_[i + 1] = Choice(kind.name, kind.act, kind.acts).onConfirm(use).with(&kind).needs(rowNeeds);
+            name.append(" (", static_cast<int32_t>(kind.distance), " m)");
+            items_[i] = Choice(kind.name, kind.act, acts).onConfirm(use).with(&kind).needs(rowNeeds);
         }
+        items_[kinds_.size()] = Action("Look again", [] { found().collect(); }).needs(rowNeeds);
     }
 
     /* Looks for them again, because the world has changed since the page was opened. */
