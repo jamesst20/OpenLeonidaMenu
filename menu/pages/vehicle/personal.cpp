@@ -37,17 +37,6 @@ void addMark() {
     }
 }
 
-/* In front of the player when there is no free place. */
-Vec3 placeNear(const Player &player) {
-    constexpr float ahead = 5.0F; /* metres */
-    constexpr Vec3 above = {.z = 1.0F};
-    Vec3 place;
-    if (!findRoomForVehicle(player, player, place)) {
-        place = alongGround(player.position(), player.forward().horizontal() * ahead);
-    }
-    return place + above;
-}
-
 void made(const Vehicle &again, VehicleResult /*result*/) {
     if (!again) {
         showProblem("Your personal vehicle did not load. Try again.");
@@ -63,10 +52,13 @@ void made(const Vehicle &again, VehicleResult /*result*/) {
 }
 
 void makeAgain(const Player &player) {
+    constexpr float distance = 5.0F; /* metres */
+    constexpr Vec3 above = {.z = 1.0F};
     const VehicleRequest request = {
         .model = saved.model(),
-        .position = placeNear(player),
+        .position = alongGround(player.position(), player.forward().horizontal() * distance) + above,
         .forward = player.forward(),
+        .seenFrom = player.position(),
     };
     if (!requestVehicle(request, made)) {
         showProblem("Wait for the last vehicle to appear.");

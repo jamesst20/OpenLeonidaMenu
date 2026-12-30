@@ -1,5 +1,6 @@
 #include "vehicle/car_weapons.hpp"
 
+#include "common/bring_vehicle.hpp"
 #include "common/lowest_is.hpp"
 #include "vehicle/carry.hpp"
 #include "vehicle/crowd.hpp"
@@ -183,17 +184,14 @@ bool sitInTheBack(const Seating &seating) {
     return false;
 }
 
-void bringVehicle() {
-    constexpr float distance = 5.0F; /* metres */
-    constexpr Vec3 above = {.z = 1.0F};
+void bringLast() {
     const Player player = Player::current();
     const Vehicle vehicle = player.lastVehicle();
     if (!vehicle || player.vehicle()) {
         showProblem("Get out of a vehicle first.");
         return;
     }
-    vehicle.setPosition(alongGround(player.position(), player.forward().horizontal() * distance) + above);
-    vehicle.putOnGround();
+    bringVehicle(vehicle);
 }
 
 void clone() {
@@ -212,10 +210,10 @@ constexpr const OffsetId *moveNeeds = needs<stuntNeeds>;
 constexpr auto seatNeeds = listOf<menu::natives::pedSeat, Vehicle::seatNeeds>;
 
 constexpr Item lastCarItems[] = {
-    Action("Bring my last vehicle", bringVehicle)
+    Action("Bring my last vehicle", bringLast)
         .with(&lastVehicleCard)
         .foundBy("car come")
-        .needs(needs<natives::entityMove, natives::vehicleOnGround, addresses::entityObject>)
+        .needs(needs<bringVehicleNeeds, addresses::entityObject>)
         .about("Puts the last vehicle you used in front of you; on foot only"),
     Action("Copy my last vehicle", clone)
         .with(&lastVehicleCard)
