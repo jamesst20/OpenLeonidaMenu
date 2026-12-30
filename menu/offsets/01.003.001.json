@@ -28,6 +28,7 @@
     "police_active": { "uid": "0xea75345552bfe39c", "address": "0x6edd0c0", "note": "whether they are after the player: 0, 1" },
     "police_hidden_time": { "uid": "0xe206f7aa8e825dd7", "address": "0x6ee3340", "note": "seconds since they lost sight of the player: 0, 1" },
     "police_ignore": { "uid": "0x3cdc5451252f7504", "address": "0x6edc8c0" },
+    "police_know_garment": { "uid": "0xc89881405ab31556", "address": "0x6edf220", "note": "who, a piece of clothing, the kind of police or 0 for those of the area, whether what they saw counts, 0, whether what witnesses saw counts, only witnesses nearby; gives 1.0 when it is known" },
     "crime_report": { "uid": "0xf787567009fc7988", "address": "0x6edb110", "note": "a record of 176 bytes; whoever is not a main character can be wanted from then on" },
     "police_case_open": { "uid": "0x5b81b0768a340df4", "address": "0x6edede0", "note": "who, where, then 0 for the kind of response, a vehicle, the reason, the kind of police and a switch; gives its number, or -1" },
     "police_case_seen": { "uid": "0x75570f6e288fdc5", "address": "0x6edbf20", "note": "the number of a case: the police know where the wanted one is now" },
