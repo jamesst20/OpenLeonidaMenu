@@ -1,3 +1,4 @@
+#include "common/lowest_is.hpp"
 #include "misc/colours.hpp"
 #include "misc/misc.hpp"
 
@@ -127,7 +128,9 @@ constexpr const OffsetId *pictureNeeds =
           menu::natives::pictureEffectSide, menu::natives::pictureEffectStrength>;
 
 constexpr Item slider(const char *label, PictureEffect &effect, const IntRange &range) {
-    return Number(label, effect.wanted(), range).needs(pictureNeeds);
+    return Number(label, effect.wanted(), range)
+        .shows(range.initial == range.min ? lowestIs<"Off"> : firstIs<"Normal">)
+        .needs(pictureNeeds);
 }
 
 constexpr Item pictureItems[] = {
