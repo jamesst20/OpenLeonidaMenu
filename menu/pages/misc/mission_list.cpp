@@ -302,6 +302,23 @@ ScriptId scriptOf(const MissionPart &part) {
     return memory::read<Script>(Scripts(menu::addresses::missionScripts).find(part.script).script).id;
 }
 
+ConditionList findConditions(const MissionPart &part) {
+    constexpr uintptr_t listField = 0x80;
+    constexpr uintptr_t countField = 0x88;
+    ConditionList found;
+    const ScriptLock lock;
+    const uintptr_t script = Scripts(menu::addresses::missionScripts).find(part.script).script;
+    const uintptr_t list = script != 0 ? memory::readPointer(script + listField) : 0;
+    const uint32_t count = list != 0 ? memory::read<uint16_t>(script + countField) : 0;
+    for (uint32_t i = 0; i < count; i++) {
+        const uintptr_t condition = memory::readPointer(list + (i * sizeof(uintptr_t)));
+        if (condition != 0) {
+            found.add(condition);
+        }
+    }
+    return found;
+}
+
 bool isAnyMissionRunning() {
     const ScriptLock lock;
     const Scripts scripts(menu::addresses::missionScripts);

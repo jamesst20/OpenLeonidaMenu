@@ -25,7 +25,11 @@ class FakeMissions {
         uint32_t record;
         uint32_t unknown[7];
         float start[3];
+        uint8_t unknown2[0x44];
+        const void *const *conditions;
+        uint16_t conditionCount;
     };
+    static_assert(offsetof(Script, conditions) == 0x80);
 
     FakeMissions() { update(); }
 
@@ -43,6 +47,9 @@ class FakeMissions {
             .record = record,
             .unknown = {},
             .start = {start.x, start.y, start.z},
+            .unknown2 = {},
+            .conditions = nullptr,
+            .conditionCount = 0,
         });
         known_.slots[scriptOf(record)] = {.key = scriptOf(record), .pointer = &scripts_.back()};
         update();
@@ -55,6 +62,23 @@ class FakeMissions {
     void addToStory(uint32_t number, uint32_t record, uint32_t summary) {
         entries_.push_back({.unknown = 0, .number = number, .record = record, .summary = summary});
         update();
+    }
+
+    /* Who may start it, by the hash of a name, and when. */
+    void need(uint32_t record, uint32_t character, int32_t firstHour, int32_t endHour) {
+        const Allowed &allowed = allowed_.emplace_back(Allowed{.name = character, .when = 1});
+        const auto &people = characterConditions_.emplace_back(
+            CharacterCondition{.kind = &characterKind, .unknown = {}, .count = 1, .allowed = &allowed});
+        const auto &hours = hourConditions_.emplace_back(
+            HourCondition{.kind = &hourKind, .unknown = 0, .first = firstHour, .end = endHour});
+        const void *const list[] = {&people, nullptr, &hours};
+        const auto &kept = conditionLists_.emplace_back(std::begin(list), std::end(list));
+        for (Script &script : scripts_) {
+            if (script.record == record) {
+                script.conditions = kept.data();
+                script.conditionCount = static_cast<uint16_t>(kept.size());
+            }
+        }
     }
 
     uint32_t &flags(uint32_t record) { return *flagsOf(record); }
@@ -139,6 +163,28 @@ class FakeMissions {
         }
     };
 
+    struct Allowed {
+        uint32_t name;
+        uint8_t when;
+    };
+
+    struct CharacterCondition {
+        const void *kind;
+        uint32_t unknown[3];
+        uint32_t count;
+        const Allowed *allowed;
+    };
+
+    struct HourCondition {
+        const void *kind;
+        uint32_t unknown;
+        int32_t first;
+        int32_t end;
+    };
+
+    static inline const uint64_t characterKind = 1;
+    static inline const uint64_t hourKind = 2;
+
     static uint64_t scriptOf(uint32_t record) { return 0x7700000000ULL + (record * 77ULL); }
 
     uint32_t *flagsOf(uint32_t record) {
@@ -176,12 +222,18 @@ class FakeMissions {
         ol::test::put(menu::addresses::missionScriptsOn, &on_.header);
         ol::test::put(menu::addresses::missionScriptsReady, &ready_.header);
         ol::test::put(menu::addresses::missionCatalogue, &cataloguePointer_);
+        ol::test::put(menu::addresses::missionNeedsCharacter, &characterKind);
+        ol::test::put(menu::addresses::missionNeedsHour, &hourKind);
     }
 
     ol::test::FakeTexts texts_;
     std::deque<uint32_t> kinds_;
     std::deque<int32_t> states_;
     std::deque<Script> scripts_;
+    std::deque<Allowed> allowed_;
+    std::deque<CharacterCondition> characterConditions_;
+    std::deque<HourCondition> hourConditions_;
+    std::deque<std::vector<const void *>> conditionLists_;
     std::deque<Entry> entries_;
     std::vector<const Entry *> pointers_;
     Table<Record> records_;
