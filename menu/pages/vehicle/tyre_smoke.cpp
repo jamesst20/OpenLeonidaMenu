@@ -5,6 +5,7 @@
 using namespace ol;
 
 int32_t tyreSmoke::color;
+uint32_t tyreSmoke::ownColor;
 
 namespace {
 
@@ -22,7 +23,7 @@ constexpr Color shades[] = {
     {.red = 0.5F, .green = 0.05F, .blue = 1.0F},   {.red = 1.0F, .green = 0.2F, .blue = 0.6F},
     {.red = 0.02F, .green = 0.02F, .blue = 0.02F},
 };
-static_assert(count(tyreSmoke::colorNames) == count(shades) + 3, "one name for each, Natural and Rainbow");
+static_assert(count(tyreSmoke::colorNames) == count(shades) + 4, "one name for each, Natural, Rainbow and Own colour");
 
 Color chosen() {
     if (tyreSmoke::color == 0) {
@@ -32,6 +33,15 @@ Color chosen() {
     const int32_t shade = tyreSmoke::color - 1;
     if (shade < count(shades)) {
         return shades[shade];
+    }
+    if (tyreSmoke::isOwn()) {
+        constexpr float full = 255.0F;
+        const Channels own = channelsOf(tyreSmoke::ownColor);
+        return {
+            .red = static_cast<float>(own.red) / full,
+            .green = static_cast<float>(own.green) / full,
+            .blue = static_cast<float>(own.blue) / full,
+        };
     }
     return {.red = rainbow(0, partFrames), .green = rainbow(1, partFrames), .blue = rainbow(2, partFrames)};
 }
@@ -117,11 +127,19 @@ void frame() {
 
 constexpr Setting settings[] = {
     {"tyre_smoke", tyreSmoke::color, tyreSmoke::colorNames, 0},
+    {"tyre_smoke_color", tyreSmoke::ownColor, 0x00E5FF},
 };
 
 } // namespace
 
+bool tyreSmoke::isOwn() {
+    return color == count(shades) + 2;
+}
+
 uint32_t tyreSmoke::sampleOf(const Item & /*choice*/) {
+    if (isOwn()) {
+        return ownColor;
+    }
     const int32_t shade = color - 1;
     if (shade < 0 || shade >= count(shades)) {
         return noColor;

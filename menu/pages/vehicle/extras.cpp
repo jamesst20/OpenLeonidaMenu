@@ -229,6 +229,10 @@ constexpr Item carLookItems[] = {
         .color(tyreSmoke::sampleOf)
         .needs(needs<tyreSmoke::needed>)
         .about("The smoke when the tyres spin or slide"),
+    ColorPicker("Own smoke colour", tyreSmoke::ownColor)
+        .partOf(tyreSmoke::isOwn)
+        .needs(needs<tyreSmoke::needed>)
+        .about("Dark colours are hard to see in smoke"),
     Choice("See-through", transparency, transparencyNames)
         .withoutPosition()
         .onChange(changeTransparency)

@@ -12,21 +12,16 @@ bool seatbelt;
 int32_t explosion;
 int32_t aura;
 int32_t auraRange;
+uint32_t ownAuraColor;
 
 constexpr const char *swimNames[] = {"Off", "x2", "x3", "x4", nullptr};
 
 /* --- Light ----------------------------------------------------------------------------------- */
 
-struct Color {
-    uint8_t red;
-    uint8_t green;
-    uint8_t blue;
-};
-
 constexpr const char *auraNames[] = {
-    "Off", "White", "Red", "Green", "Blue", "Purple", "Rainbow", "Police", "Flickering", nullptr,
+    "Off", "White", "Red", "Green", "Blue", "Purple", "Rainbow", "Police", "Flickering", "Own colour", nullptr,
 };
-constexpr Color auraColors[] = {
+constexpr Channels auraColors[] = {
     {.red = 255, .green = 255, .blue = 255}, {.red = 255, .green = 40, .blue = 40},
     {.red = 40, .green = 255, .blue = 40},   {.red = 60, .green = 90, .blue = 255},
     {.red = 180, .green = 60, .blue = 255},
@@ -34,6 +29,8 @@ constexpr Color auraColors[] = {
 constexpr int32_t rainbowAura = 6;
 constexpr int32_t policeAura = 7;
 constexpr int32_t flickeringAura = 8;
+constexpr int32_t ownAura = 9;
+static_assert(count(auraNames) == ownAura + 2, "one name for each, and Off");
 
 /* One of the colours while the light goes around red, green and blue. */
 uint8_t rainbow(uint32_t shift) {
@@ -46,18 +43,21 @@ uint8_t rainbow(uint32_t shift) {
     return static_cast<uint8_t>(at < shades ? at : (2 * shades) - 1 - at);
 }
 
-Color auraColor() {
+Channels auraColor() {
     constexpr uint32_t blinkFrames = 12;
     if (aura == rainbowAura) {
         return {.red = rainbow(0), .green = rainbow(1), .blue = rainbow(2)};
     }
     if (aura == policeAura) {
-        constexpr Color red = {.red = 255, .green = 0, .blue = 0};
-        constexpr Color blue = {.red = 0, .green = 0, .blue = 255};
+        constexpr Channels red = {.red = 255, .green = 0, .blue = 0};
+        constexpr Channels blue = {.red = 0, .green = 0, .blue = 255};
         return (frameNumber() / blinkFrames) % 2 == 0 ? red : blue;
     }
     if (aura == flickeringAura) {
         return auraColors[0];
+    }
+    if (aura == ownAura) {
+        return channelsOf(ownAuraColor);
     }
     return auraColors[aura - 1];
 }
@@ -80,7 +80,7 @@ void shine(const Player &player) {
     if (aura == flickeringAura && isFlickeredOff()) {
         return;
     }
-    const Color color = auraColor();
+    const Channels color = auraColor();
     menu::natives::light.call(player.position(), color.red, color.green, color.blue, static_cast<float>(auraRange),
                               strength);
 }
@@ -156,9 +156,8 @@ void explode() {
 constexpr IntRange auraRanges = {.min = 1, .max = 30, .step = 1, .initial = 8};
 
 constexpr Setting settings[] = {
-    {"light_aura", aura, auraNames, 0},
-    {"light_aura_range", auraRange, auraRanges},
-    {"seatbelt", seatbelt, false},
+    {"light_aura", aura, auraNames, 0},           {"light_aura_range", auraRange, auraRanges},
+    {"light_aura_color", ownAuraColor, 0x00E5FF}, {"seatbelt", seatbelt, false},
     {"swim_speed", swimSpeed, swimNames, 0},
 };
 
@@ -201,6 +200,10 @@ constexpr Item powerItems[] = {
         .needs(needs<particleNeeds>)
         .about("Flames on you and on your vehicle; they burn nothing"),
     Choice("Light aura", aura, auraNames).needs(needs<menu::natives::light>).about("A light that moves with you"),
+    ColorPicker("Aura colour", ownAuraColor)
+        .partOf([] { return aura == ownAura; })
+        .needs(needs<menu::natives::light>)
+        .about("The colour of that light"),
     Number("Aura range", auraRange, auraRanges, " m")
         .partOf([] { return aura != 0; })
         .needs(needs<menu::natives::light>)
