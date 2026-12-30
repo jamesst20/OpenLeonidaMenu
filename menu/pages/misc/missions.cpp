@@ -110,7 +110,8 @@ void putBack() {
 
 constexpr Item missionItems[] = {
     Info("Status", [](TextWriter &out) { out.append(nameOf(readAgain(chosen.part).state())); })
-        .needs(needs<missionNeeds>),
+        .needs(needs<missionNeeds>)
+        .about("Whether the game offers this mission now"),
     Info("Number in the story",
          [](TextWriter &out) {
              if (chosen.number > 0) {
@@ -125,13 +126,17 @@ constexpr Item missionItems[] = {
         .icon(icons::pin)
         .needs(needs<missionNeeds, Player::teleportNeeds, menu::natives::pedLeaveVehicle>)
         .about("You get out of your vehicle first"),
-    Action("Mark its start on the map", markStart).needs(needs<missionNeeds, mapMarkNeeds>),
-    Action("Remove the mark", [] { startMark.hide(); }).needs(needs<mapMarkNeeds>),
-    Section("Replay (test)"),
+    Action("Mark its start on the map", markStart)
+        .needs(needs<missionNeeds, mapMarkNeeds>)
+        .about("Then you can find it on the map"),
+    Action("Remove the mark", [] { startMark.hide(); })
+        .needs(needs<mapMarkNeeds>)
+        .about("Takes the mark off the map again"),
+    Section("Replay"),
     Action("Offer it again", startReplay)
         .icon(icons::clock)
         .needs(needs<replayNeeds>)
-        .about("Counts as not done until you finish it; make a save of your own first"),
+        .about("A test: it counts as not done until you finish it; make a save of your own first"),
 };
 
 Page missionPages[MissionList::most];
@@ -199,15 +204,17 @@ constexpr Item items[] = {
     groupItem<1>(),
     groupItem<2>(),
     groupItem<3>(),
-    Section("Replay (test)"),
-    Info("Replayed mission", [](TextWriter &out) { replay.writeStatus(out); }).needs(needs<replayNeeds>),
+    Section("Replay"),
+    Info("Replayed mission", [](TextWriter &out) { replay.writeStatus(out); })
+        .needs(needs<replayNeeds>)
+        .about("Pick a mission above that is done to replay it"),
     Action("Put it back as it was", putBack)
         .needs(needs<replayNeeds>)
         .about("Ends the replay, and the mission counts as done again"),
     Section("Help"),
-    Toggle("QTE assist (buttons & sticks)", quickEventAssist)
+    Toggle("Help with button prompts", quickEventAssist)
         .needs(needs<quickEventNeeds>)
-        .about("Presses the buttons for you when a scene asks for them"),
+        .about("Presses the buttons and moves the sticks when a scene asks for it"),
 };
 static_assert(count(groups) == 4, "each group has its row");
 
