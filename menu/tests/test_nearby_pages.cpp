@@ -69,11 +69,34 @@ TEST(worksOnTheNearestPersonFirst) {
     });
     CHECK(rows::choose("Run away from me"));
     CHECK_EQUAL(Flee::args[0].u, Street::person(1).handle().lo);
-    CHECK(rows::select("Which one (1 = nearest)"));
-    test::press(buttons::padRight);
+    CHECK(rows::choose("Which one"));
+    test::press(buttons::padDown); /* from the nearest one to the next */
+    test::press(buttons::cross);
+    test::frames(2);
     CHECK(rows::choose("Run away from me"));
     CHECK_EQUAL(Flee::args[0].u, Street::person(2).handle().lo);
     CHECK_EQUAL(Flee::count, 2);
+}
+
+TEST(listsWhoIsNear) {
+    openPage("People near me", [] {
+        Street::addPerson(east(9.0F));
+        Street::addPerson(east(3.0F));
+    });
+    CHECK(rows::choose("Which one"));
+    CHECK(test::shows("(3 m)"));
+    CHECK(test::shows("(9 m)"));
+    CHECK(test::shows(">1/3<"));
+    CHECK(rows::select("Look again"));
+    Street::Entities::object(0);
+    Street::addPerson(east(1.0F));
+    test::press(buttons::cross);
+    CHECK(test::shows("(1 m)"));
+    test::press(buttons::circle);
+    chooseAll();
+    CHECK(!test::shows(">Which one<"));
+    CHECK(test::shows(">All 3<"));
+    chooseMarked();
 }
 
 TEST(leavesFriendsOutOfAll) {
@@ -102,8 +125,10 @@ TEST(remembersWhoIsFrozen) {
     CHECK_EQUAL(Freeze::args[2].u, 1);
 
     /* The switch is off for the other one. */
-    CHECK(rows::select("Which one (1 = nearest)"));
-    test::press(buttons::padRight);
+    CHECK(rows::choose("Which one"));
+    test::press(buttons::padDown); /* from the nearest one to the next */
+    test::press(buttons::cross);
+    test::frames(2);
     CHECK(rows::choose("Freeze"));
     CHECK_EQUAL(Freeze::args[0].u, Street::person(1).handle().lo);
     CHECK_EQUAL(Freeze::args[2].u, 1);
