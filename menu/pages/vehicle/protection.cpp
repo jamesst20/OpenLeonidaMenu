@@ -1,5 +1,6 @@
 #include "vehicle/crowd.hpp"
 #include "vehicle/theft.hpp"
+#include "vehicle/tow_hook.hpp"
 #include "vehicle/vehicle.hpp"
 
 using namespace ol;
@@ -79,6 +80,10 @@ constexpr Item items[] = {
         .foundBy("auto")
         .needs(needs<uprightNeeds>)
         .about("Puts your vehicle on its wheels when it lies on its side or roof"),
+    Toggle("Tow hook never lets go", holdsTow)
+        .foundBy("unbreakable tow truck trailer")
+        .needs(needs<towHookNeeds>)
+        .about("What you tow stays on, also a trailer, until you let go of it yourself"),
     Section("When you get in a vehicle"),
     Toggle("Repair it when I get in", repairsOnEntering)
         .needs(needs<Vehicle::repairNeeds>)
