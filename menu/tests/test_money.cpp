@@ -91,7 +91,7 @@ TEST(addsLargeAmountsInParts) {
 
 TEST(stopsAtAFullBank) {
     openStats();
-    addMoney("Add bank", 4, 1000);
+    addMoney("Add to the bank", 4, 1000);
     CHECK_EQUAL(bank, 2'000'000);
 }
 

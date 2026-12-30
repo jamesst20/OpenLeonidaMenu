@@ -304,7 +304,7 @@ TEST(revealsTheMapAfterASecondPress) {
     test::openMenu();
     CHECK(rows::choose("Screen & sound"));
     CHECK(rows::choose("HUD & map"));
-    CHECK(rows::choose("Reveal the whole map (for good)"));
+    CHECK(rows::choose("Reveal the whole map"));
     test::frames(5);
     CHECK_EQUAL(MapReveal::count, 0);
     test::press(buttons::cross);

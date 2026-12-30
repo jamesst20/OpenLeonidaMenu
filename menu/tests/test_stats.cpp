@@ -259,7 +259,7 @@ TEST(onlyTheStrengthOfLuciaHasAFifthLevel) {
     change("Strength level", buttons::padRight, 4);
     CHECK_EQUAL(lucia().strength.level, 4);
     CHECK_EQUAL(lucia().unknown2[0], 0U); /* the body type stays the game's */
-    change("Strength window", buttons::padRight);
+    change("Strength time left", buttons::padRight);
     CHECK_EQUAL(timer(1), now + window);
     change("Cardio level", buttons::padRight, 3);
     CHECK_EQUAL(lucia().cardio.level, 3);
@@ -277,12 +277,12 @@ TEST(onlyTheStrengthOfLuciaHasAFifthLevel) {
 
 TEST(maxAllNeitherGivesNorTakesTheFifthLevel) {
     openLucia();
-    CHECK(rows::choose("Max all"));
+    CHECK(rows::choose("Max out everything"));
     CHECK_EQUAL(lucia().strength.level, 3);
     CHECK_EQUAL(lucia().cardio.level, 3);
     change("Strength level", buttons::padRight);
     CHECK_EQUAL(lucia().strength.level, 4);
-    CHECK(rows::choose("Max all"));
+    CHECK(rows::choose("Max out everything"));
     CHECK_EQUAL(lucia().strength.level, 4);
     CHECK_EQUAL(lucia().cardio.level, 3);
 }
@@ -299,9 +299,9 @@ TEST(lockFitnessKeepsTheFifthLevel) {
 
 TEST(opensATrainingWindow) {
     openLucia();
-    change("Strength window", buttons::padRight);
+    change("Strength time left", buttons::padRight);
     CHECK_EQUAL(timer(1), now + window);
-    change("Cardio window", buttons::padRight);
+    change("Cardio time left", buttons::padRight);
     CHECK_EQUAL(timer(0), now + window);
     CHECK_EQUAL(lucia().timers->count, 5);
 }
