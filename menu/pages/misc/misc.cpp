@@ -1,7 +1,5 @@
 #include "misc/misc.hpp"
 
-#include "common/slow_motion.hpp"
-
 using namespace ol;
 
 namespace {
@@ -96,8 +94,8 @@ void updateHud() {
 
 void frame() {
     updateHud();
-    if (isMenuOpen() || isQuickWheelOpen()) {
-        slowMotion::useNow(slowMenuScales[slowMenu]);
+    if (isMenuOpen()) {
+        World::slowDown(slowMenuScales[slowMenu]);
     }
 }
 
@@ -115,7 +113,7 @@ constexpr Item hudItems[] = {
 
 constexpr Item slowMenuItems[] = {
     Choice("Slow motion while menu is open", slowMenu, slowMenuNames)
-        .needs(needs<menu::natives::timeScale>)
+        .needs(needs<World::slowMotionNeeds>)
         .about("The game runs slower as long as you see the menu"),
 };
 
