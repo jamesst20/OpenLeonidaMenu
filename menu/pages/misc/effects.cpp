@@ -131,20 +131,21 @@ constexpr Item slider(const char *label, PictureEffect &effect, const IntRange &
 }
 
 constexpr Item pictureItems[] = {
-    Action("Reset defaults", reset).needs(pictureNeeds),
-    slider("Exposure", exposure, fromMiddle),
-    slider("Contrast", contrast, fromMiddle),
+    Action("Reset the picture", reset).needs(pictureNeeds).about("Every slider below is normal again"),
+    slider("Exposure", exposure, fromMiddle).about("How bright the picture is"),
+    slider("Contrast", contrast, fromMiddle).about("The difference between bright and dark"),
     slider("Highlights", highlights, fromMiddle).about("The bright parts of the picture"),
     slider("Shadows", shadows, fromHalf).about("The dark parts of the picture"),
     slider("Saturation", saturation, fromHalf).about("How strong the colours are"),
-    slider("Sharpness", sharpness, fromZero),
+    slider("Sharpness", sharpness, fromZero).about("Makes edges clearer"),
     slider("Grain", grain, fromZero).about("Small dots, as in an old film"),
     slider("Temperature", temperature, fromMiddle).about("From cold and blue to warm and orange"),
     slider("Tint", tint, fromMiddle).about("From green to pink"),
-    slider("Gamma", gamma, fromHalf),
-    slider("Lens flare", lensFlare, fromHalf),
+    slider("Gamma", gamma, fromHalf).about("How bright what is between bright and dark is"),
+    slider("Lens flare", lensFlare, fromHalf).about("Spots of light when you look at the sun or a lamp"),
     slider("Bloom", bloom, fromHalf).about("How much bright things glow"),
-    slider("Chromatic aberration", aberration, fromZero).about("Coloured edges, as in a cheap camera"),
+    slider("Coloured edges", aberration, fromZero)
+        .about("Things have a line of colour around them, as in a cheap camera"),
 };
 
 } // namespace

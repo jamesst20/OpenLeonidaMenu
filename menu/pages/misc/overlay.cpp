@@ -256,14 +256,16 @@ constexpr auto policeNeeds = needs<natives::wantedLevel, menu::natives::policeAc
 
 constexpr Item items[] = {
     Toggle("FPS", showRate).about("How many pictures the game shows in each second"),
-    Toggle("Frame time (ms)", showFrameTime).about("How long the game needs for one picture"),
-    Toggle("CPU temperature", showCpu),
-    Toggle("GPU temperature (whole chip)", showChip),
-    Toggle("Fan speed", showFan),
+    Toggle("Frame time", showFrameTime).about("How many milliseconds the game needs for one picture"),
+    Toggle("CPU temperature", showCpu).about("How warm the processor of the console is"),
+    Toggle("GPU temperature", showChip).about("How warm the whole chip is that has the graphics in it"),
+    Toggle("Fan speed", showFan).about("How fast the fan of the console turns"),
     Toggle("Police status", showPolice)
         .needs(policeNeeds)
         .about("Tells you if the police chase you or search for you, and for how long"),
-    Choice("Temperature unit", degreeUnit, degreeNames).partOf([] { return showCpu || showChip; }),
+    Choice("Temperature unit", degreeUnit, degreeNames)
+        .partOf([] { return showCpu || showChip; })
+        .about("For the temperatures on the screen"),
 };
 
 } // namespace

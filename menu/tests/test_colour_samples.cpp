@@ -126,7 +126,7 @@ TEST(choicesShowTheColourTheyStandFor) {
     test::press(buttons::circle);
 
     rows::choose("Screen & sound");
-    rows::choose("ESP (see everybody)");
+    rows::choose("ESP");
     CHECK(rows::select("Colour"));
     CHECK_EQUAL(selectedSample(), noColor); /* By kind */
     CHECK_EQUAL(nextSample(), noColor);     /* Friend or enemy */
