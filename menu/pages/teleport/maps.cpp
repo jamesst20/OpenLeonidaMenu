@@ -4,6 +4,8 @@ using ol::hashOf;
 
 namespace {
 
+/* The names here are the same in every language. */
+
 // NOLINTBEGIN(modernize-use-designated-initializers,readability-trailing-comma): in the order of HiddenMap
 constexpr HiddenMap maps[] = {
     {"Street Trash III city", hashOf("survivor_city"), {2217.0F, -6543.0F, -1000.0F}, 0, 3, 0},

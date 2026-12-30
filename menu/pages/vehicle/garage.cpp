@@ -31,7 +31,7 @@ bool hasVehicle() {
 
 void write(TextWriter &out, int32_t place) {
     const VehicleInfo *const info = infoOf(cars[place].model());
-    out.append(info ? nameOf(*info) : "A vehicle");
+    out.append(info ? RowText(Name{nameOf(*info)}) : "A vehicle");
 }
 
 constinit SavedList<count(cars)> list({

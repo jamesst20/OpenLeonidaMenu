@@ -216,7 +216,7 @@ void makeNormal() {
 
 void writeFace(TextWriter &out) {
     const char *const face = wearers.faceOf(who::first());
-    out.append(face ? face : "Normal");
+    out.append(MenuText{face ? face : "Normal"});
 }
 
 inline constexpr auto stayNeeds = listOf<menu::natives::pedFace, menu::natives::pedClearFace>;

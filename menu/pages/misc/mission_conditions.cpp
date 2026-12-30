@@ -103,16 +103,16 @@ void MissionConditions::write(TextWriter &out) const {
         out.append(character);
     }
     if (hasHours_) {
-        out.append(character ? ", " : "", firstHour_, ":00 to ", endHour_, ":00");
+        out.append(character ? ", " : "").write("{1}:00 to {2}:00", firstHour_, endHour_);
     }
 }
 
 void MissionConditions::writeProblem(TextWriter &out) const {
     const char *const character = fitsCharacter() ? nullptr : onlyCharacter();
     if (character) {
-        out.append("needs ", character);
+        out.write("needs {1}", character);
     }
     if (!fitsHour()) {
-        out.append(character ? ", " : "", "opens at ", firstHour_, ":00");
+        out.append(character ? ", " : "").write("opens at {1}:00", firstHour_);
     }
 }

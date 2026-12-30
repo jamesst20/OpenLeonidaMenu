@@ -106,7 +106,6 @@ namespace {
 
 struct Row {
     int32_t place;
-    char songs[16];
 };
 
 Row rows[Music::mostStations];
@@ -118,7 +117,8 @@ Texture pictureOf(const Item &item) {
 
 void writeFacts(PictureFacts &out, const Item &item) {
     if (item.hasContext()) {
-        TextWriter(out.caption).append(item.context<Row>().songs);
+        const int32_t songs = Music::songCountOf(item.context<Row>().place);
+        ShownWriter(out.caption).write(songs == 1 ? "{1} song" : "{1} songs", songs);
     }
 }
 
@@ -128,16 +128,15 @@ bool isChosen(const Item &item) {
 
 void openStations(const Page & /*page*/) {
     static constexpr Item none[] = {
-        Info("No stations", [](TextWriter &out) { out.append("in the folder"); }),
+        Info("No stations", [](TextWriter &out) { out.write("in the folder"); }),
     };
     const int32_t count = Music::stationCount();
     for (int32_t i = 0; i < count; i++) {
-        const int32_t songs = Music::songCountOf(i);
         rows[i].place = i;
-        TextWriter(rows[i].songs).append(songs, songs == 1 ? " song" : " songs");
-        items[i] = Action(MyStations::nameOf(i), [](const Item &item) { playMyStation(item.context<Row>().place); })
-                       .with(&rows[i])
-                       .checkedWhile(isChosen);
+        items[i] =
+            Action(Name{MyStations::nameOf(i)}, [](const Item &item) { playMyStation(item.context<Row>().place); })
+                .with(&rows[i])
+                .checkedWhile(isChosen);
     }
     myStationsPage.items = count > 0 ? List<const Item>(items, count) : List<const Item>(none);
 }
