@@ -33,6 +33,7 @@ class ClipLoader {
 
     void load(const Clip &clip);
     void cancel() { wanted_ = {}; }
+    [[nodiscard]] bool isLoading() const { return static_cast<bool>(wanted_); }
 
     /* Call it in every frame. */
     void update();

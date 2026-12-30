@@ -2,6 +2,7 @@
 #include "adult/adult.hpp"
 #include "animations/animations.hpp"
 #include "animations/behaviour.hpp"
+#include "animations/expressions.hpp"
 #include "animations/paired.hpp"
 #include "bodyguard/bodyguard.hpp"
 #include "misc/colours.hpp"
@@ -190,6 +191,7 @@ const Feature *const features[] = {
     &animationsFeature,
     &adultFeature,
     &behaviourFeature,
+    &expressionsFeature,
     &pairedFeature,
     &zombiesFeature,
     &bodyguardFeature,
