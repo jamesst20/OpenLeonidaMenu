@@ -27,6 +27,7 @@
     "map_mark_move": { "uid": "0x1dc2b631b0098b0a", "address": "0x7114910", "note": "whether it is still there" },
     "police_active": { "uid": "0xea75345552bfe39c", "address": "0x6fbb1d0", "note": "whether they are after the player: 0, 1" },
     "police_hidden_time": { "uid": "0xe206f7aa8e825dd7", "address": "0x6fc1620", "note": "seconds since they lost sight of the player: 0, 1" },
+    "police_case_state": { "uid": "0x336ff3b161b9577a", "address": "0x6fba130", "note": "0 before they saw the player, 1 while they do, 2 and 3 while they search: 0, 1" },
     "police_ignore": { "uid": "0x3cdc5451252f7504", "address": "0x6fba9d0" },
     "police_know_garment": { "uid": "0xc89881405ab31556", "address": "0x6fbd590", "note": "who, a piece of clothing, the kind of police or 0 for those of the area, whether what they saw counts, 0, whether what witnesses saw counts, only witnesses nearby; gives 1.0 when it is known" },
     "crime_report": { "uid": "0xf787567009fc7988", "address": "0x6fb9660", "note": "a record of 176 bytes; whoever is not a main character can be wanted from then on" },

@@ -1,6 +1,7 @@
 #include "wanted/other_clothes.hpp"
 
 #include "common/fixed_list.hpp"
+#include "common/police_sight.hpp"
 #include "misc/mission_list.hpp"
 #include "self/body_sliders.hpp"
 #include "self/dresser.hpp"
@@ -24,12 +25,6 @@ bool isKnownToPolice(const Person &person, const ClothesPiece &garment) {
     constexpr bool onlyNearby = false;
     return menu::natives::policeKnowGarment.call<float>(person, garment.id, policeOfThisArea, seenByPolice, 0,
                                                         seenByWitnesses, onlyNearby) >= 1.0F;
-}
-
-bool isSeenByPolice(const Player &player) {
-    constexpr float lostSight = 0.5F; /* seconds; shorter gaps come and go during a chase */
-    const bool isWanted = player.wantedLevel() > 0 || menu::natives::policeActive.call<bool>(player, 0, 1);
-    return isWanted && menu::natives::policeHiddenTime.call<float>(player, 0, 1) <= lostSight;
 }
 
 /* The other one of the two characters of the story when they are with the player, or nobody. */
@@ -225,8 +220,7 @@ void frame() {
     otherClothes.frame();
 }
 
-constexpr auto policeNeeds = listOf<natives::wantedLevel, menu::natives::policeActive, menu::natives::policeHiddenTime,
-                                    menu::natives::policeKnowGarment>;
+constexpr auto policeNeeds = listOf<policeSightNeeds, menu::natives::policeKnowGarment>;
 
 constexpr Item items[] = {
     Action("Change into other clothes", [] { otherClothes.start(); })
