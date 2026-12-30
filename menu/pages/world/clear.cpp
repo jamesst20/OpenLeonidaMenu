@@ -124,14 +124,16 @@ constexpr Setting settings[] = {
 constexpr const OffsetId *personNeeds = needs<Entity::removeNeeds, menu::addresses::personParts>;
 
 constexpr Item items[] = {
-    Number("Radius (m)", radius, radiusRange),
-    Toggle("Vehicles", vehicles).needs(needs<Entity::removeNeeds>),
-    Toggle("Peds", people).needs(personNeeds),
-    Toggle("Animals", animals).needs(personNeeds),
+    Number("How far", radius, radiusRange, " m").about("Clears everything up to this far from you"),
+    Toggle("Vehicles", vehicles)
+        .needs(needs<Entity::removeNeeds>)
+        .about("Clear the area takes away vehicles, but not your own"),
+    Toggle("People", people).needs(personNeeds).about("Clear the area takes away people, but not those of missions"),
+    Toggle("Animals", animals).needs(personNeeds).about("Clear the area takes away animals too"),
     Toggle("Objects", objects)
         .needs(needs<Entity::removeNeeds, menu::addresses::entityAttachment, doorNeeds>)
         .about("Things on the street; doors and what belongs to a mission stay"),
-    Action("Clear area", start).needs(needs<nearbyNeeds>).about("Your own vehicle and the people of missions stay"),
+    Action("Clear the area now", start).needs(needs<nearbyNeeds>).about("Takes away what is switched on above"),
 };
 
 } // namespace

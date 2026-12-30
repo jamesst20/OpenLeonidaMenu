@@ -161,15 +161,18 @@ constexpr Setting settings[] = {
 constexpr const OffsetId *waterNeeds = needs<borrowedChangeNeeds, menu::values::pictureWater>;
 
 constexpr Item items[] = {
-    Choice("Waves", waves, waveNames).needs(waterNeeds),
-    Choice("Water colour", color, colorNames).color(waterSample).needs(waterNeeds),
+    Choice("Waves", waves, waveNames).needs(waterNeeds).about("How high the waves are"),
+    Choice("Water colour", color, colorNames).color(waterSample).needs(waterNeeds).about("How the water looks"),
     Number("Water level", height, heightRange, " m")
         .needs(needs<menu::natives::waterHeight>)
         .about("Raises or lowers the water, also for boats; dry land is often not flooded"),
     Toggle("Water force field", forceField)
         .needs(needs<menu::addresses::waterPush>)
         .about("The water moves away from you, down to the ground"),
-    Number("Force field size", fieldSize, fieldRange, " m").partOf(forceField).needs(needs<menu::addresses::waterPush>),
+    Number("Force field size", fieldSize, fieldRange, " m")
+        .partOf(forceField)
+        .needs(needs<menu::addresses::waterPush>)
+        .about("How far around you the water moves away"),
 };
 
 } // namespace

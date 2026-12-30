@@ -116,7 +116,7 @@ TEST(clearsTheStreetButNotMissions) {
     put(0, 20.0F, street);
     put(1, 20.0F, mission);
     put(2, 90.0F, street);
-    CHECK(rows::choose("Clear area"));
+    CHECK(rows::choose("Clear the area now"));
     test::frame();
     CHECK(deleted[0] > 0);
     CHECK_EQUAL(deleted[1], 0);
@@ -129,7 +129,7 @@ TEST(pushesCarsAway) {
     openPage(EntityKind::Vehicle, "World", "Traffic & people");
     put(0, 10.0F, street);
     put(1, 100.0F, street);
-    CHECK(rows::choose("Push cars away"));
+    CHECK(rows::choose("Push vehicles away"));
     CHECK_EQUAL(SetVelocity::count, 1);
     CHECK_EQUAL(SetVelocity::args[0].u, Entities::handle(0).lo);
 }
@@ -316,7 +316,7 @@ TEST(protectsThePeopleThatThePlayerPicks) {
     for (int32_t slot = 0; slot < 2; slot++) {
         Entities::set(slot, originField, (street << 18U) | outInWorld);
     }
-    CHECK(rows::choose("Pick nearby peds"));
+    CHECK(rows::choose("Pick people near me"));
     CHECK(rows::choose("Person (10 m)"));
     CHECK_EQUAL(Invincible::args[0].u, Entities::handle(1).lo);
     CHECK_EQUAL(Invincible::args[2].u, 1);
@@ -361,11 +361,11 @@ TEST(clearsObjectsButNotDoors) {
     put(1, 20.0F, 0);
     put(2, 20.0F, mission);
     put(3, 90.0F, 0);
-    CHECK(rows::choose("Clear area"));
+    CHECK(rows::choose("Clear the area now"));
     test::frame();
     CHECK_EQUAL(deleted[0], 0);
     CHECK(rows::choose("Objects"));
-    CHECK(rows::choose("Clear area"));
+    CHECK(rows::choose("Clear the area now"));
     test::frames(3);
     CHECK_EQUAL(deleted[0], 1);
     CHECK_EQUAL(deleted[1], 0);
