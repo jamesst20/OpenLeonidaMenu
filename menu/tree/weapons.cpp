@@ -34,16 +34,16 @@ Page punchesPage = {.title = "Punches"};
 
 constexpr Part weaponsParts[] = {
     ammoRows,
-    Submenu("Get a weapon", givePage),
+    Submenu("Get a weapon", givePage).about("Every weapon of the game, by kind"),
     Submenu("Customize a gun", editorPage)
         .icon(icons::gunSwap)
         .about("Attachments, colours and finishes for the gun in your hand"),
-    Submenu("My guns", inventoryPage),
-    Submenu("Aimbot", aimbotPage),
-    Submenu("Aim & sight", aimPage),
-    Submenu("Bullets & damage", bulletsPage),
-    Submenu("Fun guns", funGunsPage),
-    Submenu("Punches", punchesPage),
+    Submenu("My guns", inventoryPage).about("What you carry, and a loadout to come back to"),
+    Submenu("Aimbot", aimbotPage).about("The gun aims by itself"),
+    Submenu("Aim & sight", aimPage).about("No recoil, a laser, a triggerbot and other crosshairs"),
+    Submenu("Bullets & damage", bulletsPage).about("What your shots do, and how hard they hit"),
+    Submenu("Fun guns", funGunsPage).about("Shoot vehicles, people, objects or yourself"),
+    Submenu("Punches", punchesPage).about("Harder, explosive or deadly"),
     Section("Without limits"),
     noLimitRows,
 };
