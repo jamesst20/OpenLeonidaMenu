@@ -1,3 +1,4 @@
+#include "vehicle/plane_flight.hpp"
 #include "vehicle/vehicle.hpp"
 
 using namespace ol;
@@ -49,7 +50,7 @@ void watch(const Vehicle &vehicle) {
 void frame() {
     if (turning) {
         turn();
-    } else if (autoFlip) {
+    } else if (autoFlip && !planeFlight::isFlying()) {
         if (const Vehicle vehicle = Player::current().vehicle()) {
             watch(vehicle);
         }
