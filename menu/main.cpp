@@ -27,6 +27,7 @@
 #include "spooner/spooner.hpp"
 #include "stats/character.hpp"
 #include "stats/stats.hpp"
+#include "teleport/found.hpp"
 #include "teleport/locations.hpp"
 #include "teleport/teleport.hpp"
 #include "tree/tree.hpp"
@@ -119,6 +120,7 @@ const Feature *const features[] = {
     &toVehiclesFeature,
     &placesFeature,
     &locationsFeature,
+    &found::feature,
     &buildingsFeature,
     &mapLocationsFeature,
     &weaponFeature,
