@@ -85,15 +85,15 @@ constexpr Item items[] = {
 };
 
 constexpr Item stealItems[] = {
-    Toggle("Steal locked cars", opensLocked)
+    Toggle("Steal locked vehicles", opensLocked)
         .needs(needs<openNeeds>)
         .about("Locked vehicles within 12 m open for you; Off locks them again"),
-    Toggle("Remove tracker (no police)", noTracker)
+    Toggle("No police tracker", noTracker)
         .needs(needs<Vehicle::partNeeds>)
-        .about("The police cannot find a stolen car by its tracker"),
-    Action("Remove trackers on nearby cars", removeNearbyTrackers)
+        .about("The police cannot find the vehicle you drive by its tracker"),
+    Action("Remove trackers nearby", removeNearbyTrackers)
         .needs(needs<Vehicle::partNeeds, nearbyNeeds>)
-        .about("All vehicles within 150 m, and the one you are in"),
+        .about("From all vehicles within 150 m, and the one you are in"),
 };
 
 constexpr Item vehicleGodItems[] = {
