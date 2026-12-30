@@ -56,7 +56,8 @@ struct OpenedVehicle {
 constexpr uint32_t sealedLock = 20;
 
 bool isShut(uint32_t lock) {
-    constexpr uint32_t shut[] = {2, 3, 8, 10, sealedLock};
+    constexpr uint32_t breakIn = 7; /* to be hacked, or entered through a window */
+    constexpr uint32_t shut[] = {2, 3, breakIn, 8, 10, sealedLock};
     // NOLINTNEXTLINE(readability-use-anyofallof): there is no standard library here
     for (const uint32_t each : shut) {
         if (lock == each) {
