@@ -31,17 +31,19 @@ it to the console yourself.
 
 | Menu | What it does |
 |---|---|
-| Self | God mode, health, consumables, movement, flying, abilities, forcefield, body and face shape, outfits and other characters |
-| Stats | Cash, bank, relationship, and the profile and fitness of Jason and Lucia |
-| Wanted Level | Set, clear or freeze the wanted level, and what the police do |
-| Vehicle | Spawn vehicles, also with the game's ready-made looks; customize them like in a garage, with the parts that fit, and save them; paint, handling, driving, protection, towing |
-| Teleport | The waypoint, many places, hidden maps, and your own saved locations |
-| Weapon | Give weapons, ammo, aimbot, special bullets and fun guns |
-| World | Weather, time, gravity, traffic, chaos and zombies |
-| Object Spooner | Place objects, people and animals |
-| Bodyguard | Guards with formations and weapons, attackers and pets |
-| Animations, Particles | Play animations and effects |
-| Misc | HUD, camera and screen effects |
+| Quick access | What is on now, what you used last, and the rows you added |
+| Player | God mode, health, hunger and tiredness, food, movement, flying, powers, forcefield |
+| Police & stealth | Set, clear or lock the wanted level, what the police do, and how well others see and hear you |
+| Vehicles | Get vehicles, also with the game's ready-made looks; customize them like in a garage, with the parts that fit, and save them; your own ones, handling, flying, protection, towing |
+| Weapons | Get weapons, change their parts, aimbot, special bullets and fun guns |
+| Teleport | The waypoint, many places, collectibles, hidden maps, and your own places |
+| World | Weather, time, water, gravity, traffic, chaos and zombies |
+| People | Bodyguards with formations and weapons, a convoy, attackers, pets, and the people near you |
+| Clothes & looks | Clothes, hair, tattoos, body and face shape, saved outfits and other characters, for you and for others |
+| Animations | Dances, moves, things to do, and moves with somebody |
+| Story & progress | Missions, cash, bank, relationship, and the profile and fitness of Jason and Lucia |
+| Objects & effects | Add, move and remove objects, and play effects |
+| Screen & sound | Camera, HUD, ESP, picture, screen effects, radio and your own music |
 | Settings | Themes, [also your own](base/docs/THEMES.md), own colours and fonts, size and position of the menu, what it shows, hotkeys, the quick wheel, and the buttons that open it |
 
 Long lists such as vehicles and weapons show a picture of what you are about to choose.
@@ -56,7 +58,7 @@ Long lists such as vehicles and weapons show a picture of what you are about to 
 | D-pad Left / Right | Change a value |
 | Cross | Choose |
 | Circle | Go back |
-| Triangle | Add the row to Quick access, a hotkey, the quick wheel or the top of its page, or take it off. On *Spawn saved car* and *Wear saved outfit* it adds the slot that is chosen now |
+| Triangle | Add the row to Quick access, a hotkey, the quick wheel or the top of its page, or take it off. In a list of what you saved, it adds that one |
 | L1 / R1 | The next or previous entry of the main menu, with *Settings > Layout > Menu style > Categories* |
 | R3 | Search: type a word, and see the rows with it from the shown page and those below it. The make of a vehicle works too, such as `Karin` |
 
