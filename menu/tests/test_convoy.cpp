@@ -27,10 +27,11 @@ Vehicle driveWithGuards(int32_t guards, const char *settings = nullptr) {
     Street::use();
     test::openMenu();
     CHECK(rows::choose("People"));
-    test::putRest(needs<personNeeds, nearbyNeeds, Entity::moveNeeds, Person::followNeeds, Person::enterNeeds,
-                        vehicleNeeds, Vehicle::engineNeeds, natives::pedAccuracy, natives::entitySetPosition,
-                        menu::natives::pedDriverSkill, menu::natives::pedCombatFlag, menu::natives::pedCombatMovement,
-                        menu::natives::pedGroup, menu::natives::pedIgnoreEvents, menu::addresses::waypoint>);
+    test::putRest(
+        needs<personNeeds, nearbyNeeds, Entity::moveNeeds, Person::followNeeds, Person::enterNeeds, vehicleNeeds,
+              Vehicle::engineNeeds, natives::pedAccuracy, natives::entitySetPosition, menu::natives::pedDriverSkill,
+              menu::natives::pedCombatFlag, menu::natives::pedCombatAbility, menu::natives::pedCombatMovement,
+              menu::natives::pedGroup, menu::natives::pedIgnoreEvents, menu::addresses::waypoint>);
     const Vehicle car = Street::addCar();
     for (int32_t i = 0; i < guards; i++) {
         CHECK(rows::choose("Get bodyguards"));

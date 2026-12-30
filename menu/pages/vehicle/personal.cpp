@@ -13,6 +13,13 @@ Vehicle vehicle;
 int32_t mark;   /* on the map, or 0 */
 SavedCar saved; /* to make it again when it is gone, also after a restart */
 
+/* A script of the game that has it may need it, and keeps it as well. */
+void keep() {
+    if (!vehicle.isFromMission()) {
+        vehicle.keep();
+    }
+}
+
 void removeMark() {
     if (mark != 0) {
         menu::natives::markRemove.call(&mark);
@@ -23,7 +30,7 @@ void removeMark() {
 void addMark() {
     constexpr uint32_t style = 0xd5287ecc; /* also the key of its name */
     removeMark();
-    natives::entityKeep.call(vehicle, true, 0);
+    keep();
     mark = menu::natives::markAddFor.call<int32_t>(style, vehicle, style, 0, Handle{}, 0);
     if (mark != 0) {
         menu::natives::markName.call(mark, style);
@@ -67,9 +74,15 @@ void makeAgain(const Player &player) {
 }
 
 void frame() {
-    if (mark != 0 && !vehicle) { /* it is gone */
+    constexpr uint32_t second = 30; /* frames */
+    if (mark == 0) {
+        return;
+    }
+    if (!vehicle) { /* it is gone */
         removeMark();
         vehicle = {};
+    } else if (pacedFrames() % second == 0) {
+        keep(); /* a script may have let go of it */
     }
 }
 

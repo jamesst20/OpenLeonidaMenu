@@ -68,9 +68,11 @@ bool isFriend(const Person &person) {
 void makeBrave(const Person &person) {
     constexpr uint8_t braveFlags[] = {6, 7, 16, 17, 23, 36, 43, 102};
     constexpr uint8_t carefulFlags[] = {138, 143, 154};
+    constexpr int32_t best = 2;
     constexpr int32_t moveForward = 2;
     setCombatFlags(person, braveFlags, true);
     setCombatFlags(person, carefulFlags, false);
+    menu::natives::pedCombatAbility.call(person, best);
     menu::natives::pedCombatMovement.call(person, moveForward);
     menu::natives::pedIgnoreEvents.call(person, true);
 }
