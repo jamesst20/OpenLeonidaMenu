@@ -455,91 +455,87 @@ TEST(findsAPartBehindManyOthers) {
     CHECK(wears(firstMuscle + 2) && !wears(firstMuscle + 1)); /* it was at 2 */
 }
 
-/* The first press only asks. */
-static void clearSlot() {
-    CHECK(rows::choose("Clear this slot"));
+/* The body in the first row, whose actions are at Left and Right. */
+static void clearBody() {
+    test::press(buttons::padUp);
+    test::press(buttons::padLeft);
+    test::press(buttons::cross);
     CHECK(test::game.message.find("Press again to clear") != std::string::npos);
-    CHECK(rows::choose("Clear this slot"));
-    CHECK_EQUAL(test::game.message, "The slot is empty now.");
+    test::press(buttons::cross);
+    CHECK_EQUAL(test::game.message, "It is cleared.");
+    test::frame();
+}
+
+static void openSavedBodies() {
+    CHECK(rows::choose("Saved bodies"));
+    test::frame();
+}
+
+static void resetBody() {
+    test::press(buttons::circle);
+    CHECK(rows::choose("Reset body"));
+    test::frames(3);
 }
 
 TEST(savesABodyAndUsesItAgain) {
     openBody();
-    CHECK(rows::select("In this slot"));
-    test::frame();
-    CHECK(test::shows("Empty"));
-    CHECK(rows::choose("Use saved body"));
-    CHECK_EQUAL(test::game.message, "This slot is empty.");
-
     change("Muscle", buttons::padRight);
     change("Biceps", buttons::padRight, 4);
     change("Body size (%)", buttons::padRight, 2);
-    CHECK(rows::choose("Save current body here"));
-    test::frame();
-    CHECK(test::shows("For women"));
-    CHECK(rows::choose("Reset body"));
-    test::frames(3);
+    openSavedBodies();
+    CHECK(test::shows(">1/1<"));
+    CHECK(rows::choose("Save the body I have now"));
+    CHECK_EQUAL(test::game.message, "Saved: Body 1 (for women)");
+    resetBody();
     CHECK(!wears(firstMuscle));
     CHECK_EQUAL(shapes[biceps], 0.25F);
 
-    CHECK(rows::choose("Use saved body"));
+    openSavedBodies();
+    CHECK(rows::choose("Body 1 (for women)"));
     test::frames(3);
     CHECK(wears(firstMuscle) && wears(wideBuild) && wears(shirt));
     CHECK_EQUAL(shapes[biceps], 0.45F);
     CHECK_EQUAL(bodySize(), 0.1F);
 
-    CHECK(rows::choose("Save current body here"));
-    CHECK(test::game.message.find("Press again to replace") != std::string::npos);
-    clearSlot();
-    test::frame();
-    CHECK(test::shows("Empty"));
-    CHECK(rows::choose("Clear this slot"));
-    CHECK_EQUAL(test::game.message, "This slot is empty.");
-    CHECK(rows::choose("Reset body"));
-    test::frames(3);
-}
-
-TEST(namesASavedBody) {
-    openBody();
-    fake::Keyboard::use();
-    CHECK(rows::choose("Save current body here"));
-    CHECK(rows::choose("Name this slot"));
-    fake::Keyboard::confirm("Summer");
-    CHECK(test::shows(">Summer<"));
-    clearSlot();
-    CHECK(rows::choose("Save current body here"));
-    test::frame();
-    CHECK(test::shows("For women"));
-    clearSlot();
+    CHECK(rows::select("Save the body I have now"));
+    clearBody();
+    CHECK(test::shows(">1/1<"));
+    resetBody();
 }
 
 TEST(keepsNegativeSlidersInASavedBody) {
     openBody();
     change("Controls", buttons::padRight);
     change("Belly fat (%)", buttons::padLeft, 2);
-    CHECK(rows::choose("Save current body here"));
-    CHECK(rows::choose("Reset body"));
-    test::frames(3);
+    openSavedBodies();
+    CHECK(rows::choose("Save the body I have now"));
+    resetBody();
     CHECK_EQUAL(shapes[thinBelly], 0.0F);
-    CHECK(rows::choose("Use saved body"));
+    openSavedBodies();
+    CHECK(rows::choose("Body 1 (for women)"));
     test::frames(3);
     CHECK_EQUAL(shapes[thinBelly], 0.1F);
-    clearSlot();
-    CHECK(rows::choose("Reset body"));
+    CHECK(rows::select("Save the body I have now"));
+    clearBody();
+    resetBody();
     change("Controls", buttons::padLeft);
 }
 
 TEST(aSavedBodyIsForOneCharacter) {
     openBody();
-    CHECK(rows::choose("Save current body here"));
+    openSavedBodies();
+    CHECK(rows::choose("Save the body I have now"));
+    test::press(buttons::circle);
     test::press(buttons::circle);
     makePerson(FakeShapes::jason);
     CHECK(rows::choose("Body shape"));
-    CHECK(rows::choose("Use saved body"));
+    openSavedBodies();
+    CHECK(rows::choose("Body 1 (for women)"));
     test::frames(3);
     CHECK_EQUAL(test::game.message, "This body does not fit this character.");
     CHECK_EQUAL(Wear::count, 0);
-    clearSlot();
+    CHECK(rows::select("Save the body I have now"));
+    clearBody();
 }
 
 /* --- Ratings, from the pages of the characters ----------------------------------------------- */
