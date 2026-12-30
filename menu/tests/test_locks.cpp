@@ -255,7 +255,8 @@ TEST(learnsAllSafeCodesAfterAskingOnce) {
     CHECK(rows::choose("Learn all safe codes"));
     test::frames(20);
     CHECK_EQUAL(learned.size(), 1U);
-    CHECK(rows::choose("Learn all safe codes"));
+    CHECK(test::shows(">Learn all safe codes?<"));
+    CHECK(test::choose("Yes"));
     test::frames(20);
     CHECK_EQUAL(learned.size(), 2U);
     CHECK_EQUAL(learned.back(), 0x222U);

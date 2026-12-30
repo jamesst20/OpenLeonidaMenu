@@ -1,6 +1,5 @@
 #pragma once
 
-#include "common/slot_changes.hpp"
 #include "common/slot_names.hpp"
 
 /*
@@ -100,6 +99,8 @@ class SavedSlots {
     }
 
     void confirm(int32_t number);
+    void askToReplace(int32_t number);
+    void askToClear(int32_t number);
     void replace(Slot &slot);
     void rename(Slot &slot);
     void clear(Slot &slot);
@@ -113,7 +114,6 @@ class SavedSlots {
     ol::List<Slot> slots_;
     SavedKind kind_;
     const char *actNames_[ActCount + 1] = {kind_.useName, "Replace", "Rename", "Clear", nullptr};
-    SlotChanges changes_;
 };
 
 template <int32_t size> class SavedList : public SavedSlots {

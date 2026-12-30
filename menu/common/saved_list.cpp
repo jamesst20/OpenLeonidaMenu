@@ -41,19 +41,33 @@ void SavedSlots::confirm(int32_t number) {
     if (kind_.isEmpty(number)) {
         showProblem("This slot is empty.");
     } else if (act == Replace) {
-        replace(slot);
+        askToReplace(number);
     } else if (act == Rename) {
         rename(slot);
     } else if (act == Clear) {
-        clear(slot);
+        askToClear(number);
     } else {
         kind_.use(number);
     }
 }
 
+void SavedSlots::askToReplace(int32_t number) {
+    if (kind_.canSave && !kind_.canSave()) {
+        return;
+    }
+    char text[128];
+    TextWriter(text).append(slots_[number].label, " is gone for good. What you have now takes its place.");
+    ask("Replace what is saved here?", text, [this, number] { replace(slots_[number]); });
+}
+
+void SavedSlots::askToClear(int32_t number) {
+    char text[96];
+    TextWriter(text).append(slots_[number].label, " is gone for good.");
+    ask("Clear what is saved here?", text, [this, number] { clear(slots_[number]); });
+}
+
 void SavedSlots::replace(Slot &slot) {
-    const bool canSave = !kind_.canSave || kind_.canSave();
-    if (canSave && changes_.canSave(false, slot.number)) {
+    if (!kind_.canSave || kind_.canSave()) {
         kind_.save(slot.number);
         slot.act = Use;
         writeLabels();
@@ -70,13 +84,11 @@ void SavedSlots::rename(Slot &slot) {
 }
 
 void SavedSlots::clear(Slot &slot) {
-    if (changes_.canClear(false, slot.number)) {
-        kind_.clear(slot.number);
-        slot.act = Use;
-        slot.name[0] = '\0';
-        writeLabels();
-        showHelp("It is cleared.");
-    }
+    kind_.clear(slot.number);
+    slot.act = Use;
+    slot.name[0] = '\0';
+    writeLabels();
+    showHelp("It is cleared.");
 }
 
 int32_t SavedSlots::freeSlot() const {

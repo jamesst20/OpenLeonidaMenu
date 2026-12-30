@@ -460,8 +460,8 @@ static void clearBody() {
     test::press(buttons::padUp);
     test::press(buttons::padLeft);
     test::press(buttons::cross);
-    CHECK(test::game.message.find("Press again to clear") != std::string::npos);
-    test::press(buttons::cross);
+    CHECK(test::shows(">Clear what is saved here?<"));
+    CHECK(test::choose("Yes"));
     CHECK_EQUAL(test::game.message, "It is cleared.");
     test::frame();
 }

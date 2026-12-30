@@ -13,6 +13,9 @@ class MissionReplay {
 
     void putBack();
 
+    /* Whether that would mark the mission as done, which only fits the save it is replayed in. */
+    [[nodiscard]] bool marksAsDone() { return isUndone() && !readPart().isRunning; }
+
     /* Notices when the mission is over. */
     void update();
 
