@@ -88,8 +88,8 @@ int32_t burst;
 int32_t burstBone;
 int32_t burstTarget;
 bool repeat;
-int32_t repeatEvery; /* tenths of a second */
-int32_t scale;       /* tenths */
+float repeatEvery; /* seconds */
+int32_t scale;     /* percent */
 int32_t color;
 int32_t bodyEffect;
 int32_t wheelEffect;
@@ -115,7 +115,7 @@ const Particle *chosen(int32_t choice) {
 }
 
 float effectScale() {
-    return static_cast<float>(scale) * 0.1F;
+    return static_cast<float>(scale) / 100.0F;
 }
 
 Entity targetOfBurst() {
@@ -144,7 +144,7 @@ void showBurst() {
 
 void repeatBurst() {
     sinceBurst += frameSeconds();
-    if (repeat && sinceBurst >= static_cast<float>(repeatEvery) * 0.1F) {
+    if (repeat && sinceBurst >= repeatEvery) {
         sinceBurst = 0.0F;
         isBurstWanted = true;
     }
@@ -242,16 +242,8 @@ void frame() {
     updateExhaust(vehicle);
 }
 
-void writeScale(TextWriter &out, const Item & /*item*/) {
-    out.append(scale * 10, "%");
-}
-
-void writeSeconds(TextWriter &out, const Item & /*item*/) {
-    out.appendFixed(static_cast<float>(repeatEvery) * 0.1F, 1).append(" s");
-}
-
-constexpr IntRange scaleRange = {.min = 2, .max = 30, .step = 1, .initial = 10};
-constexpr IntRange repeatRange = {.min = 2, .max = 50, .step = 1, .initial = 10};
+constexpr IntRange scaleRange = {.min = 20, .max = 300, .step = 10, .initial = 100};
+constexpr FloatRange repeatRange = {.min = 0.2F, .max = 5.0F, .step = 0.1F, .initial = 1.0F, .decimals = 1};
 
 const Setting settings[] = {
     {"ghost_rider", ghostRider, false},
@@ -261,8 +253,8 @@ const Setting settings[] = {
     {"fx_wheels", wheelEffect, loopNames, 0},
     {"fx_exhaust", exhaustEffect, exhaustNames, 0},
     {"fx_vehicle", vehicleEffect, loopNames, 0},
-    {"fx_scale", scale, scaleRange},
-    {"fx_repeat", repeatEvery, repeatRange},
+    {"fx_size", scale, scaleRange},
+    {"fx_seconds", repeatEvery, repeatRange},
     {"fx_color", color, particleColors, 0},
 };
 
@@ -271,10 +263,7 @@ constexpr const OffsetId *effectNeeds = needs<particleNeeds>;
 constexpr Item moreParticleItems[] = {
     Choice("Short effect on", burstTarget, targetNames).about("My target: whoever or whatever you aimed at with L2"),
     Toggle("Repeat the short effect", repeat).needs(effectNeeds).about("Shows it again and again"),
-    Number("Repeat every", repeatEvery, repeatRange)
-        .shows(writeSeconds)
-        .partOf(repeat)
-        .about("The time between two short effects"),
+    Number("Repeat every", repeatEvery, repeatRange, " s").partOf(repeat).about("The time between two short effects"),
     Choice("Effect on my target", aimedEffect, loopNames)
         .needs(needs<particleNeeds, cameraRayNeeds>)
         .about("Stays on whoever or whatever you aimed at with L2, until you choose Off"),
@@ -309,9 +298,7 @@ constexpr Item particleItems[] = {
     Choice("Exhaust effect", exhaustEffect, exhaustNames)
         .needs(effectNeeds)
         .about("Backfire pops when you let go of R2; Coal roll while you hold it"),
-    Number("Size of the effects", scale, scaleRange)
-        .shows(writeScale)
-        .about("For all effects of this page; 100% is normal"),
+    Number("Size of the effects", scale, scaleRange, "%").about("For all effects of this page; 100% is normal"),
 };
 
 } // namespace
