@@ -149,11 +149,15 @@ constexpr const OffsetId *tuneNeeds = needs<radioNeeds>;
 
 constexpr Item items[] = {
     Section("Now playing"),
-    Choice("Station", stationChoice, names).onChange(tune).onConfirm(tune).needs(tuneNeeds),
+    Choice("Station", stationChoice, names)
+        .onChange(tune)
+        .onConfirm(tune)
+        .needs(tuneNeeds)
+        .about("The station that plays now; left and right change it"),
     Info("Song", writeSong<menu::natives::radioSongTitle>).needs(needs<radioNeeds, menu::natives::radioSongTitle>),
     Info("Artist", writeSong<menu::natives::radioSongArtist>).needs(needs<radioNeeds, menu::natives::radioSongArtist>),
     Info("Time", writeTime).needs(needs<radioNeeds, menu::natives::radioSongTime, menu::natives::radioSongLength>),
-    Action("Next song", skipSong).needs(needs<radioNeeds, skipNeeds>),
+    Action("Next song", skipSong).needs(needs<radioNeeds, skipNeeds>).about("Skips the rest of this one"),
     Action("Next station", [] { tuneBeside(1); }).needs(tuneNeeds),
     Action("Previous station", [] { tuneBeside(-1); }).needs(tuneNeeds),
     Action("Radio off", switchOff).needs(tuneNeeds).about("Also switches Radio on foot off"),
@@ -171,7 +175,9 @@ constexpr Item items[] = {
         .onChange(changeEveryCar)
         .needs(needs<everyCarNeeds>)
         .about("All vehicles within 150 m play it; you can still change it"),
-    Number("Radio volume", radioVolume, radioVolumeRange, "%").needs(needs<SoundVolume::needs>),
+    Number("Radio volume", radioVolume, radioVolumeRange, "%")
+        .needs(needs<SoundVolume::needs>)
+        .about("How loud the radio is; 100% is normal"),
 };
 
 constexpr Setting settings[] = {

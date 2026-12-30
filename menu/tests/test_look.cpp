@@ -242,7 +242,7 @@ TEST(leavesOutTheCameraOfCrashes) {
     CHECK(rows::choose("Screen & sound"));
     CHECK(rows::choose("Camera"));
     CHECK(rows::choose("Camera"));
-    CHECK(rows::choose("No slow-motion camera in crashes"));
+    CHECK(rows::choose("No slow motion camera in crashes"));
     test::frames(enough);
     CHECK_EQUAL(FakeCameras::flagsOf(1), 0x10);
 

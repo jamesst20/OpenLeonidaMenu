@@ -20,7 +20,7 @@ Page hudPage = {.title = "HUD & map"};
 
 constexpr Part pictureParts[] = {
     pictureRows,
-    Submenu("Colours", coloursPage),
+    Submenu("Colours", coloursPage).about("Another look for the whole picture, such as black and white"),
     Section("Switch off"),
     cleanPictureRows,
 };
@@ -32,13 +32,13 @@ constexpr Part effectsParts[] = {
 Page effectsPage = {.title = "Screen effects"};
 
 constexpr Part screenParts[] = {
-    Submenu("Camera", cameraPage),
-    Submenu("HUD & map", hudPage),
-    Submenu("Numbers on the screen", overlayPage),
-    Submenu("ESP (see everybody)", espPage),
-    Submenu("Picture", picturePage),
-    Submenu("Screen effects", effectsPage),
-    Submenu("Radio & my music", radioPage),
+    Submenu("Camera", cameraPage).about("Free camera, first person, field of view and shaking"),
+    Submenu("HUD & map", hudPage).about("What the game shows on the screen, and its minimap"),
+    Submenu("Numbers on the screen", overlayPage).about("Frame rate, temperatures and the police"),
+    Submenu("ESP", espPage).about("Marks people, animals and vehicles, also behind walls"),
+    Submenu("Picture", picturePage).about("Brightness, colours and sharpness, and effects to switch off"),
+    Submenu("Screen effects", effectsPage).about("Night vision, wireframe, drunk and more"),
+    Submenu("Radio & my music", radioPage).about("Stations, their songs, and your own ones"),
 };
 
 } // namespace
