@@ -50,6 +50,7 @@ VehicleRequest requestAhead(VehicleModel model, float distance) {
         .model = model,
         .position = alongGround(player.position(), forward.horizontal() * distance) + above,
         .forward = forward,
+        .seenFrom = player.position(),
     };
 }
 

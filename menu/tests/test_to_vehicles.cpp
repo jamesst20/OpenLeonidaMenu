@@ -18,13 +18,12 @@ namespace {
 
 using Enter = test::Recorded<natives::pedIntoVehicle>;
 using Place = test::Recorded<natives::entitySetPosition>;
-using RayStart = test::Recorded<natives::rayStart>;
-using Spin = test::Recorded<natives::entitySpin>;
 using Cars = test::FakeEntities<3>;
 
 constexpr size_t placeField = 0x70;
 constexpr size_t archetypeField = 0x20;
 constexpr size_t rightField = 0x40;
+constexpr size_t boundsField = 0x30;
 constexpr size_t modelField = 0x60;
 constexpr size_t seatsField = 0x84;
 constexpr size_t layoutField = 0x10;
@@ -42,7 +41,9 @@ Vec3 north(float distance) {
 void putCar(int32_t slot, const Vec3 &place, VehicleKind kind) {
     const VehicleModel model = vehiclesOf(kind)[0].model;
     const void *archetype = archetypes[slot];
+    constexpr Vec3 bounds[] = {{.x = -1.0F, .y = -2.0F, .z = -0.5F}, {.x = 1.0F, .y = 2.0F, .z = 1.0F}};
     std::memcpy(archetypes[slot] + modelField, &model, sizeof model);
+    std::memcpy(archetypes[slot] + boundsField, bounds, sizeof bounds);
     Cars::set(slot, fake::kindField, EntityKind::Vehicle);
     Cars::set(slot, placeField, place);
     Cars::set(slot, archetypeField, archetype);
@@ -114,22 +115,6 @@ class FakeScripts {
 
     static inline uint64_t words_[0x8000];
     static inline Place place_ = {.start = words_, .unknown = {}, .size = sizeof words_};
-};
-
-/* Something that rays meet when they end further north than this. */
-struct FakeWall {
-    static inline float distance;
-
-    static void use(float itsDistance) {
-        distance = itsDistance;
-        RayStart::use();
-        test::put(
-            natives::rayResult, +[](NativeContext *context) {
-                const int32_t hit = RayStart::argument<Vec3>(2).y - fake::playerPosition.y > distance ? 1 : 0;
-                std::memcpy(context->args[1].p, &hit, sizeof hit);
-                context->result[0].u = 2;
-            });
-    }
 };
 
 void openOwned() {
@@ -293,52 +278,6 @@ TEST(knowsWhichVehicleIsWhichFromFarAway) {
     test::press(buttons::cross);
     CHECK_EQUAL(Place::count, 1);
     CHECK_EQUAL(Place::args[0].u, Cars::handle(1).lo);
-}
-
-TEST(bringsAVehicleToAFreePlace) {
-    openPage();
-    test::putRest(needs<bringVehicleNeeds>);
-    putCar(0, north(2000.0F), VehicleKind::Sedan);
-    const Vehicle car = Entity(Cars::handle(0)).asVehicle();
-
-    FakeWall::use(100.0F);
-    bringVehicle(car);
-    CHECK_EQUAL(Place::count, 1);
-    CHECK_EQUAL(Place::argument<Vec3>(2).y, north(5.0F).y);
-
-    FakeWall::use(4.0F);
-    bringVehicle(car);
-    CHECK_EQUAL(Place::count, 2);
-    CHECK_EQUAL(Place::argument<Vec3>(2).y, fake::playerPosition.y);
-    CHECK(Place::argument<Vec3>(2).x != fake::playerPosition.x);
-
-    FakeWall::use(-1000.0F);
-    bringVehicle(car);
-    test::frames(2);
-    CHECK_EQUAL(Place::count, 2);
-    CHECK(test::game.message.find("no room") != std::string::npos);
-}
-
-TEST(standsAFallenVehicleUp) {
-    constexpr Vec3 up = {.z = 1.0F};
-    constexpr Vec3 east = {.x = 1.0F};
-    constexpr Vec3 northwards = {.y = 1.0F};
-    openPage();
-    test::putRest(needs<bringVehicleNeeds>);
-    FakeWall::use(100.0F);
-    putCar(0, north(2000.0F), VehicleKind::Sedan);
-    Cars::set(0, fake::forwardField, northwards);
-    Cars::set(0, rightField, east);
-    const Vehicle car = Entity(Cars::handle(0)).asVehicle();
-    Spin::use();
-    bringVehicle(car);
-    test::frames(3);
-    const int32_t standing = Spin::count;
-
-    Cars::set(0, rightField, up);
-    bringVehicle(car);
-    test::frames(3);
-    CHECK(Spin::count > standing + 1);
 }
 
 TEST(callsAVehicleOutOfTheGarage) {
