@@ -55,6 +55,12 @@ struct MusicPage {
         }
     }
 
+    void addSong(const char *name, const char *title, const char *artist) const {
+        std::strcpy(box.tags[box.songCount].title, title);
+        std::strcpy(box.tags[box.songCount].artist, artist);
+        addSongs({name});
+    }
+
     static void open() {
         test::openMenu();
         CHECK(rows::choose("Screen & sound"));
@@ -130,6 +136,33 @@ TEST(startsWithASongThatWasFound) {
     CHECK_EQUAL(page.song(), 2U);
     test::press(buttons::circle);
     test::press(buttons::circle);
+    CHECK(rows::choose("My music on the radio"));
+    test::frames(2);
+}
+
+TEST(showsTheTitleAndTheArtistOfASong) {
+    test::start();
+    const MusicPage page;
+    fake::Keyboard::use();
+    page.addSong("01", "My Song", "The Band");
+    page.addSongs({"Other Band - Other", "Third"});
+    MusicPage::open();
+    CHECK(rows::choose("Choose a song"));
+    CHECK(rows::select("My Song"));
+    CHECK(test::shows("The Band"));
+    test::press(buttons::r3);
+    fake::Keyboard::confirm("band song");
+    CHECK(test::shows("My Song"));
+    CHECK(!test::shows("Other Band - Other"));
+    test::press(buttons::cross);
+    CHECK_EQUAL(page.song(), 1U);
+    test::press(buttons::circle);
+    test::press(buttons::circle);
+    CHECK(test::shows("My Song"));
+    CHECK(test::shows("The Band"));
+    CHECK(rows::choose("Next song"));
+    CHECK(test::shows("Other"));
+    CHECK(test::shows("Other Band"));
     CHECK(rows::choose("My music on the radio"));
     test::frames(2);
 }
@@ -237,6 +270,7 @@ TEST(showsTheNameOfMySongInTheGame) {
     MusicPage page;
     page.radio.addSongText(2002, "Hidden Song", "Hidden Band");
     page.addSongs({"The Band - My Song", "Other"});
+    page.addSong("Wrong - Name", "Third Song", "Third Band");
     Title::use();
     Artist::use();
     Title::result = textKeyOf("2002S");
@@ -252,6 +286,10 @@ TEST(showsTheNameOfMySongInTheGame) {
     test::frame();
     CHECK_EQUAL(gameText(textKeyOf("2002S")), "Other");
     CHECK_EQUAL(gameText(textKeyOf("2002A")), "");
+    CHECK(rows::choose("Next song"));
+    test::frame();
+    CHECK_EQUAL(gameText(textKeyOf("2002S")), "Third Song");
+    CHECK_EQUAL(gameText(textKeyOf("2002A")), "Third Band");
 
     Station::result = rockPlace;
     test::frame();
