@@ -112,7 +112,7 @@ constexpr Item hudItems[] = {
 };
 
 constexpr Item slowMenuItems[] = {
-    Choice("Slow motion while menu is open", slowMenu, slowMenuNames)
+    Choice("Slow motion in the menu", slowMenu, slowMenuNames)
         .foundBy("slowmo")
         .needs(needs<World::slowMotionNeeds>)
         .about("The game runs slower as long as you see the menu"),

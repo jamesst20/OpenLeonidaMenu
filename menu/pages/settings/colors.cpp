@@ -62,9 +62,8 @@ constexpr Page ownColorsPage = {
 
 constexpr Item items[] = {
     Submenu("Own colours", ownColorsPage).about("A colour of your own for each part of the menu"),
-    Number("Bar opacity", config.theme.barOpacity, layout::barOpacity, "%")
-        .about("The bars of the menu; at 100% you cannot see the game through them"),
     Number("Background opacity", config.theme.backgroundOpacity, layout::backgroundOpacity, "%")
+        .shows(orOfTheme)
         .about("At 100% you cannot see the game through it"),
     Choice("Title font", config.theme.titleFont, fontNames).about("For the name of the page at the top"),
     Choice("Row font", config.theme.rowFont, fontNames).foundBy("option text").about("For the rows of the menu"),

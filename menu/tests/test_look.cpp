@@ -215,7 +215,7 @@ TEST(slowsTheGameDownWhileTheMenuIsOpen) {
     test::put(addresses::scriptTimeScale, &speed);
     test::openMenu();
     CHECK(rows::choose("Screen & sound"));
-    CHECK(rows::select("Slow motion while menu is open"));
+    CHECK(rows::select("Slow motion in the menu"));
     test::frames(2);
     CHECK_EQUAL(speed, 1.0F);
     for (const float scale : {0.5F, 0.25F, 0.1F}) {
