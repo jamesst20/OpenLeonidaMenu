@@ -10,6 +10,7 @@ namespace {
 
 constexpr Part toughnessParts[] = {
     healthRows,
+    blockRows,
     seatbeltRows,
     painSoundRows,
 };
@@ -48,7 +49,7 @@ Page powersPage = {.title = "Powers"};
 
 constexpr Part playerParts[] = {
     healRows,
-    Submenu("Toughness", toughnessPage).about("Infinite health, stamina, focus and breath"),
+    Submenu("Toughness", toughnessPage).about("Infinite health, stamina, focus and breath, and dodging"),
     Submenu("Body condition", bodyPage).about("Health, dirt, sweat, wounds and fire"),
     Submenu("Hunger and tiredness", hungerPage).about("How full and how rested you are"),
     Submenu("Food, drinks and medicine", consumablesPage).about("Everything to eat, drink and take, for free"),
