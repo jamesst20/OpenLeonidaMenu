@@ -11,31 +11,31 @@ void switchScript(const MissionPart &part, bool on) {
     menu::natives::missionScriptSwitch.call(id.lo, id.hi, on);
 }
 
-/* Why the game could not offer it again, or nullptr. */
-const char *reasonAgainst(const MissionPart &part) {
-    if (!part.isDone()) {
-        return "Only a mission that is done can be replayed.";
-    }
-    if (part.script == 0 || part.isHeldBack() || !part.isOpen()) {
-        return "The game holds this mission back.";
-    }
-    if (part.isOffered) {
-        return "The game already offers this one.";
-    }
-    if (isAnyMissionRunning()) {
-        return "Finish the current mission first.";
-    }
-    return nullptr;
-}
-
 } // namespace
 
+const char *MissionReplay::reasonAgainst(const MissionPart &part) const {
+    if (isPending()) {
+        return "Put back the mission that is replayed now first";
+    }
+    if (!part.isDone()) {
+        return "Only a mission that is done can be replayed";
+    }
+    if (part.script == 0 || part.isHeldBack() || !part.isOpen()) {
+        return "The game holds this mission back";
+    }
+    if (part.isOffered) {
+        return "The game already offers this one";
+    }
+    return isAnyMissionRunning() ? "Finish the current mission first" : nullptr;
+}
+
 void MissionReplay::start(const MissionPart &part) {
-    part_ = readAgain(part);
-    if (const char *const reason = reasonAgainst(part_)) {
+    const MissionPart now = readAgain(part);
+    if (const char *const reason = reasonAgainst(now)) {
         showProblem(reason);
         return;
     }
+    part_ = now;
     pending_[RecordField] = part_.record;
     pending_[UndoneField] = 0;
     hasRun_ = false;
@@ -47,7 +47,17 @@ void MissionReplay::start(const MissionPart &part) {
     }
     menu::natives::missionFlagClear.call(part_.record, doneFlag);
     pending_[UndoneField] = readPart().isDone() ? 0 : 1;
-    showHelp("The game offers it again. Go to its start.");
+    char problem[40] = {};
+    TextWriter problemWriter(problem);
+    MissionConditions::of(part_).writeProblem(problemWriter);
+    char text[96];
+    TextWriter answer(text);
+    answer.append("The game offers it again. Go to its start");
+    if (problem[0] != '\0') {
+        answer.append(", but it ", static_cast<const char *>(problem));
+    }
+    answer.append(".");
+    showHelp(text);
 }
 
 void MissionReplay::putBack() {
@@ -101,12 +111,13 @@ void MissionReplay::writeStatus(TextWriter &out) {
         return;
     }
     const MissionPart &part = readPart();
+    const MissionConditions conditions = MissionConditions::of(part);
     if (part.isRunning) {
         out.append("running");
-    } else if (part.isWaiting) {
-        out.append("waits at its start");
+    } else if (!conditions.fitsCharacter() || !conditions.fitsHour()) {
+        conditions.writeProblem(out);
     } else {
-        out.append("not now: other time or character");
+        out.append(part.isWaiting ? "waits at its start" : "not now");
     }
 }
 

@@ -1,6 +1,7 @@
 #include "misc/misc.hpp"
 
 #include "common/map_mark.hpp"
+#include "misc/mission_conditions.hpp"
 #include "misc/mission_control.hpp"
 #include "misc/mission_list.hpp"
 #include "misc/mission_replay.hpp"
@@ -37,16 +38,15 @@ const char *nameOf(MissionState state) {
 
 MissionList list; /* of the group that is open */
 Mission chosen;
+MissionConditions conditions;        /* of the chosen one */
+const char *replayProblem = nullptr; /* why the chosen one cannot be replayed, or nullptr */
 MapMark startMark;
 MissionReplay replay;
 MissionControl control;
 
 void startReplay() {
     static SecondPress press;
-    if (replay.isPending()) {
-        showProblem("Put back the mission that is replayed now first.");
-    } else if (press.confirms(
-                   "It counts as not done until you finish it. Make a save of your own first, then press again.")) {
+    if (press.confirms("It counts as not done until you finish it. Make a save of your own first, then press again.")) {
         replay.start(chosen.part);
     }
 }
@@ -110,6 +110,14 @@ void putBack() {
     }
 }
 
+void readChosen() {
+    replayProblem = replay.reasonAgainst(readAgain(chosen.part));
+}
+
+const char *whyKeepTime() {
+    return conditions.fitsHour() ? "The time is right already" : nullptr;
+}
+
 constexpr Item missionItems[] = {
     Info("Status", [](TextWriter &out) { out.append(nameOf(readAgain(chosen.part).state())); })
         .needs(needs<missionNeeds>)
@@ -123,6 +131,10 @@ constexpr Item missionItems[] = {
              }
          })
         .about("Its place in the order of the story"),
+    Info("Needs", [](TextWriter &out) { conditions.write(out); })
+        .needs(needs<missionConditionNeeds>)
+        .shownWhile([] { return static_cast<bool>(conditions); })
+        .about("Who has to go there, and between which hours"),
     Section("Its start"),
     Action("Go to its start", goToStart)
         .icon(icons::pin)
@@ -134,10 +146,16 @@ constexpr Item missionItems[] = {
     Action("Remove the mark", [] { startMark.hide(); })
         .needs(needs<mapMarkNeeds>)
         .about("Takes the mark off the map again"),
+    Action("Set the clock for it", [] { World::setTime({.hour = conditions.firstHour()}); })
+        .needs(needs<missionConditionNeeds, World::timeNeeds>)
+        .shownWhile([] { return conditions.hasHours(); })
+        .disabledFor(whyKeepTime)
+        .about("Changes the time of day to when it opens"),
     Section("Replay"),
     Action("Offer it again", startReplay)
         .icon(icons::clock)
         .needs(needs<replayNeeds>)
+        .disabledFor([] { return replayProblem; })
         .about("A test: it counts as not done until you finish it; make a save of your own first"),
 };
 
@@ -147,6 +165,8 @@ char headings[count(states)][32];
 
 void openMission(const Page &page) {
     chosen = list.missions()[static_cast<int32_t>(&page - missionPages)];
+    conditions = areKnown(needs<missionConditionNeeds>) ? MissionConditions::of(chosen.part) : MissionConditions();
+    readChosen();
 }
 
 /* One heading for each state, with its missions below it. */
@@ -248,6 +268,9 @@ static_assert(count(groups) == 4, "each group has its row");
 void init() {
     wayToStart.reset();
     control.reset();
+    chosen = {};
+    conditions = {};
+    replayProblem = nullptr;
     for (int32_t i = 0; i < count(groups); i++) {
         groupPages[i] = {.title = groups[i].name, .items = nothing, .opened = openGroup};
     }
@@ -261,6 +284,10 @@ void frame() {
     wayToStart.update();
     if (areKnown(needs<replayNeeds>)) {
         replay.update();
+        constexpr uint32_t readFrames = 15;
+        if (chosen.part.record != 0 && frameNumber() % readFrames == 0) {
+            readChosen();
+        }
     }
     if (areKnown(needs<missionControlNeeds>)) {
         control.update();
