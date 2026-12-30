@@ -48,7 +48,7 @@ void openVehicleMenu(const std::vector<uint32_t> &worn) {
 
 TEST(startsWithTheStanceOfTheCar) {
     openVehicleMenu({higher1, rims});
-    CHECK(rows::choose("Stance & Wheels"));
+    CHECK(rows::choose("Stance & wheels"));
     rows::select("Ride height");
     test::press(buttons::padRight);
     CHECK(FakeCar::wears(higher2));
@@ -60,7 +60,7 @@ TEST(startsWithTheStanceOfTheCar) {
 
 TEST(resetsTheStanceToWhatTheCarHad) {
     openVehicleMenu({higher1});
-    CHECK(rows::choose("Stance & Wheels"));
+    CHECK(rows::choose("Stance & wheels"));
     rows::select("Ride height");
     test::press(buttons::padLeft);
     CHECK_EQUAL(FakeCar::wornParts(), 0U);
@@ -78,7 +78,7 @@ TEST(resetsTheStanceToWhatTheCarHad) {
 
 TEST(changesOneAxle) {
     openVehicleMenu({frontWidth3});
-    CHECK(rows::choose("Stance & Wheels"));
+    CHECK(rows::choose("Stance & wheels"));
     rows::select("Wheels");
     test::press(buttons::padRight);
     rows::select("Wheel width");

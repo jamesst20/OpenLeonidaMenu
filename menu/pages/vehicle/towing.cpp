@@ -39,7 +39,7 @@ void showResult() {
 void attach() {
     const Vehicle vehicle = Player::current().lastVehicle();
     if (!vehicle) {
-        showProblem("Get into a vehicle first.");
+        showProblem("Get in a vehicle first.");
         return;
     }
     if (hasTrailer(vehicle)) {
@@ -76,15 +76,16 @@ void openTrailers(const Page & /*page*/) {
     trailers.openGroup(trailersPage, static_cast<int32_t>(VehicleKind::Trailer));
 }
 
-Page trailersPage = {.title = "Spawn a trailer", .opened = openTrailers};
+Page trailersPage = {.title = "Get a trailer", .opened = openTrailers};
 
 constexpr Item trailerItems[] = {
     Action("Attach nearest trailer", attach)
         .needs(needs<menu::natives::vehicleAttachTrailer, menu::natives::vehicleHasTrailer, nearbyNeeds>)
         .about("A trailer within 30 m; not every vehicle can pull every trailer"),
     Action("Detach trailer", detach)
-        .needs(needs<menu::natives::vehicleDetachTrailer, menu::natives::vehicleHasTrailer>),
-    Submenu("Spawn a trailer", trailersPage).about("Puts it 10 m in front of you, and you stay in your vehicle"),
+        .needs(needs<menu::natives::vehicleDetachTrailer, menu::natives::vehicleHasTrailer>)
+        .about("Lets go of the trailer behind you"),
+    Submenu("Get a trailer", trailersPage).about("Puts it 10 m in front of you, and you stay in your vehicle"),
 };
 
 } // namespace

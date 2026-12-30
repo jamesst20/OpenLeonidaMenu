@@ -144,6 +144,14 @@ void frame() {
     rainbowNeon::update(vehicle);
 }
 
+void writeDoor(TextWriter &out) {
+    if (door == 0) {
+        out.append("All doors");
+    } else {
+        out.append("Door ", door);
+    }
+}
+
 constexpr IntRange doorRange = {.min = 0, .max = devices::doors, .step = 1, .initial = 0};
 
 constexpr const OffsetId *doorNeeds =
@@ -154,10 +162,10 @@ constexpr Item neonItems[] = {
         .color(devices::neonColorOf)
         .onChange([] { devices::setNeon(Player::current().lastVehicle(), neon); })
         .needs(needs<Vehicle::partNeeds>)
-        .about("A part of the car: it stays until you choose Off"),
+        .about("A part of the vehicle: it stays until you choose Off"),
     Choice("Rainbow neon", rainbowNeon::speed, rainbowNeon::speedNames)
         .needs(needs<menu::natives::light>)
-        .about("Lights under the car that change colour; it needs no neon"),
+        .about("Lights under the vehicle that change colour; it needs no neon"),
 };
 
 constexpr Item doorAndLightItems[] = {
@@ -165,12 +173,12 @@ constexpr Item doorAndLightItems[] = {
         .onChange(changeDoors)
         .needs(doorNeeds)
         .about("Opens all doors; switching it off shuts them"),
-    Number("Door (0 = all)", door, doorRange).needs(doorNeeds).about("Which door the row below works on"),
+    Number("Which door", door, doorRange).shows(writeDoor).needs(doorNeeds).about("The row below works on this one"),
     Choice("Door", doorAction, doorActions)
         .onConfirm(useDoor)
         .needs(doorNeeds)
         .about("Cross does this with the door chosen above"),
-    Toggle("Lock doors", locked).needs(needs<menu::natives::vehicleLock>),
+    Toggle("Lock doors", locked).needs(needs<menu::natives::vehicleLock>).about("Nobody can get in from outside"),
     Choice("All windows", windowAction, windowActions)
         .onConfirm(useWindows)
         .needs(needs<menu::natives::vehicleLowerWindows, menu::natives::vehicleRaiseWindow>)
@@ -178,12 +186,16 @@ constexpr Item doorAndLightItems[] = {
     Choice("Lights", lights, lightNames)
         .needs(needs<menu::natives::vehicleSetLights, menu::natives::vehicleSetFullBeam>)
         .about("You can still change them with the game's own controls"),
-    Choice("Indicators", indicators, indicator::names).needs(needs<menu::natives::vehicleIndicator>),
+    Choice("Indicators", indicators, indicator::names)
+        .needs(needs<menu::natives::vehicleIndicator>)
+        .about("Hazards flashes on both sides"),
     Toggle("Keep engine on", engineOn)
         .needs(needs<natives::vehicleKeepEngine>)
         .about("The engine goes on when you get out"),
-    Toggle("Alarm", alarm).needs(needs<menu::natives::vehicleStartAlarm, menu::natives::vehicleSetAlarm>),
-    Toggle("Siren", siren).needs(needs<menu::natives::vehicleSiren>),
+    Toggle("Alarm", alarm)
+        .needs(needs<menu::natives::vehicleStartAlarm, menu::natives::vehicleSetAlarm>)
+        .about("Goes off until you switch it off"),
+    Toggle("Siren", siren).needs(needs<menu::natives::vehicleSiren>).about("For vehicles that have one"),
     Toggle("Mute siren", sirenMuted)
         .needs(needs<menu::natives::vehicleMuteSiren>)
         .about("The lights stay on without the sound"),

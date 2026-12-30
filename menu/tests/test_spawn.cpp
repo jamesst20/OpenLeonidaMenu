@@ -208,7 +208,7 @@ TEST(replacesThePreviousVehicle) {
 TEST(startsAircraftInTheAir) {
     openVehicles();
     CHECK(rows::choose("When I get one"));
-    CHECK(rows::choose("Aircraft spawn in the air"));
+    CHECK(rows::choose("Aircraft start in the air"));
     test::press(buttons::circle);
     CHECK(rows::choose("All vehicles"));
     spawnFirst(VehicleKind::Plane);
@@ -304,7 +304,7 @@ TEST(bringsThePersonalVehicleAfterARestart) {
 TEST(leavesThePlayerOutOfATrailer) {
     openVehicles();
     CHECK(rows::choose("Towing & carrying"));
-    CHECK(rows::choose("Spawn a trailer"));
+    CHECK(rows::choose("Get a trailer"));
     CHECK(rows::choose(groupOf(VehicleKind::Trailer).entries[0].name));
     waitForVehicle(101);
     CHECK_EQUAL(requests, 1);
@@ -321,7 +321,7 @@ TEST(needsAVehicleToTow) {
     CHECK(rows::choose("Towing & carrying"));
     CHECK(rows::choose("Attach nearest trailer"));
     CHECK_EQUAL(Attach::count, 0);
-    CHECK_EQUAL(test::game.message, "Get into a vehicle first.");
+    CHECK_EQUAL(test::game.message, "Get in a vehicle first.");
 }
 
 TEST(spawnsAboveTheGround) {

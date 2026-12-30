@@ -45,14 +45,16 @@ void setDirt() {
 constexpr IntRange dirtRange = {.min = 0, .max = 100, .step = 10, .initial = 0};
 
 constexpr Item quickFixItems[] = {
-    Action("Repair vehicle", repair).needs(needs<Vehicle::repairNeeds>),
+    Action("Repair vehicle", repair)
+        .needs(needs<Vehicle::repairNeeds>)
+        .about("The vehicle you are in, or the last one, is as good as new"),
     Action("Flip upright", [] { putUpright(vehicleToFix()); })
         .needs(needs<uprightNeeds>)
         .about("Puts your vehicle back on its wheels"),
 };
 
 constexpr Item getVehicleItems[] = {
-    Submenu("All vehicles", spawnPage).icon(icons::carSport),
+    Submenu("All vehicles", spawnPage).icon(icons::carSport).about("Every vehicle of the game, by kind"),
     Submenu("Ready-made versions", looksPage)
         .icon(icons::carSport)
         .about("Vehicles with the colours and parts that the game gives them"),
@@ -63,7 +65,7 @@ constexpr Item getVehicleItems[] = {
     Choice("Disguise my vehicle", disguise::choice, disguise::names)
         .needs(needs<disguise::needs>)
         .about("It looks like this object, but drives as always"),
-    Number("Disguise height (cm)", disguise::height, disguise::heightRange)
+    Number("Disguise height", disguise::height, disguise::heightRange, " cm")
         .partOf([] { return disguise::choice != 0; })
         .needs(needs<disguise::needs>)
         .about("Moves the object up or down until it looks right"),
@@ -82,9 +84,9 @@ constexpr Item personalVehicleItems[] = {
 };
 
 constexpr Item customizeItems[] = {
-    Submenu("Parts", customizePage).icon(icons::wrench),
-    Submenu("Paint", paintPage).icon(icons::toolbox),
-    Submenu("Stance & Wheels", stancePage),
+    Submenu("Parts", customizePage).icon(icons::wrench).about("Wheels, bodywork, lights, windows and small things"),
+    Submenu("Paint", paintPage).icon(icons::toolbox).about("Colours, finishes and the paints of the garages"),
+    Submenu("Stance & wheels", stancePage).about("How high it is, and how its wheels stand"),
     Submenu("Engine sound", engineSoundPage).shows(writeEngineSound).about("Your vehicle sounds like another one"),
 };
 
@@ -96,25 +98,32 @@ constexpr Item plateItems[] = {
     Action("Write my own plate", plate::typeOwn)
         .needs(needs<plateNeeds, typingNeeds>)
         .about("Up to 8 letters and digits, for the vehicle you used last"),
-    Action("Random plate", plate::useRandom).needs(needs<menu::natives::vehicleRandomPlate>),
+    Action("Random plate", plate::useRandom)
+        .needs(needs<menu::natives::vehicleRandomPlate>)
+        .about("Any letters and digits"),
 };
 
 constexpr Item maxOutItems[] = {
     Toggle("Max performance", maxPerformance)
         .needs(needs<Vehicle::partNeeds>)
         .about("The best brakes, gearbox and turbo while you drive; then it gets its own back"),
-    Action("Max out nearby cars (chrome)", maxOutNearby)
+    Action("Max out vehicles nearby", maxOutNearby)
         .needs(needs<Vehicle::partNeeds, nearbyNeeds>)
         .about("The best parts and chrome for all other vehicles within 40 m"),
 };
 
 constexpr Item cleanVehicleItems[] = {
-    Action("Fix engine", [] { vehicleToFix().repairEngine(); })
+    Action("Repair the engine", [] { vehicleToFix().repairEngine(); })
         .needs(needs<Vehicle::engineNeeds>)
         .about("Only the engine: dents stay"),
-    Action("Refill fuel & charger", [] { vehicleToFix().setFuel(1.0F); }).needs(needs<natives::vehicleSetFuel>),
-    Action("Wash", wash).needs(needs<natives::vehicleWash>),
-    Number("Dirt (%)", dirt, dirtRange).onChange(setDirt).needs(needs<menu::natives::vehicleSetDirt>),
+    Action("Refill fuel & charger", [] { vehicleToFix().setFuel(1.0F); })
+        .needs(needs<natives::vehicleSetFuel>)
+        .about("A full tank or battery"),
+    Action("Wash", wash).needs(needs<natives::vehicleWash>).about("Takes off all dirt"),
+    Number("Dirt", dirt, dirtRange, "%")
+        .onChange(setDirt)
+        .needs(needs<menu::natives::vehicleSetDirt>)
+        .about("How dirty your vehicle is"),
 };
 
 } // namespace
