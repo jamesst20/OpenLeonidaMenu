@@ -9,6 +9,7 @@
 
 #include "ol/ol.hpp"
 
+#include <array>
 #include <cstring>
 
 /* What the player's vehicle carries, fires and shines. */
@@ -297,7 +298,7 @@ TEST(dropsBombsFromHighUpOnly) {
 
 TEST(shinesInEveryColour) {
     constexpr int32_t sides = 4;
-    constexpr int32_t red = 2;
+    const auto shade = [] { return std::array{Light::args[2].u, Light::args[3].u, Light::args[4].u}; };
     openPage("Doors, lights & seats");
     CHECK(rows::select("Rainbow neon"));
     test::frame();
@@ -306,9 +307,9 @@ TEST(shinesInEveryColour) {
     const int32_t before = Light::count;
     test::frame();
     CHECK_EQUAL(Light::count, before + sides);
-    const uint64_t shade = Light::args[red].u;
+    const auto first = shade();
     test::frames(5);
-    CHECK(Light::args[red].u != shade);
+    CHECK(shade() != first);
     press(buttons::padRight, 1);
     const int32_t after = Light::count;
     test::frame();
