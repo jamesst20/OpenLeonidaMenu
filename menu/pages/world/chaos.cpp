@@ -1,5 +1,4 @@
 #include "common/fight.hpp"
-#include "common/slow_motion.hpp"
 #include "teleport/teleport.hpp"
 #include "world/blood.hpp"
 #include "world/fans.hpp"
@@ -113,7 +112,7 @@ void updateChaos() {
     static uint32_t nextEvent;
     const uint32_t now = frameNumber();
     if (now < slowUntil) {
-        slowMotion::useNow();
+        World::slowDown(0.5F);
     }
     if (!chaosOn) {
         nextEvent = now + framesPerSecond;

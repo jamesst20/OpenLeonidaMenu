@@ -69,7 +69,6 @@
     "wind_set": { "uid": "0x23fb56602ff3d27d", "address": "0x6fc4920", "note": "at least this many meters per second; less than 0 for that of the weather" },
     "water_height": { "uid": "0xe6ab09603f21411", "address": "0x7173830", "note": "meters on top of the height of all water" },
     "real_time": { "uid": "0x587b1baa6fcc752b", "address": "0x6f142d0", "note": "in UTC: year, month, day, hour, minute, second" },
-    "time_scale": { "uid": "0xaf7ab7a9697d509f", "address": "0x6fc4840", "note": "slow motion" },
     "people_density": { "uid": "0x20e10293d13add21", "address": "0x7065da0", "note": "for one frame, like the next two" },
     "street_people_density": { "uid": "0x1df591da54f2aac0", "address": "0x706a230" },
     "scenario_density": { "uid": "0x5e3fc76785aa9ebc", "address": "0x706abe0" },
