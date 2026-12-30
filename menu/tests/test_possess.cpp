@@ -104,14 +104,14 @@ TEST(becomesTheNearestAnimal) {
         setSpecies(0, human);
         setSpecies(1, deer);
     });
-    CHECK(rows::choose("Become the nearest animal"));
+    CHECK(rows::choose("Possess the nearest animal"));
     CHECK_EQUAL(Become::count, 1);
     CHECK_EQUAL(Become::args[1].u, Street::person(1).handle().lo);
     CHECK(rows::choose("Return to my character"));
     CHECK_EQUAL(Become::count, 2);
 
     setSpecies(1, human);
-    CHECK(rows::choose("Become the nearest animal"));
+    CHECK(rows::choose("Possess the nearest animal"));
     CHECK_EQUAL(Become::count, 2);
 }
 
@@ -305,7 +305,7 @@ TEST(backToMyCharacterLeavesSomebodyWhoWasPossessed) {
     test::press(buttons::circle);
     CHECK(rows::choose("Player"));
     CHECK(rows::choose("Be somebody else"));
-    CHECK(rows::choose("Possess nearest ped"));
+    CHECK(rows::choose("Possess the nearest person"));
     CHECK_EQUAL(Become::count, 1);
     test::frames(10);
     test::press(buttons::circle);
@@ -391,7 +391,7 @@ TEST(attacksWhoIsInFrontOfAnAnimal) {
         setSpecies(1, human);
     });
     setPlayerSpecies(human);
-    CHECK(rows::choose("Attack with R2 as an animal"));
+    CHECK(rows::choose("Attack as an animal"));
     pull(5);
     CHECK_EQUAL(Attack::count, 0);
     letGo();
@@ -415,7 +415,7 @@ TEST(attacksWhoIsInFrontOfAnAnimal) {
     letGo();
     CHECK_EQUAL(Stop::count, 1);
 
-    CHECK(rows::choose("Attack with R2 as an animal"));
+    CHECK(rows::choose("Attack as an animal"));
     pull(30);
     CHECK_EQUAL(Walk::count, 2);
     letGo();
@@ -836,7 +836,7 @@ TEST(theTieOfTheOwnBodyStaysLent) {
         addresses::personLook,
         +[](uint32_t number) { return dressed.contains(number) ? lookOfWardrobe(number) : uintptr_t{0}; });
     CHECK(rows::choose("Be somebody else"));
-    CHECK(rows::choose("Possess nearest ped"));
+    CHECK(rows::choose("Possess the nearest person"));
     CHECK(isPerson(0));
     test::frames(100);
     dressed = {ownNumber};
