@@ -1,6 +1,7 @@
 #include "common/fixed_list.hpp"
 #include "common/natural_order.hpp"
 #include "weapon/weapon.hpp"
+#include "weapon/weapon_card.hpp"
 
 using namespace ol;
 
@@ -163,6 +164,16 @@ class Workbench {
         return gun_.partIn(slot);
     }
 
+    [[nodiscard]] WeaponCard card() const {
+        if (!isReady_) {
+            return {};
+        }
+        WeaponCard card = WeaponCard::of(gun_.weapon());
+        const int32_t fitted = roundsIn(magazine());
+        card.rounds = fitted > 0 ? fitted : card.rounds;
+        return card;
+    }
+
     void fit(const WeaponPart &part) { want(part); }
     void takeOff(WeaponSlot slot) { want({.id = 0, .slot = slot}); }
 
@@ -219,6 +230,16 @@ class Workbench {
     static constexpr int32_t mostWanted = 48;
     static constexpr uint32_t framesBetween = 10;
     static constexpr uint32_t framesUntilThere = 60; /* new parts */
+
+    /* The one in the gun, or an empty one. */
+    [[nodiscard]] WeaponPart magazine() const {
+        for (const WeaponPart &part : fitting_) {
+            if (part.kind == WeaponPartKind::Magazine) {
+                return partIn(part.slot);
+            }
+        }
+        return {};
+    }
 
     [[nodiscard]] Gun gunOf(const Person &other) const { return other.inventory().gun(gun_.weapon()); }
 
@@ -415,6 +436,14 @@ QuickSlot attachmentSlots[mostAttachments];
 
 constexpr Item noGun[] = {Info("Hold a gun to change it", nullptr)};
 
+Texture pictureOfGun(const Item & /*row*/) {
+    return bench.isReady() ? WeaponCard{.weapon = bench.weapon()}.picture() : Texture{};
+}
+
+void writeFacts(PictureFacts &out, const Item & /*row*/) {
+    bench.card().write(out);
+}
+
 /* --- Attachments ----------------------------------------------------------------------------- */
 
 struct AttachmentSlot {
@@ -516,6 +545,8 @@ Page attachmentsPage = {
             attachmentsPage.items =
                 bench.isReady() ? List<const Item>(attachmentItems, attachmentCount) : List<const Item>(noGun);
         },
+    .picture = pictureOfGun,
+    .facts = writeFacts,
 };
 
 /* --- Slots with a page of their own ---------------------------------------------------------- */
@@ -701,7 +732,7 @@ Item editorItems[12];
 List<const Item> writeEditor() {
     int32_t used = 0;
     const auto add = [&used](const Item &item) { editorItems[used++] = item; };
-    add(Info("Weapon", writeGunName));
+    add(Info("Weapon", writeGunName).about("The bars beside the menu are for the gun without its parts"));
     add(Submenu("Attachments", attachmentsPage).icon(icons::gun));
     if (bench.has(camo.slot)) {
         add(wornNames[count(surfaces)].showOn(Submenu("Camo", camoPage).icon(icons::brush), camo));
@@ -745,6 +776,8 @@ Page editorPage = {
 
 void editGuns(Page &page, GunSource source) {
     shownEditor = &page;
+    page.picture = pictureOfGun;
+    page.facts = writeFacts;
     bench.use(source);
     openEditor();
 }
