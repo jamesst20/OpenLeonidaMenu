@@ -27,7 +27,8 @@ void giveUp(const char *reason) {
 }
 
 void getIn(const Player &player) {
-    fetched = vehicleAt(place);
+    constexpr float pushedAway = 10.0F; /* metres: the mark stays where it was parked */
+    fetched = vehicleAt(place, nullptr, pushedAway);
     if (fetched && fetched.isSeatFree(seats::driver)) {
         player.enter(fetched);
         next(Step::GettingIn);
@@ -61,8 +62,7 @@ void frame() {
 
 } // namespace
 
-Vehicle vehicleAt(const Vec3 &itsPlace, const VehicleModel *model) {
-    constexpr float reach = 4.0F; /* metres */
+Vehicle vehicleAt(const Vec3 &itsPlace, const VehicleModel *model, float reach) {
     float closest = reach * reach;
     Vehicle found;
     for (const uintptr_t object : EntityList(EntityKind::Vehicle)) {
