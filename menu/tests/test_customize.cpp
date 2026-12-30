@@ -266,7 +266,7 @@ TEST(canOfferThePartsOfAllVehicles) {
 TEST(savesTheCarWithItsParts) {
     openCustomize();
     test::press(buttons::circle);
-    rows::choose("My vehicles");
+    rows::choose("Personal vehicles");
     rows::choose("Saved vehicles");
     CHECK(test::shows(">1/1<"));
     rows::choose("Save the vehicle I have now");
@@ -281,7 +281,7 @@ TEST(namesASavedVehicle) {
     openCustomize();
     fake::Keyboard::use();
     test::press(buttons::circle);
-    rows::choose("My vehicles");
+    rows::choose("Personal vehicles");
     rows::choose("Saved vehicles");
     rows::choose("Save the vehicle I have now");
     test::press(buttons::padUp);
@@ -304,7 +304,7 @@ TEST(namesASavedVehicle) {
 TEST(asksBeforeASavedVehicleIsLost) {
     openCustomize();
     test::press(buttons::circle);
-    rows::choose("My vehicles");
+    rows::choose("Personal vehicles");
     rows::choose("Saved vehicles");
     rows::choose("Save the vehicle I have now");
     rows::choose("Save the vehicle I have now");
