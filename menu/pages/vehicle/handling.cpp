@@ -1,5 +1,6 @@
 #include "vehicle/handling.hpp"
 
+#include "common/lowest_is.hpp"
 #include "vehicle/handling_data.hpp"
 
 using namespace ol;
@@ -290,22 +291,37 @@ constexpr const OffsetId *numberNeeds = needs<handlingNeeds, menu::addresses::ha
 
 constexpr Item handlingItems[] = {
     Number("Engine power", engine, strongRange, "%")
+        .shows(percentOfNormal)
         .needs(numberNeeds)
         .about("How strong the engine is; 100% is normal"),
     Number("Top speed", topSpeed, speedRange, "%")
+        .shows(percentOfNormal)
         .needs(needs<menu::natives::vehicleTopSpeed>)
         .about("How fast it can go; 100% is normal"),
-    Number("Brakes", brakes, strongRange, "%").foundBy("force").needs(numberNeeds).about("How hard the brakes work"),
-    Number("Handbrake", handbrake, strongRange, "%").needs(numberNeeds).about("How hard the handbrake works"),
-    Number("Grip", grip, gripRange, "%").needs(numberNeeds).about("How well the tyres hold the road"),
+    Number("Brakes", brakes, strongRange, "%")
+        .shows(percentOfNormal)
+        .foundBy("force")
+        .needs(numberNeeds)
+        .about("How hard the brakes work"),
+    Number("Handbrake", handbrake, strongRange, "%")
+        .shows(percentOfNormal)
+        .needs(numberNeeds)
+        .about("How hard the handbrake works"),
+    Number("Grip", grip, gripRange, "%")
+        .shows(percentOfNormal)
+        .needs(numberNeeds)
+        .about("How well the tyres hold the road"),
     Number("Slide grip", slideGrip, gripRange, "%")
+        .shows(percentOfNormal)
         .needs(numberNeeds)
         .about("How well the tyres hold while the vehicle slides; low is good for drifting"),
     Number("Steering angle", steering, steeringRange, "%")
+        .shows(percentOfNormal)
         .foundBy("lock")
         .needs(numberNeeds)
         .about("How far the front wheels can turn"),
     Number("Weight", mass, massRange, "%")
+        .shows(percentOfNormal)
         .foundBy("mass")
         .needs(numberNeeds)
         .about("A heavy vehicle pushes others away more easily"),
