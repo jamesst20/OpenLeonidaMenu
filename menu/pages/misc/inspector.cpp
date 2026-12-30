@@ -211,9 +211,9 @@ constexpr Item items[] = {
         .needs(needs<findNeeds>)
         .about("Also shows it below the crosshair while the menu is closed"),
     Section("What it is"),
-    about<writeKind>("Kind").needs(needs<findNeeds>),
+    about<writeKind>("Kind").needs(needs<findNeeds>).about("Whether it is a person, an animal, a vehicle or an object"),
     about<writeName>("Name").needs(needs<findNeeds>),
-    about<writeModel>("Model").needs(needs<findNeeds>),
+    about<writeModel>("Model").needs(needs<findNeeds>).about("The number by which the game knows it"),
     about<writeHealth>("Health").needs(needs<findNeeds>),
     about<writeDistance>("Distance").needs(needs<findNeeds>),
     about<writeSpeed>("Speed").needs(needs<findNeeds>),
@@ -227,8 +227,12 @@ constexpr Item items[] = {
     Action("Let go", withTarget<[] { hold(false); }>)
         .needs(needs<findNeeds, menu::natives::entityHold, natives::entityFreeze>)
         .about("It can move again after Freeze"),
-    Action("Push away", withTarget<pushAway>).needs(needs<findNeeds, natives::entitySetVelocity>),
-    Action("Delete", withTarget<remove>).needs(needs<findNeeds, Entity::removeNeeds>),
+    Action("Push away", withTarget<pushAway>)
+        .needs(needs<findNeeds, natives::entitySetVelocity>)
+        .about("It flies away from you"),
+    Action("Remove", withTarget<remove>)
+        .needs(needs<findNeeds, Entity::removeNeeds>)
+        .about("It is gone at once; not the vehicle you are in"),
 };
 
 } // namespace

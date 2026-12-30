@@ -58,10 +58,12 @@ class MadeRows {
                 Choice(row.label, row.act, acts).with(&row).onConfirm(use).needs(needs<madeNeeds, natives::entityMove>);
         }
         if (rows_.isEmpty()) {
-            items_[used++] = Info("Nothing", [](TextWriter &out) { out.append("spawned yet"); });
+            items_[used++] = Info("Nothing", [](TextWriter &out) { out.append("added yet"); });
         }
-        items_[used++] = Action("Look again", collectAgain).needs(needs<madeNeeds>);
-        items_[used++] = Action("Delete all of them", removeAll).needs(needs<madeNeeds>);
+        items_[used++] = Action("Look again", collectAgain).needs(needs<madeNeeds>).about("Fills this list again");
+        items_[used++] = Action("Remove all of them", removeAll)
+                             .needs(needs<madeNeeds>)
+                             .about("Everything in this list, vehicles too");
         madePage.items = {items_, used};
     }
 
@@ -85,7 +87,7 @@ class MadeRows {
 
     enum Act : uint8_t { Go, Bring, Delete };
 
-    static constexpr const char *acts[] = {"Go there", "Bring here", "Delete", nullptr};
+    static constexpr const char *acts[] = {"Go there", "Bring here", "Remove", nullptr};
 
     struct Row {
         Entity entity;
@@ -98,8 +100,8 @@ class MadeRows {
     static void removeAll() {
         static SecondPress press;
         if (rows().rows_.isEmpty()) {
-            showProblem("Nothing to delete.");
-        } else if (press.confirms("Press again to delete all of them.")) {
+            showProblem("There is nothing to remove.");
+        } else if (press.confirms("Press again to remove all of them.")) {
             for (const Row &row : rows().rows_) {
                 row.entity.remove();
             }
@@ -153,6 +155,6 @@ const Feature madeFeature = {
 };
 
 Page madePage = {
-    .title = "Everything I spawned",
+    .title = "Everything I added",
     .opened = [](const Page & /*page*/) { MadeRows::rows().collect(); },
 };

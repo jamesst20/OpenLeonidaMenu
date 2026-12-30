@@ -68,13 +68,13 @@ constexpr Particle exhausts[] = {
     Particle::named("veh_plane_afterburner", "veh_core"),
 };
 constexpr const char *exhaustNames[] = {
-    "Off", "Backfire pops", "Nitrous flame", "Coal roll (R2)", "Afterburner", nullptr,
+    "Off", "Backfire pops", "Nitrous flame", "Coal roll", "Afterburner", nullptr,
 };
 static_assert(count(exhaustNames) == count(exhausts) + 2, "one name for each effect");
 constexpr int32_t backfire = 1;
 constexpr int32_t coalRoll = 3;
 
-constexpr const char *targetNames[] = {"Me", "Last aimed", "My vehicle", nullptr};
+constexpr const char *targetNames[] = {"Me", "My target", "My vehicle", nullptr};
 constexpr int32_t onMe = 0;
 constexpr int32_t onAimed = 1;
 constexpr int32_t onVehicle = 2;
@@ -242,6 +242,14 @@ void frame() {
     updateExhaust(vehicle);
 }
 
+void writeScale(TextWriter &out, const Item & /*item*/) {
+    out.append(scale * 10, "%");
+}
+
+void writeSeconds(TextWriter &out, const Item & /*item*/) {
+    out.appendFixed(static_cast<float>(repeatEvery) * 0.1F, 1).append(" s");
+}
+
 constexpr IntRange scaleRange = {.min = 2, .max = 30, .step = 1, .initial = 10};
 constexpr IntRange repeatRange = {.min = 2, .max = 50, .step = 1, .initial = 10};
 
@@ -261,38 +269,49 @@ const Setting settings[] = {
 constexpr const OffsetId *effectNeeds = needs<particleNeeds>;
 
 constexpr Item moreParticleItems[] = {
-    Choice("One-shot target", burstTarget, targetNames).about("Last aimed: whoever or whatever you aimed at with L2"),
-    Toggle("Repeat one-shot", repeat).needs(effectNeeds).about("Shows One-shot FX again and again"),
-    Number("Repeat every (0.1 s)", repeatEvery, repeatRange).partOf(repeat).about("10 is one second"),
-    Choice("Looped on last aimed", aimedEffect, loopNames)
+    Choice("Short effect on", burstTarget, targetNames).about("My target: whoever or whatever you aimed at with L2"),
+    Toggle("Repeat the short effect", repeat).needs(effectNeeds).about("Shows it again and again"),
+    Number("Repeat every", repeatEvery, repeatRange)
+        .shows(writeSeconds)
+        .partOf(repeat)
+        .about("The time between two short effects"),
+    Choice("Effect on my target", aimedEffect, loopNames)
         .needs(needs<particleNeeds, cameraRayNeeds>)
-        .about("Stays on whoever or whatever you aimed at with L2"),
-    Choice("Looped on my vehicle", vehicleEffect, loopNames).needs(effectNeeds),
-    Choice("Loop colour", color, particleColors)
+        .about("Stays on whoever or whatever you aimed at with L2, until you choose Off"),
+    Choice("Effect on my vehicle", vehicleEffect, loopNames)
+        .needs(effectNeeds)
+        .about("Stays on it until you choose Off"),
+    Choice("Colour of the effects", color, particleColors)
         .color([](const Item & /*item*/) { return particleColorAt(color); })
         .needs(needs<natives::particleColor>)
-        .about("Not every effect can change its colour"),
-    Choice("Place looped FX here", placedEffect, loopNames)
+        .about("For effects that stay; not every one can change its colour"),
+    Choice("Leave an effect here", placedEffect, loopNames)
         .onConfirm([] { isPlaceWanted = true; })
         .needs(needs<particleNeeds, natives::particlePlace>)
-        .about("Cross leaves it where you stand; up to 8 of them"),
-    Action("Remove placed FX", [] { placedEffects.removeAll(); }).needs(needs<natives::particleStop>),
+        .about("Cross puts it where you stand, and it stays there; up to 8 of them"),
+    Action("Remove the effects I left", [] { placedEffects.removeAll(); })
+        .needs(needs<natives::particleStop>)
+        .about("All those from Leave an effect here"),
 };
 
 constexpr Item particleItems[] = {
-    Choice("One-shot FX", burst, burstNames)
+    Choice("Short effect", burst, burstNames)
         .onConfirm([] { isBurstWanted = true; })
         .needs(effectNeeds)
         .about("Cross shows it once"),
-    Choice("One-shot on", burstBone, burstBoneNames).about("The part of the body where One-shot FX appears"),
-    Choice("Looped body FX", bodyEffect, loopNames)
+    Choice("Part of the body", burstBone, burstBoneNames).about("Where on you the short effect appears"),
+    Choice("Effect on my body", bodyEffect, loopNames)
         .needs(effectNeeds)
         .about("Stays on your head and hands until you choose Off"),
-    Choice("Car wheel trail", wheelEffect, loopNames).needs(effectNeeds),
-    Choice("Exhaust FX", exhaustEffect, exhaustNames)
+    Choice("Wheel trail", wheelEffect, loopNames)
+        .needs(effectNeeds)
+        .about("The wheels of your vehicle leave it behind"),
+    Choice("Exhaust effect", exhaustEffect, exhaustNames)
         .needs(effectNeeds)
         .about("Backfire pops when you let go of R2; Coal roll while you hold it"),
-    Number("FX scale (10 = normal)", scale, scaleRange),
+    Number("Size of the effects", scale, scaleRange)
+        .shows(writeScale)
+        .about("For all effects of this page; 100% is normal"),
 };
 
 } // namespace
