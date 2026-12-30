@@ -337,6 +337,7 @@ constexpr Setting settings[] = {
 
 constexpr Item cameraItems[] = {
     Toggle("Free camera", freeCam)
+        .foundBy("cam noclip")
         .onChange(chooseView)
         .needs(needs<cameraNeeds, menu::natives::cameraSetRotation, natives::sceneFocus, Player::teleportNeeds>)
         .about("Left stick moves, right stick turns, R1 up, L1 down, L3 fast; Square takes you there"),
@@ -350,6 +351,7 @@ constexpr Item cameraItems[] = {
         .onChange([] { views.changeHeight(); })
         .about("How high above you the camera is"),
     Toggle("Orbit camera", orbit)
+        .foundBy("cam")
         .onChange(chooseView)
         .needs(needs<cameraNeeds, menu::natives::cameraLookAt>)
         .about("The camera goes around you in a circle"),

@@ -397,6 +397,7 @@ constexpr Item floatingCarItems[] = {
         .needs(needs<Entity::moveNeeds, nearbyNeeds, natives::entityFreeze, natives::explosion>)
         .about("You rise, crash down and throw away everything within 25 m; on foot only"),
     Toggle("Vehicles float around me", psychokinesis)
+        .foundBy("psychokinesis cars")
         .needs(floatNeeds)
         .about("Up to 8 vehicles within 20 m circle above the ground around you"),
     Action("Throw the floating vehicles", throwAll)

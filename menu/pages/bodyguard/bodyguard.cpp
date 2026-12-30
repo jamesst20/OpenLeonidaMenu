@@ -470,12 +470,14 @@ constexpr Item followerItems[] = {
         .needs(needs<companionNeeds, Person::followNeeds, menu::natives::pedWander>)
         .about("They walk off and are normal people again; not those of a mission"),
     Action("Remove everybody who follows me", deleteCompanions)
+        .foundBy("delete")
         .needs(needs<companionNeeds, Entity::removeNeeds>)
         .about("They are gone at once; not those of a mission"),
 };
 
 constexpr Item spawnGuardItems[] = {
     Action("Get bodyguards", [] { wanted = amount; })
+        .foundBy("spawn")
         .needs(needs<personNeeds, fightNeeds, Person::followNeeds, natives::pedAccuracy>)
         .about("As many as How many says; up to 50 at the same time"),
     Number("How many", amount, amountRange).about("How many come when you press Get bodyguards"),
@@ -483,7 +485,9 @@ constexpr Item spawnGuardItems[] = {
         .shows(writeModel)
         .disabledWhile(randomModels, "Turn off \"Everyone different\" first")
         .about("The character that new guards are; not while the row below is on"),
-    Toggle("Everyone different", randomModels).about("New guards are random: police, emergency services and gangs"),
+    Toggle("Everyone different", randomModels)
+        .foundBy("random model")
+        .about("New guards are random: police, emergency services and gangs"),
     Toggle("Random clothes", randomOutfits)
         .needs(needs<outfitNeeds>)
         .about("New guards wear any of the everyday clothes of their character"),
@@ -517,6 +521,7 @@ constexpr Item guardBehaviourItems[] = {
 
 constexpr Item reviveItems[] = {
     Action("Revive the dead next to me", reviveNear)
+        .foundBy("ped")
         .needs(needs<Person::reviveNeeds, nearbyNeeds>)
         .about("Everybody dead within 5 m"),
 };
@@ -530,8 +535,8 @@ constexpr Item guardWeaponItems[] = {
 
 constexpr Item removeGuardItems[] = {
     Number("Which guard", chosen, chosenRange).about("1 is the first one you got"),
-    Action("Remove this guard", deleteOne).needs(removeNeeds).about("The one with the number above"),
-    Action("Remove all bodyguards", deleteAll).needs(removeNeeds).about("They are gone at once"),
+    Action("Remove this guard", deleteOne).foundBy("delete").needs(removeNeeds).about("The one with the number above"),
+    Action("Remove all bodyguards", deleteAll).foundBy("delete").needs(removeNeeds).about("They are gone at once"),
     Action("Kill all bodyguards", killAll)
         .needs(needs<Person::healthNeeds>)
         .about("They fall down dead and stay there"),

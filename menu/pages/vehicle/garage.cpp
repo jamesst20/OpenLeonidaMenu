@@ -76,6 +76,7 @@ template <typename T, T... i> struct Settings {
 using AllSettings = __make_integer_seq<Settings, int32_t, count(cars)>;
 
 constexpr Item savedItem = Submenu("Saved vehicles", savedVehiclesPage)
+                               .foundBy("garage cars")
                                .id("all_saved_cars")
                                .about("With their parts and paint, also after a restart");
 

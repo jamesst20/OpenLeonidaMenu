@@ -6,6 +6,7 @@ namespace {
 
 constexpr Item allOffItems[] = {
     Action("Disable all mods", switchAllOff)
+        .foundBy("reset turn off everything")
         .about("Switches off everything that changes the game; the settings of the menu stay"),
     Action("Undo: disable all mods", undoAllOff)
         .about("Switches on again what that switched off, until the game closes"),
@@ -40,8 +41,10 @@ constexpr Item buttonItems[] = {
 
 constexpr Item connectionItems[] = {
     Toggle("Allow external apps", config.otherPrograms)
+        .foundBy("http api network")
         .about("Every app and web page on your network can use this menu: the HTTP API on port 8114"),
     Toggle("Allow external input", config.externalInput)
+        .foundBy("enable controller")
         .about("A program can play like a controller, on port 8115; not part of the HTTP API"),
 };
 
