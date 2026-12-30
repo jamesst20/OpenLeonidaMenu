@@ -86,7 +86,6 @@ constexpr CatalogEntry medical[] = {
     item("Energy Bar", "consumable_pocket_health_bar_001"),
     item("Vitality Manifestick", "consumable_pocket_manifestick_001"),
     item("Pure Manifestick", "consumable_pocket_manifestick_002"),
-    {.name = "Body Armor", .id = 0xa4d3299c},
 };
 
 constexpr CatalogEntry other[] = {
@@ -104,7 +103,7 @@ constexpr CatalogEntry other[] = {
 constexpr CatalogGroup groups[] = {
     {.name = "Food", .entries = food},
     {.name = "Drinks", .entries = drinks},
-    {.name = "Medical & armor", .entries = medical},
+    {.name = "Medical", .entries = medical},
     {.name = "Other", .entries = other},
 };
 
