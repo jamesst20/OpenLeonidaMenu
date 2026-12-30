@@ -43,6 +43,7 @@ constexpr uint64_t jason = hashOf("player_story000_01");
 constexpr uint64_t lucia = hashOf("player_story000_00");
 constexpr uint64_t manOfTheHotel = hashOf("s_m_x_aa_hotelstaffcasual_00");
 constexpr uint64_t womanOfTheHotel = hashOf("s_f_x_aa_hotelstaffcasual_00");
+constexpr uint64_t mandy = hashOf("cs_mandy"); /* whose name does not say that she is a woman */
 constexpr uint64_t kid = hashOf("cs_tomas_kid");
 constexpr uint64_t nudist = hashOf("a_m_m_aa_nudist_nude_mixed_mid_00");
 
@@ -51,7 +52,8 @@ struct Archetype {
     uint32_t species = 0xf6a70676;
     uint32_t unknown[23] = {};
     uint64_t model = 0;
-    uint32_t unknown2[6] = {};
+    uint32_t body = 0;
+    uint32_t unknown2[5] = {};
 };
 
 /* The game has to run before the wardrobe is there. */
@@ -61,6 +63,7 @@ struct RunningGame {
         Street::use();
         Street::Entities::listAs(EntityKind::Person);
         test::Recorded<menu::natives::pedGroup>::use();
+        test::put(menu::values::archetypeBody, offsetof(Archetype, body));
         test::putRest(needs<who::needed, personNeeds>);
     }
 };
@@ -94,11 +97,12 @@ class Town : RunningGame {
         std::memcpy(fake::playerObject + archetypeField, &own, sizeof own);
     }
 
-    Person meet(uint64_t model, float metres, const Ids &clothes = {Tee, Chinos}) {
+    Person meet(uint64_t model, float metres, const Ids &clothes = {Tee, Chinos}, uint32_t body = 0) {
         const int32_t slot = Street::next;
         const Person person = Street::addPerson(fake::playerPosition + Vec3{.x = metres});
         Archetype &archetype = archetypes_.at(static_cast<size_t>(slot) + 1);
         archetype.model = model;
+        archetype.body = body;
         Street::Entities::set(slot, archetypeField, static_cast<const Archetype *>(&archetype));
         wardrobe.wear(person, clothes);
         return person;
@@ -424,6 +428,17 @@ TEST(allBodyguardsAreChosenWhereverTheyAre) {
     putOn("Hats, masks & glasses", "Hats", "Baseball cap");
     CHECK(town.wardrobe.worn(guard) == Ids({Cap, Tee, Chinos}));
     CHECK(rows::choose("Remove all bodyguards"));
+}
+
+TEST(theGameKnowsWhoIsAWoman) {
+    constexpr uint32_t female = 0x5dd85727;
+    Town town;
+    const Person woman = town.meet(mandy, 1.0F, {Unknown}, female);
+    const Person nobodyKnows = town.meet(mandy, 2.0F, {Unknown});
+    CHECK(sexOf(woman) == Sex::Female);
+    CHECK(sexOf(nobodyKnows) == Sex::Unknown);
+    CHECK(mayBeDressed(woman));
+    CHECK(!mayBeDressed(nobodyKnows));
 }
 
 TEST(someAreNeverOffered) {
