@@ -313,8 +313,8 @@ TEST(leavesThePlayerOutOfATrailer) {
 }
 
 TEST(needsAVehicleToTow) {
-    using Attach = test::Recorded<menu::natives::vehicleAttachTrailer>;
-    using HasTrailer = test::Recorded<menu::natives::vehicleHasTrailer>;
+    using Attach = test::Recorded<natives::vehicleAttachTrailer>;
+    using HasTrailer = test::Recorded<natives::vehicleHasTrailer>;
     openVehicles();
     Attach::use();
     HasTrailer::use();
