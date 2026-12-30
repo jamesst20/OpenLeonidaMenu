@@ -310,6 +310,7 @@
     "game_time": { "address": "0xeb99610", "note": "milliseconds" },
     "projectiles": { "address": "0xdc27178", "note": "pointer to the list of what flies after a shot or throw" },
     "vehicle_seal": { "address": "0x68bdb0", "note": "from the id of a vehicle to whether it is sealed, or 0" },
+    "vehicle_towing": { "address": "0x4001a0", "note": "from the id of a vehicle to what it can tow with, or 0" },
     "picture_changes": { "address": "0xdb97188", "note": "pointer to pairs of a name and a set of numbers for the picture, sorted; then their count" },
     "picture_change_add": { "address": "0x8046c00", "note": "shows one of them, and returns its bit in the next" },
     "picture_changes_shown": { "address": "0xdb9c398", "note": "a bit for each of 64 places" },
