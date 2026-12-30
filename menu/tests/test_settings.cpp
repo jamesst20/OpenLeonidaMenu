@@ -6,9 +6,11 @@
 #include "settings/settings.hpp"
 #include "vehicle/stunts.hpp"
 
+#include "core/shared.hpp"
 #include "core/shortcuts.hpp"
 #include "ol/ol.hpp"
 
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -325,4 +327,33 @@ TEST(theModsAreOffButStayOnForTheNextBuild) {
     CHECK_EQUAL(Invincible::args[2].u, 0);
     CHECK(test::game.saved.find("god_mode=1\n") != std::string::npos);
     CHECK(test::game.saved.find("vehicle_gravity=2\n") != std::string::npos);
+}
+
+/* When there is no room for all settings, the last ones are lost, such as the saved vehicles. */
+TEST(fullSettingsHaveRoomForAWholeGarage) {
+    constexpr size_t digits = 6;
+    constexpr size_t mostNumbers = 320;
+    constexpr size_t partsOfAVehicle = 150;
+    constexpr size_t rowPaths = 18 * 1024; /* on the wheel and the like, which stay empty here */
+    std::string number;
+    while (number.size() < mostNumbers * digits) {
+        number += "3vvvvv";
+    }
+    test::start();
+    test::openMenu();
+    test::press(test::openCombo);
+    std::string full;
+    std::istringstream lines(test::game.saved);
+    for (std::string line; std::getline(lines, line);) {
+        if (const size_t sign = line.find('='); sign != std::string::npos) {
+            const std::string key = line.substr(0, sign);
+            const bool isVehicle = key.starts_with("garage") && !key.starts_with("garage_");
+            full += key + "=" + number.substr(0, isVehicle ? partsOfAVehicle * digits : number.size()) + "\n";
+        }
+    }
+    test::start(full.c_str());
+    test::openMenu();
+    test::press(test::openCombo);
+    CHECK(test::game.saved.find("garage_name99=3vvvvv") != std::string::npos);
+    CHECK(test::game.saved.size() + rowPaths < SharedBlock::settingsCapacity);
 }
