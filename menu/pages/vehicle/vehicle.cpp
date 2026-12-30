@@ -118,7 +118,7 @@ constexpr Item plateItems[] = {
 constexpr Item maxOutItems[] = {
     Toggle("Max performance", maxPerformance)
         .needs(needs<Vehicle::partNeeds>)
-        .about("The best brakes, gearbox and turbo while you drive; then it gets its own back"),
+        .about("The best brakes, gearbox, turbo and nitrous while you drive; then it gets its own back"),
     Action("Max out vehicles nearby", maxOutNearby)
         .foundBy("cars chrome")
         .needs(needs<Vehicle::partNeeds, nearbyNeeds>)

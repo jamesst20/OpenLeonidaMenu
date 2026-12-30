@@ -15,8 +15,9 @@ namespace {
 constexpr float onGround = 1.5F;
 constexpr Vec3 up = {.z = 1.0F};
 
-bool nitro;
-bool endlessNitro;
+bool endlessNitro; /* of the vehicle itself */
+bool extraBoost;   /* of the menu, for any vehicle */
+bool endlessBoost;
 bool jump;
 bool flying;
 int32_t flyingStyle;
@@ -49,13 +50,14 @@ void boost() {
     }
 }
 
-void useNitro(const Vehicle &vehicle) {
+/* A push of the menu, which comes on top of the nitrous that a vehicle has of its own. */
+void useExtraBoost(const Vehicle &vehicle) {
     constexpr float power = 30.0F; /* metres per second, in each second */
     constexpr float lasts = 4.0F;  /* seconds */
     constexpr float refill = 12.0F;
     static float left = lasts;
     const float seconds = frameSeconds();
-    if (endlessNitro) {
+    if (endlessBoost) {
         left = lasts;
     }
     if (!padInput().isHeld(buttons::l3)) {
@@ -66,7 +68,7 @@ void useNitro(const Vehicle &vehicle) {
     }
 }
 
-/* The tank that the game itself gives some vehicles. */
+/* The tank that a vehicle has from the game or from its parts. The game does the rest, so this never pushes. */
 void refillNitrous(const Vehicle &vehicle) {
     if (menu::natives::vehicleHasNitrous.call<bool>(vehicle)) {
         menu::natives::vehicleSetNitrous.call(vehicle, 1.0F);
@@ -189,7 +191,7 @@ bool flyAlong(const Vehicle &vehicle) {
 
 void drive() {
     constexpr float jumpSpeed = 8.0F; /* metres per second */
-    const bool isAnyOn = nitro || endlessNitro || jump || flying || throttleSpeed != 0 || stickToGround ||
+    const bool isAnyOn = endlessNitro || extraBoost || jump || flying || throttleSpeed != 0 || stickToGround ||
                          gravityChoice != 0 || slowJumps || airDrive || waterDrive;
     const Vehicle vehicle = isAnyOn ? Player::current().vehicle() : Vehicle();
     if (!vehicle || !flying || flyingStyle != likePlane) {
@@ -198,11 +200,11 @@ void drive() {
     if (!vehicle) {
         return;
     }
-    if (nitro || endlessNitro) {
-        useNitro(vehicle);
-    }
     if (endlessNitro && areKnown(nitrousNeeds)) {
         refillNitrous(vehicle);
+    }
+    if (extraBoost) {
+        useExtraBoost(vehicle);
     }
     if (jump && padInput().isPressed(buttons::l3) && vehicle.height() < onGround) {
         vehicle.push(up, jumpSpeed);
@@ -229,8 +231,9 @@ constexpr IntRange throttleRange = {.min = 0, .max = 2000, .step = 50, .initial 
 constexpr IntRange liftRange = {.min = 0, .max = 50, .step = 1, .initial = 3};
 
 const Setting settings[] = {
-    {"nitro", nitro, false},
     {"endless_nitro", endlessNitro, false},
+    {"nitro", extraBoost, false}, /* as earlier versions saved it */
+    {"endless_boost", endlessBoost, false},
     {"vehicle_jump", jump, false},
     {"flying_car", flying, false},
     {"flying_style", flyingStyle, flyingNames, likePlane},
@@ -267,10 +270,19 @@ constexpr Item stickToGroundItems[] = {
 };
 
 constexpr Item boostItems[] = {
-    Toggle("Nitro", nitro).needs(speedNeeds).about("L3 fires it for 4 seconds; it is full again after 12"),
     Toggle("Infinite nitro", endlessNitro)
+        .foundBy("nitrous")
+        .needs(nitrousNeeds)
+        .about("The vehicle's own nitrous stays full; Max performance gives it some if it has none"),
+    Toggle("Extra boost", extraBoost)
+        .id("nitro")
+        .foundBy("nitro nitrous")
         .needs(speedNeeds)
-        .about("Hold L3 for as long as you like; the vehicle's own nitrous stays full too"),
+        .about("L3 pushes any vehicle for 4 seconds, on top of its own nitrous; full again after 12"),
+    Toggle("Endless extra boost", endlessBoost)
+        .partOf(extraBoost)
+        .needs(speedNeeds)
+        .about("Hold L3 for as long as you like"),
     Action("Boost now", boost).needs(speedNeeds).about("One push forward"),
     Toggle("Jump", jump).needs(speedNeeds).about("Press L3 while the wheels are on the ground"),
     Toggle("Flying vehicle", flying)
