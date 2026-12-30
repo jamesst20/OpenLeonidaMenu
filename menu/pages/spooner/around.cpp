@@ -127,7 +127,7 @@ class ObjectKinds {
 
     enum Act : uint8_t { Go, Copy, DeleteNearest, DeleteAll };
 
-    static constexpr const char *acts[] = {"Go there", "Make a copy", "Delete the nearest", "Delete all", nullptr};
+    static constexpr const char *acts[] = {"Go there", "Make a copy", "Remove the nearest", "Remove all", nullptr};
 
     struct Kind {
         uintptr_t nearest = 0; /* when the list was made */
@@ -180,7 +180,8 @@ class ObjectKinds {
             name.append(" (", static_cast<int32_t>(kind.distance), " m)");
             items_[i] = Choice(kind.name, kind.act, acts).onConfirm(use).with(&kind).needs(rowNeeds);
         }
-        items_[kinds_.size()] = Action("Look again", [] { found().collect(); }).needs(rowNeeds);
+        items_[kinds_.size()] =
+            Action("Look again", [] { found().collect(); }).needs(rowNeeds).about("Fills this list again");
     }
 
     /* Looks for them again, because the world has changed since the page was opened. */
@@ -230,7 +231,7 @@ class ObjectKinds {
         }
         const Entity object = nearest(kind.model);
         if (!object) {
-            showProblem("There is none of these left nearby.");
+            showProblem("There are none of these left nearby.");
         } else if (kind.act == Go) {
             goTo(object);
         } else if (kind.act == DeleteNearest) {
@@ -258,6 +259,6 @@ void frame() {
 const Feature aroundFeature = {.frame = frame};
 
 Page aroundPage = {
-    .title = "Copy an object from here",
+    .title = "Copy or remove objects",
     .opened = [](const Page & /*page*/) { ObjectKinds::found().collect(); },
 };
