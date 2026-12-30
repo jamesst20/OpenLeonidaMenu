@@ -853,3 +853,20 @@ const char *secretNameOf(const CatalogEntry &entry) {
     }
     return nullptr;
 }
+
+const char *nameOfSafeAt(const Vec3 &place) {
+    constexpr float reach = 25.0F; /* metres: the list may have another room of the same building */
+    const CatalogEntry *nearest = nullptr;
+    float nearestSquared = reach * reach;
+    for (const CatalogEntry &safe : finds::safes) {
+        if (const float squared = positionOf(safe).distanceSquared(place); squared < nearestSquared) {
+            nearest = &safe;
+            nearestSquared = squared;
+        }
+    }
+    if (!nearest) {
+        return nullptr;
+    }
+    const char *const name = secretNameOf(*nearest);
+    return name ? name : nearest->name;
+}
