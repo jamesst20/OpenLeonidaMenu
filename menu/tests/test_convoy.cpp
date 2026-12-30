@@ -33,7 +33,7 @@ Vehicle driveWithGuards(int32_t guards, const char *settings = nullptr) {
                         menu::natives::pedGroup, menu::natives::pedIgnoreEvents, menu::addresses::waypoint>);
     const Vehicle car = Street::addCar();
     for (int32_t i = 0; i < guards; i++) {
-        CHECK(rows::choose("Spawn bodyguard(s)"));
+        CHECK(rows::choose("Get bodyguards"));
         test::frames(10);
     }
     CHECK_EQUAL(Street::next, guards + 1);
@@ -55,7 +55,7 @@ std::string saved(VehicleModel model) {
 }
 
 void toggleConvoy() {
-    CHECK(rows::choose("Follow my car in their own"));
+    CHECK(rows::choose("Follow me in their own vehicles"));
 }
 
 } // namespace
@@ -126,15 +126,15 @@ TEST(guardsTakeACarFromTheStreet) {
     const Vehicle mine = driveWithGuards(2);
     CHECK(rows::choose("Convoy & chauffeur"));
     toggleConvoy();
-    CHECK(rows::choose("Take the nearest empty car"));
-    CHECK_EQUAL(test::game.message, "There is no empty car near.");
+    CHECK(rows::choose("Take the nearest empty vehicle"));
+    CHECK_EQUAL(test::game.message, "There is no empty vehicle nearby.");
     test::frames(400);
     const Vehicle first(Street::Entities::handle(3));
     CHECK(Street::isIn(Street::person(firstGuard), first, seats::driver));
 
     const Vec3 near = fake::playerPosition + Vec3{.x = 10.0F};
     const Vehicle parked = Street::addParkedCar(near);
-    CHECK(rows::choose("Take the nearest empty car"));
+    CHECK(rows::choose("Take the nearest empty vehicle"));
     test::frames(400);
     CHECK(Street::isGone(first));
     CHECK(Street::isIn(Street::person(firstGuard), parked, seats::driver));
@@ -142,8 +142,8 @@ TEST(guardsTakeACarFromTheStreet) {
     CHECK_EQUAL(Street::Follow::args[2].u, parked.handle().lo);
     CHECK_EQUAL(Street::Follow::args[4].u, mine.handle().lo);
 
-    CHECK(rows::choose("Take the nearest empty car"));
-    CHECK_EQUAL(test::game.message, "You need another bodyguard for another car.");
+    CHECK(rows::choose("Take the nearest empty vehicle"));
+    CHECK_EQUAL(test::game.message, "You need another bodyguard for another vehicle.");
 
     /* It stays on the street. */
     toggleConvoy();
@@ -231,7 +231,7 @@ TEST(guardsWalkOffWhenTheyAreSentAway) {
     CHECK_EQUAL(Invincible::args[2].u, 0);
     CHECK(!Street::isGone(Street::person(firstGuard)));
 
-    CHECK(rows::choose("Delete all bodyguards"));
+    CHECK(rows::choose("Remove all bodyguards"));
     CHECK(!Street::isGone(Street::person(firstGuard)));
 }
 
@@ -251,7 +251,7 @@ TEST(theChauffeurTakesTheWheelAndGivesItBack) {
     CHECK_EQUAL(Street::DriveAround::count, 2);
     CHECK_EQUAL(Street::DriveAround::args[4].f, 25.0F);
 
-    CHECK(rows::choose("Send away"));
+    CHECK(rows::choose("Send the chauffeur away"));
     test::frames(40);
     CHECK(Street::isGone(driver));
     CHECK(Street::isIn(player(), car, seats::driver));
@@ -269,7 +269,7 @@ TEST(everybodyGetsOutWhenACarDoesNotLoad) {
     test::Recorded<natives::modelLoaded>::result = 0;
     Street::sit(Street::person(firstGuard), car, seats::driver);
     test::frames(600);
-    CHECK_EQUAL(test::game.message, "The car for your bodyguards did not load. Try another one.");
+    CHECK_EQUAL(test::game.message, "The vehicle for your bodyguards did not load. Try another one.");
     CHECK(!Street::person(firstGuard).vehicle());
     CHECK(Street::isGone(car));
 }
