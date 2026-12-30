@@ -97,10 +97,13 @@ constexpr Item items[] = {
         .needs(needs<protectNeeds, friendNeeds>)
         .about("People on your side cannot be hurt during missions"),
     Toggle("Everybody near me", everyone)
+        .foundBy("nearby peds")
         .onChange(changed)
         .needs(needs<protectNeeds>)
         .about("Nobody within 100 m can be hurt"),
-    Submenu("Pick people near me", pickPage).about("Choose who cannot be hurt; a box shows you who it is"),
+    Submenu("Pick people near me", pickPage)
+        .foundBy("nearby peds")
+        .about("Choose who cannot be hurt; a box shows you who it is"),
 };
 
 } // namespace

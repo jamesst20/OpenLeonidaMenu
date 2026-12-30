@@ -110,9 +110,11 @@ constexpr Item shootThingsItems[] = {
         .needs(needs<shotNeeds, Player::teleportNeeds>)
         .about("Takes you to the place you shoot"),
     Toggle("Throw vehicles", shootVehicles)
+        .foundBy("shoot cars")
         .needs(needs<shotNeeds, vehicleNeeds>)
         .about("Every shot also throws a random vehicle"),
     Choice("Throw people or animals", shootPeople, shootPeopleNames)
+        .foundBy("shoot peds")
         .needs(needs<shotNeeds, personNeeds>)
         .about("Every shot also throws one of these"),
 };

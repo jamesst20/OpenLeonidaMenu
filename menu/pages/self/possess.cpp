@@ -424,6 +424,7 @@ constexpr const OffsetId *possessNeeds = needs<menu::natives::playerBecome, nati
 
 constexpr Item cloneMyselfItems[] = {
     Action("Somebody like me", clone)
+        .foundBy("clone yourself")
         .needs(needs<personNeeds>)
         .about("Puts another of your character beside you, maybe in other clothes"),
 };
@@ -431,9 +432,11 @@ constexpr Item cloneMyselfItems[] = {
 constexpr Item possessItems[] = {
     Number("Possess range", radius, radiusRange, " m").about("How far away the person may be"),
     Action("Possess the nearest person", possess)
+        .foundBy("ped become")
         .needs(possessNeeds)
         .about("You become whoever is nearest on foot; your own body stays where it is"),
     Action("Possess the nearest animal", possessAnimal)
+        .foundBy("become")
         .needs(needs<menu::natives::playerBecome, natives::entityKeep, nearbyNeeds, values::archetypeSpecies>)
         .about("You become the nearest animal within 50 m"),
     Action("Return to my character", goBack)

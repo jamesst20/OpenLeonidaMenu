@@ -139,6 +139,7 @@ constexpr Item thinBodyItems[] = {
 
 constexpr Item flashInvisibleItems[] = {
     Toggle("Appear and disappear", flashing)
+        .foundBy("flash invisibility")
         .needs(needs<natives::entityVisible>)
         .about("You flicker several times a second"),
 };

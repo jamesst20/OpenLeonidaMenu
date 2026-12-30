@@ -295,16 +295,20 @@ constexpr Item handlingItems[] = {
     Number("Top speed", topSpeed, speedRange, "%")
         .needs(needs<menu::natives::vehicleTopSpeed>)
         .about("How fast it can go; 100% is normal"),
-    Number("Brakes", brakes, strongRange, "%").needs(numberNeeds).about("How hard the brakes work"),
+    Number("Brakes", brakes, strongRange, "%").foundBy("force").needs(numberNeeds).about("How hard the brakes work"),
     Number("Handbrake", handbrake, strongRange, "%").needs(numberNeeds).about("How hard the handbrake works"),
     Number("Grip", grip, gripRange, "%").needs(numberNeeds).about("How well the tyres hold the road"),
     Number("Slide grip", slideGrip, gripRange, "%")
         .needs(numberNeeds)
         .about("How well the tyres hold while the vehicle slides; low is good for drifting"),
     Number("Steering angle", steering, steeringRange, "%")
+        .foundBy("lock")
         .needs(numberNeeds)
         .about("How far the front wheels can turn"),
-    Number("Weight", mass, massRange, "%").needs(numberNeeds).about("A heavy vehicle pushes others away more easily"),
+    Number("Weight", mass, massRange, "%")
+        .foundBy("mass")
+        .needs(numberNeeds)
+        .about("A heavy vehicle pushes others away more easily"),
     Action("Copy this vehicle's handling", copyHandling)
         .needs(numberNeeds)
         .about("Remembers how it drives, to use it in another vehicle"),

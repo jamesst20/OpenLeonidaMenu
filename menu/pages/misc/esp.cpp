@@ -249,7 +249,10 @@ bool marksSomething() {
 constexpr Item items[] = {
     Toggle("People", markPeople).needs(markNeeds).about("You see where they are, also behind walls"),
     Toggle("Animals", markAnimals).needs(markNeeds).about("You see where they are, also behind walls"),
-    Toggle("Vehicles", markVehicles).needs(markNeeds).about("You see where they are, also behind walls"),
+    Toggle("Vehicles", markVehicles)
+        .foundBy("cars")
+        .needs(markNeeds)
+        .about("You see where they are, also behind walls"),
     Toggle("The dead too", markDead)
         .partOf(marksSomething)
         .needs(markNeeds)

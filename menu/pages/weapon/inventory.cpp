@@ -166,7 +166,10 @@ constexpr Item items[] = {
 };
 
 constexpr Item parachuteItems[] = {
-    Action("Get a parachute", giveParachute).needs(needs<Inventory::itemNeeds>).about("Puts one in your inventory"),
+    Action("Get a parachute", giveParachute)
+        .foundBy("give")
+        .needs(needs<Inventory::itemNeeds>)
+        .about("Puts one in your inventory"),
     Toggle("Infinite parachutes", endlessParachutes)
         .needs(needs<Inventory::itemNeeds>)
         .about("You get a new one when you have none"),

@@ -97,6 +97,7 @@ bool isForcefieldOn() {
 
 constexpr Item forcefieldItems[] = {
     Choice("Forcefield", forcefield, names)
+        .foundBy("force field")
         .needs(needs<nearbyNeeds, natives::entitySetVelocity, natives::vehicleExplode, natives::entitySetHealth,
                      natives::explosion>)
         .about("Works on the vehicles and people around you"),

@@ -125,6 +125,7 @@ constexpr Item items[] = {
     addHours<1>("+1 hour"),
     addHours<-1>("-1 hour"),
     Choice("Slow motion", slowMotion, slowNames)
+        .foundBy("slowmo bullet time")
         .needs(needs<World::slowMotionNeeds>)
         .about("Slows down the whole game"),
     Section("Presets"),

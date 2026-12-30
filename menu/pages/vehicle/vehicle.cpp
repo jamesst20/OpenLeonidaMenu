@@ -46,6 +46,7 @@ constexpr IntRange dirtRange = {.min = 0, .max = 100, .step = 10, .initial = 0};
 
 constexpr Item quickFixItems[] = {
     Action("Repair vehicle", repair)
+        .foundBy("fix car")
         .needs(needs<Vehicle::repairNeeds>)
         .about("The vehicle you are in, or the last one, is as good as new"),
     Action("Flip upright", [] { putUpright(vehicleToFix()); })
@@ -54,7 +55,10 @@ constexpr Item quickFixItems[] = {
 };
 
 constexpr Item getVehicleItems[] = {
-    Submenu("All vehicles", spawnPage).icon(icons::carSport).about("Every vehicle of the game, by kind"),
+    Submenu("All vehicles", spawnPage)
+        .foundBy("spawn cars")
+        .icon(icons::carSport)
+        .about("Every vehicle of the game, by kind"),
     Submenu("Ready-made versions", looksPage)
         .icon(icons::carSport)
         .about("Vehicles with the colours and parts that the game gives them"),
@@ -73,6 +77,7 @@ constexpr Item getVehicleItems[] = {
 
 constexpr Item personalVehicleItems[] = {
     Action("Make this my personal vehicle", personal::choose)
+        .foundBy("car")
         .needs(needs<personalNeeds>)
         .about("Marks your vehicle on the map, so that you can bring it to you"),
     Action("Bring my personal vehicle", personal::bring)
@@ -108,12 +113,14 @@ constexpr Item maxOutItems[] = {
         .needs(needs<Vehicle::partNeeds>)
         .about("The best brakes, gearbox and turbo while you drive; then it gets its own back"),
     Action("Max out vehicles nearby", maxOutNearby)
+        .foundBy("cars chrome")
         .needs(needs<Vehicle::partNeeds, nearbyNeeds>)
         .about("The best parts and chrome for all other vehicles within 40 m"),
 };
 
 constexpr Item cleanVehicleItems[] = {
     Action("Repair the engine", [] { vehicleToFix().repairEngine(); })
+        .foundBy("fix")
         .needs(needs<Vehicle::engineNeeds>)
         .about("Only the engine: dents stay"),
     Action("Refill fuel & charger", [] { vehicleToFix().setFuel(1.0F); })

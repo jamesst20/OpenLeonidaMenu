@@ -227,9 +227,11 @@ constexpr Item chaosItems[] = {
         .about("Something bad happens again and again, such as lightning or explosions"),
     Number("Chaos every", chaosSeconds, chaosRange, " s").partOf(chaosOn).about("The time between two events"),
     Choice("Wild people", pedChaos::choice, pedChaos::names)
+        .foundBy("ped chaos riot")
         .needs(needs<nearbyNeeds, fightNeeds>)
         .about("Riot: people fight each other; Aggressive: they attack you; Purge: both"),
     Action("Arm people nearby", pedChaos::armNearby)
+        .foundBy("peds weapons")
         .needs(needs<nearbyNeeds, Inventory::weaponNeeds>)
         .about("Everybody on foot within 60 m gets a gun"),
     Choice("Blood", blood::amount, blood::names)
@@ -239,6 +241,7 @@ constexpr Item chaosItems[] = {
         .needs(needs<nearbyNeeds, natives::entitySetHealth>)
         .about("People within 60 m die one after another, but not those close to you"),
     Toggle("Random teleports", jumping)
+        .foundBy("jump around")
         .needs(needs<Player::teleportNeeds>)
         .about("Takes you to a random place 25 to 60 m away every 3 seconds"),
     Toggle("Fans around me", fansOn).needs(needs<fansNeeds>).about("People nearby run to you and cheer"),

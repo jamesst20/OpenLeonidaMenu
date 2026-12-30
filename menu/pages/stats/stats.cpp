@@ -157,7 +157,7 @@ constexpr Item cashItems[] = {
         .onConfirm([] { bags::drop(amounts[amount]); })
         .needs(needs<Player::moneyNeeds, bagNeeds>)
         .about("Cross puts a bag in front of you; walk over it to get the money"),
-    Toggle("Lock cash", lockCash).needs(moneyNeeds).about("Gives back what you spend"),
+    Toggle("Lock cash", lockCash).foundBy("freeze").needs(moneyNeeds).about("Gives back what you spend"),
 };
 
 constexpr Item bankItems[] = {
@@ -171,7 +171,10 @@ constexpr Item bankItems[] = {
         .onConfirm([] { take(Account::Bank, bank); })
         .needs(moneyNeeds)
         .about("Cross takes this much away"),
-    Toggle("Lock bank", lockBank).needs(moneyNeeds).about("Gives back what you spend from your BuckMe account"),
+    Toggle("Lock bank", lockBank)
+        .foundBy("freeze")
+        .needs(moneyNeeds)
+        .about("Gives back what you spend from your BuckMe account"),
 };
 
 } // namespace

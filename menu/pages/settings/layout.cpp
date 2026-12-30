@@ -10,20 +10,27 @@ constexpr Item items[] = {
     Choice("Menu style", config.theme.style, menuStyleNames)
         .about("Categories shows the main pages on the left and their rows beside them"),
     Section("Size"),
-    Number("Menu size", config.theme.scale, layout::scale, "%").about("Makes the whole menu bigger or smaller"),
+    Number("Menu size", config.theme.scale, layout::scale, "%")
+        .foundBy("scale")
+        .about("Makes the whole menu bigger or smaller"),
     Number("Menu width", config.theme.width, layout::width).about("Wider leaves more room for long names"),
     Number("Rows on the screen", config.theme.rows, layout::rows)
+        .foundBy("max options")
         .about("The most at the same time; longer pages scroll"),
     Number("Header height", config.theme.header, layout::header).about("Of the picture at the top of the menu"),
     Number("Row height", config.theme.row, layout::row).about("Higher rows are easier to read from far away"),
     Number("Round corners", config.theme.radius, layout::radius)
+        .foundBy("radius")
         .shows(lowestIs<"Sharp">)
         .about("How round the corners of the menu are"),
     Section("Position"),
-    Choice("Side of the screen", config.theme.anchor, anchorNames).about("Where the menu is"),
+    Choice("Side of the screen", config.theme.anchor, anchorNames).foundBy("anchor").about("Where the menu is"),
     Number("Move left or right", config.theme.offsetX, layout::offsetX)
+        .foundBy("horizontal offset")
         .about("How far the menu is from its usual place"),
-    Number("Move up or down", config.theme.offsetY, layout::offsetY).about("How far the menu is from its usual place"),
+    Number("Move up or down", config.theme.offsetY, layout::offsetY)
+        .foundBy("vertical offset")
+        .about("How far the menu is from its usual place"),
     Section("Show"),
     Choice("Button hints", config.theme.hints, hintPlaceNames).about("Shows what the buttons do"),
     Toggle("Header picture", config.theme.showsHeader).about("The picture at the top of the menu"),

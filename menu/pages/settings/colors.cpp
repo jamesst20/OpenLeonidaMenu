@@ -67,7 +67,7 @@ constexpr Item items[] = {
     Number("Background opacity", config.theme.backgroundOpacity, layout::backgroundOpacity, "%")
         .about("At 100% you cannot see the game through it"),
     Choice("Title font", config.theme.titleFont, fontNames).about("For the name of the page at the top"),
-    Choice("Row font", config.theme.rowFont, fontNames).about("For the rows of the menu"),
+    Choice("Row font", config.theme.rowFont, fontNames).foundBy("option text").about("For the rows of the menu"),
     Action("Reset colours and fonts", resetColorsAndFonts)
         .about("Everything on this page goes back to its first value; the theme stays"),
 };
