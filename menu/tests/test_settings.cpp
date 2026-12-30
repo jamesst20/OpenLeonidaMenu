@@ -262,7 +262,7 @@ TEST(disablingAllModsKeepsWhatIsNotOffAtFirst) {
     test::frames(2);
     test::openMenu();
     CHECK(rows::choose("Animations"));
-    CHECK(rows::select("Blend"));
+    CHECK(rows::select("Smooth start"));
     CHECK(test::shows(">Smooth"));
 }
 
