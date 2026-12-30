@@ -66,6 +66,7 @@ void release() {
 }
 
 void frame() {
+    constexpr float highestOnGround = 4.0F; /* metres, also for a truck on its side */
     /* A teleport unhooks the trailer, and gives the hitch back as it was. */
     if (Player::isTeleporting()) {
         return;
@@ -81,7 +82,12 @@ void frame() {
     holder = vehicle;
     held = gear;
     if (gear.hitch) {
-        trailerStays.hold(gear.hitch);
+        /* In the air the value pins the trailer where it is, and the vehicle hangs from it. */
+        if (vehicle.height() < highestOnGround) {
+            trailerStays.hold(gear.hitch);
+        } else {
+            trailerStays.release(gear.hitch);
+        }
     }
     if (gear.hook) {
         impactFrees.hold(gear.hook);
