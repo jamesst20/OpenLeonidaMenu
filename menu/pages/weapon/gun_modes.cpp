@@ -145,8 +145,8 @@ void whileAimingAt(const RayEnd &end) {
 
 /* The names begin with "Off". */
 constexpr const char *impactNames[] = {
-    "Off",         "Firework", "Flashbang", "RPG blast", "Sparks", "Electric", "Embers",
-    "Blood burst", "Glass",    "Dust",      "Sand",      "Water",  nullptr,
+    "Off",         "Firework", "Flashbang", "Rocket blast", "Sparks", "Electric", "Embers",
+    "Blood burst", "Glass",    "Dust",      "Sand",         "Water",  nullptr,
 };
 constexpr Particle impacts[] = {
     Particle::named("exp_grd_firework", "exp_core"),
@@ -247,20 +247,22 @@ const Setting settings[] = {
 };
 
 constexpr Item aimModeItems[] = {
-    Choice("Slow-mo aim", slowAim, slowNames)
+    Choice("Slow motion aim", slowAim, slowNames)
         .needs(needs<World::slowMotionNeeds>)
         .about("Slows the game down while you aim with L2, or only while you also shoot"),
     Toggle("Aim snap", aimSnap)
         .needs(needs<aimbotNeeds>)
         .about("Turns the camera to the nearest target for a moment when you press L2"),
-    Toggle("Triggerbot (aim)", triggerbot)
+    Toggle("Triggerbot", triggerbot)
         .needs(needs<cameraRayNeeds, bulletNeeds>)
         .about("Shoots by itself when you aim at somebody with L2"),
-    Toggle("Night vision on aim (L2)", aimNightVision).needs(needs<effectNeeds>),
-    Toggle("Laser sight (L2)", laser)
+    Toggle("Night vision while aiming", aimNightVision)
+        .needs(needs<effectNeeds>)
+        .about("Goes on when you aim with L2, and off again"),
+    Toggle("Laser sight", laser)
         .needs(needs<cameraRayNeeds, menu::natives::light>)
-        .about("A small light on the place you aim at"),
-    Choice("Laser colour", laserColor, laserNames).partOf(laser).color(laserSample),
+        .about("A small light on the place you aim at with L2"),
+    Choice("Laser colour", laserColor, laserNames).partOf(laser).color(laserSample).about("The colour of that light"),
 };
 
 constexpr Item invisibleWeaponItems[] = {
@@ -273,16 +275,16 @@ constexpr Item moreBulletItems[] = {
     Toggle("Tenfold bullets", tenfold)
         .needs(needs<shotNeeds, bulletNeeds>)
         .about("Each shot fires nine more bullets around it"),
-    Toggle("Airstrike gun (shoot > 10 m)", airstrike)
+    Toggle("Airstrike gun", airstrike)
         .needs(needs<shotNeeds, natives::pedExplosion>)
-        .about("Four rockets fall on the place you shoot"),
+        .about("Four rockets fall on the place you shoot, if it is more than 10 m away"),
 };
 
 constexpr Item impactItems[] = {
-    Choice("Impact FX", impact, impactNames)
+    Choice("Hit effect", impact, impactNames)
         .needs(needs<shotNeeds, particleNeeds, natives::particleStartAt>)
         .about("An effect where your shots hit; it does no damage"),
-    Toggle("Firework muzzle", firework)
+    Toggle("Muzzle fireworks", firework)
         .needs(needs<shotNeeds, particleNeeds>)
         .about("Fireworks at your hand with every shot"),
 };

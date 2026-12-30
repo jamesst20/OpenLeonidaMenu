@@ -88,8 +88,8 @@ void openFunGuns() {
     CHECK(rows::choose("Fun guns"));
 }
 
-constexpr const char *anywhere = "Shoot anywhere (no-gun places too)";
-constexpr const char *everybody = "Hurt protected people, vehicles";
+constexpr const char *anywhere = "Shoot anywhere";
+constexpr const char *everybody = "Hurt protected people";
 
 } // namespace
 

@@ -195,7 +195,7 @@ TEST(burnsWhatTheFlamesReach) {
     Loaded::result = 1;
     Objects::set(0, fake::kindField, EntityKind::Vehicle);
     target = Objects::entity(0);
-    CHECK(rows::choose("Flamethrower (hold R2)"));
+    CHECK(rows::choose("Flamethrower"));
     test::frames(40);
     CHECK_EQUAL(Flames::count, 0);
 

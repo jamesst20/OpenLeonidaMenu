@@ -97,37 +97,37 @@ constexpr const OffsetId *punchNeeds =
     needs<menu::natives::pedCanRagdoll, nearbyNeeds, menu::natives::pedMeleeTarget, natives::entitySetVelocity>;
 
 constexpr Item noLimitItems[] = {
-    Toggle("Shoot anywhere (no-gun places too)", shootAnywhere)
+    Toggle("Shoot anywhere", shootAnywhere)
         .needs(needs<shootAnywhereNeeds>)
         .about("Lets you use weapons where the game forbids it"),
-    Toggle("Hurt protected people, vehicles", hurtProtected)
+    Toggle("Hurt protected people", hurtProtected)
         .needs(needs<hurtProtectedNeeds>)
-        .about("Lets you hurt those the game protects; aim at them first"),
+        .about("Also hurts people and vehicles that the game protects; aim at them first"),
 };
 
 constexpr Item shootThingsItems[] = {
     Toggle("Teleport gun", teleportGun)
         .needs(needs<shotNeeds, Player::teleportNeeds>)
         .about("Takes you to the place you shoot"),
-    Toggle("Shoot vehicles", shootVehicles)
+    Toggle("Throw vehicles", shootVehicles)
         .needs(needs<shotNeeds, vehicleNeeds>)
-        .about("Every shot also throws a random car"),
-    Choice("Shoot peds", shootPeople, shootPeopleNames)
+        .about("Every shot also throws a random vehicle"),
+    Choice("Throw people or animals", shootPeople, shootPeopleNames)
         .needs(needs<shotNeeds, personNeeds>)
-        .about("Every shot also throws a person or an animal"),
+        .about("Every shot also throws one of these"),
 };
 
 constexpr Item gravityGunItems[] = {
-    Toggle("Gravity gun (hold R2)", gravityGun)
+    Toggle("Gravity gun", gravityGun)
         .needs(needs<cameraRayNeeds, natives::entitySetVelocity, addresses::entityObject>)
-        .about("Lifts what you look at; let go of R2 to throw it; on foot only"),
+        .about("Hold R2 to lift what you look at, and let go to throw it; on foot only"),
     Number("Launch power", launchPower, powerRange).partOf(gravityGun).about("How hard the gravity gun throws"),
-    Number("Grab reach (m)", grabReach, reachRange)
+    Number("Grab reach", grabReach, reachRange, " m")
         .partOf(gravityGun)
         .about("How far away the gravity gun can grab something"),
-    Toggle("Pull in / out (L1 / R1)", canPull)
+    Toggle("Pull closer or push away", canPull)
         .partOf(gravityGun)
-        .about("Moves what you hold with the gravity gun closer or further away"),
+        .about("L1 brings what you hold with the gravity gun closer, R1 moves it away"),
 };
 
 constexpr Item punchItems[] = {
@@ -136,7 +136,7 @@ constexpr Item punchItems[] = {
         .partOf([] { return superPunch || explosivePunch; })
         .about("How far Super punch and Explosive punch throw"),
     Toggle("Explosive punch", explosivePunch).needs(punchNeeds).about("What you punch flies away and then explodes"),
-    Toggle("One hit kill (melee)", deadlyPunch).needs(punchNeeds).about("Whoever you hit in a fight dies"),
+    Toggle("One hit kill", deadlyPunch).needs(punchNeeds).about("Whoever you hit without a gun dies"),
 };
 
 } // namespace
