@@ -14,14 +14,14 @@ constexpr int32_t mostCars = 4;
 constexpr int32_t mostRiders = 4;
 constexpr float carLength = 12.0F; /* metres, with some room */
 
-/* Like the player's own one for the first name, and for the last one from the garage. */
+/* Like the player's own one for the first name, and for the last one from the saved vehicles. */
 constexpr VehicleModel models[] = {
     VehicleModel::None,          VehicleModel::Granger,   VehicleModel::Baller,       VehicleModel::CavalcadeXL,
     VehicleModel::LandstalkerXL, VehicleModel::Buffalo19, VehicleModel::StreetBlazer, VehicleModel::None,
 };
 constexpr const char *modelNames[] = {
     "Same as mine", "Granger",       "Baller",         "Cavalcade XL", "Landstalker XL",
-    "Buffalo 19",   "Street Blazer", "From my garage", nullptr,
+    "Buffalo 19",   "Street Blazer", "Saved vehicles", nullptr,
 };
 static_assert(count(modelNames) == count(models) + 1, "one name for each model");
 constexpr int32_t fromGarage = count(models) - 1;
@@ -570,10 +570,10 @@ constexpr Item convoyItems[] = {
     Toggle("Catch up when they fall behind", catchesUp)
         .partOf(isOn)
         .about("Puts them on the road behind you when they are lost"),
-    Submenu("Choose from my garage", garagePage)
+    Submenu("Which saved vehicles", garagePage)
         .partOf(isOn)
         .shows(writeGarageSlot)
-        .about("For From my garage: which of your saved vehicles they drive"),
+        .about("For Saved vehicles above: which of yours they drive"),
 };
 
 } // namespace
