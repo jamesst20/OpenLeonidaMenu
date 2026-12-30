@@ -14,7 +14,7 @@ void go(const CatalogEntry &entry) {
         Player::teleport(position, Arrival::Ground);
     } else {
         position.z += middle;
-        Player::teleport(position);
+        Player::teleport(position, Arrival::Nearby);
     }
 }
 
