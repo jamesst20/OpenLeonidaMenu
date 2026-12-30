@@ -7,8 +7,9 @@ using namespace ol;
 namespace {
 
 constexpr Part streetsParts[] = {
-    trafficDensityRows, densityRows,       Section("Traffic"),
-    trafficRows,        Section("People"), Submenu("Protect people", pedGodPage),
+    trafficDensityRows, densityRows,
+    Section("Traffic"), trafficRows,
+    Section("People"),  Submenu("Protect people", pedGodPage).about("Nothing hurts those you choose"),
 };
 Page streetsPage = {.title = "Traffic & people"};
 
@@ -39,15 +40,15 @@ constexpr Part zombiesParts[] = {
 Page zombiesPage = {.title = "Zombies"};
 
 constexpr Part worldParts[] = {
-    Submenu("Weather", weatherPage),
-    Submenu("Time & slow motion", timePage),
-    Submenu("Water", waterPage),
-    Submenu("Traffic & people", streetsPage),
-    Submenu("Gravity & black hole", gravityPage),
-    Submenu("Sky & lightning", skyPage),
-    Submenu("Chaos", chaosPage),
-    Submenu("Zombies", zombiesPage),
-    Submenu("Clear the area", clearPage),
+    Submenu("Weather", weatherPage).about("Pick it, keep it, and set snow, wind and fog"),
+    Submenu("Time & slow motion", timePage).about("Set the clock, stop it, or slow everything down"),
+    Submenu("Water", waterPage).about("Waves, colour and height of the sea"),
+    Submenu("Traffic & people", streetsPage).about("How many there are, and how they behave"),
+    Submenu("Gravity & black hole", gravityPage).about("Weaker or none, and a hole that pulls everything in"),
+    Submenu("Sky & lightning", skyPage).about("Meteors, fireworks, lightning and a blackout"),
+    Submenu("Chaos", chaosPage).about("Random trouble, wild people and big explosions"),
+    Submenu("Zombies", zombiesPage).about("The people around you become zombies"),
+    Submenu("Clear the area", clearPage).about("Remove people, vehicles or objects around you"),
     masterKeyRows,
 };
 
