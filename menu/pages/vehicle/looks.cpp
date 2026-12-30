@@ -6798,6 +6798,16 @@ ol::List<const VehicleLook> looksOf(uint64_t model) {
     return {};
 }
 
+uint64_t modelOf(const VehicleLook &look) {
+    const auto place = &look - looks;
+    for (const LookRange &range : ranges) {
+        if (place >= range.first && place < range.first + range.count) {
+            return range.model;
+        }
+    }
+    return 0;
+}
+
 ol::VehicleVariant cleanLookOf(ol::VehicleModel model) {
     ol::VehicleVariant plain;
     ol::VehicleVariant clean;
