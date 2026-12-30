@@ -24,6 +24,8 @@ using Velocity = test::Recorded<natives::entityVelocity>;
 using LastVehicle = test::Recorded<natives::lastVehicle>;
 using PedVehicle = test::Recorded<natives::pedVehicle>;
 using Hold = test::Recorded<menu::natives::entityHold>;
+using OpenDoor = test::Recorded<menu::natives::vehicleOpenDoor>;
+using ShutDoor = test::Recorded<menu::natives::vehicleShutDoor>;
 using Entities = test::FakeEntities<4>;
 
 /* Who made an entity. */
@@ -73,6 +75,8 @@ void openPage(EntityKind around, const char *menu, const char *page) {
     LastVehicle::use();
     PedVehicle::use();
     Hold::use();
+    OpenDoor::use();
+    ShutDoor::use();
     kind = around;
     Entities::use(kind);
     std::ranges::fill(deleted, 0);
@@ -144,6 +148,26 @@ TEST(holdsTheTrafficAndLetsGo) {
     CHECK(rows::choose("Freeze traffic"));
     test::frames(20);
     CHECK_EQUAL(Hold::args[2].u, 0);
+}
+
+TEST(shutsTheDoorsOfParkedVehiclesAgainWhenSwitchedOff) {
+    constexpr int32_t doors = 6;
+    openPage(EntityKind::Vehicle, "World", "Traffic & people");
+    put(0, 10.0F, street);
+    CHECK(rows::choose("Open parked vehicles"));
+    test::frames(20);
+    CHECK(OpenDoor::count >= doors);
+    CHECK_EQUAL(OpenDoor::args[0].u, Entities::handle(0).lo);
+    CHECK_EQUAL(ShutDoor::count, 0);
+
+    CHECK(rows::choose("Open parked vehicles"));
+    test::frames(20);
+    CHECK_EQUAL(ShutDoor::count, doors);
+    CHECK_EQUAL(ShutDoor::args[0].u, Entities::handle(0).lo);
+    const int32_t opened = OpenDoor::count;
+    test::frames(20);
+    CHECK_EQUAL(OpenDoor::count, opened);
+    CHECK_EQUAL(ShutDoor::count, doors);
 }
 
 TEST(doesABackflip) {
