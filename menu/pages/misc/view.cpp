@@ -145,6 +145,10 @@ void writeChosenEffect(TextWriter &out) {
     out.append(name ? name : "None");
 }
 
+void writeShakeAmount(TextWriter &out, const Item & /*item*/) {
+    out.append(shakeAmount * 10, "%");
+}
+
 constexpr IntRange amountRange = {.min = 1, .max = 30, .step = 1, .initial = 10};
 constexpr IntRange strengthRange = {.min = 10, .max = 100, .step = 10, .initial = 100};
 
@@ -157,16 +161,20 @@ constexpr const OffsetId *shakeNeeds =
     needs<menu::natives::cameraShake, menu::natives::cameraShaking, menu::natives::cameraStopShake>;
 
 constexpr Item shakeItems[] = {
-    Choice("Camera shake", shake, shakeNames).onChange(stopShake).needs(shakeNeeds),
-    Number("Shake amount", shakeAmount, amountRange)
+    Choice("Camera shake", shake, shakeNames)
+        .onChange(stopShake)
+        .needs(shakeNeeds)
+        .about("The camera shakes all the time"),
+    Number("Shake strength", shakeAmount, amountRange)
+        .shows(writeShakeAmount)
         .partOf([] { return shake != 0; })
         .onChange(stopShake)
         .needs(shakeNeeds)
-        .about("For Camera shake"),
+        .about("How hard the camera shakes; 100% is normal"),
 };
 
 constexpr Item screenEffectItems[] = {
-    Toggle("Night vision", nightVision).needs(needs<effectNeeds>),
+    Toggle("Night vision", nightVision).needs(needs<effectNeeds>).about("You can see in the dark"),
     Toggle("Night vision goggles", nightGoggles)
         .needs(needs<effectNeeds, Clothes::needs>)
         .about("Your character wears them too, and gets the hat or glasses back later"),
@@ -177,9 +185,9 @@ constexpr Item screenEffectItems[] = {
     Submenu("All screen effects", allEffectsPage)
         .shows(writeChosenEffect)
         .about("Every effect of the game; only one at a time"),
-    Number("Strength", effectStrength, strengthRange, "%")
+    Number("Effect strength", effectStrength, strengthRange, "%")
         .about("How strong the screen effect is, also for night vision"),
-    Action("Stop screen effect", [] { chosenEffect = noEffect; }),
+    Action("Stop screen effect", [] { chosenEffect = noEffect; }).about("Ends the one from All screen effects"),
 };
 
 } // namespace

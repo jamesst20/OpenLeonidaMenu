@@ -178,8 +178,8 @@ constexpr const OffsetId *firstPersonNeeds =
 constexpr Item myViewItems[] = {
     Number("Field of view", fieldOfView, fieldRange, "%")
         .needs(needs<hookNeeds>)
-        .about("More shows you more of what is around you; 100 % is normal"),
-    Action("Reset field of view", [] { fieldOfView = normalFieldOfView; }),
+        .about("More shows you more of what is around you; 100% is normal"),
+    Action("Reset field of view", [] { fieldOfView = normalFieldOfView; }).about("Back to 100%"),
     Choice("Driving camera", drivingView, drivingViewNames)
         .needs(needs<hookNeeds, menu::natives::firstPersonOn, natives::pedVehicle>)
         .about("Where the camera is while you drive"),
@@ -189,9 +189,9 @@ constexpr Item myViewItems[] = {
     Toggle("First person in vehicles", firstPersonInVehicles)
         .needs(firstPersonNeeds)
         .about("The game may leave it, but this brings it back"),
-    Toggle("No slow-motion camera in crashes", noCrashCamera)
+    Toggle("No slow motion camera in crashes", noCrashCamera)
         .needs(crashCameraNeeds)
-        .about("The camera stays behind your car in a hard crash"),
+        .about("The camera stays behind your vehicle in a hard crash"),
 };
 
 } // namespace
