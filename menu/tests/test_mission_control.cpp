@@ -193,8 +193,7 @@ void open(FakeMissions &missions, bool isRunning) {
 TEST(missionControlNeedsAMission) {
     test::start();
     FakeMissions missions;
-    FakePauseMenu pauseMenu;
-    pauseMenu.offer(true, true, true, true);
+    const FakePauseMenu pauseMenu;
     open(missions, false);
     CHECK(rows::choose("Quit mission"));
     test::frames(2);
@@ -249,20 +248,42 @@ TEST(missionControlFollowsWhatTheMissionOffers) {
     CHECK_EQUAL(FakePauseMenu::sent[0].action, 0xb0d1f534U);
 }
 
-TEST(aMissionThatSaysNothingCanBeLeftButNotSkipped) {
+TEST(aMissionThatOffersNothingIsLeftAlone) {
     test::start();
     FakeMissions missions;
     const FakePauseMenu pauseMenu;
     open(missions, true);
-    CHECK(rows::choose("Skip this section"));
-    CHECK(rows::choose("Skip this section"));
-    test::frames(2);
-    CHECK(FakePauseMenu::sent.empty());
     CHECK(rows::choose("Quit mission"));
-    CHECK(test::choose("Yes"));
     test::frames(2);
-    CHECK_EQUAL(FakePauseMenu::sent.size(), 1U);
-    CHECK_EQUAL(FakePauseMenu::sent[0].action, 0xc9738cd6U);
+    CHECK(test::shows("The game does not offer this in this mission"));
+    CHECK(!test::shows(">Quit this mission?<"));
+    CHECK(FakePauseMenu::sent.empty());
+}
+
+TEST(saysWhenTheGameDoesNotReact) {
+    constexpr int32_t mostFrames = 320;
+    test::start();
+    FakeMissions missions;
+    FakePauseMenu pauseMenu;
+    pauseMenu.offer(true, true, true, true);
+    open(missions, true);
+    const auto quit = [] {
+        CHECK(rows::choose("Quit mission"));
+        CHECK(test::choose("Yes"));
+        test::frames(readFrames);
+    };
+    const auto isTold = [] { return test::game.message.find("did not react") != std::string::npos; };
+    quit();
+    pauseMenu.offer(false, false, false, false);
+    test::frames(mostFrames);
+    CHECK(!isTold());
+    pauseMenu.offer(true, true, true, true);
+    test::frames(readFrames);
+    quit();
+    CHECK(!isTold());
+    test::frames(mostFrames);
+    CHECK(isTold());
+    CHECK_EQUAL(FakePauseMenu::sent.size(), 2U);
 }
 
 TEST(missionControlSendsNothingThatNobodyHears) {
