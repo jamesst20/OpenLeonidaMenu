@@ -147,7 +147,7 @@ bool BuildingVisit::start(const Vec3 &place) {
     natives::sceneFocus.call(place_, 0, 0);
     natives::sceneLoad.call(place_, sceneRadius, 1);
     /* The game only loads a building around the player. */
-    natives::entitySetPosition.call(player_, place_ + Vec3{.z = middle}, 0.0F, 0, 0, 0, 0);
+    put(place_ + Vec3{.z = middle});
     return true;
 }
 
@@ -245,8 +245,13 @@ bool BuildingVisit::findSpot(const Building &building, const Room &room, float x
 }
 
 void BuildingVisit::finish(const Vec3 &target) {
-    natives::entitySetPosition.call(player_, target, 0.0F, 0, 0, 0, 0);
+    put(target);
     cancel();
+}
+
+void BuildingVisit::put(const Vec3 &place) const {
+    const Vec3 forward = player_.forward();
+    natives::entitySetPosition.call(player_, place, headingOf(forward.x, forward.y), 0, 0, 0, 0);
 }
 
 void BuildingVisit::cancel() {
