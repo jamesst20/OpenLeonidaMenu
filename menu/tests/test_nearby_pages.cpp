@@ -208,7 +208,7 @@ TEST(aDeletedCarIsForgotten) {
     test::frames(5);
     CHECK(SetVelocity::count > 0);
     Street::Entities::object(0);
-    CHECK(rows::choose("Delete"));
+    CHECK(rows::choose("Remove"));
     CHECK(Street::isGone(Street::person(0)));
     const int32_t before = SetVelocity::count;
     test::frames(10);
