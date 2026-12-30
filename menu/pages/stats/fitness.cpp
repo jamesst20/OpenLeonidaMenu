@@ -5,11 +5,15 @@ using namespace ol;
 namespace {
 
 constexpr uint32_t hour = 3600; /* seconds */
+constexpr uint32_t mealLasts = 28 * hour;
+constexpr uint32_t sleepLasts = 48 * hour;
 
 /* In the object of a character. */
 constexpr uintptr_t objectOwner = 0x0c;
 constexpr uintptr_t objectStats = 0x14;
 constexpr uintptr_t objectData = 0x50;
+constexpr uintptr_t objectPauses = 0x5c;
+constexpr uint32_t isNotPlayed = 0x4; /* one of the pauses */
 constexpr uintptr_t objectTime = 0x60;
 constexpr uintptr_t objectShownBodyType = 0x6c; /* for the fitness app */
 constexpr uintptr_t objectTired = 0x80;
@@ -144,6 +148,7 @@ LevelRules rulesOf(Character who, Skill skill, int32_t level) {
 }
 
 uintptr_t objects[characterCount]; /* 0 before they are found */
+uint64_t searched;                 /* how much of the memory */
 
 bool isObjectOf(Character who, uintptr_t object) {
     return memory::read<uint32_t>(object + objectOwner) == idsOf(who).owner &&
@@ -163,13 +168,30 @@ Fitness Fitness::of(Character who) {
     return {who, object, data + dataStart};
 }
 
+Fitness Fitness::ofPlayed() {
+    static Character last;
+    for (const Character who : allCharacters) {
+        const Fitness fitness = of(who);
+        if (fitness && (memory::read<uint32_t>(fitness.object_ + objectPauses) & isNotPlayed) == 0) {
+            last = who;
+        }
+    }
+    return of(last);
+}
+
+void Fitness::forget() {
+    for (uintptr_t &object : objects) {
+        object = 0;
+    }
+    searched = 0;
+}
+
 void Fitness::search() {
     constexpr uintptr_t memorySize = 0x38;
     constexpr uint64_t smallestMemory = 0x10000;
     constexpr uint64_t largestMemory = 0x8000000;
     constexpr uint64_t searchedAtOnce = 0x100000;
     constexpr uint64_t alignment = 16;
-    static uint64_t searched;
     if (of(Character::Lucia) && of(Character::Jason)) {
         return;
     }
@@ -293,6 +315,34 @@ void Fitness::setTimer(uint32_t timer, uint32_t time) const {
     if (const uintptr_t found = list.find(timer)) {
         memory::write<uint32_t>(found, time);
     }
+}
+
+int32_t Fitness::leftOf(uint32_t timer, uint32_t seconds) const {
+    const uintptr_t time = *this ? PairList(memory::readPointer(data_ + dataTimers)).find(timer) : 0;
+    const int64_t passed = time ? static_cast<int64_t>(now()) - memory::read<uint32_t>(time) : 0;
+    return percentOf(seconds - passed + (seconds / 200), seconds); /* to the nearest percent */
+}
+
+void Fitness::setLeft(uint32_t timer, uint32_t seconds, int32_t percent) const {
+    if (*this) {
+        setTimer(timer, now() - (seconds / 100 * static_cast<uint32_t>(100 - percent)));
+    }
+}
+
+int32_t Fitness::food() const {
+    return leftOf(timers::meal, mealLasts);
+}
+
+int32_t Fitness::rest() const {
+    return leftOf(timers::sleep, sleepLasts);
+}
+
+void Fitness::setFood(int32_t percent) const {
+    setLeft(timers::meal, mealLasts, percent);
+}
+
+void Fitness::setRest(int32_t percent) const {
+    setLeft(timers::sleep, sleepLasts, percent);
 }
 
 int32_t Fitness::bodyType() const {

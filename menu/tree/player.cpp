@@ -50,7 +50,7 @@ constexpr Part playerParts[] = {
     healRows,
     Submenu("Toughness", toughnessPage),
     Submenu("Body condition", bodyPage),
-    Submenu("Hunger and thirst", hungerPage),
+    Submenu("Hunger and tiredness", hungerPage),
     Submenu("Food, drinks and medicine", consumablesPage),
     Submenu("Run & jump", runPage),
     Submenu("Fly & walk anywhere", flyPage),
