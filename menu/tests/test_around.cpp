@@ -1,4 +1,5 @@
 #include "check.hpp"
+#include "fake_arrows.hpp"
 #include "fake_entities.hpp"
 #include "fake_natives.hpp"
 #include "recorded.hpp"
@@ -17,7 +18,6 @@ using namespace ol;
 namespace {
 
 using Place = test::Recorded<natives::entitySetPosition>;
-using DrawBar = test::Recorded<menu::natives::drawBar>;
 using Objects = test::FakeEntities<4>;
 
 constexpr uint64_t cone = 0x3505fbfe0f42198f;
@@ -102,7 +102,7 @@ void openPage() {
     test::start();
     Objects::use(EntityKind::Object);
     Place::use();
-    DrawBar::use();
+    FakeArrows::use();
     drawables = {};
     fragments = {};
     test::put(menu::natives::screenPosition, screenPosition);
@@ -229,20 +229,16 @@ TEST(marksTheObjectsOfTheSelectedRow) {
     CHECK(rows::choose("Copy or remove objects"));
     CHECK(rows::select("Look again"));
     test::frame();
-    DrawBar::use();
-    test::frame();
-    CHECK_EQUAL(DrawBar::count, 0);
+    CHECK_EQUAL(FakeArrows::inAFrame(), 0);
     CHECK(rows::select("Traffic cone x2 (5 m)"));
     test::frame();
-    DrawBar::use();
-    test::frame();
-    CHECK_EQUAL(DrawBar::count, 8);
-    CHECK(test::shows("5 m"));
+    CHECK_EQUAL(FakeArrows::inAFrame(), 2);
+    CHECK_EQUAL(FakeArrows::shown[0].place.x, fake::playerPosition.x + 5.0F);
+    CHECK(FakeArrows::shown[0].color != FakeArrows::shown[1].color);
+    CHECK(!test::shows("5 m &gt;"));
     test::press(buttons::circle);
     test::frame();
-    DrawBar::use();
-    test::frame();
-    CHECK_EQUAL(DrawBar::count, 0);
+    CHECK_EQUAL(FakeArrows::inAFrame(), 0);
 }
 
 TEST(pointsToAnObjectThatIsNotInThePicture) {
@@ -256,5 +252,4 @@ TEST(pointsToAnObjectThatIsNotInThePicture) {
     CHECK(rows::select("Traffic cone x2 (5 m)"));
     test::frames(2);
     CHECK(test::shows("5 m &gt;"));
-    CHECK_EQUAL(DrawBar::count, 0);
 }

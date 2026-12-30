@@ -49,7 +49,7 @@ void frame() {
 
 constexpr auto protectNeeds = listOf<nearbyNeeds, natives::entityInvincible, natives::pedKeepSeat>;
 
-constexpr const OffsetId *pickNeeds = needs<protectNeeds, screenBoxNeeds>;
+constexpr const OffsetId *pickNeeds = needs<protectNeeds, arrowNeeds>;
 
 NearList list;
 
@@ -103,7 +103,7 @@ constexpr Item items[] = {
         .about("Nobody within 100 m can be hurt"),
     Submenu("Pick people near me", pickPage)
         .foundBy("nearby peds")
-        .about("Choose who cannot be hurt; a box shows you who it is"),
+        .about("Choose who cannot be hurt; an arrow shows you who it is"),
 };
 
 } // namespace

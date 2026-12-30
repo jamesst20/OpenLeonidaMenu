@@ -5,8 +5,8 @@
 #include "recorded.hpp"
 #include "rows.hpp"
 
+#include "common/arrow.hpp"
 #include "common/fight.hpp"
-#include "common/screen_box.hpp"
 #include "ol/ol.hpp"
 
 #include <algorithm>
@@ -310,7 +310,7 @@ TEST(protectsThePeopleThatThePlayerPicks) {
     Health::use();
     Health::result = 100;
     test::Recorded<natives::pedKeepSeat>::use();
-    test::putRest(needs<screenBoxNeeds, friendNeeds>);
+    test::putRest(needs<arrowNeeds, friendNeeds>);
     put(0, 20.0F, street);
     put(1, 10.0F, street);
     for (int32_t slot = 0; slot < 2; slot++) {

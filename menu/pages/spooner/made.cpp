@@ -72,7 +72,7 @@ class MadeRows {
         const Item *const selected = selectedItem();
         for (int32_t i = 0; i < rows_.size(); i++) {
             if (selected == &items_[i]) {
-                markNear(rows_[i].entity);
+                showArrow(rows_[i].entity);
             }
         }
     }
@@ -153,7 +153,7 @@ bool removeMade() {
 const Feature madeFeature = {
     .frame =
         [] {
-            if (areKnown(needs<screenBoxNeeds>)) {
+            if (areKnown(needs<arrowNeeds>)) {
                 MadeRows::rows().markSelected();
             }
         },
