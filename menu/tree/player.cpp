@@ -17,7 +17,7 @@ Page toughnessPage = {.title = "Toughness"};
 
 constexpr Part bodyParts[] = {
     cleanBodyRows,
-    Submenu("Wet, wounded, on fire", conditionPage),
+    Submenu("Wet, wounded, on fire", conditionPage).about("How wet, dirty and wounded you look"),
     suicideRows,
 };
 Page bodyPage = {.title = "Body condition"};
@@ -48,13 +48,13 @@ Page powersPage = {.title = "Powers"};
 
 constexpr Part playerParts[] = {
     healRows,
-    Submenu("Toughness", toughnessPage),
-    Submenu("Body condition", bodyPage),
-    Submenu("Hunger and tiredness", hungerPage),
-    Submenu("Food, drinks and medicine", consumablesPage),
-    Submenu("Run & jump", runPage),
-    Submenu("Fly & walk anywhere", flyPage),
-    Submenu("Powers", powersPage),
+    Submenu("Toughness", toughnessPage).about("Infinite health, stamina, focus and breath"),
+    Submenu("Body condition", bodyPage).about("Health, dirt, sweat, wounds and fire"),
+    Submenu("Hunger and tiredness", hungerPage).about("How full and how rested you are"),
+    Submenu("Food, drinks and medicine", consumablesPage).about("Everything to eat, drink and take, for free"),
+    Submenu("Run & jump", runPage).about("Faster, higher, and how you walk"),
+    Submenu("Fly & walk anywhere", flyPage).about("Fly, glide, go through walls and walk on water"),
+    Submenu("Powers", powersPage).about("Smash, a forcefield, floating vehicles and more"),
 };
 
 } // namespace
