@@ -27,7 +27,7 @@ constexpr Part storyParts[] = {
     Submenu("Progress", progressPage).about("How much of the game is done, and what is left to find"),
     Submenu("Money", moneyPage).about("Add or remove cash and money in the bank"),
     characterRows,
-    Submenu("Unlock for good", unlockPage).about("The whole map and all safe codes; it stays in your save"),
+    Submenu("Unlock for good", unlockPage).about("The whole map and the codes of safes; it stays in your save"),
 };
 
 } // namespace

@@ -36,6 +36,9 @@ inline constexpr int32_t mostCounted = 4;
 extern const ol::List<const FoundList> foundLists;
 extern const ol::List<const CountedList> countedLists;
 
+/* What the list of the safes calls the building of a safe, or nullptr when it is in none of them. */
+const char *nameOfSafeAt(const ol::Vec3 &place);
+
 /* The id of a place is its position: x, y and z in decimetres, 21 bits each. */
 namespace placeId {
 
