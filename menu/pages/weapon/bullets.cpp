@@ -94,14 +94,17 @@ constexpr Item bulletItems[] = {
     Toggle("One shot kill", oneShot)
         .needs(needs<shotNeeds, natives::entitySetHealth, natives::vehicleExplode>)
         .about("People you shoot die, and vehicles explode"),
-    Toggle("Rapid fire (hold R2)", rapid)
+    Toggle("Rapid fire", rapid)
         .needs(needs<cameraRayNeeds, bulletNeeds>)
         .about("Aim with L2 and hold R2 to shoot many more bullets"),
     Choice("Explosive bullets", explosive, explosionNames)
         .needs(needs<shotNeeds, natives::pedExplosion>)
         .about("Your shots explode where they hit, but not close to you"),
-    Choice("Explosion size", size, sizeNames).partOf([] { return explosive != 0; }).withoutPosition(),
-    Toggle("Fire ammo (hit point burns)", fire)
+    Choice("Explosion size", size, sizeNames)
+        .partOf([] { return explosive != 0; })
+        .withoutPosition()
+        .about("How big the explosions of your shots are"),
+    Toggle("Fire bullets", fire)
         .needs(needs<shotNeeds, natives::pedExplosion>)
         .about("Starts a fire where you hit, but not close to you"),
     Toggle("Forcefield bullets", pushing)
@@ -113,16 +116,18 @@ constexpr Item bulletItems[] = {
     Toggle("Guided rockets", guidedRockets)
         .needs(needs<guidedRocketNeeds>)
         .about("Turn the camera to steer your rockets while they fly"),
-    Toggle("Flamethrower (hold R2)", flamethrower)
+    Toggle("Flamethrower", flamethrower)
         .needs(needs<flamethrowerNeeds>)
-        .about("Fire comes from your hands, up to 12 m; also without a gun, on foot only"),
+        .about("Hold R2: fire comes from your hands, up to 12 m; also without a gun, on foot only"),
 };
 
 constexpr Item quietExplosionItems[] = {
     Toggle("No explosion effects", noExplosionEffects)
         .needs(needs<explosionNeeds>)
         .about("Explosions show no fire or smoke, but still do damage"),
-    Toggle("No explosion camera shake", noExplosionShake).needs(needs<explosionNeeds>),
+    Toggle("No explosion camera shake", noExplosionShake)
+        .needs(needs<explosionNeeds>)
+        .about("The picture stays still when something explodes"),
 };
 
 } // namespace

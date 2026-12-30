@@ -153,7 +153,9 @@ constexpr Item items[] = {
     Action("Put my other guns in storage", [] { storing.start(); })
         .needs(needs<carriedNeeds, menu::natives::inventoryPutAway, natives::pedCurrentWeapon>)
         .about("All guns of your own, except the one in your hand"),
-    Action("Next carried gun", equipNext).needs(needs<carriedNeeds, natives::pedEquipWeapon>),
+    Action("Next gun", equipNext)
+        .needs(needs<carriedNeeds, natives::pedEquipWeapon>)
+        .about("Takes the next one that you carry in your hand"),
     Section("Loadout"),
     Action("Save loadout", saveLoadout)
         .needs(needs<carriedNeeds, natives::pedCurrentWeapon>)
