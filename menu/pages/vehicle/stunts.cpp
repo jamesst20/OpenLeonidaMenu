@@ -1,5 +1,6 @@
 #include "vehicle/stunts.hpp"
 
+#include "vehicle/plane_flight.hpp"
 #include "vehicle/vehicle.hpp"
 
 using namespace ol;
@@ -170,6 +171,9 @@ void update() {
     }
     if (speedLimit != 0) {
         limitSpeed(vehicle);
+    }
+    if (planeFlight::isFlying()) {
+        return;
     }
     if (spin) {
         vehicle.setSpin(0.0F, 0.0F, spinSpeed);
