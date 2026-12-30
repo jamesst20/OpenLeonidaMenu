@@ -29,7 +29,7 @@ VehicleModel firstOf(VehicleKind kind) {
 }
 
 void putRest() {
-    test::putRest(needs<vehicleSwapNeeds, menu::natives::vehicleHasTrailer, natives::vehicleKeepEngine, personalNeeds>);
+    test::putRest(needs<vehicleSwapNeeds, natives::vehicleHasTrailer, natives::vehicleKeepEngine, personalNeeds>);
 }
 
 /* The player in a car, with the page about new ones open. */
@@ -401,8 +401,8 @@ TEST(aPlaneStartsHighAboveTheRoad) {
 
 TEST(letsGoOfATrailerFirst) {
     const Vehicle old = driveA(VehicleKind::Sedan, fast);
-    test::Recorded<menu::natives::vehicleHasTrailer>::use();
-    test::Recorded<menu::natives::vehicleHasTrailer>::result = 1;
+    test::Recorded<natives::vehicleHasTrailer>::use();
+    test::Recorded<natives::vehicleHasTrailer>::result = 1;
     pick(VehicleKind::Coupe);
     wait();
     CHECK(tells("Let go"));
