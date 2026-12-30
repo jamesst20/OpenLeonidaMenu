@@ -1,4 +1,5 @@
 #include "common/door_abi.hpp"
+#include "world/this_safe.hpp"
 #include "world/world.hpp"
 
 #include "common/fixed_list.hpp"
@@ -194,6 +195,9 @@ constexpr Item masterKeyItems[] = {
 };
 
 constexpr Item safeCodeItems[] = {
+    Action("Learn this safe's code", learnThisSafe)
+        .needs(needs<thisSafeNeeds>)
+        .about("Shows the code of the safe within 3 m, and keeps it in your save"),
     Action("Learn all safe codes", [] { safeCodes.press(); })
         .needs(needs<menu::natives::safeCodeKnown, menu::natives::safeCodeLearn, menu::addresses::safeCodes>)
         .about("It stays in your save, so you have to press it twice"),
