@@ -707,7 +707,7 @@ List<const Item> writeEditor() {
         add(wornNames[count(surfaces)].showOn(Submenu("Camo", camoPage).icon(icons::brush), camo));
     }
     if (layoutSlot.show(WeaponSlot::CamoLayout, "Camo layout")) {
-        add(layoutSlot.item());
+        add(layoutSlot.item().about("How much of the gun the camo covers"));
     }
     add(Submenu("Colours", coloursPage).icon(icons::brush));
     add(Submenu("Finishes", finishesPage).icon(icons::brush));
@@ -715,7 +715,7 @@ List<const Item> writeEditor() {
         add(wornNames[count(surfaces) + 1].showOn(Submenu("Wood", woodPage).icon(icons::brush), wood));
     }
     if (reticleSlot.show(WeaponSlot::Reticle, "Reticle")) {
-        add(reticleSlot.item());
+        add(reticleSlot.item().about("The mark in the middle of the sight"));
     }
     if (signatureSlot.show(findSignatureSlot(), "Signature")) {
         add(signatureSlot.item());
