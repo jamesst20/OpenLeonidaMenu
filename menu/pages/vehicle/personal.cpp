@@ -46,6 +46,7 @@ void made(const Vehicle &again, VehicleResult /*result*/) {
         if (const List<VehiclePart> parts = saved.parts(partRoom); again && parts.size() > 0) {
             again.wear(parts);
         }
+        plate::writeWhenReady(again, saved.plateText());
     });
     vehicle = again;
     addMark();
@@ -89,6 +90,7 @@ constexpr Events events = {.vehicleLeft = left};
 
 const Setting settings[] = {
     {"personal_vehicle", saved.numbers()},
+    {"personal_vehicle_plate", saved.plateText().letters},
 };
 
 } // namespace

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "common/arranged.hpp"
+#include "vehicle/plate.hpp"
 
 #include "ol/ol.hpp"
 
@@ -13,6 +14,7 @@ extern const ol::Feature garageFeature;
 struct GarageVehicle {
     ol::VehicleModel model = ol::VehicleModel::None;
     ol::List<const ol::VehiclePart> parts; /* until the next one is asked for */
+    plate::Text plateText;
 };
 
 /* One from the chosen bank: the chosen slot is the first in turn, and empty ones are left out. There is none in an
