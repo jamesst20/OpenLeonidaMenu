@@ -1,7 +1,8 @@
 #pragma once
 
 #include "common/fixed_list.hpp"
-#include "common/vehicle_room.hpp"
+
+#include "ol/vehicle_room.hpp"
 
 /* Somebody in a vehicle. */
 struct Rider {
@@ -66,8 +67,8 @@ class VehicleSwap {
 
     /* How the old one moved. */
     struct Motion {
-        VehiclePose pose;
-        VehicleSize size;
+        ol::VehiclePose pose;
+        ol::VehicleSize size;
         ol::Vec3 velocity;
         ol::Vec3 spin;
         bool isOnGround = false;
@@ -113,9 +114,9 @@ class VehicleSwap {
     ol::Vehicle new_;
     FixedList<Change, 16> changes_;
     bool leavesOld_ = false;
-    VehiclePose behind_; /* for the old one, if it stays */
-    Motion before_;      /* of the old one */
-    Motion after_;       /* of the new one */
+    ol::VehiclePose behind_; /* for the old one, if it stays */
+    Motion before_;          /* of the old one */
+    Motion after_;           /* of the new one */
 
     ol::Vehicle starting_; /* a helicopter whose blades are still slow */
     uint32_t startedAt_ = 0;
