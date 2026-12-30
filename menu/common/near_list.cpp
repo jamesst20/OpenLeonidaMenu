@@ -60,24 +60,10 @@ NearEntities findNear(EntityKind kind, float radius, IsWanted isWanted) {
     return Finder::find(kind, radius, isWanted);
 }
 
-int32_t metresTo(const Entity &entity) {
-    return static_cast<int32_t>(objectPosition(entity.object()).distance(Player::current().position()));
-}
-
 void writeNear(TextWriter &out, const Entity &entity) {
+    const float distance = objectPosition(entity.object()).distance(Player::current().position());
     writeEntityName(out, entity);
-    out.append(" (", metresTo(entity), " m)");
-}
-
-void markNear(const Entity &entity) {
-    constexpr float line = 8.0F;
-    ScreenBox box;
-    if (entity && findOnScreen(entity, box)) {
-        char text[24];
-        TextWriter(text).append(metresTo(entity), " m");
-        drawOutline(box, nearColor, line);
-        writeBelow(box, text, nearColor);
-    }
+    out.append(" (", static_cast<int32_t>(distance), " m)");
 }
 
 void NearList::open(Page &page, const Rules &rules) {
@@ -111,7 +97,7 @@ bool NearList::markSelected() const {
     }
     const auto place = static_cast<int32_t>(selected - page_->items.begin());
     if (place < rows_.size()) {
-        markNear(rows_[place].entity);
+        showArrow(rows_[place].entity);
     }
     return true;
 }

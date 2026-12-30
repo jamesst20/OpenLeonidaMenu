@@ -1,5 +1,6 @@
 #include "misc/misc.hpp"
 
+#include "common/arrow.hpp"
 #include "common/entity_name.hpp"
 #include "misc/nearby_pages.hpp"
 #include "spooner/peds.hpp"
@@ -141,10 +142,14 @@ void showOnScreen() {
 
 void frame() {
     constexpr uint32_t pageFrames = 2;
-    if (!isOnScreen && frameNumber() - shownFrame > pageFrames) {
+    const bool isPageShown = frameNumber() - shownFrame <= pageFrames;
+    if (!isOnScreen && !isPageShown) {
         return;
     }
     look();
+    if (isPageShown) {
+        showArrow(target);
+    }
     if (isOnScreen && target) {
         showOnScreen();
     }
