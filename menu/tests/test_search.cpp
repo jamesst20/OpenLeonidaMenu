@@ -9,6 +9,8 @@
 #include "core/search.hpp"
 #include "ol/ol.hpp"
 #include "teleport/locations.hpp"
+#include "tree/tree.hpp"
+#include "vehicle/vehicle.hpp"
 
 #include <algorithm>
 
@@ -142,6 +144,43 @@ TEST(findsVehiclesByTheirMake) {
     CHECK(headingsOf("car").elsewhere > 0);                      /* not only what Cartright makes */
     CHECK(timesFound("emperor", VehicleModel::Emperor85) > 100); /* by its name, also in other lists */
     CHECK_EQUAL(timesFound("emperor", VehicleModel::Sultan), 1);
+
+    /* "Ready-made versions" has each vehicle too. A make finds them there when the search starts there or in one of its
+     * groups, and each of them once. */
+    const auto readyRows = [](const Page &from, const char *text, VehicleModel model) {
+        const Page &all = search(from, text);
+        const CatalogEntry *wanted = nullptr;
+        for (const CatalogGroup &group : vehicleGroups()) {
+            for (const CatalogEntry &entry : group.entries) {
+                wanted = vehicleOf(entry) == model ? &entry : wanted;
+            }
+        }
+        int32_t rows = 0;
+        for (const Item &item : all.items) {
+            rows += item.kind() == ItemKind::Submenu && &item.context<CatalogEntry>() == wanted ? 1 : 0;
+        }
+        return rows;
+    };
+    looksPage.opened(looksPage); /* the player is on it */
+    CHECK_EQUAL(readyRows(looksPage, "karin", VehicleModel::Futo85), 1);
+    CHECK_EQUAL(readyRows(looksPage, "futo karin", VehicleModel::Futo85), 1);
+    CHECK_EQUAL(readyRows(looksPage, "karin", VehicleModel::Sultan), 0);
+    CHECK_EQUAL(readyRows(looksPage, "futo", VehicleModel::Futo85), 1); /* by its name too */
+    CHECK_EQUAL(readyRows(menuDefinition.firstPage, "futo", VehicleModel::Futo85), 0);
+    CHECK_EQUAL(readyRows(menuDefinition.firstPage, "karin", VehicleModel::Futo85), 0);
+    CHECK_EQUAL(readyRows(vehiclesTree, "karin", VehicleModel::Futo85), 0);
+    const Page *futoGroup = nullptr;
+    for (const Item &group : looksPage.items) {
+        if (std::string_view(group.label()) == nameOf(infoOf(VehicleModel::Futo85)->kind)) {
+            futoGroup = &group.page();
+        }
+    }
+    CHECK(futoGroup != nullptr);
+    if (futoGroup) {
+        futoGroup->opened(*futoGroup); /* the player is on it */
+        CHECK_EQUAL(readyRows(*futoGroup, "karin", VehicleModel::Futo85), 1);
+        CHECK_EQUAL(readyRows(*futoGroup, "pegassi", VehicleModel::Futo85), 0);
+    }
 
     /* The biggest make fits. */
     const Page &found = search(menuDefinition.firstPage, "vapid");
