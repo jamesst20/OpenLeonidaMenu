@@ -61,6 +61,7 @@
     "ped_duck": { "uid": "0x679453dc5eb4a040", "address": "0x7034840", "note": "milliseconds, or -1 until stopped" },
     "ped_drive_to": { "uid": "0xebcaba7c80dbe5f2", "address": "0x705f6f0", "note": "vehicle, place, speed, style" },
     "ped_group": { "uid": "0x9d26a0fb82422fb7", "address": "0x6f796b0", "note": "whom they belong to" },
+    "ped_in_combat": { "uid": "0x9959d871b7a60e03", "address": "0x6e4bed0", "note": "whether they fight somebody" },
     "ped_combat_flag": { "uid": "0xf86a1fe660886b8c", "address": "0x6e4f0e0" },
     "ped_combat_ability": { "uid": "0xc94d0257389dd3f2", "address": "0x6e4de30" },
     "ped_combat_movement": { "uid": "0x65042fa8b2635eff", "address": "0x6e4e520" },
