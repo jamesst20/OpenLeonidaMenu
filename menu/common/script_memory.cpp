@@ -25,6 +25,10 @@ ScriptMemory ScriptMemory::find() {
     return {.start = found.start, .size = found.size};
 }
 
+bool ScriptMemory::canHave(uintptr_t object, uint64_t itsSize) const {
+    return object >= start && itsSize <= size && object - start <= size - itsSize && object % alignof(uintptr_t) == 0;
+}
+
 uint64_t scriptClassOf(uintptr_t object) {
     const uintptr_t itsClass = memory::readPointer(object);
     return itsClass != 0 ? memory::read<uint64_t>(itsClass + classId) : 0;
