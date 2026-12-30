@@ -90,7 +90,7 @@ void openVehicles() {
     test::put(values::entityId, idField);
     test::put(values::archetypeModel, modelField);
     test::putRest(needs<vehicleNeeds, propNeeds, Vehicle::seatNeeds, menu::natives::entityHold,
-                        menu::natives::entityCollision, menu::natives::entityDetach, menu::addresses::entityShow>);
+                        menu::natives::entityCollision, natives::entityDetach, menu::addresses::entityShow>);
     ModelLoaded::result = 1;
     vehiclesDeleted = 0;
     objectsDeleted = 0;
