@@ -2,6 +2,7 @@
 
 #include "common/fight.hpp"
 #include "self/self.hpp"
+#include "weapon/carried.hpp"
 
 using namespace ol;
 
@@ -118,13 +119,18 @@ Entity vehicleInFront() {
     return nearest;
 }
 
+/* Only bare hands and melee weapons punch. */
+bool punches(const Player &player) {
+    return padInput().isPressed(buttons::square) && !isGun(player.inventory().currentWeapon());
+}
+
 void frame() {
     const Player player = Player::current();
     hit.update();
     if (!player || player.vehicle()) {
         return;
     }
-    if (isStrong() && padInput().isPressed(buttons::square)) {
+    if (isStrong() && punches(player)) {
         if (const Entity vehicle = vehicleInFront()) {
             hit.start(vehicle);
         }
