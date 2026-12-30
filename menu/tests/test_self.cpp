@@ -73,11 +73,15 @@ TEST(healsToTheMaximum) {
 }
 
 TEST(setsAPartOfTheHealth) {
+    using Health = test::Recorded<natives::entityHealth>;
     openSelf();
+    Health::use();
+    Health::result = 100;
     CHECK(rows::choose("Body condition"));
-    CHECK(rows::select("Amount of health"));
+    CHECK(rows::select("Health"));
+    test::frames(2);
+    CHECK(test::shows("50%") || test::shows("50 %"));
     test::press(buttons::padRight);
-    CHECK(rows::choose("Set health"));
     CHECK_EQUAL(SetHealth::args[2].u, 110);
 }
 
