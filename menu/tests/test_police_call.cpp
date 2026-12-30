@@ -1,4 +1,5 @@
 #include "check.hpp"
+#include "common/arrow.hpp"
 #include "common/fight.hpp"
 #include "common/people.hpp"
 #include "fake_missions.hpp"
@@ -68,9 +69,8 @@ void start(int32_t people) {
     Forget::use();
     report = {};
     test::put(menu::natives::crimeReport, takeReport);
-    test::putRest(needs<Player::wantedNeeds, nearbyNeeds, menu::natives::screenPosition, menu::natives::drawBar,
-                        menu::addresses::entityAttachment, menu::natives::pedIgnoreEvents, natives::cameraPosition,
-                        addresses::cameraForward>);
+    test::putRest(needs<Player::wantedNeeds, nearbyNeeds, arrowNeeds, menu::addresses::entityAttachment,
+                        menu::natives::pedIgnoreEvents, natives::cameraPosition, addresses::cameraForward>);
     for (int32_t i = 0; i < people; i++) {
         Street::addPerson(fake::playerPosition + Vec3{.x = 2.0F + static_cast<float>(i)});
     }

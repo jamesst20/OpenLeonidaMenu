@@ -82,19 +82,6 @@ bool findObject(const Entity &object, ScreenBox &box) {
     return static_cast<bool>(bounds);
 }
 
-/* A small box in its middle, for one that is too near to see all of it. */
-bool findMiddle(const Entity &object, ScreenBox &box) {
-    constexpr float half = 30.0F; /* on the stage */
-    if (!box.include(objectPosition(object.object()))) {
-        return false;
-    }
-    box.left -= half / stageWidth;
-    box.right += half / stageWidth;
-    box.top -= half / stageHeight;
-    box.bottom += half / stageHeight;
-    return true;
-}
-
 } // namespace
 
 Vec3 upOf(const Entity &entity) {
@@ -116,12 +103,4 @@ bool findBox(const Entity &entity, ScreenBox &box) {
     default:
         return findObject(entity, box);
     }
-}
-
-bool findOnScreen(const Entity &entity, ScreenBox &box) {
-    if (findBox(entity, box)) {
-        return true;
-    }
-    box = {};
-    return findMiddle(entity, box);
 }

@@ -3,7 +3,7 @@
 
 #include "bodyguard/formation.hpp"
 #include "bodyguard/lookalike.hpp"
-#include "common/entity_box.hpp"
+#include "common/arrow.hpp"
 #include "common/outfit_queue.hpp"
 #include "self/outfits.hpp"
 #include "weapon/weapon.hpp"
@@ -37,14 +37,9 @@ void showNobody() {
 }
 
 /* Shows in the world who it is. */
-void markChosen() {
-    constexpr uint32_t color = 0xFFC83C;
-    constexpr float line = 6.0F;
+void pointAtChosen() {
     for (const Person &guard : chosenGuards()) {
-        ScreenBox box;
-        if (findOnScreen(guard, box)) {
-            drawOutline(box, color, line);
-        }
+        showArrow(guard);
     }
 }
 
@@ -227,7 +222,7 @@ constexpr Item guardLookItems[] = {
     Number("Which guard", chosenGuard, guardRange)
         .shows(lowestIs<"All">)
         .onChange(listOutfits)
-        .about("Who the rows below are about; a yellow box shows you"),
+        .about("Who the rows below are about; an arrow shows you"),
     Choice("Outfit", outfits.chosen, outfits.names)
         .onConfirm(wearChosen)
         .needs(needs<outfitNeeds>)
@@ -271,7 +266,7 @@ const Feature guardLooksFeature = {
         [] {
             const Item *const selected = selectedItem();
             if (selected && isOneOf(*selected, guardLookRows)) {
-                markChosen();
+                pointAtChosen();
             }
             queue.update();
             weaponCopy.update();

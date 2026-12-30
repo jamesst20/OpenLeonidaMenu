@@ -1,4 +1,5 @@
 #include "check.hpp"
+#include "fake_arrows.hpp"
 #include "fake_script.hpp"
 #include "fake_street.hpp"
 #include "fake_wardrobe.hpp"
@@ -26,7 +27,6 @@ namespace {
 using Street = FakeStreet;
 using Ids = std::vector<uint32_t>;
 using Change = LockedChoice::Change;
-using DrawBar = test::Recorded<menu::natives::drawBar>;
 
 enum PieceId : uint32_t {
     Cap = 10,
@@ -314,28 +314,17 @@ TEST(theChosenOneStaysTheSameOnThePagesBelow) {
     CHECK(isChosen(second));
 }
 
-TEST(theChosenOnesHaveAMark) {
+TEST(theChosenOnesHaveAnArrow) {
     Town town;
     town.meet(manOfTheHotel, 3.0F);
     town.meet(manOfTheHotel, 6.0F);
-    test::put(
-        menu::natives::screenPosition, +[](NativeContext *context) {
-            *static_cast<float *>(context->args[2].p) = 0.5F;
-            *static_cast<float *>(context->args[3].p) = 0.5F;
-            context->result[0].u = 1;
-        });
+    FakeArrows::use();
     Town::openLooks();
-    const auto barsInAFrame = [] {
-        DrawBar::use();
-        test::frame();
-        return DrawBar::count;
-    };
-    const int32_t without = barsInAFrame();
+    CHECK_EQUAL(FakeArrows::inAFrame(), 0);
     chooseCrowd();
-    const int32_t withOne = barsInAFrame();
-    CHECK(withOne > without);
+    CHECK_EQUAL(FakeArrows::inAFrame(), 1);
     turn("Which ones", 1);
-    CHECK_EQUAL(barsInAFrame() - without, 2 * (withOne - without));
+    CHECK_EQUAL(FakeArrows::inAFrame(), 2);
 }
 
 TEST(leavingThePageGoesBackToThePlayer) {
@@ -377,7 +366,7 @@ TEST(somebodyElseIsChosenWhenTheyAreGone) {
     Town::leave(first);
     settle();
     CHECK(isChosen(second));
-    CHECK_EQUAL(test::game.message, "Somebody you chose is gone. Look who has the mark now.");
+    CHECK_EQUAL(test::game.message, "Somebody you chose is gone. Look who has the arrow now.");
     Town::leave(second);
     settle();
     CHECK(who::isNobody);
