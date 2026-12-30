@@ -1,3 +1,4 @@
+#include "common/lowest_is.hpp"
 #include "misc/crash_camera.hpp"
 #include "misc/misc.hpp"
 
@@ -177,6 +178,7 @@ constexpr const OffsetId *firstPersonNeeds =
 
 constexpr Item myViewItems[] = {
     Number("Field of view", fieldOfView, fieldRange, "%")
+        .shows(percentOfNormal)
         .needs(needs<hookNeeds>)
         .about("More shows you more of what is around you; 100% is normal"),
     Action("Reset field of view", [] { fieldOfView = normalFieldOfView; }).about("Back to 100%"),

@@ -47,14 +47,19 @@ bool canBeOff(const Item::ChoiceValue &choice) {
     return false;
 }
 
+/* Whether the number it has at first leaves the game as it is. */
+bool isNormalAtFirst(const Item &item) {
+    return item.shownText() == TextFunction(firstIs<"Normal">) || item.shownText() == TextFunction(percentOfNormal);
+}
+
 /* Whether one of its numbers leaves the game as it is. */
 bool canBeOff(const Item &item) {
-    return item.shownText() == TextFunction(lowestIs<"Off">) || item.shownText() == TextFunction(firstIs<"Normal">);
+    return item.shownText() == TextFunction(lowestIs<"Off">) || isNormalAtFirst(item);
 }
 
 /* The value that switches it off. */
 int32_t offValueOf(const Item &item) {
-    return item.shownText() == TextFunction(firstIs<"Normal">) ? item.number().range->initial : 0;
+    return isNormalAtFirst(item) ? item.number().range->initial : 0;
 }
 
 /* A value that is not off at first is about how something works too, until the user changes it. */

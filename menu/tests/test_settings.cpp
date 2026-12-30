@@ -201,6 +201,20 @@ TEST(quickAccessShowsWhatIsOnNow) {
     CHECK(test::game.saved.find("used_last=player/god_mode\n") != std::string::npos);
 }
 
+TEST(quickAccessShowsNumbersThatAreNotNormal) {
+    using Labels = std::vector<std::string>;
+    test::start("handling_grip=200\nhandling_brakes=100\ntraffic_density=40\neffect_strength=50\n");
+    test::frame();
+    quickAccessPage.opened(quickAccessPage);
+    CHECK_EQUAL(quickAccessRowsUnder("On now") == Labels({"Grip", "Amount of traffic"}), true);
+    switchAllOff();
+    quickAccessPage.opened(quickAccessPage);
+    CHECK(quickAccessRowsUnder("On now").empty());
+    undoAllOff();
+    quickAccessPage.opened(quickAccessPage);
+    CHECK_EQUAL(quickAccessRowsUnder("On now") == Labels({"Grip", "Amount of traffic"}), true);
+}
+
 TEST(theSettingsHaveNoListOfTheirOwnOfWhatIsOn) {
     test::start("god_mode=1\n");
     test::openMenu();
