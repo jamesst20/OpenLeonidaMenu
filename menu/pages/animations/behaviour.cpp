@@ -102,7 +102,9 @@ void doThing(const CatalogEntry &entry) {
 
 void openThings(const Page & /*page*/) {
     static Catalog catalog;
-    static constexpr Item stop = Action("Stop", animated::stopPeople).needs(needs<natives::pedStopTasks>);
+    static constexpr Item stop = Action("Stop", animated::stopPeople)
+                                     .needs(needs<natives::pedStopTasks>)
+                                     .about("Whoever does something moves normally again");
     catalog = {
         .groups = thingsToDo,
         .choose = doThing,
@@ -226,8 +228,10 @@ constexpr Setting settings[] = {
 };
 
 constexpr Item items[] = {
-    Choice("Face", face, faceNames).needs(needs<menu::natives::pedMood, menu::natives::pedClearMood>),
-    Choice("Walk", walk, walkNames).needs(needs<menu::natives::pedWalkStyle>),
+    Choice("Face", face, faceNames)
+        .needs(needs<menu::natives::pedMood, menu::natives::pedClearMood>)
+        .about("The mood that you can see on your face"),
+    Choice("Walk", walk, walkNames).needs(needs<menu::natives::pedWalkStyle>).about("How you walk"),
     Toggle("My bodyguards too", guardsToo).about("They get the same face and walk"),
     Toggle("Ready to fight", isReadyToFight)
         .needs(needs<menu::natives::pedFightStance>)

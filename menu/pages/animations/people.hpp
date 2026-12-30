@@ -11,7 +11,7 @@ constexpr int32_t me = 0;
 constexpr int32_t nearest = 1;
 constexpr int32_t everybody = 2;
 constexpr int32_t guards = 3;
-constexpr const char *names[] = {"Me", "Nearest ped", "All nearby peds on foot", "My bodyguards", nullptr};
+constexpr const char *names[] = {"Me", "Nearest person", "Everybody nearby", "My bodyguards", nullptr};
 
 } // namespace target
 
