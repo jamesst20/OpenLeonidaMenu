@@ -312,21 +312,16 @@ TEST(asksBeforeASavedVehicleIsLost) {
     test::press(buttons::padUp);
     test::press(buttons::padLeft);
     test::press(buttons::cross);
-    CHECK(test::game.message.find("Press again to clear") != std::string::npos);
-
-    /* The question was about the other one. */
-    test::press(buttons::padUp);
-    test::press(buttons::padLeft);
+    CHECK(test::shows(">Clear what is saved here?<"));
+    CHECK(test::shows(" is gone for good.<"));
+    CHECK(test::choose("No"));
+    test::frame();
+    CHECK(test::shows(">2/3<"));
+    CHECK(test::shows(">Clear<")); /* it still has what was chosen for it */
     test::press(buttons::cross);
-    CHECK(test::shows(">1/3<"));
-
-    test::frames(200); /* too late */
-    test::press(buttons::cross);
-    CHECK(test::shows(">1/3<"));
-    test::press(buttons::cross);
+    CHECK(test::choose("Yes"));
     test::frame();
     CHECK(test::shows(">1/2<"));
-    CHECK(test::shows(">Clear<")); /* the other one still has what was chosen for it */
 }
 
 TEST(sortsNumbersByTheirSize) {

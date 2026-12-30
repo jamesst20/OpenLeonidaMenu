@@ -66,11 +66,20 @@ void MissionControl::read() {
     }
 }
 
-void MissionControl::use(MissionCommand command, const char *question) {
+void MissionControl::use(MissionCommand command, const char *question, const char *text) {
     read();
     if (const char *const reason = reasonAgainst(command)) {
         showProblem(reason);
-    } else if (press_.confirms(question, static_cast<int32_t>(command))) {
+    } else {
+        ask(question, text, [this, command] { start(command); });
+    }
+}
+
+void MissionControl::start(MissionCommand command) {
+    read();
+    if (const char *const reason = reasonAgainst(command)) {
+        showProblem(reason);
+    } else {
         waited_ = 0;
         isWaiting_ = true;
         exchangeWanted(command);
@@ -110,7 +119,6 @@ void MissionControl::send() {
 
 void MissionControl::reset() {
     exchangeWanted(MissionCommand::None);
-    press_ = {};
     isWaiting_ = false;
     for (const char *&reason : reasons_) {
         reason = "No mission is running";

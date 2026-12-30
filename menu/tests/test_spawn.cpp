@@ -258,8 +258,8 @@ TEST(aSavedVehicleOnTheWheelStaysWithItsSlot) {
     CHECK(rows::choose("Saved vehicles"));
     CHECK(rows::select("Sunday car"));
     test::press(buttons::padLeft);
-    test::press(buttons::cross); /* the first time only asks */
     test::press(buttons::cross);
+    CHECK(test::choose("Yes"));
     CHECK_EQUAL(test::game.message, "It is cleared.");
     test::press(test::openCombo);
     useFirstOnWheel("Empty");

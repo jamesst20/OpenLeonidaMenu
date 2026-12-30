@@ -711,8 +711,8 @@ TEST(namesAnOutfit) {
     fake::Keyboard::confirm("Work clothes");
     CHECK(test::shows(">Work clothes<"));
     useAct(buttons::padLeft, 1);
-    CHECK(test::shows(">Work clothes<")); /* the first press only asks */
-    test::press(buttons::cross);
+    CHECK(test::shows(">Work clothes is gone for good.<"));
+    CHECK(test::choose("Yes"));
     CHECK_EQUAL(test::game.message, "It is cleared.");
     rows::choose("Save the outfit I have now");
     test::frame();
@@ -746,7 +746,7 @@ TEST(aSavedOutfitOnAHotkeyStaysWithItsSlot) {
 
     test::openMenu();
     useAct(buttons::padLeft, 1);
-    test::press(buttons::cross); /* the first press only asks */
+    CHECK(test::choose("Yes"));
     test::press(test::openCombo);
     town.wardrobe.wear({Vest, Shorts, Sneakers});
     pressHotkey();
@@ -761,13 +761,13 @@ TEST(asksBeforeAnOutfitIsLost) {
     rows::choose("Save the outfit I have now");
     town.wardrobe.wear({Vest, Sneakers});
     useAct(buttons::padRight, 1);
-    CHECK(test::game.message.find("Press again to replace") != std::string::npos);
-    CHECK(test::shows("Outfit 1 (for men, 4 pieces)"));
-    test::press(buttons::cross);
+    CHECK(test::shows(">Replace what is saved here?<"));
+    CHECK(test::shows("Outfit 1 (for men, 4 pieces) is gone for good."));
+    CHECK(test::choose("Yes"));
     test::frame();
     CHECK(test::shows("Outfit 1 (for men, 2 pieces)"));
     useAct(buttons::padLeft, 1);
-    test::press(buttons::cross);
+    CHECK(test::choose("Yes"));
     test::frame();
     CHECK(!test::shows("Outfit 1"));
 }

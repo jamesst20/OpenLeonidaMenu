@@ -61,7 +61,7 @@ class MadeRows {
             items_[used++] = Info("Nothing", [](TextWriter &out) { out.append("added yet"); });
         }
         items_[used++] = Action("Look again", collectAgain).needs(needs<madeNeeds>).about("Fills this list again");
-        items_[used++] = Action("Remove all of them", removeAll)
+        items_[used++] = Action("Remove all of them", askToRemoveAll)
                              .needs(needs<madeNeeds>)
                              .about("Everything in this list, vehicles too");
         madePage.items = {items_, used};
@@ -97,16 +97,22 @@ class MadeRows {
 
     static void collectAgain() { rows().collect(); }
 
-    static void removeAll() {
-        static SecondPress press;
-        if (rows().rows_.isEmpty()) {
+    static void askToRemoveAll() {
+        const int32_t size = rows().rows_.size();
+        if (size == 0) {
             showProblem("There is nothing to remove.");
-        } else if (press.confirms("Press again to remove all of them.")) {
-            for (const Row &row : rows().rows_) {
-                row.entity.remove();
-            }
-            rows().collect();
+            return;
         }
+        char text[96];
+        TextWriter(text).append("Objects, people and vehicles in this list: ", size, ". This can't be undone.");
+        ask("Remove all of them?", text, removeAll);
+    }
+
+    static void removeAll() {
+        for (const Row &row : rows().rows_) {
+            row.entity.remove();
+        }
+        rows().collect();
     }
 
     static void use(const Item &item) {

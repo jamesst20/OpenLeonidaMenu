@@ -247,8 +247,9 @@ TEST(replacesAndClearsAPlace) {
     CHECK(rows::select("Pier"));
     test::press(buttons::padRight);
     test::press(buttons::cross);
-    CHECK(test::game.message.find("Press again to replace") != std::string::npos);
-    test::press(buttons::cross);
+    CHECK(test::shows(">Replace what is saved here?<"));
+    CHECK(test::shows(">Pier is gone for good. What you have now takes its place.<"));
+    CHECK(test::choose("Yes"));
     CHECK_EQUAL(test::game.message, "It is replaced.");
     test::press(buttons::cross);
     test::frames(200);
@@ -256,9 +257,11 @@ TEST(replacesAndClearsAPlace) {
 
     test::press(buttons::padLeft);
     test::press(buttons::cross);
-    CHECK(test::game.message.find("Press again to clear") != std::string::npos);
+    CHECK(test::shows(">Clear what is saved here?<"));
+    CHECK(test::choose("No"));
     CHECK(test::shows(">Pier<"));
     test::press(buttons::cross);
+    CHECK(test::choose("Yes"));
     test::frame();
     CHECK(!test::shows(">Pier<"));
     CHECK(test::shows(">1/2<"));
