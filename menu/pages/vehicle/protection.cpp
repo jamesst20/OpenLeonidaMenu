@@ -1,14 +1,16 @@
 #include "vehicle/crowd.hpp"
+#include "vehicle/soft_body.hpp"
 #include "vehicle/theft.hpp"
 #include "vehicle/tow_hook.hpp"
 #include "vehicle/vehicle.hpp"
 
 using namespace ol;
 
+bool noVisualDamage;
+
 namespace {
 
 bool godMode;
-bool noDents;
 bool bulletproofTyres;
 bool infiniteFuel;
 bool repairsOnEntering;
@@ -31,7 +33,7 @@ void applyFuel(const Entity &vehicle, bool on) {
 
 EntitySwitch switches[] = {
     {godMode, [](const Entity &vehicle, bool on) { vehicle.setInvincible(on); }},
-    {noDents, applyNoDents},
+    {noVisualDamage, applyNoDents},
     {bulletproofTyres, [](const Entity &vehicle, bool on) { menu::natives::vehicleTyresBurst.call(vehicle, !on); }},
     {infiniteFuel, applyFuel},
 };
@@ -59,16 +61,17 @@ constexpr Events events = {
 };
 
 const Setting settings[] = {
-    {"vehicle_god_mode", godMode, false},         {"no_visual_damage", noDents, false},
+    {"vehicle_god_mode", godMode, false},         {"no_visual_damage", noVisualDamage, false},
     {"car_forcefield", crowd::forcefield, false}, {"bulletproof_tyres", bulletproofTyres, false},
     {"infinite_fuel", infiniteFuel, false},       {"repair_on_entering", repairsOnEntering, false},
     {"fill_on_entering", fillsOnEntering, false}, {"wash_on_entering", washesOnEntering, false},
 };
 
 constexpr Item items[] = {
-    Toggle("No visual damage", noDents)
+    Toggle("No visual damage", noVisualDamage)
         .needs(needs<menu::natives::vehicleDents, menu::natives::vehicleSolid, menu::natives::vehicleBreakable,
                      menu::natives::vehicleSolidParts, menu::natives::vehicleSoft>)
+        .disabledFor([] { return softBody::isOn() ? "Turn off \"Extreme crash damage\" first" : nullptr; })
         .about("No dents, and no parts that fall off"),
     Toggle("Bulletproof tyres", bulletproofTyres)
         .needs(needs<menu::natives::vehicleTyresBurst>)

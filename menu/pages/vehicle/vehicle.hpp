@@ -71,6 +71,7 @@ extern const Rows stealRows;
 extern const Rows vehicleGodRows;
 extern const Rows carForcefieldRows;
 extern const ol::Feature protectionFeature;
+extern bool noVisualDamage;
 
 /* Like Vehicle::repair, but one that is protected stays protected. */
 void repairVehicle(const ol::Vehicle &vehicle);
