@@ -187,6 +187,18 @@ void chooseMainCharacter(const char *name) {
 
 } // namespace
 
+TEST(charactersUsedLastStandOnTop) {
+    openModelsAs(jason);
+    chooseMainCharacter("Lucia Caminos");
+    test::press(test::openCombo);
+    CHECK(test::game.saved.find("last_characters=") != std::string::npos);
+    CHECK(test::game.saved.find("last_characters=\n") == std::string::npos);
+    test::openMenu();
+    CHECK(rows::choose("Choose a character"));
+    CHECK(test::shows(">Last used<"));
+    CHECK(rows::select("Lucia Caminos"));
+}
+
 TEST(knowsTheSexOfAModel) {
     CHECK(sexOf(lucia) == Sex::Female);
     CHECK(sexOf(jason) == Sex::Male);
