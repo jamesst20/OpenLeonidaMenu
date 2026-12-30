@@ -548,7 +548,10 @@ void chooseRandom() {
 
 /* --- Model Changer --------------------------------------------------------------------------- */
 
+LastUsed lastCharacters;
+
 void choose(const CatalogEntry &entry) {
+    lastCharacters.add(entry);
     if (isAnimalModel(entry.id)) {
         becomeWhole(entry.id);
     } else {
@@ -594,6 +597,7 @@ void openModels(const Page & /*page*/) {
     models = {
         .groups = {peopleGroups.begin(), areKnown(playAsWholeNeeds) ? peopleGroups.size() : modelGroups},
         .choose = choose,
+        .lastUsed = &lastCharacters,
         .gameNameOf = guideNameOf,
     };
     models.open(modelsPage);
@@ -760,6 +764,7 @@ Page outfitsPage = {.title = "Ready-made outfits", .opened = openOutfits};
 const Setting settings[] = {
     {"swap_body", swapsBody, false},
     {"favourite_models", favourites::numbers},
+    {"last_characters", lastCharacters.numbers()},
     {"keep_weapons", keepWeapons, true},
     {"keep_model", keepAfterDeath, false},
     {"keep_model_for_good", keepForGood, false},

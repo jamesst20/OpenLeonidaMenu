@@ -421,7 +421,10 @@ constexpr IntRange chaseRange = {.min = 10, .max = 150, .step = 10, .initial = 6
 constexpr IntRange spacingRange = {.min = 1, .max = 8, .step = 1, .initial = 2};
 constexpr IntRange chosenRange = {.min = 1, .max = mostGuards, .step = 1, .initial = 1};
 
+LastUsed lastModels;
+
 const Setting settings[] = {
+    {"last_guards", lastModels.numbers()},
     {"guard_count", amount, amountRange},
     {"guard_chase", chaseDistance, chaseRange},
     {"guard_weapon", weapon, weaponNames, 1},
@@ -438,6 +441,7 @@ const Setting settings[] = {
 };
 
 void chooseModel(const CatalogEntry &entry) {
+    lastModels.add(entry);
     model = &entry;
     putModel(savedModel, 0, entry.id);
     randomModels = false;
@@ -452,7 +456,7 @@ extern Page modelPage;
 
 void openModels(const Page & /*page*/) {
     static Catalog models;
-    models = {.groups = peopleGroups, .choose = chooseModel, .gameNameOf = guideNameOf};
+    models = {.groups = peopleGroups, .choose = chooseModel, .lastUsed = &lastModels, .gameNameOf = guideNameOf};
     models.open(modelPage);
 }
 

@@ -71,8 +71,9 @@ TEST(findsPlacesFromTheFirstPage) {
 
 TEST(findsTheEntriesOfTheLongLists) {
     test::start();
+    const int32_t first = locationsPage.items.size() - placeGroups.size(); /* below those used last */
     for (int32_t i = 0; i < placeGroups.size(); i++) {
-        checkGroups(locationsPage.items[i].label(), placeGroups[i]);
+        checkGroups(locationsPage.items[first + i].label(), placeGroups[i]);
     }
     checkGroups("Collectibles", cardGroups);
     checkGroups("Collectibles", collectibleGroups);

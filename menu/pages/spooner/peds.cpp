@@ -64,7 +64,10 @@ void reset() {
 
 constexpr IntRange rainRange = {.min = 4, .max = mostRain, .step = 2, .initial = 16};
 
+LastUsed lastPeds;
+
 constexpr Setting settings[] = {
+    {"last_peds", lastPeds.numbers()},
     {"animal_rain_max", rainAmount, rainRange},
 };
 
@@ -72,8 +75,13 @@ void openGroups(const Page & /*page*/) {
     static Catalog everybody;
     everybody = {
         .groups = peopleGroups,
-        .choose = [](const CatalogEntry &entry) { spawnPed(entry.id); },
+        .choose =
+            [](const CatalogEntry &entry) {
+                lastPeds.add(entry);
+                spawnPed(entry.id);
+            },
         .needs = needs<personNeeds>,
+        .lastUsed = &lastPeds,
         .gameNameOf = guideNameOf,
     };
     everybody.open(pedsPage);
