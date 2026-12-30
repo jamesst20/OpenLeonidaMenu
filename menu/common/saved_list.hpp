@@ -90,7 +90,10 @@ class SavedSlots {
             .about(kind_.saveAbout);
     }
 
-    constexpr void setSlots(ol::List<Slot> slots) { slots_ = slots; }
+    constexpr void setSlots(ol::List<Slot> slots, ol::Item *rows) {
+        slots_ = slots;
+        rows_ = rows;
+    }
 
   private:
     static bool isFull(const ol::Item &item) {
@@ -112,6 +115,7 @@ class SavedSlots {
     [[nodiscard]] int32_t freeSlot() const;
 
     ol::List<Slot> slots_;
+    ol::Item *rows_ = nullptr; /* one for each slot */
     SavedKind kind_;
     const char *actNames_[ActCount + 1] = {kind_.useName, "Replace", "Rename", "Clear", nullptr};
 };
@@ -125,7 +129,7 @@ template <int32_t size> class SavedList : public SavedSlots {
             rows_[i] = rowOf(room_[i], ids.text[i]);
         }
         rows_[size] = saveRow(room_[0]);
-        setSlots(room_);
+        setSlots(room_, rows_);
     }
 
     /* The same ones each time, so that the player can add one of them to something. */

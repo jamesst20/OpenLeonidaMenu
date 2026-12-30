@@ -68,6 +68,7 @@ void openTrailers(const Page & /*page*/) {
         .groups = vehicleGroups(),
         .choose = [](const CatalogEntry &entry) { spawnTrailer(vehicleOf(entry)); },
         .needs = needs<vehicleNeeds>,
+        .areNames = true,
     };
     trailers.openGroup(trailersPage, static_cast<int32_t>(VehicleKind::Trailer));
 }

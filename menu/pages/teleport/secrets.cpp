@@ -7,6 +7,8 @@ using namespace ol;
 
 namespace {
 
+/* The names here are the same in every language. */
+
 /* Collectibles and other hidden things: name and where they are, in metres. */
 
 constexpr CatalogEntry cardsAmericaSNextTopHookerTradingCards[] = {

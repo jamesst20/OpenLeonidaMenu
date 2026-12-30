@@ -33,8 +33,8 @@ void pointTo(const Entity &object) {
     const Vec3 right = {.x = forward.y, .y = -forward.x};
     const bool isRight = right.dot(objectPosition(object.object()) - cameraPosition()) > 0.0F;
     char text[24];
-    TextWriter out(text);
-    out.append(isRight ? "" : "< ").append(static_cast<int32_t>(distanceOf(object.object()))).append(" m");
+    ShownWriter out(text);
+    out.append(isRight ? "" : "< ").append(static_cast<int32_t>(distanceOf(object.object())), MenuText{" m"});
     out.append(isRight ? " >" : "");
     const TextBox place = {
         .x = (stageWidth - width) * 0.5F,

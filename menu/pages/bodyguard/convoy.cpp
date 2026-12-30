@@ -624,9 +624,7 @@ void fillCars() {
         showProblem("You have enough bodyguards for these vehicles.");
         return;
     }
-    char text[64];
-    TextWriter(text).append(missing, missing == 1 ? " bodyguard is coming." : " bodyguards are coming.");
-    showHelp(text);
+    showHelp({missing == 1 ? "{1} bodyguard is coming." : "{1} bodyguards are coming.", missing});
 }
 
 /* --- Cars from the street ---------------------------------------------------------------------- */

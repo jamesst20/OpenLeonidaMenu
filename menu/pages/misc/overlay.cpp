@@ -165,13 +165,13 @@ void drawSensor(Sensor &sensor, const char *name, void (*write)(TextWriter &out,
 /* Above the frame rate. */
 void drawSensors() {
     if (showFan) {
-        drawSensor(fan, "FAN  ", writePercent, 1600.0F);
+        drawSensor(fan, shownText("FAN  "), writePercent, 1600.0F);
     }
     if (showCpu) {
-        drawSensor(cpu, "CPU  ", writeDegrees, 1650.0F);
+        drawSensor(cpu, shownText("CPU  "), writeDegrees, 1650.0F);
     }
     if (showChip) {
-        drawSensor(chip, "GPU  ", writeDegrees, 1700.0F);
+        drawSensor(chip, shownText("GPU  "), writeDegrees, 1700.0F);
     }
 }
 
@@ -186,26 +186,26 @@ void drawPolice() {
         return;
     }
     const int32_t stars = player.wantedLevel();
-    char status[48];
-    TextWriter out(status);
+    char status[96];
+    ShownWriter out(status);
     uint32_t color = good;
     if (stars == 0 && !menu::natives::policeActive.call<bool>(player, 0, 1)) {
-        out.append("Calm");
+        out.write("Calm");
     } else {
         if (stars > 0) {
-            out.append(stars, stars == 1 ? " star, " : " stars, ");
+            out.write(stars == 1 ? "{1} star" : "{1} stars", stars).append(", ");
         }
         const auto hidden = menu::natives::policeHiddenTime.call<float>(player, 0, 1);
         if (hidden > lostSight) {
-            out.append("searching for you, ", static_cast<int32_t>(hidden), " s");
+            out.write("searching for you, {1} s", static_cast<int32_t>(hidden));
             color = fair;
         } else {
-            out.append("chasing you");
+            out.write("chasing you");
             color = poor;
         }
     }
     const TextSpan spans[] = {
-        {.text = "POLICE  ", .size = 26, .color = 0xD2D2D2},
+        {.text = shownText("POLICE  "), .size = 26, .color = 0xD2D2D2},
         {.text = status, .size = 32, .color = color},
     };
     showOverlayText(box, spans);
