@@ -1,5 +1,6 @@
 #include "vehicle/personal.hpp"
 
+#include "common/bring_vehicle.hpp"
 #include "common/new_vehicle.hpp"
 #include "vehicle/part_room.hpp"
 #include "vehicle/saved_car.hpp"
@@ -29,10 +30,15 @@ void addMark() {
     }
 }
 
-Vec3 placeAhead(const Player &player) {
-    constexpr float distance = 5.0F; /* metres */
+/* In front of the player when there is no free place. */
+Vec3 placeNear(const Player &player) {
+    constexpr float ahead = 5.0F; /* metres */
     constexpr Vec3 above = {.z = 1.0F};
-    return alongGround(player.position(), player.forward().horizontal() * distance) + above;
+    Vec3 place;
+    if (!findRoomForVehicle(player, player, place)) {
+        place = alongGround(player.position(), player.forward().horizontal() * ahead);
+    }
+    return place + above;
 }
 
 void made(const Vehicle &again, VehicleResult /*result*/) {
@@ -52,7 +58,7 @@ void made(const Vehicle &again, VehicleResult /*result*/) {
 void makeAgain(const Player &player) {
     const VehicleRequest request = {
         .model = saved.model(),
-        .position = placeAhead(player),
+        .position = placeNear(player),
         .forward = player.forward(),
     };
     if (!requestVehicle(request, made)) {
@@ -108,11 +114,7 @@ void bring() {
         showProblem("You have no personal vehicle.");
         return;
     }
-    if (player.vehicle() == vehicle) {
-        return;
-    }
-    vehicle.setPosition(placeAhead(player));
-    vehicle.putOnGround();
+    bringVehicle(vehicle);
 }
 
 void forget() {

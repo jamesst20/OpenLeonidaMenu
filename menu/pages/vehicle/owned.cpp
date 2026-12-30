@@ -1,5 +1,6 @@
 #include "vehicle/owned.hpp"
 
+#include "common/bring_vehicle.hpp"
 #include "common/entity_name.hpp"
 #include "common/game_marks.hpp"
 #include "common/script_memory.hpp"
@@ -129,14 +130,10 @@ Vehicle vehicleAt(const MarkedVehicle &marked) {
 }
 
 void bring(const Vehicle &vehicle) {
-    constexpr float distance = 5.0F; /* metres */
-    constexpr Vec3 above = {.z = 1.0F};
-    const Player player = Player::current();
-    if (!vehicle) {
+    if (vehicle) {
+        bringVehicle(vehicle);
+    } else {
         showProblem("It is too far away to bring. Go to it instead.");
-    } else if (player.vehicle() != vehicle) {
-        vehicle.setPosition(alongGround(player.position(), player.forward().horizontal() * distance) + above);
-        vehicle.putOnGround();
     }
 }
 
