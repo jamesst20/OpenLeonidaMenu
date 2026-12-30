@@ -52,6 +52,7 @@
 #include "weapon/recoil.hpp"
 #include "weapon/special_bullets.hpp"
 #include "weapon/weapon.hpp"
+#include "who/who.hpp"
 #include "world/blood.hpp"
 #include "world/density.hpp"
 #include "world/fans.hpp"
@@ -78,6 +79,7 @@ const Feature *const features[] = {
     &abilitiesFeature,
     &lookFeature,
     &possessFeature,
+    &whoFeature,
     &modelFeature,
     &wardrobeFeature,
     &bodyShapeFeature,
