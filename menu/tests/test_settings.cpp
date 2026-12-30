@@ -73,33 +73,35 @@ TEST(resetLayoutRestoresIt) {
     CHECK_EQUAL(config.theme.anchor, static_cast<int32_t>(Anchor::Right));
 }
 
-TEST(colorsOfAPartCanBeChanged) {
+TEST(colorsOfAPartCanBePicked) {
+    constexpr auto left = static_cast<int32_t>(ColoredPart::SelectionLeft);
     test::start("theme=Everglades\n");
     test::openMenu();
     CHECK(rows::choose("Settings"));
     CHECK(rows::choose("Colours & fonts"));
     CHECK(rows::choose("Own colours"));
-    CHECK(test::shows(">of the theme<"));
-    CHECK(rows::select("Part"));
-    test::press(buttons::padRight);
-    test::press(buttons::padRight); /* the left end of the selected row */
-    CHECK(rows::select("Red"));
-    test::press(buttons::padRight); /* from the color of the theme */
-    CHECK_EQUAL(config.theme.colors[static_cast<int32_t>(ColoredPart::SelectionLeft)], 0xFCE7A6U);
-    CHECK(test::shows(">#FCE7A6<"));
+    CHECK(rows::select("Selected row, left"));
+    CHECK(test::shows(">Theme<"));
+    const uint32_t ofTheme = test::selectedSample();
+    test::press(buttons::cross);
+    test::press(buttons::padDown); /* from the colour of the theme */
+    CHECK(config.theme.colors[left] != noColor);
+    CHECK_EQUAL(colorOf(config.theme, ColoredPart::SelectionLeft), config.theme.colors[left]);
+    test::press(buttons::circle);
+    CHECK_EQUAL(config.theme.colors[left], noColor);
+    CHECK_EQUAL(test::selectedSample(), ofTheme);
 
-    /* Another part starts with its own color. */
-    CHECK(rows::select("Part"));
-    test::press(buttons::padRight);
-    CHECK(test::shows(">of the theme<"));
-    test::press(buttons::padLeft);
-    CHECK(test::shows(">#FCE7A6<"));
+    test::press(buttons::cross);
+    test::press(buttons::padDown);
+    test::press(buttons::cross);
+    CHECK(config.theme.colors[left] != noColor);
     test::press(test::openCombo);
-    CHECK(test::game.saved.find("color_selection_left=#FCE7A6\n") != std::string::npos);
+    CHECK(test::game.saved.find("color_selection_left=#") != std::string::npos);
 
     test::openMenu();
-    CHECK(rows::choose("Use the colour of the theme"));
-    CHECK_EQUAL(config.theme.colors[static_cast<int32_t>(ColoredPart::SelectionLeft)], noColor);
+    CHECK(rows::select("Selected row, left"));
+    test::press(buttons::square);
+    CHECK_EQUAL(config.theme.colors[left], noColor);
 }
 
 TEST(disablingAllModsKeepsTheLooks) {

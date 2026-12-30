@@ -101,5 +101,9 @@ TEST(colorsTheSmokeOfMyTyresOnly) {
     CHECK_EQUAL(FakeEffects::green(0), 1.0F);
     CHECK_EQUAL(test::selectedSample(), noColor); /* Natural */
     test::press(buttons::padLeft);
+    CHECK_EQUAL(test::selectedSample(), 0x00e5ffU); /* Own colour */
+    test::frame();
+    CHECK(FakeEffects::green(0) > 0.8F && FakeEffects::green(0) < 1.0F);
+    test::press(buttons::padLeft);
     CHECK_EQUAL(test::selectedSample(), noColor); /* Rainbow */
 }
