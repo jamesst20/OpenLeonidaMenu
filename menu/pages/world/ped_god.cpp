@@ -70,7 +70,7 @@ void pick(const Item &item) {
 
 void openPicker(const Page &page);
 
-Page pickPage = {.title = "Pick nearby peds", .opened = openPicker};
+Page pickPage = {.title = "Pick people near me", .opened = openPicker};
 
 void openPicker(const Page & /*page*/) {
     list.open(pickPage, {
@@ -96,11 +96,11 @@ constexpr Item items[] = {
         .onChange(changed)
         .needs(needs<protectNeeds, friendNeeds>)
         .about("People on your side cannot be hurt during missions"),
-    Toggle("All nearby peds", everyone)
+    Toggle("Everybody near me", everyone)
         .onChange(changed)
         .needs(needs<protectNeeds>)
         .about("Nobody within 100 m can be hurt"),
-    Submenu("Pick nearby peds", pickPage).about("Choose who cannot be hurt; a box shows you who it is"),
+    Submenu("Pick people near me", pickPage).about("Choose who cannot be hurt; a box shows you who it is"),
 };
 
 } // namespace

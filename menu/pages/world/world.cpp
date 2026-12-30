@@ -105,26 +105,26 @@ void frame() {
 }
 
 constexpr Item densityItems[] = {
-    Number("People density (%)", peoplePercent, peopleRange)
+    Number("Amount of people", peoplePercent, peopleRange, "%")
         .needs(needs<peopleDensityNeeds>)
-        .about("Over 100 also raises the game's limit for people, which can cost frames"),
+        .about("100% is normal; more also raises the game's limit for people, which can cost frames"),
     Toggle("Packed streets", packedStreets)
         .needs(needs<trafficDensityNeeds, fillNeeds>)
-        .about("As many cars as the game allows"),
+        .about("As many vehicles as the game allows"),
     Toggle("Ghost town", ghostTown)
         .needs(needs<menu::natives::peopleDensity, menu::natives::streetPeopleDensity, menu::natives::scenarioDensity,
                      menu::natives::trafficDensity>)
-        .about("Takes away all people and cars, and no new ones come"),
-    Action("Fill the streets now", fillStreets).needs(needs<fillNeeds>).about("Brings new people and cars at once"),
+        .about("Takes away all people and vehicles, and no new ones come"),
+    Action("Fill the streets now", fillStreets).needs(needs<fillNeeds>).about("Brings new people and vehicles at once"),
 };
 
 constexpr Item blackoutItems[] = {
     Choice("Blackout", blackout, blackoutNames)
         .needs(blackoutNeeds)
         .about("City puts out the lights of the city, Everything all the others too"),
-    Toggle("EMP mode", emp)
+    Toggle("Stop engines nearby", emp)
         .needs(needs<nearbyNeeds, natives::vehicleStartEngine, natives::entitySetVelocity>)
-        .about("Stops the engines of all vehicles within 100 m, but not yours"),
+        .about("Of all vehicles within 100 m, but not yours"),
 };
 
 } // namespace

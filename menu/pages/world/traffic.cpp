@@ -104,23 +104,25 @@ void frame() {
 constexpr const OffsetId *speedNeeds = needs<nearbyNeeds, Entity::velocityNeeds>;
 
 constexpr Item trafficDensityItems[] = {
-    Number("Traffic density (%)", trafficPercent, trafficRange).needs(needs<trafficDensityNeeds>),
+    Number("Amount of traffic", trafficPercent, trafficRange, "%")
+        .needs(needs<trafficDensityNeeds>)
+        .about("100% is normal, 0% takes it all away"),
 };
 
 constexpr Item trafficItems[] = {
     Toggle("Freeze traffic", frozen)
         .needs(needs<nearbyNeeds, menu::natives::entityHold, natives::entitySetVelocity>)
         .about("All vehicles within 150 m stop where they are"),
-    Toggle("Ghost traffic (hidden cars)", hidden)
+    Toggle("Invisible traffic", hidden)
         .needs(needs<nearbyNeeds, natives::entityVisible>)
-        .about("You cannot see the cars, but you can still hit them"),
-    Toggle("Open doors (parked cars)", doorsOpen)
+        .about("You cannot see the vehicles, but you can still hit them"),
+    Toggle("Open parked vehicles", doorsOpen)
         .needs(needs<nearbyNeeds, menu::natives::vehicleOpenDoor>)
         .about("All vehicles within 30 m that stand still open their doors"),
-    Action("Push cars away", [] { eachNear(EntityKind::Vehicle, closeRadius, pushAway); })
+    Action("Push vehicles away", [] { eachNear(EntityKind::Vehicle, closeRadius, pushAway); })
         .needs(speedNeeds)
         .about("Throws all vehicles within 30 m away from you"),
-    Toggle("Crazy traffic", crazy).needs(speedNeeds).about("Every car that drives speeds up again and again"),
+    Toggle("Crazy traffic", crazy).needs(speedNeeds).about("Every vehicle that drives speeds up again and again"),
 };
 
 } // namespace
