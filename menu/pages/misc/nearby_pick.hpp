@@ -29,6 +29,13 @@ class NearbyPick {
 
     [[nodiscard]] ol::Entity one() const { return one_; }
 
+    /* Another one took its place in the world. */
+    void follow(const ol::Entity &before, const ol::Entity &after) {
+        if (one_ == before) {
+            one_ = after;
+        }
+    }
+
     void write(ol::TextWriter &out) const;
     void forget() {
         one_ = {};

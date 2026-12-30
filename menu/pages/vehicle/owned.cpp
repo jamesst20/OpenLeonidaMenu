@@ -408,6 +408,20 @@ FixedList<OwnedVehicle, OwnedVehicle::most> ownedVehicles() {
     return owned;
 }
 
+bool mayBeOwned(const Vehicle &vehicle) {
+    const VehicleInfo *const info = ol::infoOf(static_cast<VehicleModel>(vehicle.model()));
+    if (!info || info->textKey == 0) {
+        return false;
+    }
+    // NOLINTNEXTLINE(readability-use-anyofallof): there is no standard library here
+    for (const OwnedVehicle &owned : ownedVehicles()) {
+        if (owned.nameKey == info->textKey && !owned.isInGarage) {
+            return true;
+        }
+    }
+    return false;
+}
+
 const char *nameOf(const OwnedVehicle &vehicle) {
     const VehicleInfo *const info = infoOf(vehicle);
     return info ? nameOf(*info) : gameText(vehicle.nameKey);
