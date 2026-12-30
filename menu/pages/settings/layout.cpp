@@ -1,7 +1,5 @@
 #include "settings/settings.hpp"
 
-#include "common/lowest_is.hpp"
-
 using namespace ol;
 
 namespace {
@@ -17,12 +15,22 @@ constexpr Item items[] = {
     Number("Rows on the screen", config.theme.rows, layout::rows)
         .foundBy("max options")
         .about("The most at the same time; longer pages scroll"),
-    Number("Header height", config.theme.header, layout::header).about("Of the picture at the top of the menu"),
+    Number("Header height", config.theme.header, layout::header)
+        .shows(orOfTheme)
+        .about("Of the picture at the top of the menu"),
     Number("Row height", config.theme.row, layout::row).about("Higher rows are easier to read from far away"),
     Number("Round corners", config.theme.radius, layout::radius)
         .foundBy("radius")
-        .shows(lowestIs<"Sharp">)
-        .about("How round the corners of the menu are"),
+        .shows(orOfTheme)
+        .about("How round the corners of the menu are; 0 is sharp"),
+    Number("Border", config.theme.border, layout::border)
+        .shows(orOfTheme)
+        .foundBy("edge frame")
+        .about("How thick the edge around the menu is; 0 is none"),
+    Number("Inner lines", config.theme.innerLines, layout::border)
+        .shows(orOfTheme)
+        .foundBy("border")
+        .about("Under the header and above the button hints; 0 is none"),
     Section("Position"),
     Choice("Side of the screen", config.theme.anchor, anchorNames).foundBy("anchor").about("Where the menu is"),
     Number("Move left or right", config.theme.offsetX, layout::offsetX)
@@ -34,7 +42,6 @@ constexpr Item items[] = {
     Section("Show"),
     Choice("Button hints", config.theme.hints, hintPlaceNames).about("Shows what the buttons do"),
     Toggle("Header picture", config.theme.showsHeader).about("The picture at the top of the menu"),
-    Toggle("Footer", config.theme.showsFooter).about("The line at the bottom of the menu"),
     Toggle("Scroll bar", config.theme.showsScrollbar).about("Shows where you are on a long page"),
     Toggle("Icons on the rows", config.theme.showsIcons).about("The small pictures at the start of a row"),
     Toggle("Pictures beside the menu", config.theme.showsPictures).about("Of vehicles, weapons and clothes in lists"),

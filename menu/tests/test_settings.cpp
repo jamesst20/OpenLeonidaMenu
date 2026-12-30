@@ -34,7 +34,7 @@ TEST(layoutChangesApplyAndSave) {
     CHECK_EQUAL(config.theme.scale, 120);
     CHECK(test::shows(">120%<"));
     CHECK(test::shows(">Position<"));
-    CHECK(test::shows(">2/19<"));
+    CHECK(test::shows(">2/20<"));
     test::press(test::openCombo);
     CHECK(test::game.saved.find("menu_scale=120\n") != std::string::npos);
 }
@@ -74,7 +74,7 @@ TEST(resetLayoutRestoresIt) {
 }
 
 TEST(colorsOfAPartCanBeChanged) {
-    test::start("accent=2\n");
+    test::start("theme=Everglades\n");
     test::openMenu();
     CHECK(rows::choose("Settings"));
     CHECK(rows::choose("Colours & fonts"));
@@ -85,17 +85,17 @@ TEST(colorsOfAPartCanBeChanged) {
     test::press(buttons::padRight); /* the left end of the selected row */
     CHECK(rows::select("Red"));
     test::press(buttons::padRight); /* from the color of the theme */
-    CHECK_EQUAL(config.theme.colors[static_cast<int32_t>(ColoredPart::SelectionLeft)], 0xED283CU);
-    CHECK(test::shows(">#ED283C<"));
+    CHECK_EQUAL(config.theme.colors[static_cast<int32_t>(ColoredPart::SelectionLeft)], 0xFCE7A6U);
+    CHECK(test::shows(">#FCE7A6<"));
 
     /* Another part starts with its own color. */
     CHECK(rows::select("Part"));
     test::press(buttons::padRight);
     CHECK(test::shows(">of the theme<"));
     test::press(buttons::padLeft);
-    CHECK(test::shows(">#ED283C<"));
+    CHECK(test::shows(">#FCE7A6<"));
     test::press(test::openCombo);
-    CHECK(test::game.saved.find("color_selection_left=#ED283C\n") != std::string::npos);
+    CHECK(test::game.saved.find("color_selection_left=#FCE7A6\n") != std::string::npos);
 
     test::openMenu();
     CHECK(rows::choose("Use the colour of the theme"));
@@ -103,12 +103,11 @@ TEST(colorsOfAPartCanBeChanged) {
 }
 
 TEST(disablingAllModsKeepsTheLooks) {
-    test::start("show_footer=0\nhotkey_up=1\n");
+    test::start("show_header=0\nhotkey_up=1\n");
     config.theme.hints = static_cast<int32_t>(HintPlace::ScreenBottom);
     switchAllOff();
     CHECK(config.search);
-    CHECK(config.theme.showsHeader);
-    CHECK(!config.theme.showsFooter);
+    CHECK(!config.theme.showsHeader);
     CHECK_EQUAL(config.theme.hints, static_cast<int32_t>(HintPlace::ScreenBottom));
 }
 
