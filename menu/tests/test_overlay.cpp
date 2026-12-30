@@ -120,26 +120,29 @@ TEST(showsTheTemperatures) {
 
 TEST(showsWhatThePoliceDo) {
     using Level = test::Recorded<natives::wantedLevel>;
-    using Active = test::Recorded<menu::natives::policeActive>;
+    using Case = test::Recorded<menu::natives::policeCaseState>;
     using Hidden = test::Recorded<menu::natives::policeHiddenTime>;
+    enum CaseState : uint8_t { unseen, seen, searching };
     test::start("police_status=1");
     Level::use();
-    Active::use();
+    Case::use();
     Hidden::use();
     Level::result = 0;
-    Active::result = 0;
     Hidden::result = 0;
     test::frame();
     CHECK(test::shows("#5CE07A\">Calm</font>"));
 
-    Active::result = 1; /* before the first star */
-    test::frame();
-    CHECK(test::shows("#FF4B4B\">chasing you</font>"));
     Level::result = 1;
+    Case::result = unseen;
+    test::frame();
+    CHECK(test::shows("#FFC83C\">1 star, on their way</font>"));
+
+    Case::result = seen;
     test::frame();
     CHECK(test::shows("#FF4B4B\">1 star, chasing you</font>"));
 
     Level::result = 3;
+    Case::result = searching;
     Hidden::result = std::bit_cast<uint32_t>(12.7F);
     test::frame();
     CHECK(test::shows("#FFC83C\">3 stars, searching for you, 12 s</font>"));
