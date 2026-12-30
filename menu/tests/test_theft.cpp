@@ -73,27 +73,27 @@ void openProtection() {
 
 TEST(leavesOpenCarsAlone) {
     openProtection();
-    CHECK(rows::choose("Steal locked cars"));
+    CHECK(rows::choose("Steal locked vehicles"));
     test::frames(20);
     CHECK_EQUAL(Lock::count, 0);
     CHECK_EQUAL(AllowEntry::count, 0);
     CHECK_EQUAL(AllowPrompt::count, 0);
     CHECK_EQUAL(SetSeal::count, 0);
-    CHECK(rows::choose("Steal locked cars"));
+    CHECK(rows::choose("Steal locked vehicles"));
 }
 
 TEST(opensALockedCarAndLocksItAgain) {
     openProtection();
     setData<uint32_t>(lockField, 3);
     setData<uint32_t>(flagsField, 1U << 27U);
-    CHECK(rows::choose("Steal locked cars"));
+    CHECK(rows::choose("Steal locked vehicles"));
     test::frames(20);
     CHECK(Lock::count > 0);
     CHECK_EQUAL(Lock::args[2].u, 1);
     CHECK_EQUAL(AllowEntry::args[2].u, 1);
     CHECK_EQUAL(AllowPrompt::count, 0);
 
-    CHECK(rows::choose("Steal locked cars"));
+    CHECK(rows::choose("Steal locked vehicles"));
     CHECK_EQUAL(Lock::args[2].u, 3);
     CHECK_EQUAL(AllowEntry::args[2].u, 0);
     CHECK_EQUAL(AllowPrompt::count, 0);
@@ -104,11 +104,11 @@ TEST(opensASealedCar) {
     openProtection();
     setData<uint32_t>(lockField, 20);
     setData<uint32_t>(flagsField, 1U << 13U);
-    CHECK(rows::choose("Steal locked cars"));
+    CHECK(rows::choose("Steal locked vehicles"));
     test::frames(20);
     CHECK_EQUAL(Lock::args[2].u, 1);
     CHECK_EQUAL(SetSeal::args[2].u, 0);
-    CHECK(rows::choose("Steal locked cars"));
+    CHECK(rows::choose("Steal locked vehicles"));
     CHECK_EQUAL(Lock::args[2].u, 20);
     CHECK_EQUAL(SetSeal::args[2].u, 1);
 }
@@ -117,16 +117,16 @@ TEST(leavesLocksAloneWhileDriving) {
     openProtection();
     setData<uint32_t>(lockField, 2);
     PedVehicle::result = Vehicles::handle(0).lo;
-    CHECK(rows::choose("Steal locked cars"));
+    CHECK(rows::choose("Steal locked vehicles"));
     test::frames(20);
     CHECK_EQUAL(Lock::count, 0);
-    CHECK(rows::choose("Steal locked cars"));
+    CHECK(rows::choose("Steal locked vehicles"));
 }
 
 TEST(leavesAStolenCarOpen) {
     openProtection();
     setData<uint32_t>(lockField, 3);
-    CHECK(rows::choose("Steal locked cars"));
+    CHECK(rows::choose("Steal locked vehicles"));
     test::frames(20);
     CHECK_EQUAL(Lock::args[2].u, 1);
 
@@ -137,7 +137,7 @@ TEST(leavesAStolenCarOpen) {
         });
     test::frames(2);
     PedVehicle::use();
-    CHECK(rows::choose("Steal locked cars"));
+    CHECK(rows::choose("Steal locked vehicles"));
     CHECK_EQUAL(Lock::args[2].u, 1);
 }
 
