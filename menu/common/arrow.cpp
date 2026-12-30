@@ -1,6 +1,7 @@
 #include "common/arrow.hpp"
 
 #include "common/entity_box.hpp"
+#include "common/fixed_list.hpp"
 
 using namespace ol;
 
@@ -47,6 +48,13 @@ Vec3 topOf(const Entity &entity) {
     return top;
 }
 
+struct Raised {
+    Entity entity;
+    float height = 0.0F;
+};
+
+FixedList<Raised, 32> raised;
+
 /* Who sits in a vehicle has the arrow above its roof. */
 Vec3 placeAbove(const Entity &entity) {
     Vec3 top = topOf(entity);
@@ -54,6 +62,11 @@ Vec3 placeAbove(const Entity &entity) {
     if (const Vehicle vehicle = person ? person.vehicle() : Vehicle()) {
         const float roof = topOf(vehicle).z;
         top.z = roof > top.z ? roof : top.z;
+    }
+    for (const Raised &each : raised) {
+        if (each.entity == entity && each.height > top.z) {
+            top.z = each.height;
+        }
     }
     return top;
 }
@@ -67,6 +80,14 @@ float sizeAt(const Vec3 &place) {
 }
 
 } // namespace
+
+void raiseArrow(const Entity &entity, float height) {
+    raised.add({.entity = entity, .height = height});
+}
+
+void lowerArrows() {
+    raised.clear();
+}
 
 void showArrow(const Entity &entity, Arrow arrow) {
     constexpr uint32_t white = 0xFFFFFF;
