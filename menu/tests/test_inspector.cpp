@@ -1,4 +1,5 @@
 #include "check.hpp"
+#include "fake_arrows.hpp"
 #include "fake_entities.hpp"
 #include "fake_natives.hpp"
 #include "recorded.hpp"
@@ -55,6 +56,7 @@ void openInspector() {
     PedVehicle::use();
     Hold::use();
     Objects::use(EntityKind::Object);
+    FakeArrows::use();
     test::put(natives::rayResult, rayResult);
     test::put(
         natives::cameraPosition,
@@ -78,9 +80,11 @@ void openInspector() {
 TEST(tellsWhatIsAtTheCrosshair) {
     openInspector();
     CHECK(test::shows("-"));
+    CHECK_EQUAL(FakeArrows::inAFrame(), 0);
     put(0, EntityKind::Object, 5.0F);
     aimed = Objects::entity(0);
     test::frames(2);
+    CHECK_EQUAL(FakeArrows::inAFrame(), 1);
     CHECK(test::shows("Object"));
     CHECK(test::shows("250"));
     CHECK(rows::choose("Remove"));

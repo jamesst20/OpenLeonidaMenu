@@ -4,6 +4,7 @@
 #include "groups.hpp"
 #include "rows.hpp"
 
+#include "common/arrow.hpp"
 #include "common/bring_vehicle.hpp"
 #include "common/vehicle_swap.hpp"
 #include "vehicle/personal.hpp"
@@ -421,8 +422,8 @@ Traffic openPage(uint32_t origin = ofStreet) {
     test::start();
     Road::use();
     putRest();
-    test::putRest(needs<nearbyNeeds, menu::natives::screenPosition, menu::natives::drawBar,
-                        menu::addresses::entityAttachment, menu::natives::pedDriveAround, menu::natives::pedDriveTo>);
+    test::putRest(needs<nearbyNeeds, arrowNeeds, menu::addresses::entityAttachment, menu::natives::pedDriveAround,
+                        menu::natives::pedDriveTo>);
     const Vehicle car = Road::addCar(firstOf(VehicleKind::Sedan), Road::car);
     Road::setOrigin(car, origin);
     Road::speeds[car.handle().lo] = fast;

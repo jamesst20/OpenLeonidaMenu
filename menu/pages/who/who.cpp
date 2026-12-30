@@ -1,7 +1,6 @@
 #include "who/who.hpp"
 
 #include "bodyguard/bodyguard.hpp"
-#include "common/entity_box.hpp"
 #include "common/entity_name.hpp"
 #include "common/fight.hpp"
 #include "self/body_sliders.hpp"
@@ -193,7 +192,7 @@ void keepChoice() {
     }
     switch (choice.update(isThere, Candidates::find)) {
     case LockedChoice::Change::Replaced:
-        showHelp("Somebody you chose is gone. Look who has the mark now.");
+        showHelp("Somebody you chose is gone. Look who has the arrow now.");
         break;
     case LockedChoice::Change::Nobody:
         showHelp("Nobody you chose is here any more. Choose again.");
@@ -266,27 +265,17 @@ void writePicked(TextWriter &out) {
     }
 }
 
-/* --- Marks ----------------------------------------------------------------------------------- */
+/* --- Arrows ---------------------------------------------------------------------------------- */
 
-void mark(const Entity &entity, uint32_t color) {
-    constexpr float line = 6.0F;
-    ScreenBox box;
-    if (entity && findOnScreen(entity, box)) {
-        drawOutline(box, color, line);
-    }
-}
-
-void markChosen() {
-    constexpr uint32_t chosenColor = 0xFFC83C;
-    constexpr uint32_t selectedColor = 0xFFFFFF;
+void pointAtChosen() {
     for (const Entity &entity : choice.entities()) {
-        mark(entity, chosenColor);
+        showArrow(entity);
     }
     const Item *const selected = selectedItem();
     if (selected >= listItems && selected < listItems + count(listItems)) {
         const auto &entry = selected->context<Listed>();
         if (!entry.isChosen) {
-            mark(entry.person, selectedColor);
+            showArrow(entry.person, Arrow::Other);
         }
     }
 }
@@ -306,12 +295,12 @@ constexpr Item items[] = {
         .onConfirm(chooseAgain)
         .needs(needs<who::needed>)
         .partOf(isCrowd)
-        .about("They stay chosen and have a mark; Cross chooses again"),
+        .about("They stay chosen and have an arrow; Cross chooses again"),
     Submenu("Pick people", listPage)
         .shows(writePicked)
         .needs(needs<who::needed>)
         .partOf(isPicking)
-        .about("Those around you, with a white mark for the one in the list"),
+        .about("Those around you, with a white arrow for the one in the list"),
 };
 
 void frame() {
@@ -331,7 +320,7 @@ void frame() {
         keepChoice();
     }
     who::isNobody = choice.isEmpty();
-    markChosen();
+    pointAtChosen();
 }
 
 void init() {
