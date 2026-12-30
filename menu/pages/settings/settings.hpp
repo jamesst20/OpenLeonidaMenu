@@ -19,11 +19,9 @@ void switchAllOff();
 /* Switches on again what the last one switched off, unless the user changed it since. */
 void undoAllOff();
 
-/* Switches them off when another build of the menu takes the place of this one. The settings keep them on. */
+/* Switches them off when another build of the menu takes the place of this one. The settings keep them on. Lists them
+ * on quick access too. */
 extern const ol::Feature allOffFeature;
-
-/* Active mods: the rows that change the game now, from all pages */
-extern ol::Page activeModsPage;
 
 /* What is on quick access at first */
 extern const ol::Feature firstShortcutsFeature;
