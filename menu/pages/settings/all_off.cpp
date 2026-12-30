@@ -47,9 +47,14 @@ bool canBeOff(const Item::ChoiceValue &choice) {
     return false;
 }
 
-/* Whether 0 switches it off. */
-bool canBeZero(const Item &item) {
-    return item.shownText() == TextFunction(lowestIs<"Off">);
+/* Whether one of its numbers leaves the game as it is. */
+bool canBeOff(const Item &item) {
+    return item.shownText() == TextFunction(lowestIs<"Off">) || item.shownText() == TextFunction(firstIs<"Normal">);
+}
+
+/* The value that switches it off. */
+int32_t offValueOf(const Item &item) {
+    return item.shownText() == TextFunction(firstIs<"Normal">) ? item.number().range->initial : 0;
 }
 
 /* A value that is not off at first is about how something works too, until the user changes it. */
@@ -72,7 +77,7 @@ bool isActive(const Item &item) {
     case ItemKind::Choice:
         return *item.choice().index != 0 && canBeOff(item.choice()) && !isNormal(item.choice().index);
     case ItemKind::Number:
-        return *item.number().value != 0 && canBeZero(item) && !isNormal(item.number().value);
+        return *item.number().value != offValueOf(item) && canBeOff(item) && !isNormal(item.number().value);
     default:
         return false;
     }
@@ -159,6 +164,7 @@ void *variableOf(const Item &item) {
 struct SwitchedOff {
     void *variable = nullptr;
     int32_t before = 0;
+    int32_t off = 0;
     bool isToggle = false;
 };
 
@@ -170,9 +176,10 @@ template <typename Remember> void switchOff(Remember remember) {
         remember({
             .variable = variableOf(item),
             .before = valueOf(item),
+            .off = offValueOf(item),
             .isToggle = item.kind() == ItemKind::Toggle,
         });
-        change(item, 0);
+        change(item, offValueOf(item));
     });
     eachRow(menuDefinition.firstPage, 1, [&](const Page &page, const Item &item) {
         if (isChangedFace(page, item)) {
@@ -229,7 +236,7 @@ void undoAllOff() {
         for (SwitchedOff &one : switchedOff) {
             if (variable && one.variable == variable) {
                 one.variable = nullptr; /* it may be on another page too */
-                if (valueOf(item) == 0) {
+                if (valueOf(item) == one.off) {
                     change(item, one.before);
                 }
             }
@@ -239,7 +246,7 @@ void undoAllOff() {
     for (const SwitchedOff &one : switchedOff) {
         if (one.variable && one.isToggle) {
             *static_cast<bool *>(one.variable) = true;
-        } else if (auto *const value = static_cast<int32_t *>(one.variable); value && *value == 0) {
+        } else if (auto *const value = static_cast<int32_t *>(one.variable); value && *value == one.off) {
             *value = one.before;
         }
     }
