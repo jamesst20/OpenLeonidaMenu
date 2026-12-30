@@ -167,11 +167,11 @@ constexpr Item items[] = {
         .needs(needs<menu::natives::pedWet, menu::natives::pedWetHeight, menu::natives::pedDry>)
         .about("How far up your clothes stay wet; Off dries them"),
     Section("Wounds and dirt"),
-    Number("Kind (X puts it on)", mark, markRange)
+    Number("Wound or stain", mark, markRange)
         .onConfirm(putMark)
         .needs(markNeeds)
-        .about("Every number is another wound, bruise or stain"),
-    Action("Any kind", putAnyMark).needs(markNeeds).about("Puts on a random wound, bruise or stain"),
+        .about("Every number is another wound, bruise or stain; Cross puts it on"),
+    Action("Random wound or stain", putAnyMark).needs(markNeeds).about("Puts on any of them"),
 };
 
 } // namespace

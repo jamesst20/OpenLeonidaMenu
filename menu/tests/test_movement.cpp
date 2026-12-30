@@ -16,7 +16,7 @@ using Move = test::Recorded<natives::entityMove>;
 using RayStart = test::Recorded<natives::rayStart>;
 using Velocity = test::Recorded<natives::entityVelocity>;
 
-constexpr const char *noClip = "No clip (L1/R1 down/up, L3 fast)";
+constexpr const char *noClip = "No clip";
 constexpr Vec3 cameraForward = {.y = 1.0F};
 
 bool isJumping;
@@ -118,7 +118,7 @@ TEST(theGameDoesNotSeeTheFlyingButtons) {
 TEST(jumpsInTheAirWithTheButtonOfTheControlScheme) {
     openMovement();
     test::put(natives::entityHeight, +[](NativeContext *context) { context->result[0].f = isJumping ? 5.0F : 1.0F; });
-    CHECK(rows::select("Multi jump (jump in air)"));
+    CHECK(rows::select("Multi jump"));
     test::press(buttons::padRight);
     test::press(test::openCombo);
     test::frames(30);
@@ -138,7 +138,7 @@ TEST(jumpsInTheAirWithTheButtonOfTheControlScheme) {
     CHECK(jumpWith(buttons::cross));
 
     test::openMenu();
-    CHECK(rows::select("Multi jump (jump in air)"));
+    CHECK(rows::select("Multi jump"));
     test::press(buttons::padLeft);
 }
 
@@ -162,7 +162,7 @@ TEST(theJetpackFliesFromR1UntilTheGround) {
     test::putRest(needs<particleNeeds>);
     test::press(buttons::circle);
     CHECK(rows::choose("Powers"));
-    CHECK(rows::choose("Jetpack (R1 up, L1 down, L3 fast)"));
+    CHECK(rows::choose("Jetpack"));
     height = 1.0F;
     test::frames(5);
     CHECK_EQUAL(Move::count, 0);
@@ -177,7 +177,7 @@ TEST(theJetpackFliesFromR1UntilTheGround) {
     test::frame();
     CHECK_EQUAL(Freeze::args[2].u, 0);
     CHECK_EQUAL(Move::count, moves + 5);
-    CHECK(rows::choose("Jetpack (R1 up, L1 down, L3 fast)"));
+    CHECK(rows::choose("Jetpack"));
 }
 
 TEST(goesThroughAWallAndIsSolidAgainBehindIt) {

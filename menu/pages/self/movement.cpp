@@ -424,16 +424,23 @@ constexpr const OffsetId *noClipNeeds = needs<natives::entityFreeze, natives::en
 
 constexpr Item runJumpItems[] = {
     Toggle("Super run", superRun).needs(runNeeds).about("You run faster; walking and swimming stay the same"),
-    Choice("Run speed", runSpeed, runNames).partOf(superRun).withoutPosition().needs(runNeeds),
-    Toggle("Super jump", superJump).needs(jumpNeeds).about("You jump as high as set below"),
-    Number("Jump height (m)", jumpHeight, heightRange).partOf(superJump).needs(jumpNeeds),
-    Choice("Multi jump (jump in air)", airJumps, airJumpNames)
+    Choice("Run speed", runSpeed, runNames)
+        .partOf(superRun)
+        .withoutPosition()
+        .needs(runNeeds)
+        .about("How much faster you run"),
+    Toggle("Super jump", superJump).needs(jumpNeeds).about("You jump much higher"),
+    Number("Jump height", jumpHeight, heightRange, " m").partOf(superJump).needs(jumpNeeds).about("How high you jump"),
+    Choice("Multi jump", airJumps, airJumpNames)
         .needs(airNeeds)
-        .about("How many more times you can jump in the air"),
-    Toggle("Air dash (Square in air)", airDash)
+        .about("Press the jump button again while you are in the air"),
+    Toggle("Air dash", airDash)
         .needs(airNeeds)
-        .about("Shoots you forward or where the left stick points; Cross if you jump with Square"),
-    Number("Air dash power (m/s)", dashSpeed, dashRange).partOf(airDash).needs(airNeeds),
+        .about("Square in the air shoots you where the left stick points; Cross if you jump with Square"),
+    Number("Dash speed", dashSpeed, dashRange, " m/s")
+        .partOf(airDash)
+        .needs(airNeeds)
+        .about("How fast the air dash is"),
 };
 
 constexpr Item glideItems[] = {
@@ -446,10 +453,13 @@ constexpr Item glideItems[] = {
 };
 
 constexpr Item noClipItems[] = {
-    Toggle("No clip (L1/R1 down/up, L3 fast)", noClip)
+    Toggle("No clip", noClip)
         .needs(noClipNeeds)
-        .about("You or your vehicle fly through everything; steer with the left stick"),
-    Choice("No clip speed", noClipSpeed, noClipNames).partOf(noClip).needs(noClipNeeds),
+        .about("Fly through everything, also in a vehicle: left stick, R1 up, L1 down, L3 fast"),
+    Choice("No clip speed", noClipSpeed, noClipNames)
+        .partOf(noClip)
+        .needs(noClipNeeds)
+        .about("How fast you fly without L3"),
     Toggle("Walk through walls", throughWalls)
         .needs(needs<Entity::moveNeeds, menu::natives::entityCollision, natives::surfaceHeight>)
         .about("Walk against a wall to go through it"),
