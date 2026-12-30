@@ -16,8 +16,12 @@ constexpr Item items[] = {
 
 } // namespace
 
+void writeMenuVersion(TextWriter &out) {
+    out.append("v", version::menu);
+}
+
 const Page aboutPage = {
     .title = "About",
     .items = items,
-    .note = [](TextWriter &out) { out.append("v", version::menu); },
+    .note = writeMenuVersion,
 };
