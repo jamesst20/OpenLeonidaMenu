@@ -1,4 +1,5 @@
 #include "teleport/finds.hpp"
+#include "teleport/found_ids.hpp"
 #include "teleport/jumps.hpp"
 #include "teleport/locations.hpp"
 
@@ -787,8 +788,50 @@ constexpr CatalogGroup sights[] = {
     {.name = "Stunt jumps", .entries = jumps::stunt},   {.name = "Viewpoints", .entries = viewpoints},
 };
 
+constexpr FoundList found[] = {
+    {FoundIn::Cards, cardsAmericaSNextTopHookerTradingCards, foundIds::cardsAmericaSNextTopHookerTradingCards},
+    {FoundIn::Cards, cardsBackyardWrestling, foundIds::cardsBackyardWrestling},
+    {FoundIn::Cards, cardsDelights, foundIds::cardsDelights},
+    {FoundIn::Cards, cardsEdComicsUniverse, foundIds::cardsEdComicsUniverse},
+    {FoundIn::Cards, cardsJackOfHearts, foundIds::cardsJackOfHearts},
+    {FoundIn::Cards, cardsLibertyCityPenetrators, foundIds::cardsLibertyCityPenetrators},
+    {FoundIn::Cards, cardsLibertyCitySwingers, foundIds::cardsLibertyCitySwingers},
+    {FoundIn::Cards, cardsLibertyCityWrath, foundIds::cardsLibertyCityWrath},
+    {FoundIn::Cards, cardsLosSantosCorkers, foundIds::cardsLosSantosCorkers},
+    {FoundIn::Cards, cardsLosSantosPanic, foundIds::cardsLosSantosPanic},
+    {FoundIn::Cards, cardsLosSantosPounders, foundIds::cardsLosSantosPounders},
+    {FoundIn::Cards, cardsNine1nine, foundIds::cardsNine1nine},
+    {FoundIn::Cards, cardsRightWingAmericaSHero, foundIds::cardsRightWingAmericaSHero},
+    {FoundIn::Cards, cardsTheLegendsOfRatface, foundIds::cardsTheLegendsOfRatface},
+    {FoundIn::Cards, cardsViceCityClubDeFTbol, foundIds::cardsViceCityClubDeFTbol},
+    {FoundIn::Cards, cardsViceCityFlamingos, foundIds::cardsViceCityFlamingos},
+    {FoundIn::Cards, cardsViceCityManatees, foundIds::cardsViceCityManatees},
+    {FoundIn::Cards, cardsViceCityNarcos, foundIds::cardsViceCityNarcos},
+    {FoundIn::Jumps, jumps::stunt, foundIds::stunt},
+    {FoundIn::Jumps, jumps::knife, foundIds::knife},
+    {FoundIn::Jumps, jumps::base, foundIds::base},
+    {FoundIn::Weapons, finds::weapons, foundIds::weapons},
+};
+
+constexpr bool hasRoomFor(List<const FoundList> lists) {
+    int32_t size = 0;
+    for (const FoundList &list : lists) {
+        size += list.places.size();
+    }
+    return size <= mostFound;
+}
+static_assert(hasRoomFor(found), "make mostFound larger");
+
+constexpr CountedList counted[] = {
+    {.places = finds::flamingos, .kind = 0x66d7b9dd},
+    {.places = finds::doubloons, .kind = 0x2f6d591b},
+};
+static_assert(count(counted) <= mostCounted, "make mostCounted larger");
+
 } // namespace
 
+const List<const FoundList> foundLists = found;
+const List<const CountedList> countedLists = counted;
 const List<const CatalogGroup> cardGroups = cards;
 const List<const CatalogGroup> collectibleGroups = things;
 const List<const CatalogGroup> sightGroups = sights;
