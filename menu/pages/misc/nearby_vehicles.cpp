@@ -1,3 +1,4 @@
+#include "common/bring_vehicle.hpp"
 #include "misc/nearby_pages.hpp"
 #include "misc/nearby_pick.hpp"
 #include "vehicle/devices.hpp"
@@ -76,14 +77,6 @@ int32_t trick;
 
 void doTrick(const Vehicle &vehicle) {
     stunts::doTrick(vehicle, trick);
-}
-
-void bring(const Vehicle &vehicle) {
-    constexpr float distance = 6.0F; /* metres */
-    constexpr Vec3 above = {.z = 1.0F};
-    const Player player = Player::current();
-    vehicle.setPosition(alongGround(player.position(), player.forward().horizontal() * distance) + above);
-    vehicle.putOnGround();
 }
 
 /* --- The people in them ---------------------------------------------------------------------- */
@@ -298,7 +291,7 @@ constexpr Item items[] = {
         .onConfirm([] { pick.each(withVehicle<doTrick>); })
         .needs(moveNeeds)
         .about("Cross lets the vehicle do it"),
-    act<bring>("Teleport to me", needs<needed, natives::entitySetPosition, natives::vehicleOnGround>),
+    act<bringVehicle>("Teleport to me", needs<needed, bringVehicleNeeds>),
     act<setOnWheels>("Set on its wheels", needs<needed, natives::vehicleOnGround>),
     Section("Destroy"),
     act<explode>("Explode", needs<needed, natives::vehicleExplode>),

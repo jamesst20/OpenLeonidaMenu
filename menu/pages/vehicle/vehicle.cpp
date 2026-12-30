@@ -1,5 +1,6 @@
 #include "vehicle/vehicle.hpp"
 
+#include "common/bring_vehicle.hpp"
 #include "vehicle/customize.hpp"
 #include "vehicle/disguise.hpp"
 #include "vehicle/engine_sound.hpp"
@@ -73,8 +74,8 @@ constexpr Item personalVehicleItems[] = {
         .needs(needs<personalNeeds>)
         .about("Marks your vehicle on the map, so that you can bring it to you"),
     Action("Bring my personal vehicle", personal::bring)
-        .needs(needs<personalNeeds, natives::entityMove, natives::vehicleOnGround>)
-        .about("Puts it 5 m in front of you; when it is gone, also after a restart, you get the same one anew"),
+        .needs(needs<personalNeeds, bringVehicleNeeds>)
+        .about("Puts it on a free place near you; when it is gone, you get the same one anew"),
     Action("Forget my personal vehicle", personal::forget)
         .needs(needs<personalNeeds>)
         .about("Removes the mark; the vehicle stays where it is"),
