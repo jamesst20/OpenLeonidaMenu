@@ -73,7 +73,7 @@ TEST(marksSpawnedPeopleOnTheMap) {
     start();
     Add::result = number;
     CHECK(rows::choose("Objects & effects"));
-    CHECK(rows::choose("Show spawned things on the map"));
+    CHECK(rows::choose("Show what I added on the map"));
     test::frames(aSecond);
     CHECK_EQUAL(Add::count, 0);
     CHECK(rows::choose("Animals"));
@@ -85,7 +85,7 @@ TEST(marksSpawnedPeopleOnTheMap) {
     CHECK_EQUAL(Move::args[0].u, number);
 
     test::press(buttons::circle);
-    CHECK(rows::choose("Show spawned things on the map"));
+    CHECK(rows::choose("Show what I added on the map"));
     test::frame();
     CHECK_EQUAL(removals, 1);
     CHECK_EQUAL(lastRemoved, number);

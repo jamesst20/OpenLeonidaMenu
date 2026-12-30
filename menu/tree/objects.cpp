@@ -19,12 +19,12 @@ Page particlesPage = {.title = "Particles"};
 
 constexpr Part objectsParts[] = {
     spawnObjectRows,
-    Submenu("Objects near me", nearbyObjectsPage),
-    Submenu("Copy an object from here", aroundPage)
-        .about("Shows what stands within 40 m; go there, copy it or delete it"),
-    Submenu("What I look at", inspectorPage),
-    Submenu("Particles", particlesPage),
-    Section("What I spawned"),
+    Submenu("Objects near me", nearbyObjectsPage).about("Move them, freeze them, blow them up and more"),
+    Submenu("Copy or remove objects", aroundPage)
+        .about("Lists what stands within 40 m; go there, copy it or remove it"),
+    Submenu("What I look at", inspectorPage).about("Tells what it is, and lets you copy, freeze or remove it"),
+    Submenu("Particles", particlesPage).about("Fire, smoke, sparks and other effects on you or your vehicle"),
+    Section("What I added"),
     spawnedThingRows,
 };
 
