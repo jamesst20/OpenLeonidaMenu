@@ -7,7 +7,7 @@
 #include "rows.hpp"
 
 #include "vehicle/crowd.hpp"
-#include "vehicle/personal.hpp"
+#include "vehicle/garage.hpp"
 #include "vehicle/plate.hpp"
 
 /* The license plate, the personal vehicle and driving through others. */
@@ -42,7 +42,7 @@ void openMenuInCar() {
     PedVehicle::result = Cars::handle(0).lo;
     Keep::use();
     fake::MainScript::use();
-    test::putRest(needs<personalNeeds, noContactNeeds>);
+    test::putRest(needs<keptVehicleNeeds, Vehicle::partNeeds, noContactNeeds>);
     test::openMenu();
     CHECK(rows::choose("Vehicles"));
 }
@@ -131,23 +131,12 @@ TEST(writesWhatThePlayerTypes) {
     CHECK(test::game.saved.find("own_plate=VICE\n") != std::string::npos);
 }
 
-TEST(marksThePersonalVehicle) {
+/* One that the game tells nothing about would be an empty place in the list. */
+TEST(doesNotKeepAVehicleWithoutAModel) {
     openMenuInCar();
-    AddMark::result = 7;
-    CHECK(rows::choose("Make this my personal vehicle"));
-    CHECK_EQUAL(AddMark::args[1].u, Cars::handle(0).lo);
-    CHECK_EQUAL(RemoveMark::count, 0);
-    CHECK_EQUAL(Keep::args[0].u, Cars::handle(0).lo);
-
-    const int32_t before = Keep::count;
-    test::frames(60);
-    CHECK(Keep::count > before); /* the game may have taken it back */
-
-    CHECK(rows::choose("Forget my personal vehicle"));
-    CHECK_EQUAL(RemoveMark::count, 1);
-    const int32_t after = Keep::count;
-    test::frames(60);
-    CHECK_EQUAL(Keep::count, after);
+    CHECK(rows::choose("Keep the vehicle I have now"));
+    CHECK_EQUAL(test::game.message, "This vehicle cannot be kept.");
+    CHECK(!isSavedVehicle(Vehicle(Cars::handle(0))));
 }
 
 TEST(endsDrivingThroughOthersFromAnEarlierStart) {
