@@ -6,6 +6,7 @@
 #include "vehicle/garage.hpp"
 #include "vehicle/handling.hpp"
 #include "vehicle/heavy_car.hpp"
+#include "vehicle/manual_gears.hpp"
 #include "vehicle/owned.hpp"
 #include "vehicle/soft_body.hpp"
 #include "vehicle/vehicle.hpp"
@@ -78,6 +79,7 @@ Page fixPage = {.title = "Fix & clean"};
 
 constexpr Part helpParts[] = {
     drivingHelpRows,
+    manualGearsRows,
     Section("Speedometer"),
     speedometerRows,
 };

@@ -44,6 +44,7 @@
 #include "vehicle/handling.hpp"
 #include "vehicle/heavy_car.hpp"
 #include "vehicle/keep_vehicle.hpp"
+#include "vehicle/manual_gears.hpp"
 #include "vehicle/owned.hpp"
 #include "vehicle/plate.hpp"
 #include "vehicle/soft_body.hpp"
@@ -128,6 +129,7 @@ const Feature *const features[] = {
     &extrasFeature,
     &tyreSmokeFeature,
     &drivingFeature,
+    &manualGearsFeature, /* after the flying, which it leaves alone */
     &ufoFeature,
     &customizeFeature,
     &disguiseFeature,
