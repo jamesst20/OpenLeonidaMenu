@@ -49,7 +49,9 @@ class NearbyPick {
 
     ol::EntityKind kind_;
     ol::Entity one_;
-    Entities around_; /* while the page is open */
+    Entities around_;     /* while the page is open */
+    bool wasAll_ = false; /* when they were found, like the next one */
+    int32_t radius_ = 0;
 };
 
 // NOLINTBEGIN(readability-redundant-parentheses): a false alarm about items in templates
@@ -73,11 +75,12 @@ inline constexpr auto needed = ol::listOf<ol::nearbyNeeds, arrowNeeds, menu::add
 template <NearbyPick &pick>
 inline constexpr ol::Item who = ol::Info("Marked", [](ol::TextWriter &out) { pick.write(out); })
                                     .shownWhile(isAll)
-                                    .about("The arrows in the world show you who or what it is");
+                                    .about("The arrows show you who or what; people on your side are left out");
 
-inline constexpr ol::Item amountItem = ol::Choice("Use on", amount, amountNames)
-                                           .needs(ol::needs<needed>)
-                                           .about("Whether the rows below work on one of them or on all");
+inline constexpr ol::Item amountItem =
+    ol::Choice("Use on", amount, amountNames)
+        .needs(ol::needs<needed>)
+        .about("The marked one or all; people on your side, such as bodyguards, are left out of all");
 
 template <NearbyPick &pick> void openList(const ol::Page &page);
 
