@@ -258,6 +258,72 @@ void walk(const Player &player) {
 
 /* --- Smash ----------------------------------------------------------------------------------- */
 
+/* Everything that the smash throws away from the player. */
+class Shockwave {
+  public:
+    void start(const Vec3 &center) {
+        center_ = center;
+        framesLeft_ = flyFrames;
+        thrown_.clear();
+        eachNear(EntityKind::Vehicle, radius, add);
+        eachNear(EntityKind::Person, radius, add);
+        for (const Thrown &each : thrown_) {
+            if (each.entity.kind() == EntityKind::Person) {
+                constexpr float before = 0.6F; /* metres; straight below them it would throw them up */
+                knockOverAt(each.entity.position() - (awayFrom(center, each.entity) * before));
+            } else {
+                each.entity.wake();
+            }
+        }
+    }
+
+    /* For some frames, as the fall that starts in the first one slows them down. */
+    void update() {
+        if (framesLeft_ == 0) {
+            return;
+        }
+        framesLeft_--;
+        for (const Thrown &each : thrown_) {
+            if (each.entity) {
+                each.entity.setVelocity(each.velocity);
+            }
+        }
+    }
+
+    [[nodiscard]] bool isRunning() const { return framesLeft_ > 0; }
+
+  private:
+    struct Thrown {
+        Entity entity;
+        Vec3 velocity;
+    };
+
+    static constexpr float radius = 25.0F; /* metres */
+    static constexpr uint32_t flyFrames = 4;
+
+    static Vec3 awayFrom(const Vec3 &center, const Entity &entity) {
+        return (entity.position() - center).horizontal().normalized();
+    }
+
+    static void add(const Entity &entity) {
+        constexpr float strongest = 24.0F; /* metres per second, right next to the player */
+        constexpr float weakest = 8.0F;    /* at the edge */
+        constexpr float upwards = 0.5F;
+        if (entity.asPerson().vehicle()) {
+            return; /* they fly with it */
+        }
+        const float share = entity.distanceTo(center_) / radius;
+        const float speed = strongest - ((strongest - weakest) * (share < 1.0F ? share : 1.0F));
+        Vec3 velocity = awayFrom(center_, entity) * speed;
+        velocity.z = speed * upwards;
+        thrown_.add({.entity = entity, .velocity = velocity});
+    }
+
+    static inline Vec3 center_;
+    static inline FixedList<Thrown, 48> thrown_;
+    uint32_t framesLeft_ = 0;
+};
+
 /* Lifts the player up and slams them down, which throws everything around away. */
 class Smash {
   public:
@@ -265,25 +331,38 @@ class Smash {
         const Player player = Player::current();
         if (player.vehicle()) {
             showProblem("Get out of the vehicle first.");
-        } else if (step_ == Step::None) {
+        } else if (!isRunning()) {
+            player_ = player;
             player.setFrozen(true);
             lifted_ = 0.0F;
             step_ = Step::Lift;
         }
     }
 
-    [[nodiscard]] bool isRunning() const { return step_ != Step::None; }
+    [[nodiscard]] bool isRunning() const { return step_ != Step::None || shockwave_.isRunning(); }
 
     void update(const Player &player) {
+        shockwave_.update();
+        if (step_ == Step::None) {
+            return;
+        }
+        if (player != player_ || !player.isAlive()) {
+            player_.setFrozen(false);
+            step_ = Step::None;
+            return;
+        }
+        bracePlayer();
         if (step_ == Step::Lift) {
             lift(player);
         } else if (step_ == Step::Slam) {
             slam(player);
+        } else {
+            stand();
         }
     }
 
   private:
-    enum class Step : uint8_t { None, Lift, Slam };
+    enum class Step : uint8_t { None, Lift, Slam, Stand };
 
     void lift(const Player &player) {
         constexpr float height = 12.0F; /* metres */
@@ -297,36 +376,61 @@ class Smash {
 
     void slam(const Player &player) {
         constexpr float speed = 60.0F;
-        constexpr float radius = 25.0F;
-        if (player.moveBy({.z = -speed * frameSeconds()})) {
+        const float distance = speed * frameSeconds();
+        Vec3 place = player.position();
+        float floor = 0.0F;
+        if (!findFloor(player, distance + feet, floor)) {
+            place.z -= distance;
+            player.setPosition(place);
             return;
         }
-        step_ = Step::None;
+        step_ = Step::Stand;
+        standing_ = 0.0F;
+        place.z = floor + feet;
+        player.setPosition(place);
         player.setFrozen(false);
         player.setVelocity({});
-        crater_ = player.position();
-        eachNear(EntityKind::Vehicle, radius, throwAway);
-        eachNear(EntityKind::Person, radius, knockOver);
+        place.z = floor;
+        showImpact(place);
+        shockwave_.start(player.position());
     }
 
-    static void throwAway(const Entity &vehicle) {
-        constexpr float speed = 14.0F;
-        constexpr Vec3 upwards = {.z = speed / 2.0F};
-        const Vec3 away = (vehicle.position() - crater_).horizontal().normalized();
-        vehicle.setVelocity((away * speed) + upwards);
-    }
-
-    /* Not too close, or the player falls too. */
-    static void knockOver(const Entity &person) {
-        constexpr float nearest = 3.0F;
-        if (person.distanceTo(crater_) > nearest) {
-            knockOverAt(person.position());
+    /* Until the game has ended the fall. */
+    void stand() {
+        constexpr float seconds = 1.0F;
+        standing_ += frameSeconds();
+        if (standing_ >= seconds) {
+            step_ = Step::None;
         }
     }
 
-    static inline Vec3 crater_;
+    /* What stops them within this distance: the ground, a roof or the water. */
+    static bool findFloor(const Player &player, float reach, float &floor) {
+        const Vec3 from = player.position();
+        const Vec3 to = from - Vec3{.z = reach};
+        RayEnd end;
+        if (!castRay(from, to, RayKind::Solid, player, end)) {
+            floor = from.z - feet; /* nobody knows, so they stop here */
+            return true;
+        }
+        const bool isWater = surfaceBelow(from, floor) && floor >= to.z && floor <= from.z;
+        if (end.hit && (!isWater || end.position.z > floor)) {
+            floor = end.position.z;
+        }
+        return end.hit || isWater;
+    }
+
+    /* An explosion that hurts nobody, a little above the ground so that all of it shows. */
+    static void showImpact(const Vec3 &floor) {
+        constexpr Vec3 up = {.z = 0.3F};
+        explodeByNobodyAt(floor + up, ExplosionKind::Grenade, 0.0F);
+    }
+
+    Player player_;
+    Shockwave shockwave_;
     Step step_ = Step::None;
     float lifted_ = 0.0F;
+    float standing_ = 0.0F; /* seconds */
 };
 
 Smash smash;
@@ -484,7 +588,8 @@ constexpr Item walkOnWaterItems[] = {
 
 constexpr Item floatingCarItems[] = {
     Action("Smash", [] { smash.start(); })
-        .needs(needs<Entity::moveNeeds, nearbyNeeds, natives::entityFreeze, natives::explosion>)
+        .needs(needs<Entity::moveNeeds, Entity::velocityNeeds, Entity::wakeNeeds, nearbyNeeds, braceNeeds,
+                     natives::entityFreeze, natives::explosion, natives::surfaceHeight>)
         .about("You rise, crash down and throw away everything within 25 m; on foot only"),
     Toggle("Vehicles float around me", psychokinesis)
         .foundBy("psychokinesis cars")
