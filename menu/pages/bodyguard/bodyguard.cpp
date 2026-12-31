@@ -41,9 +41,8 @@ bool holdFire;
 int32_t chaseDistance;
 int32_t formation;
 int32_t spacing;
-const CatalogEntry *model; /* of new guards, or nullptr for one of the main characters */
+const CatalogEntry *model; /* of new guards, or nullptr for a random one each time */
 uint32_t savedModel[2];
-bool randomModels;
 bool randomOutfits;
 int32_t chosen; /* the guard to delete, from 1 */
 
@@ -84,10 +83,7 @@ void appeared(const Person &guard) {
 
 uint64_t nextModel() {
     constexpr int32_t armedGroups = 3; /* the police, emergency services and gangs */
-    if (randomModels) {
-        return randomModel(peopleGroups[peopleGroup::police + randomBelow(armedGroups)]);
-    }
-    return model ? model->id : randomModel(peopleGroups[0]);
+    return model ? model->id : randomModel(peopleGroups[peopleGroup::police + randomBelow(armedGroups)]);
 }
 
 void spawnNext() {
@@ -436,7 +432,6 @@ const Setting settings[] = {
     {"guard_spacing", spacing, spacingRange},
     {"guard_targets", targets, targetNames, 0},
     {"guard_model", savedModel},
-    {"guard_random_model", randomModels, false},
     {"guard_random_outfit", randomOutfits, false},
 };
 
@@ -444,21 +439,30 @@ void chooseModel(const CatalogEntry &entry) {
     lastModels.add(entry);
     model = &entry;
     putModel(savedModel, 0, entry.id);
-    randomModels = false;
     showHelp(Name{personName(entry.id)});
 }
 
+void chooseRandomModel() {
+    model = nullptr;
+    putModel(savedModel, 0, 0);
+    showHelp("Random");
+}
+
 void writeModel(TextWriter &out) {
-    out.append(model && !randomModels ? RowText(Name{personName(model->id)}) : "Random");
+    out.append(model ? RowText(Name{personName(model->id)}) : "Random");
 }
 
 extern Page modelPage;
 
 void openModels(const Page & /*page*/) {
+    static constexpr Item random = Action("Random", chooseRandomModel)
+                                       .foundBy("everyone different")
+                                       .about("Each new guard is somebody else: police, emergency services or gangs");
     static Catalog models;
     models = {
         .groups = peopleGroups,
         .choose = chooseModel,
+        .above = &random,
         .areNames = true,
         .lastUsed = &lastModels,
         .gameNameOf = guideNameOf,
@@ -489,11 +493,7 @@ constexpr Item spawnGuardItems[] = {
     Number("How many", amount, amountRange).about("How many come when you press Get bodyguards"),
     Submenu("Who they are", modelPage)
         .shows(writeModel)
-        .disabledWhile(randomModels, "Turn off \"Everyone different\" first")
-        .about("The character that new guards are; not while the row below is on"),
-    Toggle("Everyone different", randomModels)
-        .foundBy("random model")
-        .about("New guards are random: police, emergency services and gangs"),
+        .about("The character that new guards are, or a random one each time"),
     Toggle("Random clothes", randomOutfits)
         .needs(needs<outfitNeeds>)
         .about("New guards wear any of the everyday clothes of their character"),
