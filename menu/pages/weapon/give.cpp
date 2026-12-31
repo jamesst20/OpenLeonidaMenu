@@ -17,15 +17,20 @@ class WeaponGiver {
         isForGround_ = true;
     }
 
-    void start(List<const Weapon> weapons) {
+    /* The ones to keep are not put away to make room. */
+    void start(List<const Weapon> weapons, List<const Weapon> keep = {}) {
         reset();
+        kept_.clear();
+        for (const Weapon weapon : keep) {
+            kept_.add(weapon);
+        }
         for (const Weapon weapon : weapons) {
             queue_.add(weapon);
         }
     }
 
-    void start(const WeaponVariant &variant) {
-        start({&variant.weapon, 1});
+    void start(const WeaponVariant &variant, List<const Weapon> keep) {
+        start({&variant.weapon, 1}, keep);
         variant_ = variant;
     }
 
@@ -163,7 +168,7 @@ class WeaponGiver {
         const Weapon held = inventory().currentWeapon();
         const CarriedWeapon *best = nullptr;
         for (const CarriedWeapon &weapon : carried) {
-            if (roomOf(weapon.weapon) != room) {
+            if (roomOf(weapon.weapon) != room || kept_.has(weapon.weapon)) {
                 continue;
             }
             const bool isBetter = !best || (weapon.isOwned != best->isOwned ? best->isOwned : best->weapon == held);
@@ -175,6 +180,7 @@ class WeaponGiver {
     }
 
     FixedList<Weapon, 64> queue_;
+    FixedList<Weapon, 64> kept_;
     Weapon expected_ = Weapon::None; /* the one to take in the hands once it arrives */
     WeaponVariant variant_;          /* or none for an ordinary one */
     uint32_t askedAt_ = 0;
@@ -252,11 +258,11 @@ void giveMissingWeapons(List<const Weapon> weapons) {
             missing.add(weapons[i]);
         }
     }
-    giver.start(missing);
+    giver.start(missing, weapons);
 }
 
-void giveWeapon(const WeaponVariant &variant) {
-    giver.start(variant);
+void giveWeapon(const WeaponVariant &variant, List<const Weapon> keep) {
+    giver.start(variant, keep);
 }
 
 bool isGivingWeapons() {
