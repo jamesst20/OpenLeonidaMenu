@@ -29,7 +29,8 @@ VehicleModel firstOf(VehicleKind kind) {
 }
 
 void putRest() {
-    test::putRest(needs<vehicleSwapNeeds, natives::vehicleHasTrailer, natives::vehicleKeepEngine, keptVehicleNeeds>);
+    test::putRest(needs<vehicleSwapNeeds, natives::vehicleHasTrailer, natives::vehicleKeepEngine, savedVehicleNeeds,
+                        Vehicle::partNeeds>);
 }
 
 /* The player in a car, with the page about new ones open. */
@@ -318,14 +319,15 @@ TEST(changesNothingWhenTheOldOneCannotStayAnywhere) {
     CHECK(Street::isGone(after));
 }
 
-TEST(thePersonalVehicleStaysBehind) {
+TEST(aSavedVehicleStaysBehind) {
     const Vehicle old = driveA(VehicleKind::Sedan, fast);
     test::put(
         natives::lastVehicle, +[](NativeContext *context) {
             const Handle first = Street::person(0).handle();
             std::memcpy(context->result, &first, sizeof first);
         });
-    keepVehicleNow();
+    CHECK(rows::choose("Keep this vehicle"));
+    CHECK(rows::choose("All vehicles"));
     pick(VehicleKind::Coupe);
     wait();
     CHECK(Road::isThere(old));
