@@ -63,13 +63,17 @@ void forget() {
     seated = {};
 }
 
+void release() {
+    if (seated) {
+        seated.setStaysInSeat(false);
+    }
+    seated = {};
+}
+
 /* Else they could not take the wheel later, which the player would notice after a change to them. */
 void update() {
     if (seated.handle() && (!seated.vehicle() || seated == Player::current())) {
-        if (seated) {
-            seated.setStaysInSeat(false);
-        }
-        seated = {};
+        release();
     }
 }
 

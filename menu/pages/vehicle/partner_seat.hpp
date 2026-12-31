@@ -19,6 +19,9 @@ bool isIn(const ol::Vehicle &vehicle);
 void forget();
 void update();
 
+/* Lets them take the wheel again. */
+void release();
+
 inline constexpr auto needed =
     ol::listOf<menu::natives::partnerPed, menu::natives::pedSeat, ol::Person::enterNeeds, ol::Vehicle::seatNeeds,
                ol::natives::pedVehicle, ol::natives::entityHealth, ol::natives::entityPosition>;
