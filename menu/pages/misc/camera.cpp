@@ -1,4 +1,5 @@
 #include "common/standstill.hpp"
+#include "misc/idle_camera.hpp"
 #include "misc/misc.hpp"
 
 using namespace ol;
@@ -133,7 +134,7 @@ class ViewChanger {
             open(wanted);
         }
         if (shown_ != View::None) {
-            stayAwake();
+            holdIdleCamera();
         }
         if (shown_ == View::Free) {
             fly();
@@ -184,19 +185,6 @@ class ViewChanger {
             zoom_ = 0.0F;
         }
         camera_.show();
-    }
-
-    /* The game shows its own idle camera when nobody touches the controller for half a minute. */
-    void stayAwake() const {
-        constexpr uint32_t every = 300; /* frames */
-        constexpr int8_t some = 60;
-        const bool isAbove = shown_ == View::TopDown; /* which would turn with it */
-        const Stick aBit = isAbove ? Stick{.y = some} : Stick{.x = some};
-        const Stick back = isAbove ? Stick{.y = -some} : Stick{.x = -some};
-        const uint32_t frame = frameNumber() % every;
-        if (frame < 2) {
-            pretendRightStick(frame == 0 ? aBit : back);
-        }
     }
 
     void close() {

@@ -5,6 +5,7 @@
 #include "rows.hpp"
 
 #include "common/standstill.hpp"
+#include "misc/idle_camera.hpp"
 #include "misc/misc.hpp"
 
 #include "ol/ol.hpp"
@@ -266,18 +267,51 @@ TEST(theViewFromAboveTurnsWithTheCameraOfTheGame) {
     test::frame();
 }
 
-TEST(theViewFromAboveDoesNotTurnByItself) {
-    openViews();
-    CHECK(rows::choose("Top-down camera"));
-    bool isAwake = false;
-    for (int32_t i = 0; i < 600; i++) {
-        test::frame();
-        CHECK_EQUAL(test::game.seenStick.x, 0);
-        isAwake = isAwake || test::game.seenStick.y != 0;
+/* The byte that lets the game show its idle camera. */
+struct IdleCamera {
+    static inline uint8_t isAllowed;
+
+    static void use() {
+        isAllowed = 1;
+        test::put(menu::addresses::idleCameraAllowed, &isAllowed);
     }
-    CHECK(isAwake); /* or the game shows its idle camera */
-    CHECK(rows::choose("Top-down camera"));
-    test::frame();
+};
+
+TEST(noIdleCameraWhileTheSwitchIsOn) {
+    test::start();
+    IdleCamera::use();
+    test::frames(2);
+    CHECK_EQUAL(IdleCamera::isAllowed, 1);
+    noIdleCamera = true;
+    test::frames(2);
+    CHECK_EQUAL(IdleCamera::isAllowed, 0);
+    noIdleCamera = false;
+    test::frames(2);
+    CHECK_EQUAL(IdleCamera::isAllowed, 1);
+}
+
+TEST(theIdleCameraComesBackAfterAReload) {
+    test::start();
+    IdleCamera::use();
+    IdleCamera::isAllowed = 0; /* the build before this one left it off */
+    test::frames(2);
+    CHECK_EQUAL(IdleCamera::isAllowed, 1);
+}
+
+TEST(noIdleCameraInTheOtherViews) {
+    for (const char *view : {"Free camera", "Top-down camera"}) {
+        openViews();
+        IdleCamera::use();
+        CHECK(rows::choose(view));
+        for (int32_t i = 0; i < 600; i++) {
+            test::frame();
+            CHECK_EQUAL(test::game.seenStick.x, 0); /* and the view does not turn by itself */
+        }
+        CHECK_EQUAL(IdleCamera::isAllowed, 0);
+        CHECK(rows::choose(view));
+        test::frames(2);
+        CHECK_EQUAL(IdleCamera::isAllowed, 1);
+    }
 }
 
 TEST(saysWhenTheGameGivesNoCamera) {
