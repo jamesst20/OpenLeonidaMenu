@@ -46,6 +46,10 @@ bool isAnyoneListening() {
 
 } // namespace
 
+bool isInMission() {
+    return static_cast<bool>(ScriptData::find(scriptNameOf("QuitInstancedMission")));
+}
+
 const char *MissionControl::reasonAgainst(MissionCommand command) const {
     return reasons_[static_cast<int32_t>(command)];
 }

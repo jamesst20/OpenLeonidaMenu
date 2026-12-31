@@ -2095,7 +2095,7 @@ letters = "chinese"
 
 # Main Menu > Clothes & looks > Be somebody else
 "Choose a character" = "选择角色"
-"Play as other people or animals; your own body may stay where it is" = "扮演其他人或动物；你自己的身体可以留在原地"
+"Play as other people or animals. As an animal you cannot start missions" = "扮演其他人物或动物。扮演动物时无法开始任务"
 "Favourite characters" = "收藏的角色"
 "Those you added with the last row of this list" = "你用这个列表最后一个选项添加的角色"
 "Random character" = "随机角色"
@@ -2104,8 +2104,10 @@ letters = "chinese"
 "Also gives back the clothes from before, and stops a body that still loads" = "也会换回之前的衣服，并停止仍在加载的身体"
 "Add or remove as favourite" = "添加或移除收藏"
 "The character that you are now" = "你当前扮演的角色"
+"Play missions as them" = "以该角色做任务"
+"The game makes your character anew as whoever you choose, so that missions start" = "游戏会按你选择的人物重新生成你的角色，这样任务就能开始"
 "Swap the whole body" = "换掉整个身体"
-"Your own body stays behind. Switch it off before a mission or to change between Jason and Lucia" = "你自己的身体会留在原地。做任务前或切换 Jason 和 Lucia 前请关闭"
+"Everybody has their own real body, also those whose looks fit yours" = "每个角色都用自己真正的身体，外观适合你的角色也一样"
 "Keep my weapons in a new body" = "换身体后保留武器"
 "Gives back the weapons that a new body does not have" = "归还新身体没有的武器"
 "Stay this character after death" = "死后仍是这个角色"
@@ -3694,6 +3696,14 @@ letters = "chinese"
 "Hip width" = "髋部宽度"
 "Butt size" = "臀部大小"
 
+# In menu/pages/self/character_remake.cpp
+"Wait until your character is made." = "请等待你的角色生成完成。"
+"The game is not as expected. Nothing was changed." = "游戏状态与预期不符，未做任何更改。"
+"You cannot leave your body now. Nothing was changed." = "你现在无法离开自己的身体，未做任何更改。"
+"Your clothes did not stay on. Choose \"Reset my outfit\"." = "衣服没有穿上，请选择“重置我的套装”。"
+"Your character was not made. Load a save." = "你的角色没有生成，请读取存档。"
+"The game did not make your character anew." = "游戏没有重新生成你的角色。"
+
 # In menu/pages/self/condition.cpp
 "You do not burn while god mode is on." = "无敌模式开启时你不会着火。"
 
@@ -3762,6 +3772,9 @@ letters = "chinese"
 
 # In menu/pages/self/shelf.cpp
 "Cross takes it off again" = "再按 X 键脱下"
+
+# In menu/pages/self/story_role.cpp
+"Finish or quit the mission first." = "请先完成或退出任务。"
 
 # In menu/pages/self/wardrobe.cpp
 "Hair styles" = "发型"
