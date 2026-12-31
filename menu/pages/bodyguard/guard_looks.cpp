@@ -1,5 +1,4 @@
 #include "bodyguard/bodyguard.hpp"
-#include "common/lowest_is.hpp"
 
 #include "bodyguard/formation.hpp"
 #include "bodyguard/lookalike.hpp"
@@ -216,13 +215,26 @@ Page gunsPage = {
 
 /* --- The page -------------------------------------------------------------------------------- */
 
-constexpr IntRange guardRange = {.min = 0, .max = FormationOrders::most, .step = 1, .initial = 0};
+IntRange guardRange = {.min = 0, .max = 0, .step = 1, .initial = 0}; /* to the last one there is */
+
+void updateRange() {
+    guardRange.max = guardCount();
+    chosenGuard = clamp(chosenGuard, 0, guardRange.max);
+}
+
+void writeChosenGuard(TextWriter &out, const Item & /*item*/) {
+    if (chosenGuard == 0) {
+        out.write("All");
+    } else {
+        out.write("{1} of {2}", chosenGuard, guardRange.max);
+    }
+}
 
 constexpr Item guardLookItems[] = {
     Number("Which guard", chosenGuard, guardRange)
-        .shows(lowestIs<"All">)
+        .shows(writeChosenGuard)
         .onChange(listOutfits)
-        .about("Who the rows below are about; an arrow shows you"),
+        .about("All of them, or one: the rows below are about who has the arrow"),
     Choice("Outfit", outfits.chosen, outfits.names)
         .onConfirm(wearChosen)
         .needs(needs<outfitNeeds>)
@@ -274,6 +286,7 @@ const Feature guardLooksFeature = {
         },
     .frame =
         [] {
+            updateRange();
             const Item *const selected = selectedItem();
             if (selected && isOneOf(*selected, guardLookRows)) {
                 pointAtChosen();
