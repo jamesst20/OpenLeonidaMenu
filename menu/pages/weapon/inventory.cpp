@@ -24,6 +24,16 @@ List<uint32_t> savedPartsOf(int32_t place) {
     return {&loadoutParts[first], mostSavedParts * partNumbers};
 }
 
+Loadout savedWeapons() {
+    Loadout weapons;
+    for (const uint32_t weapon : loadout) {
+        if (infoOf(static_cast<Weapon>(weapon))) {
+            weapons.add(static_cast<Weapon>(weapon));
+        }
+    }
+    return weapons;
+}
+
 WeaponVariant variantNow(Weapon weapon, List<const WeaponVariant> variants) {
     for (const CarriedWeapon &carried : carriedWeapons()) {
         if (carried.weapon == weapon) {
@@ -153,6 +163,7 @@ void saveLoadout() {
 class Restoring {
   public:
     void start() {
+        player_ = Player::current();
         phase_ = Phase::Special;
         place_ = 0;
         hasChanged_ = false;
@@ -161,6 +172,9 @@ class Restoring {
     void stop() { phase_ = Phase::Done; }
 
     void frame() {
+        if (phase_ != Phase::Done && Player::current() != player_) {
+            stop(); /* after a load, or as another character */
+        }
         if (phase_ == Phase::Done || isGivingWeapons() || frameNumber() - lastChange_ < framesBetween) {
             return;
         }
@@ -185,7 +199,7 @@ class Restoring {
             for (const WeaponVariant &variant : variants) {
                 if (variant.id == loadoutVariants[place_] && variant.weapon == weapon &&
                     variantNow(weapon, variants).id != variant.id) {
-                    giveWeapon(variant);
+                    giveWeapon(variant, savedWeapons());
                     hasChanged_ = true;
                     place_++;
                     return;
@@ -198,16 +212,19 @@ class Restoring {
 
     void fitNext() {
         for (; place_ < mostSaved; place_++) {
-            const Gun gun = inventory().gun(static_cast<Weapon>(loadout[place_]));
-            if (loadout[place_] == 0 || loadoutVariants[place_] != 0 || !gun) {
-                continue; /* a special weapon is what it is */
+            const auto weapon = static_cast<Weapon>(loadout[place_]);
+            if (weapon == Weapon::None || loadoutVariants[place_] != 0 || !inventory().hasWeapon(weapon)) {
+                continue; /* a special weapon is what it is, and one that is only in the storage stays as it is */
             }
+            const Gun gun = inventory().gun(weapon);
             WeaponPart missing[mostSavedParts];
             int32_t count = 0;
             const List<uint32_t> saved = savedPartsOf(place_);
             for (int32_t i = 0; i < mostSavedParts; i++) {
-                const WeaponPart part = {.id = saved[i * partNumbers],
-                                         .slot = static_cast<WeaponSlot>(saved[(i * partNumbers) + 1])};
+                const WeaponPart part = {
+                    .id = saved[i * partNumbers],
+                    .slot = static_cast<WeaponSlot>(saved[(i * partNumbers) + 1]),
+                };
                 if (part && gun.partIn(part.slot) != part) {
                     missing[count++] = part;
                 }
@@ -248,6 +265,7 @@ class Restoring {
 
     static constexpr uint32_t framesBetween = 10;
 
+    Player player_;
     Phase phase_ = Phase::Done;
     int32_t place_ = 0;
     uint32_t lastChange_ = 0;
@@ -257,66 +275,14 @@ class Restoring {
 
 Restoring restoring;
 
-/*
- * The player can carry only a few guns of a size. One that is not in the loadout, such as the pistol that the game
- * gave them, would leave no room for a saved one of that size. So it goes first: to the storage when it is theirs.
- */
-Loadout wanted;
-int32_t triesToMakeRoom;
-
-bool isInTheWay(const CarriedWeapon &carried, const CarriedWeapons &all) {
-    const Room room = roomOf(carried.weapon);
-    if (room == Room::None || room == Room::Thrown) {
-        return false;
-    }
-    bool isMissingOne = false; /* a saved one of this size */
-    for (const Weapon weapon : wanted) {
-        if (weapon == carried.weapon) {
-            return false;
-        }
-        bool isCarried = false;
-        for (const CarriedWeapon &other : all) {
-            isCarried = isCarried || other.weapon == weapon;
-        }
-        isMissingOne = isMissingOne || (roomOf(weapon) == room && !isCarried);
-    }
-    return isMissingOne;
-}
-
-/* Returns whether it did so. The game needs some time for each. */
-bool putNextInTheWayAway() {
-    const CarriedWeapons carried = carriedWeapons();
-    for (const CarriedWeapon &one : carried) {
-        if (triesToMakeRoom > 0 && isInTheWay(one, carried)) {
-            triesToMakeRoom--;
-            return one.putAway();
-        }
-    }
-    return false;
-}
-
-void giveWanted() {
-    triesToMakeRoom = 0;
-    giveMissingWeapons(wanted);
-    restoring.start();
-}
-
 void restoreLoadout() {
-    constexpr int32_t mostInTheWay = 8;
-    wanted.clear();
-    for (const uint32_t weapon : loadout) {
-        if (infoOf(static_cast<Weapon>(weapon))) {
-            wanted.add(static_cast<Weapon>(weapon));
-        }
-    }
-    if (wanted.isEmpty()) {
+    const Loadout weapons = savedWeapons();
+    if (weapons.isEmpty()) {
         showProblem("Save a loadout first.");
         return;
     }
-    triesToMakeRoom = mostInTheWay;
-    if (!putNextInTheWayAway()) {
-        giveWanted();
-    }
+    giveMissingWeapons(weapons);
+    restoring.start();
 }
 
 void giveParachute() {
@@ -330,9 +296,6 @@ void frame() {
     constexpr uint32_t emptyFrames = 5; /* the game needs some time for each weapon */
     constexpr uint32_t checkFrames = 60;
     storing.update();
-    if (triesToMakeRoom > 0 && frameNumber() % emptyFrames == 0 && !putNextInTheWayAway()) {
-        giveWanted();
-    }
     if (isEmptying && frameNumber() % emptyFrames == 0) {
         isEmptying = putNextAway();
     }
@@ -371,7 +334,7 @@ constexpr Item items[] = {
         .about("Remembers your weapons with what is on them, also after a restart; replaces the last ones"),
     Action("Restore loadout", restoreLoadout)
         .needs(needs<Inventory::weaponNeeds, carriedNeeds>)
-        .about("Gives back the saved weapons with what was on them; a gun in their way goes to the storage"),
+        .about("Gives back the saved weapons with what was on them; another gun goes only if there is no room"),
 };
 
 constexpr Item parachuteItems[] = {
@@ -388,13 +351,15 @@ constexpr Item parachuteItems[] = {
 
 bool carryAllGuns;
 
-const Feature inventoryFeature = {.settings = settings,
-                                  .init =
-                                      [] {
-                                          storing.stop();
-                                          restoring.stop();
-                                      },
-                                  .frame = frame};
+const Feature inventoryFeature = {
+    .settings = settings,
+    .init =
+        [] {
+            storing.stop();
+            restoring.stop();
+        },
+    .frame = frame,
+};
 
 const Page inventoryPage = {.title = "My guns", .items = items};
 

@@ -80,6 +80,7 @@ TEST(aLoadoutBringsBackWhatWasOnAGun) {
     Range range;
     range.gun.wear({Sight, Short});
     test::putRest(needs<Inventory::weaponNeeds, carriedNeeds, natives::pedCurrentWeapon>);
+    test::put(natives::pedHasWeapon, +[](NativeContext *context) { context->result[0].u = 1; });
     test::openMenu();
     rows::choose("Weapons");
     rows::choose("My guns");
@@ -93,6 +94,23 @@ TEST(aLoadoutBringsBackWhatWasOnAGun) {
     test::frames(400);
     CHECK(range.gun.worn() == std::vector<uint32_t>({Sight, Short}));
     CHECK(range.gun.used() == std::vector<uint32_t>({Sight, Short}));
+}
+
+/* When the game does not give the gun back, the one in the storage is left alone. */
+TEST(aLoadoutDoesNotChangeAGunInTheStorage) {
+    test::start();
+    Range range;
+    range.gun.wear({Sight, Short});
+    test::putRest(needs<Inventory::weaponNeeds, carriedNeeds, natives::pedCurrentWeapon>);
+    test::openMenu();
+    rows::choose("Weapons");
+    rows::choose("My guns");
+    CHECK(rows::choose("Save loadout"));
+
+    range.gun.wear({Short});
+    CHECK(rows::choose("Restore loadout"));
+    test::frames(400);
+    CHECK(range.gun.worn() == std::vector<uint32_t>({Short}));
 }
 
 TEST(asksForAGunToEdit) {
