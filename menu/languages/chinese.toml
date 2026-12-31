@@ -437,7 +437,7 @@ letters = "chinese"
 "When I get one" = "获得载具时"
 "Sit in it at once, a random colour, and what happens to the one before" = "直接坐进去、随机颜色，以及如何处理上一辆"
 "Remove the last one I got" = "移除我获得的上一辆"
-"Not while you sit in it" = "你坐在里面时无效"
+"Not while you or your partner sit in it" = "你或搭档坐在里面时无效"
 
 # Main Menu > Vehicles > Get a vehicle > All vehicles
 "Super cars" = "超级跑车"
@@ -4140,7 +4140,7 @@ letters = "chinese"
 # In menu/pages/vehicle/spawn.cpp
 "Let go of what you pull or carry first." = "请先松开你拖曳或搬运的东西。"
 "It cannot go on from here. Stop first to get it." = "它无法从这里继续行驶。请先停下再获取。"
-"There is nothing to remove, or you are in it." = "没有可以移除的载具，或者你正坐在里面。"
+"There is nothing to remove, or you or your partner are in it." = "没有可以移除的载具，或者你或搭档正坐在里面。"
 
 # In menu/pages/vehicle/speedometer.cpp
 " mph" = " 英里/小时"
