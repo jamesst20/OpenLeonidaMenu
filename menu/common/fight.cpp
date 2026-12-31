@@ -90,6 +90,10 @@ bool fightsPlayer(const Person &person) {
     return menu::natives::pedInCombat.call<bool>(person, Player::current());
 }
 
+bool isAgainstPlayer(const Person &person) {
+    return isEnemy(person) || fightsPlayer(person);
+}
+
 void killEntity(const Entity &entity) {
     if (entity.health() <= 0) {
         return;

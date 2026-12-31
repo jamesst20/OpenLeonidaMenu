@@ -5,6 +5,7 @@
 #include "rows.hpp"
 
 #include "common/topple.hpp"
+#include "weapon/aim_targets.hpp"
 #include "weapon/no_limits.hpp"
 #include "weapon/weapon.hpp"
 
@@ -463,6 +464,21 @@ TEST(shotsFindTheTarget) {
     CHECK_EQUAL(Bullet::args[6].u, static_cast<uint64_t>(Weapon::Duke556));
     CHECK(Bullet::argument<Vec3>(0).y < ahead.y);
     CHECK(Bullet::argument<Vec3>(2).y > ahead.y);
+}
+
+TEST(enemiesAreAlsoThoseWhoFightForTheirOwnReasons) {
+    static bool isFighting;
+    isFighting = false;
+    openSilentAim();
+    test::put(menu::natives::pedInCombat, +[](NativeContext *context) { context->result[0].u = isFighting ? 1 : 0; });
+    targetRules.enemiesOnly = true;
+    Shooting::result = 1;
+    test::frame();
+    CHECK_EQUAL(Bullet::count, 0);
+    isFighting = true;
+    test::frame();
+    CHECK_EQUAL(Bullet::count, 1);
+    targetRules.enemiesOnly = false;
 }
 
 TEST(silentShotsHurtProtectedPeople) {
