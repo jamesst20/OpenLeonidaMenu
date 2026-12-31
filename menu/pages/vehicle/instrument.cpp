@@ -146,7 +146,7 @@ class Instrument {
         if (style == Style::Classic) {
             return mostTexts;
         }
-        return style == Style::Festival ? 4 : 3;
+        return style == Style::Ring ? 4 : 3;
     }
 
     bool prepare(Style style);
@@ -186,7 +186,7 @@ class Instrument {
     void drawStreet();
     void drawSpeed() const;
     void drawGear() const;
-    void drawFestival();
+    void drawRing();
     void drawClassic();
 
     gfx::Object root_;
@@ -195,7 +195,7 @@ class Instrument {
     gfx::Object pen_;  /* draws on it */
     gfx::Shape front_; /* above the texts, for Classic */
     gfx::Object frontPen_;
-    gfx::Gradient gradient_; /* for Festival */
+    gfx::Gradient gradient_; /* for Ring */
     gfx::TextShadow shadow_;
     gfx::Text texts_[mostTexts];
     int32_t made_ = 0; /* of the texts */
@@ -222,8 +222,8 @@ bool Instrument::build(Style style) {
     }
     hasFront_ =
         hasFront_ || (style == Style::Classic && front_.create(layer_) && frontPen_.openMember(front_, "graphics"));
-    hasGradient_ = hasGradient_ || (style == Style::Festival && gradient_.create());
-    return (hasFront_ || style != Style::Classic) && (hasGradient_ || style != Style::Festival);
+    hasGradient_ = hasGradient_ || (style == Style::Ring && gradient_.create());
+    return (hasFront_ || style != Style::Classic) && (hasGradient_ || style != Style::Ring);
 }
 
 bool Instrument::prepare(Style style) {
@@ -534,7 +534,7 @@ void Instrument::drawStreet() {
     }
 }
 
-/* --- Festival: an open ring that fills with colour ----------------------------------------------- */
+/* --- Ring: an open ring that fills with colour ----------------------------------------------- */
 
 /* Around the middle of the style. */
 void Instrument::addRay(const gfx::Object &pen, const Ray &ray) const {
@@ -585,7 +585,7 @@ int32_t markStep(float end, int32_t least) {
 
 constexpr int32_t thousand = 1000;
 
-void Instrument::drawFestival() {
+void Instrument::drawRing() {
     constexpr float start = -130.0F * degree;
     constexpr float sweep = 260.0F * degree;
     constexpr float middle = 250.0F;
@@ -762,8 +762,8 @@ void Instrument::render(const Reading &reading) {
     case Style::Slim:
         drawSlim();
         break;
-    case Style::Festival:
-        drawFestival();
+    case Style::Ring:
+        drawRing();
         break;
     case Style::Classic:
         drawClassic();
@@ -789,10 +789,10 @@ Colours coloursOf(Style style) {
     return looks[static_cast<int32_t>(style)].colours;
 }
 
-Colours horizonOf(Style style) {
+Colours sunsetOf(Style style) {
     constexpr uint32_t pink = 0xFF2D87;
     constexpr uint32_t amber = 0xFFB13D;
-    return {.left = pink, .right = style == Style::Festival ? amber : coloursOf(style).right};
+    return {.left = pink, .right = style == Style::Ring ? amber : coloursOf(style).right};
 }
 
 void show(const Reading &reading) {

@@ -24,8 +24,8 @@ using HasNitrous = test::Recorded<menu::natives::vehicleHasNitrous>;
 using CameraShown = test::Recorded<menu::natives::gameCameraShown>;
 using Drawing = FakeDrawing;
 
-enum Style : int32_t { Text, Street, Slim, Festival, Classic };
-constexpr Style drawn[] = {Street, Slim, Festival, Classic};
+enum Style : int32_t { Text, Street, Slim, Ring, Classic };
+constexpr Style drawn[] = {Street, Slim, Ring, Classic};
 
 constexpr uint32_t white = 0xFFFFFF;
 constexpr uint32_t red = 0xFF4B4B;  /* of Slim */
@@ -442,11 +442,11 @@ TEST(anElectricCarShowsDriveAndReverse) {
                                                          return style == Street || Drawing::shows(letter);
         };
         CHECK(shows("D") && !Drawing::shows("N") && !Drawing::shows("R"));
-        CHECK_EQUAL(Drawing::shows("0 rpm"), style == Festival);
+        CHECK_EQUAL(Drawing::shows("0 rpm"), style == Ring);
         setWay(false);
         drive(10.0F);
         CHECK(shows("R") && !Drawing::shows("D"));
-        CHECK_EQUAL(Drawing::shows("3100 rpm"), style == Festival); /* four times as many as forwards */
+        CHECK_EQUAL(Drawing::shows("3100 rpm"), style == Ring); /* four times as many as forwards */
         setWay(false, 0.0F);
         drive(0.0F);
         CHECK(shows("R")); /* until it goes forwards again */
@@ -555,14 +555,14 @@ TEST(speedometersShowTheTank) {
 
 /* A needle and a ring show the same as the blocks: only what the vehicle has. */
 TEST(roundSpeedometersShowWhatTheVehicleHas) {
-    for (const Style style : {Festival, Classic}) {
+    for (const Style style : {Ring, Classic}) {
         start(style);
         addAll();
         setRevs(6700.0F, 7300.0F);
         setGear(5);
         drive(188.5F);
         CHECK(Drawing::shows("188") && Drawing::shows("5"));
-        CHECK_EQUAL(Drawing::shows("6700 rpm"), style == Festival);
+        CHECK_EQUAL(Drawing::shows("6700 rpm"), style == Ring);
         CHECK_EQUAL(Drawing::shows("rpm x1000"), style == Classic);
         CHECK_EQUAL(Drawing::fills(blue), 1);
 
@@ -597,12 +597,12 @@ TEST(anotherStyleLeavesNothingOfTheLastOne) {
     addAll();
     test::putRest(needs<Entity::velocityNeeds>);
     test::openMenu();
-    for (const Style style : {Slim, Festival, Classic, Text, Street}) {
+    for (const Style style : {Slim, Ring, Classic, Text, Street}) {
         CHECK(rows::choose("Speedometer style"));
         test::frames(4);
         CHECK_EQUAL(Drawing::layer() != 0, style != Text);
         CHECK_EQUAL(Drawing::shows("rpm x1000"), style == Classic);
-        CHECK_EQUAL(Drawing::shows("800 rpm"), style == Festival);
+        CHECK_EQUAL(Drawing::shows("800 rpm"), style == Ring);
         CHECK_EQUAL(Drawing::fills(0xFF7A2E) > 0, style == Classic); /* the needle is on a shape of its own */
     }
 }
@@ -715,28 +715,27 @@ TEST(speedometersCanHaveTheColoursOfTheMenu) {
         addAll();
         setRevs(3000.0F);
         drive(50.0F);
-        CHECK(style == Festival || style == Classic || std::to_string(Drawing::fills(white)) != with);
+        CHECK(style == Ring || style == Classic || std::to_string(Drawing::fills(white)) != with);
     }
 }
 
 /* The end stays red with any colours. */
-TEST(horizonIsPinkAndOnlyAChoice) {
+TEST(sunsetIsPinkAndOnlyAChoice) {
     constexpr uint32_t pink = 0xFF2D87;
-    for (const bool isHorizon : {false, true}) {
+    for (const bool isSunset : {false, true}) {
         for (const Style style : drawn) {
-            start(style, isHorizon ? "speedometer=1\nspeedometer_colours=2\n" : "speedometer=1\n");
+            start(style, isSunset ? "speedometer=1\nspeedometer_colours=2\n" : "speedometer=1\n");
             addAll();
             setRevs(5700.0F);
             setGear(5);
             drive(120.0F);
             const std::vector<uint32_t> ring = Drawing::ringColours();
-            CHECK_EQUAL(ring.empty(), style != Festival);
-            if (style == Festival) {
-                CHECK(ring ==
-                      (isHorizon ? std::vector<uint32_t>{pink, 0xFFB13D} : std::vector<uint32_t>{white, white}));
+            CHECK_EQUAL(ring.empty(), style != Ring);
+            if (style == Ring) {
+                CHECK(ring == (isSunset ? std::vector<uint32_t>{pink, 0xFFB13D} : std::vector<uint32_t>{white, white}));
                 CHECK(Drawing::fills(0xFF3D3D) > 0);
             } else {
-                CHECK_EQUAL(Drawing::fills(pink) > 0, isHorizon && style != Slim); /* its line is red here */
+                CHECK_EQUAL(Drawing::fills(pink) > 0, isSunset && style != Slim); /* its line is red here */
                 CHECK(Drawing::fills(style == Street ? 0xFF3D3D : (style == Slim ? red : 0xF0352B)) > 0);
             }
         }
