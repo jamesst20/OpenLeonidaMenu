@@ -92,6 +92,9 @@ const char *reasonToStay();
 /* From another body, also when there is a reason to stay. Returns false when they are still in it, and tells why. */
 bool returnToOwnBody();
 
+/* While the player is somebody else and the game made their own body anew. */
+void replaceOwnBody(const ol::Person &person);
+
 /* Makes a whole person or animal and gives the player that body. Their own body stays where it is, as when they possess
  * somebody. Calls `before` right before the player changes over. Returns false when it does not begin, and tells why.
  */

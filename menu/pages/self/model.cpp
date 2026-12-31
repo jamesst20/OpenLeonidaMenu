@@ -7,9 +7,11 @@
 #include "common/saved_model.hpp"
 #include "self/body_shape.hpp"
 #include "self/body_sliders.hpp"
+#include "self/known_body.hpp"
 #include "self/others_dresser.hpp"
 #include "self/outfits.hpp"
 #include "self/self.hpp"
+#include "self/story_role.hpp"
 #include "self/wardrobe.hpp"
 #include "weapon/carried.hpp"
 #include "weapon/weapon.hpp"
@@ -110,16 +112,6 @@ uint64_t visibleModel() {
     return worn.model != 0 && model == ownModel && !isPlayingAsWhole() ? worn.model : model;
 }
 
-/* Of the character whose body it is, also while that wears another model or stands around. */
-uint64_t characterModel() {
-    const uint64_t model = ownBody().model();
-    return worn.model != 0 && model == worn.model ? ownModel : model;
-}
-
-bool isWearingAnother() {
-    return worn.model != 0 && worn.model != ownModel;
-}
-
 /* Whoever is in neither of the two known bodies is the other character, in their own. */
 void noticeCharacter() {
     const uint64_t model = Player::current().model();
@@ -129,42 +121,7 @@ void noticeCharacter() {
     }
 }
 
-/* Knows the own body by its parts, because the model of the player stays the same in most other bodies. */
-class OwnBody {
-  public:
-    void remember() { parts_ = partsOfPlayer(); }
-
-    /* Another body may share a few parts. */
-    [[nodiscard]] bool isWorn() const {
-        const PartList::Parts worn = partsOfPlayer();
-        int32_t same = 0;
-        for (const uint32_t part : worn) {
-            same += parts_.has(part) ? 1 : 0;
-        }
-        return same * 2 > parts_.size();
-    }
-
-    void forget() { parts_.clear(); }
-
-  private:
-    static PartList::Parts partsOfPlayer() {
-        if (!areKnown(needs<partListNeeds>)) {
-            return {};
-        }
-        const PartList list = PartList::open();
-        if (!list) {
-            return {};
-        }
-        list.copyBody(Player::current());
-        const PartList::Parts parts = list.parts();
-        list.close();
-        return parts;
-    }
-
-    PartList::Parts parts_;
-};
-
-OwnBody ownParts;
+KnownBody ownParts;
 
 /* Not as an animal. */
 bool isPlayingAsPerson() {
@@ -200,7 +157,7 @@ void wearOnOwnBody() {
     const bool isNewBody = wanted.model != visibleModel();
     if (isNewBody && visibleModel() == ownModel) {
         rememberClothes();
-        ownParts.remember();
+        ownParts.remember(Player::current());
     }
     wearer.wear(loading);
     worn = isReturning ? Look() : wanted;
@@ -241,6 +198,9 @@ void wearLoaded() {
 /* The list does not say the sex of most of the story. They share the body of Jason or Lucia, or have their own. */
 bool needsWholeBody(uint64_t model) {
     const uint64_t own = characterModel();
+    if (hasRole()) {
+        return model != visibleModel();
+    }
     const Sex sex = sexOf(model);
     const bool fits = sex != Sex::Unknown ? sex == sexOf(own) : haveSameBody(model, own);
     return model != own && (swapsBody || !fits) && areKnown(playAsWholeNeeds);
@@ -251,16 +211,24 @@ Task afterReturn; /* what waits until the player is in their own body */
 void becomeWhole(uint64_t model, void (*before)() = nullptr) {
     if (loading || dressing || isBodyLoading()) {
         showProblem("Wait for the last one to load.");
+    } else if (isRoleChanging()) {
+        showProblem("Wait until your character is made.");
     } else if (playAsWhole(model, before)) {
         afterReturn.cancel();
     }
 }
+
+void bringBack();
 
 /* The same as wear(), but in the right kind of body. */
 void playAs(uint64_t model, uint32_t variant) {
     constexpr uint32_t returnFrames = 31;
     static Look next;
     const bool isAnimal = isPlayingAsWhole() && !isPlayingAsPerson();
+    if (!isAnimal && hasRole() && model == characterModel()) {
+        bringBack();
+        return;
+    }
     if (!isAnimal && needsWholeBody(model)) {
         becomeWhole(model, [] {
             if (keepWeapons) {
@@ -296,6 +264,13 @@ void restore() {
 void bringBack() {
     constexpr uint32_t returnFrames = 31;
     afterReturn.cancel();
+    if (hasRole()) {
+        const int32_t character = characterOf(characterModel());
+        if (endRole()) {
+            chosen::put(character, {});
+        }
+        return;
+    }
     if (!isInAnotherBody()) {
         restore();
         return;
@@ -325,12 +300,30 @@ void returnFromMadeBody(uint64_t model) {
     }
 }
 
+/* The player is alive again, and died as somebody else. */
+void returnFrom(uint64_t madeAs) {
+    const bool keeps = keepAfterDeath || keepForGood;
+    if (hasRole()) {
+        if (!keeps && !reasonToKeepRole()) { /* a mission goes on with them */
+            bringBack();
+        }
+    } else if (madeAs != 0) {
+        returnFromMadeBody(madeAs);
+    } else if (isInAnotherBody()) {
+        return; /* what the own body wears can wait */
+    } else if (!keeps && isWearingAnother()) {
+        restore();
+    } else if (keeps && Player::current().model() != worn.model) {
+        wear(worn.model, worn.variant);
+    }
+}
+
 /* The game leaves the player in the other body, but may change how it looks. */
 void returnAfterDeath() {
     constexpr uint32_t settleFrames = 120;
     static uint32_t backAt;
     const Player player = Player::current();
-    if (!player || (worn.model == 0 && diedAs == 0 && !isPlayingAsPerson())) {
+    if (!player || (worn.model == 0 && diedAs == 0 && !isPlayingAsPerson() && !hasRole())) {
         hasDied = false;
         diedAs = 0;
         return;
@@ -348,17 +341,7 @@ void returnAfterDeath() {
         const uint64_t before = diedAs;
         hasDied = false;
         diedAs = 0;
-        if (before != 0) {
-            returnFromMadeBody(before);
-        } else if (isInAnotherBody()) {
-            return; /* what the own body wears can wait */
-        } else if (!keepAfterDeath && !keepForGood) {
-            if (worn.model != ownModel) {
-                restore();
-            }
-        } else if (player.model() != worn.model) {
-            wear(worn.model, worn.variant);
-        }
+        returnFrom(before);
     }
 }
 
@@ -370,6 +353,15 @@ class ModelKeeper {
         noticeBody(player);
         if (!keepForGood) {
             chosen::clear();
+            isWaiting_ = false;
+            return;
+        }
+        if (isRoleChanging()) {
+            isWaiting_ = false;
+            return;
+        }
+        if (hasRole()) {
+            chosen::put(characterOf(characterModel()), {.model = ownBody().model()});
             isWaiting_ = false;
             return;
         }
@@ -458,7 +450,7 @@ class DressKeeper {
         }
         if (isBusy()) {
             dressedAt_ = frameNumber();
-        } else if (!ownParts.isWorn()) {
+        } else if (!ownParts.isMostlyWornBy(Player::current())) {
             wasAnother_ = true;
             dressedAt_ = frameNumber();
         } else if (wasAnother_ && frameNumber() - dressedAt_ >= settleFrames) {
@@ -489,16 +481,19 @@ DressKeeper dressKeeper;
 class SwapSwitch {
   public:
     void update() {
+        if (isRoleChanging()) {
+            return; /* the player gets their own body back at its end */
+        }
         const bool isOff = wasOn_ && !swapsBody;
         wasOn_ = swapsBody;
         if (isOff) {
             cancelBody();
         }
-        isDue_ = (isDue_ || isOff) && !swapsBody && isPlayingAsPerson();
+        isDue_ = (isDue_ || isOff) && !swapsBody && (isPlayingAsPerson() || hasRole());
         if (!isDue_) {
             return;
         }
-        if (const char *const reason = reasonToStay(); !reason) {
+        if (const char *const reason = hasRole() ? reasonToKeepRole() : reasonToStay(); !reason) {
             isDue_ = false;
             bringBack();
         } else if (isOff) {
@@ -574,6 +569,9 @@ void goBack() {
 
 /* The next build of the menu does not know the player's own model and clothes. */
 bool stop() {
+    if (isRoleChanging() || hasRole()) {
+        return false;
+    }
     cancelBody();
     if (loading || afterReturn || dressing) {
         return false;
@@ -795,7 +793,7 @@ constexpr Item modelItems[] = {
         .foundBy("model ped swap")
         .shows(writeMyModel)
         .needs(modelNeeds)
-        .about("Play as other people or animals; your own body may stay where it is"),
+        .about("Play as other people or animals. As an animal you cannot start missions"),
     Submenu("Favourite characters", favouritesPage)
         .foundBy("models")
         .needs(modelNeeds)
@@ -811,9 +809,12 @@ constexpr Item modelItems[] = {
 };
 
 constexpr Item modelOptionItems[] = {
+    Toggle("Play missions as them", playsMissions)
+        .needs(storyRoleNeeds)
+        .about("The game makes your character anew as whoever you choose, so that missions start"),
     Toggle("Swap the whole body", swapsBody)
         .needs(playAsWholeNeeds)
-        .about("Your own body stays behind. Switch it off before a mission or to change between Jason and Lucia"),
+        .about("Everybody has their own real body, also those whose looks fit yours"),
     Toggle("Keep my weapons in a new body", keepWeapons)
         .needs(needs<carriedNeeds, Inventory::weaponNeeds>)
         .about("Gives back the weapons that a new body does not have"),
@@ -829,12 +830,27 @@ constexpr Item modelOptionItems[] = {
 
 } // namespace
 
+bool isWearingAnother() {
+    return worn.model != 0 && worn.model != ownModel;
+}
+
+uint64_t characterModel() {
+    const uint64_t model = storyModelOf(ownBody());
+    return worn.model != 0 && model == worn.model ? ownModel : model;
+}
+
+void forgetWornModel() {
+    worn = {};
+    ownModel = 0;
+    ownParts.forget();
+}
+
 bool hasOtherModel() {
-    return isWearingAnother() || isInAnotherBody();
+    return isWearingAnother() || isInAnotherBody() || hasRole();
 }
 
 bool isPlayerNew() {
-    return modelKeeper.isNew() && !isInAnotherBody();
+    return modelKeeper.isNew() && !isInAnotherBody() && !hasRole();
 }
 
 const Feature modelFeature = {.settings = settings, .init = reset, .frame = frame, .stop = stop};
