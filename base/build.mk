@@ -3,7 +3,10 @@
 
 .DEFAULT_GOAL := payload
 
-BUILD     := build
+# TRACE=1 or 2 builds a menu that tells what it changes in the game: base/docs/TRACE.md. It has a folder of its own, so
+# that nothing of it gets into a usual build.
+TRACE_ON  := $(filter-out 0,$(TRACE))
+BUILD     := build$(if $(TRACE_ON),-trace)
 GENERATED := $(BUILD)/generated
 PAYLOAD   := $(BUILD)/$(MENU_ID).elf
 
@@ -52,7 +55,7 @@ help:
 	@echo 'make                build the payload with debug information, $(PAYLOAD) (needs PS5_PAYLOAD_SDK)'
 	@echo 'make release        build it to give away: no debug information, named after version and commit'
 	@echo 'make deploy         send it to the console: PS5_HOST=<address>'
-	@echo 'make TRACE=1        after make clean: a build that tells what it changes in the game, see base/docs/TRACE.md'
+	@echo 'make TRACE=1        a build in build-trace/ that tells what it changes in the game, see base/docs/TRACE.md'
 	@echo 'make image          build only the part that runs inside the game'
 	@echo 'make test           run all tests; test-base, test-menu and test-docs run a part'
 	@echo 'make texts          bring menu/languages/english.toml up to date, and tell what the other languages lack'
@@ -79,7 +82,7 @@ $(VERSION_HDR): base/VERSION menu/VERSION menu/config.mk base/tools/gen_version.
 
 # Apart from the version, as few files should build again after a commit.
 $(BUILD_HDR): base/tools/gen_build.py FORCE
-	$(Q)$(PY) base/tools/gen_build.py --commit '$(COMMIT)$(if $(TRACE),-trace)' --out $@
+	$(Q)$(PY) base/tools/gen_build.py --commit '$(COMMIT)$(if $(TRACE_ON),-trace)' --out $@
 
 # --- Themes --------------------------------------------------------------------------------------
 # The folders in menu/themes/ are read by the code that reads those of players, in a tool that runs on the computer.
@@ -139,11 +142,11 @@ CORE_FLAGS := --target=x86_64-unknown-none-elf -ffreestanding -nostdinc++ -fno-b
                $(LANGUAGE) $(WARNINGS) $(PUBLIC_INC)
 
 # Tells programs that listen to the HTTP API what the menu changes in the game: base/docs/TRACE.md. Never for a release.
-ifneq ($(TRACE),)
+ifneq ($(TRACE_ON),)
 ifneq ($(filter release,$(MAKECMDGOALS)),)
 $(error A build with TRACE is not for a release: it is slower and tells the network what the player does. Leave TRACE out)
 endif
-CORE_FLAGS += -DOL_TRACE=$(TRACE)
+CORE_FLAGS += -DOL_TRACE=$(TRACE_ON)
 endif
 
 # A file with the list of sources, so that removing one builds again: $(call source_list,file,list).
@@ -157,6 +160,11 @@ endef
 FORCE:
 
 OBJ := $(patsubst %.cpp,$(BUILD)/core/%.o,$(CORE_SRC) $(MENU_SRC)) $(BUILD)/core/themes.o
+
+# The flags of the core in a file, so that other flags build every object again, also in a folder that BUILD names: a
+# core with the tracer must never be left in a build whose loader has no room for the tracer's records.
+$(eval $(call source_list,$(BUILD)/core.flags,$(CXX_CORE) $(CORE_FLAGS)))
+$(OBJ): $(BUILD)/core.flags
 
 $(BUILD)/core/themes.o: $(THEMES_SRC)
 	@mkdir -p $(dir $@)
@@ -340,6 +348,6 @@ pointers:
 	$(PY) base/tools/pointers.py "$(EBOOT)" --out base/offsets/pointers/$(GAME).json
 
 clean:
-	rm -rf $(BUILD)
+	rm -rf $(BUILD) $(if $(filter build,$(BUILD)),build-trace)
 
 -include $(OBJ:.o=.d)

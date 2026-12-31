@@ -75,6 +75,7 @@ class MenuApi {
 #if OL_TRACE >= 1
     uint64_t traceBox_ = 0;
     uint32_t traceRead_ = 0;
+    uint32_t traceMissed_ = 0;
 #endif
     uint32_t listeners_ = 0;
 };

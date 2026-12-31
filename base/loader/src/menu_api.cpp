@@ -414,9 +414,15 @@ void MenuApi::passTrace() {
         return;
     }
     const uint32_t written = process_.read<uint32_t>(traceBox_ + offsetof(TraceBox, written)).value_or(0);
+    const uint32_t missed = process_.read<uint32_t>(traceBox_ + offsetof(TraceBox, missed)).value_or(traceMissed_);
     if (listeners_ == 0) {
         traceRead_ = written;
+        traceMissed_ = missed;
         return;
+    }
+    if (missed != traceMissed_) {
+        server_->sendEvent("trace", R"({"kind":"missed","times":)" + std::to_string(missed - traceMissed_) + "}");
+        traceMissed_ = missed;
     }
     if (written - traceRead_ > TraceBox::recordCount) {
         const uint32_t lost = written - traceRead_ - TraceBox::recordCount;

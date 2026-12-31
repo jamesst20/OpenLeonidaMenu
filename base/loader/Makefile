@@ -28,12 +28,13 @@ CXXFLAGS += -DOL_HIDE_CODE
 endif
 
 # Passes on what the core changed in the game: base/docs/TRACE.md.
-ifneq ($(TRACE),)
-CXXFLAGS += -DOL_TRACE=$(TRACE)
+TRACE_ON := $(filter-out 0,$(TRACE))
+ifneq ($(TRACE_ON),)
+CXXFLAGS += -DOL_TRACE=$(TRACE_ON)
 endif
 
 # One folder of objects for each output, as the flags differ.
-OBJ_DIR := $(dir $(GENERATED))objects/$(notdir $(basename $(OUT)))$(if $(filter 1,$(HIDE_CODE)),-hidden)$(if $(TRACE),-trace)
+OBJ_DIR := $(dir $(GENERATED))objects/$(notdir $(basename $(OUT)))$(if $(filter 1,$(HIDE_CODE)),-hidden)$(if $(TRACE_ON),-trace)
 OBJ     := $(patsubst %.cpp,$(OBJ_DIR)/%.o,$(SRC))
 HEADERS := $(wildcard base/third_party/*/* base/loader/include/ol_loader/*.hpp base/core/include/core/*.hpp \
            base/include/ol/*.hpp $(GENERATED)/*.hpp)

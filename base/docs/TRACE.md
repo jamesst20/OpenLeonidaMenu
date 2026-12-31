@@ -5,10 +5,12 @@ thing that the menu changes in the game, while it happens. So a feature that doe
 computer, without a build made for that one question.
 
 ```sh
-make clean && make TRACE=1     # each write to the game's memory
-make clean && make TRACE=2     # each call of a native too
-make clean                     # before the next usual build
+make TRACE=1     # each write to the game's memory
+make TRACE=2     # each call of a native too
 ```
+
+The result is in `build-trace/`, apart from the usual build in `build/`, so neither needs `make clean` before the
+other. `TRACE=0` is a usual build.
 
 A usual build has none of this in it: no code, and no room in the shared block. **Do not give a build with `TRACE`
 away:** it is slower, and it tells everybody on the network what the player does. So `make release` stops with an error
@@ -31,7 +33,7 @@ data: {"kind":"write","frame":7200,"address":"0x1123f3d280","from":"0x1200a4c1",
 
 | Field | Meaning |
 |---|---|
-| `kind` | `write`: to the game's memory, with `memory::write`. `refused`: a write to an address that may not be written, so nothing was done. `native`: a call of one. `lost`: so many records were written faster than they could be sent |
+| `kind` | `write`: to the game's memory, with `memory::write`. `refused`: a write to an address that may not be written, so nothing was done. `native`: a call of one. `lost`: so many records were written faster than they could be sent. `missed`: so many were not written, because another thread wrote one at the same moment |
 | `frame` | The frame of the game since the menu was loaded, as in `/v1/info` |
 | `address` | Where it was written, or the routine of the native |
 | `from` | The place in the menu's code that did it. Take the address of the core from the line `map: core at` in `loader.log` away from it, and look the rest up in `build/core.sym` |
@@ -57,7 +59,7 @@ listen, so a listener that connects late still gets each thing from its first ti
 
 - Code of a menu that changes the game through a pointer of its own, without `memory::write`.
 - What a native changes inside the game. The event has what went in and what came back.
-- More than one thread at the same moment: the second one is only counted.
+- More than one thread at the same moment: the second one is only counted, and told as `missed`.
 - The reads. There are far too many of them.
 
 ## How it works

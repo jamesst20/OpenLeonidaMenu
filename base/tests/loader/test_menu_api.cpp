@@ -255,6 +255,11 @@ TEST(passesOnWhatTheMenuChangedInTheGame) {
 
     trace.written = 4 + TraceBox::recordCount + 10;
     CHECK(has(stream.received(core), "event: trace\ndata: {\"kind\":\"lost\",\"times\":10}\n\n"));
+
+    trace.missed = 3; /* another thread wrote at the same moment */
+    CHECK(has(stream.received(core), "event: trace\ndata: {\"kind\":\"missed\",\"times\":3}\n\n"));
+    trace.missed = 5;
+    CHECK(has(stream.received(core), "event: trace\ndata: {\"kind\":\"missed\",\"times\":2}\n\n"));
 }
 
 TEST(tellsTheCoreWhenNobodyListensAnyMore) {
