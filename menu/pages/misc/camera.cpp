@@ -1,3 +1,4 @@
+#include "common/standstill.hpp"
 #include "misc/misc.hpp"
 
 using namespace ol;
@@ -67,6 +68,60 @@ float tilt(int32_t stick) {
     return stick > deadZone || stick < -deadZone ? static_cast<float>(stick) / most : 0.0F;
 }
 
+/* Keeps the player where they are, with the vehicle they are in. On foot this only works while the game sees nobody
+ * push the left stick, as a frozen player can still walk. */
+class PlayerHold {
+  public:
+    /* Call it in every frame: the player may become another one, or get into a vehicle. */
+    void update(const Player &player) {
+        const Vehicle vehicle = player.vehicle();
+        freeze_.update(vehicle ? Entity() : Entity(player));
+        if (vehicle != vehicle_) {
+            letVehicleGo();
+            vehicle_ = vehicle;
+            speed_ = vehicle.velocity();
+            isOnRails_ = vehicle && isTrain(vehicle);
+        }
+        if (Player::isTeleporting()) {
+            forgetSpeed();
+        }
+        if (vehicle && !isOnRails_) {
+            standstill_.hold(vehicle);
+        }
+    }
+
+    void end() {
+        freeze_.update(Entity());
+        letVehicleGo();
+    }
+
+    /* For when the way that the vehicle went means nothing any more, such as after a teleport. */
+    void forgetSpeed() { speed_ = {}; }
+
+  private:
+    static bool isTrain(const Vehicle &vehicle) {
+        const VehicleInfo *const info = infoOf(static_cast<VehicleModel>(vehicle.model()));
+        return info && info->kind == VehicleKind::Train;
+    }
+
+    /* It goes on as fast as it was, or an aircraft would fall. */
+    void letVehicleGo() {
+        if (vehicle_ && !isOnRails_) {
+            vehicle_.setVelocity(speed_);
+        }
+        standstill_.end();
+        vehicle_ = {};
+    }
+
+    static constexpr bool always = true;
+
+    EntitySwitch freeze_{always, [](const Entity &player, bool on) { player.setFrozen(on); }};
+    Standstill standstill_;
+    Vehicle vehicle_;
+    Vec3 speed_;
+    bool isOnRails_ = false; /* the game moves these by itself */
+};
+
 /* Shows one of the views at a time. */
 class ViewChanger {
   public:
@@ -90,6 +145,9 @@ class ViewChanger {
             admire();
         }
     }
+
+    /* The player is somewhere else now. */
+    void forgetSpeed() { hold_.forgetSpeed(); }
 
     void changeHeight() const {
         if (shown_ == View::TopDown) {
@@ -124,9 +182,6 @@ class ViewChanger {
         } else if (wanted == View::Wardrobe) {
             yaw_ = freeSideOf(player);
             zoom_ = 0.0F;
-            freeze(player);
-        } else {
-            freeze(player);
         }
         camera_.show();
     }
@@ -144,21 +199,13 @@ class ViewChanger {
         }
     }
 
-    void freeze(const Player &player) {
-        player.setFrozen(true);
-        frozen_ = player;
-    }
-
     void close() {
         if (shown_ == View::None) {
             return;
         }
         camera_.destroy();
         natives::focusClear.call();
-        if (frozen_.handle()) {
-            frozen_.setFrozen(false);
-            frozen_ = {};
-        }
+        hold_.end();
         shown_ = View::None;
     }
 
@@ -167,8 +214,8 @@ class ViewChanger {
         constexpr float fast = 6.0F;
         constexpr float turnSpeed = 120.0F * degree; /* per second */
         constexpr float steepest = 85.0F * degree;
-        hideButtons(buttons::l1 | buttons::r1 | buttons::l3 | buttons::square);
-        const Input &input = padInput();
+        const Input &input = takeController();
+        hold_.update(Player::current());
         const float turn = turnSpeed * frameSeconds();
         const float upwards = tilt(input.rightStick.y) * (isInverted ? 1.0F : -1.0F);
         yaw_ = withinTurn(yaw_ - (tilt(input.rightStick.x) * turn));
@@ -187,6 +234,7 @@ class ViewChanger {
         natives::sceneFocus.call(place_, Vec3{});
         if (input.isPressed(buttons::square)) {
             freeCam = false;
+            hold_.forgetSpeed();
             close();
             Player::teleport(place_);
         }
@@ -263,7 +311,8 @@ class ViewChanger {
     void admire() {
         constexpr float faceHeight = 0.65F;          /* metres above the middle of the player */
         constexpr float turnSpeed = 150.0F * degree; /* per second */
-        const Input &input = padInput();
+        const Input &input = takeController();
+        hold_.update(Player::current());
         yaw_ = withinTurn(yaw_ + (tilt(input.rightStick.x) * turnSpeed * frameSeconds()));
         zoom_ = clamp(zoom_ - (tilt(input.rightStick.y) * frameSeconds()), 0.0F, 1.0F);
 
@@ -284,7 +333,7 @@ class ViewChanger {
     float pitch_ = 0.0F;
     float yaw_ = 0.0F;
     float zoom_ = 0.0F; /* 0 to 1 */
-    Player frozen_;
+    PlayerHold hold_;
     View shown_ = View::None;
 };
 
@@ -315,6 +364,7 @@ bool wasInPlay; /* in the last frame */
 void endAfterLoading() {
     if (!wasInPlay) {
         endViews();
+        views.forgetSpeed();
     }
     wasInPlay = false;
 }
@@ -339,7 +389,8 @@ constexpr Item cameraItems[] = {
     Toggle("Free camera", freeCam)
         .foundBy("cam noclip")
         .onChange(chooseView)
-        .needs(needs<cameraNeeds, menu::natives::cameraSetRotation, natives::sceneFocus, Player::teleportNeeds>)
+        .needs(needs<cameraNeeds, menu::natives::cameraSetRotation, natives::sceneFocus, Player::teleportNeeds,
+                     Standstill::needed>)
         .about("Left stick moves, right stick turns, R1 up, L1 down, L3 fast; Square takes you there"),
     Toggle("Top-down camera", topDown)
         .onChange(chooseView)

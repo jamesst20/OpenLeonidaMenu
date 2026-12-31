@@ -2,6 +2,7 @@
 
 #include "common/bring_vehicle.hpp"
 #include "common/lowest_is.hpp"
+#include "common/standstill.hpp"
 #include "vehicle/carry.hpp"
 #include "vehicle/crowd.hpp"
 #include "vehicle/devices.hpp"
@@ -23,32 +24,6 @@ int32_t transparency;
 void applyFreeze(const Entity &vehicle, bool on) {
     vehicle.setFrozen(on);
 }
-
-/* Holds a vehicle where it is. With a driver in it, the game's own freeze does nothing. */
-class Standstill {
-  public:
-    void update(const Entity &vehicle) {
-        constexpr float drift = 0.02F; /* metres that nobody sees */
-        constexpr float jump = 1.0F;   /* a teleport, and not the engine */
-        if (!frozen || !vehicle) {
-            vehicle_ = {};
-            return;
-        }
-        const float moved = vehicle.distanceTo(place_);
-        if (vehicle != vehicle_ || moved > jump) {
-            vehicle_ = vehicle;
-            place_ = vehicle.position();
-        } else if (moved > drift) {
-            vehicle.setPosition(place_);
-        }
-        vehicle.setVelocity({});
-        vehicle.setSpin(0.0F, 0.0F, 0.0F);
-    }
-
-  private:
-    Entity vehicle_;
-    Vec3 place_;
-};
 
 Standstill standstill;
 
@@ -111,7 +86,11 @@ void frame() {
     carWeapons::update();
     carry::update();
     isSeeThrough = transparency != 0;
-    standstill.update(vehicle);
+    if (frozen && vehicle) {
+        standstill.hold(vehicle);
+    } else {
+        standstill.end();
+    }
     for (EntitySwitch &each : switches) {
         each.update(vehicle);
     }
@@ -300,7 +279,7 @@ constexpr Item carWeaponItems[] = {
 constexpr Item troubleItems[] = {
     Toggle("Freeze vehicle", frozen)
         .foundBy("car")
-        .needs(needs<natives::entityFreeze, natives::entityMove, natives::entitySpin, Entity::velocityNeeds>)
+        .needs(needs<natives::entityFreeze, Standstill::needed>)
         .about("Your vehicle does not move until you switch this off"),
     Toggle("Vehicle on fire", burning)
         .foundBy("car burn")
