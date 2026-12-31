@@ -1015,7 +1015,7 @@ letters = "chinese"
 "Save loadout" = "保存装备方案"
 "Remembers your weapons with what is on them, also after a restart; replaces the last ones" = "记住你的武器及其配件，重启后仍有效；会替换上次保存的"
 "Restore loadout" = "恢复装备方案"
-"Gives back the saved weapons with what was on them; another gun goes only if there is no room" = "归还已保存的武器及其配件；只有空间不足时才会移走其他枪"
+"Gives back what is missing, with its parts; another gun goes only if there is no room" = "归还你缺少的武器及其配件；只有空间不足时才会移走其他枪"
 
 # Main Menu > Weapons > Aimbot
 "Helps you aim at people while you hold L2" = "按住 L2 时帮你瞄准人物"

@@ -74,13 +74,15 @@ void waitForChange() {
 
 } // namespace
 
-/* Parts that the game or a shop took off since come back with the loadout. */
+/* A gun that comes back with the loadout has what was on it. */
 TEST(aLoadoutBringsBackWhatWasOnAGun) {
     test::start();
     Range range;
     range.gun.wear({Sight, Short});
     test::putRest(needs<Inventory::weaponNeeds, carriedNeeds, natives::pedCurrentWeapon>);
-    test::put(natives::pedHasWeapon, +[](NativeContext *context) { context->result[0].u = 1; });
+    static bool hasGun;
+    hasGun = false;
+    test::put(natives::pedHasWeapon, +[](NativeContext *context) { context->result[0].u = hasGun ? 1 : 0; });
     test::openMenu();
     rows::choose("Weapons");
     rows::choose("My guns");
@@ -91,9 +93,28 @@ TEST(aLoadoutBringsBackWhatWasOnAGun) {
 
     range.gun.wear({Short});
     CHECK(rows::choose("Restore loadout"));
+    hasGun = true;
     test::frames(400);
     CHECK(range.gun.worn() == std::vector<uint32_t>({Sight, Short}));
     CHECK(range.gun.used() == std::vector<uint32_t>({Sight, Short}));
+}
+
+/* The player may have changed it since. */
+TEST(aLoadoutLeavesAGunAloneThatIsStillThere) {
+    test::start();
+    Range range;
+    range.gun.wear({Sight, Short});
+    test::putRest(needs<Inventory::weaponNeeds, carriedNeeds, natives::pedCurrentWeapon>);
+    test::put(natives::pedHasWeapon, +[](NativeContext *context) { context->result[0].u = 1; });
+    test::openMenu();
+    rows::choose("Weapons");
+    rows::choose("My guns");
+    CHECK(rows::choose("Save loadout"));
+
+    range.gun.wear({Short});
+    CHECK(rows::choose("Restore loadout"));
+    test::frames(400);
+    CHECK(range.gun.worn() == std::vector<uint32_t>({Short}));
 }
 
 /* When the game does not give the gun back, the one in the storage is left alone. */
