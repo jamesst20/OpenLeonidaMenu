@@ -26,8 +26,8 @@ bool isClean;
 bool keepsDriving;
 
 Vehicle lastSpawned;
-
-VehiclePart savedParts[mostWornParts]; /* for the vehicle that is loading */
+void (*whenArrived)(const Vehicle &vehicle); /* for the one that is loading, or nullptr */
+VehiclePart savedParts[mostWornParts];       /* for the vehicle that is loading */
 int32_t savedPartCount;
 plate::Text savedPlate;
 Task dressing;
@@ -86,10 +86,16 @@ void dress(const Vehicle &vehicle) {
     plate::writeWhenReady(vehicle, savedPlate);
 }
 
-/* Not with the partner in it, who would be gone too, and never one that the menu keeps: the player counts on it, and
- * on what is in it. */
+/* Not with the partner in it, who would be gone too, and not one that the player saved, with what is in it. */
 bool removeWithoutPartner(const Vehicle &vehicle) {
     return !partnerSeat::isIn(vehicle) && !isSavedVehicle(vehicle) && vehicle.remove();
+}
+
+void setLast(const Vehicle &vehicle) {
+    lastSpawned = vehicle;
+    if (whenArrived) {
+        whenArrived(vehicle);
+    }
 }
 
 void spawned(const Vehicle &vehicle, VehicleResult result) {
@@ -98,7 +104,7 @@ void spawned(const Vehicle &vehicle, VehicleResult result) {
         return;
     }
     const Vehicle previous = lastSpawned;
-    lastSpawned = vehicle;
+    setLast(vehicle);
     if (spawnInside) {
         const Person partner = partnerSeat::whoComesAlong();
         Player::current().enter(vehicle);
@@ -146,14 +152,10 @@ bool isToBeLeft(const Vehicle &vehicle) {
     if (isSavedVehicle(vehicle)) {
         return true;
     }
-    // NOLINTNEXTLINE(readability-use-anyofallof): there is no standard library here
-    for (const Entity &made : madeEntities()) {
-        if (made == vehicle) {
-            return false;
-        }
-    }
-    return mayBeOwned(vehicle) || !vehicle.isStreetLife();
+    return !isMadeByMenu(vehicle) && (mayBeOwned(vehicle) || !vehicle.isStreetLife());
 }
+
+constexpr const char *stillLoading = "Wait for the last vehicle to appear.";
 
 /* Why the vehicle of the player cannot be replaced now, or nullptr. */
 const char *reasonAgainst(const Vehicle &old, VehicleModel model) {
@@ -175,15 +177,15 @@ void replaced(const VehicleSwap::Order &order, const Vehicle &vehicle, VehicleSw
     if (deletePrevious && lastSpawned != order.old) {
         removeWithoutPartner(lastSpawned);
     }
-    lastSpawned = vehicle;
+    setLast(vehicle);
 }
 
-void replace(const Player &player, VehicleModel model, const VehicleVariant &look, List<const VehiclePart> parts,
+bool replace(const Player &player, VehicleModel model, const VehicleVariant &look, List<const VehiclePart> parts,
              const plate::Text &plateText) {
     const Vehicle old = player.vehicle();
     if (const char *const reason = reasonAgainst(old, model)) {
         showProblem(reason);
-        return;
+        return false;
     }
     const bool isOrdered = swap.start({
         .old = old,
@@ -198,12 +200,15 @@ void replace(const Player &player, VehicleModel model, const VehicleVariant &loo
     if (isOrdered) {
         dressing.cancel();
         wear(parts, plateText);
+    } else {
+        showProblem(stillLoading);
     }
+    return isOrdered;
 }
 
 void deleteLast() {
     if (isSavedVehicle(lastSpawned)) {
-        showProblem("That is one of your vehicles. Stop keeping it first to remove it.");
+        showProblem("It is one of your saved vehicles. Let go of it first.");
     } else if (!removeWithoutPartner(lastSpawned)) {
         showProblem("There is nothing to remove, or you or your partner are in it.");
     }
@@ -287,21 +292,35 @@ constexpr Item deleteSpawnItems[] = {
 
 } // namespace
 
-Vehicle lastSpawnedVehicle() {
-    return lastSpawned;
-}
-
-void getVehicle(VehicleModel model, const VehicleVariant &look, List<const VehiclePart> parts,
-                const plate::Text &plateText) {
-    const Player player = Player::current();
-    if (keepsDriving && spawnInside && !ufoOn && areKnown(needs<keepDrivingNeeds>) && isDriving(player)) {
-        replace(player, model, look, parts, plateText);
-    } else {
-        spawnVehicle(model, look, parts, plateText);
+bool isMadeByMenu(const Vehicle &vehicle) {
+    // NOLINTNEXTLINE(readability-use-anyofallof): there is no standard library here
+    for (const Entity &made : madeEntities()) {
+        if (made == vehicle) {
+            return true;
+        }
     }
+    return false;
 }
 
-void spawnVehicle(VehicleModel model, const VehicleVariant &look, List<const VehiclePart> parts,
+bool getVehicle(VehicleModel model, const VehicleVariant &look, List<const VehiclePart> parts,
+                const plate::Text &plateText, void (*arrived)(const Vehicle &vehicle)) {
+    const Player player = Player::current();
+    bool isOrdered = false;
+    if (keepsDriving && spawnInside && !ufoOn && areKnown(needs<keepDrivingNeeds>) && isDriving(player)) {
+        isOrdered = replace(player, model, look, parts, plateText);
+    } else {
+        isOrdered = spawnVehicle(model, look, parts, plateText);
+        if (!isOrdered) {
+            showProblem(stillLoading);
+        }
+    }
+    if (isOrdered) {
+        whenArrived = arrived;
+    }
+    return isOrdered;
+}
+
+bool spawnVehicle(VehicleModel model, const VehicleVariant &look, List<const VehiclePart> parts,
                   const plate::Text &plateText) {
     constexpr float distance = 6.0F; /* metres */
     constexpr Vec3 sky = {.z = 100.0F};
@@ -312,14 +331,16 @@ void spawnVehicle(VehicleModel model, const VehicleVariant &look, List<const Veh
         request.position += sky;
     }
     if (!requestVehicle(request, spawned)) {
-        return;
+        return false;
     }
+    whenArrived = nullptr;
     dressing.cancel();
     swap.cancel();
     wear(parts, plateText);
     if (deletePrevious) {
         removeWithoutPartner(lastSpawned);
     }
+    return true;
 }
 
 void spawnTrailer(VehicleModel model) {
@@ -345,6 +366,7 @@ const Feature spawnFeature = {
     .init =
         [] {
             lastSpawned = {};
+            whenArrived = nullptr;
             swap.forget();
             partnerSeat::forget();
         },

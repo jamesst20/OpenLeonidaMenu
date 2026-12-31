@@ -207,32 +207,6 @@ TEST(replacesThePreviousVehicle) {
     CHECK_EQUAL(deleted, Vehicles::object(spawned));
 }
 
-/* The player may have things in it. */
-TEST(leavesThePersonalVehicleWhenTheNextOneComes) {
-    using AddMark = test::Recorded<menu::natives::markAddFor>;
-    openVehicles();
-    AddMark::use();
-    FakePlate::use("CC9  91A");
-    test::putRest(needs<keptVehicleNeeds, Vehicle::partNeeds>);
-    CHECK(rows::choose("All vehicles"));
-    spawnFirst(VehicleKind::Coupe);
-    waitForVehicle(101);
-    test::put(
-        natives::lastVehicle, +[](NativeContext *context) {
-            const Handle whole = Vehicles::handle(spawned);
-            std::memcpy(context->result, &whole, sizeof whole);
-        });
-    keepVehicleNow();
-
-    test::press(buttons::cross);
-    test::frames(5);
-    CHECK_EQUAL(requests, 2);
-    CHECK_EQUAL(deleted, 0);
-    waitForVehicle(102); /* also once the player sits in the next one */
-    test::frames(100);
-    CHECK_EQUAL(deleted, 0);
-}
-
 TEST(startsAircraftInTheAir) {
     openVehicles();
     CHECK(rows::choose("When I get one"));
@@ -249,131 +223,17 @@ TEST(startsAircraftInTheAir) {
 TEST(getsASavedVehicle) {
     openVehicles("garage12=000005000001\ngarage99=000005000002\ngarage_name99=Last one\n");
     test::putRest(needs<Vehicle::partNeeds>);
-    CHECK(rows::choose("My vehicles"));
+    CHECK(rows::choose("Personal vehicles"));
+    CHECK(rows::choose("Saved vehicles"));
+    CHECK(test::shows(">1/3<")); /* two vehicles, and the row that saves one more */
     test::press(buttons::cross);
-    CHECK(rows::choose("Get a new one like it"));
     waitForVehicle(101);
     CHECK_EQUAL(requested, 0x100000005);
     test::frames(200);
     CHECK(rows::choose("Last one"));
-    CHECK(rows::choose("Get a new one like it"));
     waitForVehicle(101);
     CHECK_EQUAL(requested, 0x200000005);
     CHECK_EQUAL(requests, 2);
-}
-
-/* What the player left in it is still there. */
-TEST(aSavedVehicleOutThereComesBackItself) {
-    openVehicles("garage12=000005000001\n");
-    test::putRest(needs<Vehicle::partNeeds, bringVehicleNeeds>);
-    CHECK(rows::choose("My vehicles"));
-    test::press(buttons::cross);
-    CHECK(rows::choose("Get a new one like it"));
-    waitForVehicle(101);
-    CHECK_EQUAL(requests, 1);
-    test::frames(60);
-    CHECK(isSavedVehicle(Vehicle(Vehicles::handle(spawned))));
-
-    CHECK(rows::choose("Bring it here")); /* the same one comes */
-    test::frames(60);
-    CHECK_EQUAL(requests, 1);
-    CHECK_EQUAL(deleted, 0);
-    test::press(test::openCombo);
-    CHECK(test::game.saved.find("garage_out12=") != std::string::npos);
-}
-
-/* A menu that starts again in the same game still knows the vehicle. */
-TEST(aKeptVehicleIsKnownWhenTheMenuStartsAgain) {
-    const auto open = [](const char *settings) {
-        openVehicles(settings);
-        FakePlate::use("CC9  91A");
-        test::put(
-            natives::lastVehicle, +[](NativeContext *context) {
-                const Handle whole = Vehicles::handle(0);
-                std::memcpy(context->result, &whole, sizeof whole);
-            });
-        test::putRest(needs<keptVehicleNeeds, Vehicle::partNeeds, bringVehicleNeeds>);
-        CHECK(rows::choose("My vehicles"));
-    };
-    open(nullptr);
-    const Vehicle mine(Vehicles::handle(0));
-    CHECK(!isSavedVehicle(mine));
-    CHECK(rows::choose("Keep the vehicle I have now"));
-    CHECK(test::game.message.starts_with("Saved: "));
-    CHECK(isSavedVehicle(mine));
-    CHECK(rows::choose("Keep the vehicle I have now")); /* once more: it has one place */
-    CHECK_EQUAL(test::game.message, "The menu keeps it already. Its parts and paint are saved anew.");
-    test::press(test::openCombo);
-    const std::string saved = test::game.saved;
-    CHECK(saved.find("garage_main=1\n") != std::string::npos);
-    CHECK(saved.find("garage1=\n") != std::string::npos);
-
-    open(saved.c_str());
-    CHECK(isSavedVehicle(mine));
-    CHECK(rows::choose("Bring my main vehicle"));
-    test::frames(20);
-    CHECK_EQUAL(requests, 0); /* the same one, not a new one */
-}
-
-/* What the page of one of them does with the one out there. */
-TEST(goesToAKeptVehicleAndLetsGoOfIt) {
-    using AddMark = test::Recorded<menu::natives::markAddFor>;
-    using RemoveMark = test::Recorded<menu::natives::markRemove>;
-    using SetWaypoint = test::Recorded<menu::natives::setWaypoint>;
-    openVehicles();
-    FakePlate::use("CC9  91A");
-    AddMark::use();
-    AddMark::result = 7;
-    RemoveMark::use();
-    SetWaypoint::use();
-    fake::MainScript::use();
-    test::put(
-        natives::lastVehicle, +[](NativeContext *context) {
-            const Handle whole = Vehicles::handle(0);
-            std::memcpy(context->result, &whole, sizeof whole);
-        });
-    test::putRest(
-        needs<keptVehicleNeeds, Vehicle::partNeeds, bringVehicleNeeds, Player::teleportNeeds, natives::entityPosition>);
-    CHECK(rows::choose("My vehicles"));
-    CHECK(rows::choose("Keep the vehicle I have now"));
-    CHECK_EQUAL(AddMark::count, 1);
-    CHECK_EQUAL(AddMark::args[1].u, Vehicles::handle(0).lo);
-    test::press(buttons::padUp);
-    test::press(buttons::cross);
-    CHECK(rows::choose("Get a new one like it")); /* it is out there, so the row does nothing */
-    test::frames(5);
-    CHECK_EQUAL(requests, 0);
-    CHECK(rows::choose("Put a waypoint on it"));
-    CHECK_EQUAL(SetWaypoint::count, 1);
-    const int32_t before = Keep::count;
-    CHECK(before > 0);
-    test::press(test::openCombo);
-    test::frames(60);
-    CHECK(Keep::count > before); /* the game may have taken it back */
-    test::openMenu();
-    CHECK(rows::choose("Stop keeping it"));
-    CHECK_EQUAL(RemoveMark::count, 1);
-    CHECK(!isSavedVehicle(Vehicle(Vehicles::handle(0))));
-    CHECK(rows::choose("Get a new one like it"));
-    waitForVehicle(101);
-    test::frames(60);
-    CHECK(rows::choose("Go to it"));
-    CHECK(Player::isTeleporting());
-}
-
-TEST(theNextVehicleLeavesASavedOne) {
-    openVehicles("garage12=000005000001\n");
-    test::putRest(needs<Vehicle::partNeeds>);
-    CHECK(rows::choose("My vehicles"));
-    test::press(buttons::cross);
-    CHECK(rows::choose("Get a new one like it"));
-    waitForVehicle(101);
-    test::frames(60);
-    CHECK(rows::choose("All vehicles"));
-    spawnFirst(VehicleKind::Coupe);
-    test::frames(5);
-    CHECK_EQUAL(requests, 2);
-    CHECK_EQUAL(deleted, 0);
 }
 
 TEST(aSavedVehicleGetsItsPlateBack) {
@@ -382,9 +242,9 @@ TEST(aSavedVehicleGetsItsPlateBack) {
         FakePlate::use("CC9  91A");
         FakePlate::isThere(false);
         test::putRest(needs<Vehicle::partNeeds>);
-        CHECK(rows::choose("My vehicles"));
+        CHECK(rows::choose("Personal vehicles"));
+        CHECK(rows::choose("Saved vehicles"));
         test::press(buttons::cross);
-        CHECK(rows::choose("Get a new one like it"));
         waitForVehicle(101);
         test::frames(100);
         CHECK_EQUAL(FakePlate::kept(), "CC9  91A");
@@ -400,29 +260,43 @@ TEST(aSavedVehicleGetsItsPlateBack) {
     CHECK_EQUAL(FakePlate::Random::count, 0);
 }
 
-TEST(aKeptVehicleOnTheWheelStaysWithItsPlace) {
+TEST(aSavedVehicleOnTheWheelStaysWithItsSlot) {
     openVehicles("garage12=000005000001\ngarage_name12=Sunday car\n");
     test::putRest(needs<Vehicle::partNeeds>);
-    CHECK(rows::choose("My vehicles"));
-    CHECK(rows::choose("Sunday car"));
-    CHECK(rows::select("Get a new one like it"));
+    CHECK(rows::choose("Personal vehicles"));
+    CHECK(rows::choose("Saved vehicles"));
+    CHECK(rows::select("Sunday car"));
     test::press(buttons::triangle);
     test::frame();
-    CHECK(test::shows(">Add to: Get a new one like it<"));
+    CHECK(test::shows(">Add to: Sunday car<"));
     CHECK(rows::choose("Quick wheel"));
     test::press(buttons::cross);
-    CHECK_EQUAL(wheelRows.on(0).at(0), RowPath("vehicles/personal_vehicles/slot_13/get_a_new_one_like_it"));
+    CHECK_EQUAL(wheelRows.on(0).at(0), RowPath("vehicles/personal_vehicles/all_saved_cars/slot_13"));
     test::press(test::openCombo);
 
-    useFirstOnWheel("Get a new one like it");
+    useFirstOnWheel("Sunday car");
     waitForVehicle(101);
     CHECK_EQUAL(requested, 0x100000005);
+    CHECK_EQUAL(requests, 1);
+    test::frames(200);
+
+    test::openMenu();
+    CHECK(rows::choose("Saved vehicles"));
+    CHECK(rows::select("Sunday car"));
+    test::press(buttons::padLeft);
+    test::press(buttons::cross);
+    CHECK(test::choose("Yes"));
+    CHECK_EQUAL(test::game.message, "It is cleared.");
+    test::press(test::openCombo);
+    useFirstOnWheel("Empty");
+    CHECK_EQUAL(test::game.message, "This slot is empty.");
+    test::frames(5);
     CHECK_EQUAL(requests, 1);
 }
 
 /* Otherwise the player could not take it off quick access. */
 TEST(aClearedVehicleStaysOnQuickAccess) {
-    constexpr const char *path = "vehicles/personal_vehicles/slot_13";
+    constexpr const char *path = "vehicles/personal_vehicles/all_saved_cars/slot_13";
     openVehicles((std::string("quick_access_started=1\nquick_access=") + path + "\nused_last=" + path + "\n").c_str());
     CHECK(rows::choose("Quick access"));
     test::frame();
@@ -430,30 +304,222 @@ TEST(aClearedVehicleStaysOnQuickAccess) {
     CHECK(!test::shows(">Used last<"));
 }
 
-/* The one personal vehicle of earlier versions is the main one now. */
-TEST(thePersonalVehicleOfBeforeIsTheMainOne) {
+/* --- Saved vehicles that are out --------------------------------------------------------------- */
+
+namespace {
+
+using Health = test::Recorded<natives::entityHealth>;
+using LetGo = test::Recorded<natives::entityLetGo>;
+
+constexpr const char *twoCars = "garage0=000005000001\ngarage_name0=Red car\n"
+                                "garage1=000006000002\ngarage_name1=Blue car\n";
+
+Vehicle newOne() {
+    return Vehicle(Vehicles::handle(spawned));
+}
+
+void openSaved(const char *settings) {
+    openVehicles(settings);
+    fake::MainScript::use();
+    test::putRest(needs<savedVehicleNeeds, Entity::keepNeeds, Vehicle::partNeeds, bringVehicleNeeds>);
+    Health::use();
+    Health::result = 1000;
+    LetGo::use();
+    CHECK(rows::choose("Personal vehicles"));
+    CHECK(rows::choose("Saved vehicles"));
+}
+
+/* Gets a new one, and waits until the menu looks after it. */
+void getRedCar() {
+    CHECK(rows::choose("Red car"));
+    waitForVehicle(101);
+    test::frames(60);
+    CHECK(isSavedVehicle(newOne()));
+}
+
+/* Under the picture of a saved vehicle. */
+std::string captionOf(int32_t slot) {
+    const Page &page = savedVehicleRows[0].page();
+    PictureFacts facts;
+    page.facts(facts, page.items[slot]);
+    return facts.caption;
+}
+
+/* Chooses what Cross does with the row under the cursor, and presses it. */
+void doWithIt(int32_t act) {
+    for (int32_t i = 0; i < act; i++) {
+        test::press(buttons::padRight);
+    }
+    test::press(buttons::cross);
+}
+
+} // namespace
+
+TEST(bringsTheSavedVehicleThatIsOut) {
+    openSaved(twoCars);
+    CHECK(rows::select("Red car"));
+    CHECK(test::shows(">Get a new one<"));
+    getRedCar();
+    CHECK(test::shows(">Bring it<"));
+    CHECK_EQUAL(captionOf(0), "30 m away");
+    test::press(buttons::cross);
+    test::frames(60);
+    CHECK_EQUAL(requests, 1);
+    CHECK(test::game.message.starts_with("There is no room for it here.")); /* it was looked for */
+}
+
+TEST(theNextVehicleLeavesASavedOne) {
+    openSaved(twoCars);
+    getRedCar();
+    CHECK(rows::choose("All vehicles"));
+    spawnFirst(VehicleKind::Coupe);
+    test::frames(5);
+    CHECK_EQUAL(requests, 2);
+    CHECK_EQUAL(deleted, 0);
+}
+
+/* The second one is refused while the first one loads, and must not take its place. */
+TEST(keepsTheFirstOfTwoQuickOrders) {
+    openSaved(twoCars);
+    CHECK(rows::choose("Red car"));
+    CHECK(rows::choose("Blue car"));
+    CHECK_EQUAL(test::game.message, "Wait for the last vehicle to appear.");
+    waitForVehicle(101);
+    test::frames(60);
+    CHECK_EQUAL(requested, 0x100000005);
+    CHECK(isSavedVehicle(newOne()));
+    CHECK(rows::select("Blue car"));
+    CHECK(test::shows(">Get a new one<"));
+}
+
+/* The clock of the game starts again with it. */
+TEST(knowsItsVehiclesOnlyInTheSameGame) {
+    const auto isKnownAfter = [](uint64_t keptAt, uint32_t number) {
+        openSaved(twoCars);
+        test::game.clock = keptAt;
+        test::frames(5); /* it was paused */
+        getRedCar();
+        test::press(test::openCombo);
+        openSaved(std::string(test::game.saved).c_str());
+        putVehicle(spawned, number);
+        test::frames(60);
+        return isSavedVehicle(newOne());
+    };
+    constexpr uint64_t earlier = 1'000'000;
+    constexpr uint64_t later = 500'000'000; /* microseconds */
+    CHECK(isKnownAfter(earlier, 101));
+    CHECK(!isKnownAfter(earlier, 555)); /* another vehicle has its handle */
+    CHECK(!isKnownAfter(later, 101));
+}
+
+/* The player used the vehicle in the first slot. */
+TEST(replacesASavedVehicleAndThenItsWreck) {
+    openSaved(twoCars);
+    getRedCar();
+    test::put(
+        natives::lastVehicle, +[](NativeContext *context) {
+            const Handle whole = Vehicles::handle(0);
+            std::memcpy(context->result, &whole, sizeof whole);
+        });
+    const Vehicle used(Vehicles::handle(0));
+    doWithIt(4);
+    CHECK(!isSavedVehicle(used));
+    CHECK(test::choose("Yes"));
+    CHECK(isSavedVehicle(used));
+    CHECK(!isSavedVehicle(newOne()));
+    CHECK_EQUAL(LetGo::count, 1);
+    test::frames(60);
+    CHECK(rows::choose("Keep this vehicle"));
+    CHECK_EQUAL(test::game.message, "It is saved already. Replace saves its new look.");
+
+    Health::result = 0;
+    CHECK(!isSavedVehicle(used));
+    CHECK(rows::select("Red car"));
+    CHECK(test::shows(">Get a new one<"));
+    CHECK_EQUAL(captionOf(0), "Wrecked");
+    test::press(buttons::cross);
+    Health::result = 1000;
+    waitForVehicle(102);
+    CHECK_EQUAL(requests, 2);
+    CHECK_EQUAL(LetGo::count, 2); /* the game may clear the wreck away */
+    CHECK(isSavedVehicle(newOne()));
+    CHECK(!isSavedVehicle(used));
+}
+
+/* Only Replace does, after a question. */
+TEST(leavingASavedVehicleDoesNotChangeWhatIsSaved) {
+    openSaved(twoCars);
+    getRedCar();
+    PedVehicle::result = newOne().handle().lo;
+    test::frames(5);
+    PedVehicle::result = 0;
+    test::frames(5);
+    test::press(test::openCombo);
+    CHECK(test::game.saved.find("garage0=000005000001\n") != std::string::npos);
+}
+
+TEST(letsGoOfASavedVehicle) {
+    openSaved(twoCars);
+    getRedCar();
+    doWithIt(3);
+    CHECK_EQUAL(test::game.message, "The game may remove it now. It stays saved.");
+    CHECK_EQUAL(LetGo::count, 1);
+    CHECK(!isSavedVehicle(newOne()));
+    test::frames(200);
+    test::press(buttons::cross);
+    CHECK_EQUAL(test::game.message, "It is not in the world now. Get a new one first.");
+    CHECK_EQUAL(LetGo::count, 1);
+}
+
+TEST(letsGoOfAVehicleWhoseSlotIsCleared) {
+    openSaved(twoCars);
+    getRedCar();
+    doWithIt(6);
+    CHECK(test::choose("Yes"));
+    CHECK_EQUAL(test::game.message, "It is cleared.");
+    CHECK_EQUAL(LetGo::count, 1);
+}
+
+/* It may be out of the world for a while, as the player is far away. */
+TEST(findsASavedVehicleAgainThatWasGone) {
+    openSaved(twoCars);
+    getRedCar();
+    putVehicle(spawned, 555);
+    test::frames(100);
+    CHECK(!isSavedVehicle(newOne()));
+    putVehicle(spawned, 101);
+    CHECK(isSavedVehicle(newOne()));
+}
+
+TEST(marksASavedVehicleOnTheMap) {
     using AddMark = test::Recorded<menu::natives::markAddFor>;
-    openVehicles("personal_vehicle=000005000001\npersonal_vehicle_plate=MINE\n");
-    FakePlate::use("CC9  91A");
+    using RemoveMark = test::Recorded<menu::natives::markRemove>;
+    openSaved(twoCars);
     AddMark::use();
     AddMark::result = 7;
-    test::putRest(needs<keptVehicleNeeds, Vehicle::partNeeds, bringVehicleNeeds>);
-    CHECK(rows::choose("Bring my main vehicle"));
-    CHECK_EQUAL(test::game.message,
-                "Your main vehicle was gone. This is a new one like it, without what was in the old one.");
+    RemoveMark::use();
+    getRedCar();
+    CHECK_EQUAL(AddMark::count, 1);
+    CHECK_EQUAL(AddMark::args[1].u, newOne().handle().lo);
+    const int32_t before = Keep::count;
+    test::frames(60);
+    CHECK(Keep::count > before); /* a script may have let go of it */
+    CHECK_EQUAL(AddMark::count, 1);
+    doWithIt(3);
+    CHECK_EQUAL(RemoveMark::count, 1);
+}
+
+/* Every row of quick access has its own vehicle. */
+TEST(quickAccessGetsTheVehicleOfTheRow) {
+    openVehicles((std::string(twoCars) + "quick_access_started=1\n"
+                                         "quick_access=vehicles/personal_vehicles/all_saved_cars/slot_1|"
+                                         "vehicles/personal_vehicles/all_saved_cars/slot_2\n")
+                     .c_str());
+    test::putRest(needs<Vehicle::partNeeds>);
+    CHECK(rows::choose("Quick access"));
+    CHECK(rows::choose("Red car"));
     waitForVehicle(101);
     CHECK_EQUAL(requested, 0x100000005);
-    test::frames(100);
-    CHECK_EQUAL(AddMark::count, 1);
-    CHECK_EQUAL(AddMark::args[1].u, Vehicles::handle(spawned).lo);
-    CHECK_EQUAL(FakePlate::kept(), "MINE");
-    CHECK(rows::choose("Bring my main vehicle")); /* it is there now */
-    test::frames(100);
-    CHECK_EQUAL(requests, 1);
-    test::press(test::openCombo);
-    CHECK(test::game.saved.find("personal_vehicle=\n") != std::string::npos);
-    CHECK(test::game.saved.find("garage0=000005000001") != std::string::npos);
-    CHECK(test::game.saved.find("garage_main=1\n") != std::string::npos);
 }
 
 TEST(leavesThePlayerOutOfATrailer) {
