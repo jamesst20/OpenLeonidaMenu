@@ -5,13 +5,30 @@ using namespace ol;
 namespace {
 
 bool godMode;
+bool partnerGodMode;
 bool isProtected;
 
-EntitySwitch protection(isProtected, [](const Entity &player, bool on) { player.setInvincible(on); });
+/* Jason or Lucia, whoever is not played, or nobody while they are not there. */
+Person partnerNow() {
+    const Person partner = menu::natives::partnerPed.isKnown() ? menu::natives::partnerPed.call<Person>() : Person();
+    return partner == Player::current() ? Person() : partner;
+}
+
+/* The player changes between the two. Then the one who loses it from one switch may have it from the other. */
+void protect(const Entity &who, bool on) {
+    const bool hasItFromTheOther = (isProtected && who == Player::current()) || (partnerGodMode && who == partnerNow());
+    if (on || !hasItFromTheOther) {
+        who.setInvincible(on);
+    }
+}
+
+EntitySwitch protection(isProtected, protect);
+EntitySwitch partnerProtection(partnerGodMode, protect);
 
 void frame() {
     isProtected = isPlayerProtected();
     protection.update(Player::current());
+    partnerProtection.update(partnerGodMode ? partnerNow() : Person());
 }
 
 /* --- Armour ---------------------------------------------------------------------------------- */
@@ -85,10 +102,15 @@ void refillArmour() {
 
 constexpr Setting settings[] = {
     {"god_mode", godMode, false},
+    {"god_mode_partner", partnerGodMode, false},
 };
 
 constexpr Item healItems[] = {
     Toggle("God mode", godMode).needs(needs<Entity::invincibleNeeds>).about("Nothing can hurt you"),
+    Toggle("God mode for my partner", partnerGodMode)
+        .foundBy("jason lucia invincible")
+        .needs(needs<Entity::invincibleNeeds, menu::natives::partnerPed>)
+        .about("Nothing can hurt Jason or Lucia, whoever you do not play, and nothing throws them off a seat"),
     Action("Full heal", [] { Player::current().heal(); }).needs(needs<Person::healthNeeds>).about("Fills your health"),
     Action("Refill armour", refillArmour)
         .needs(needs<Person::armourNeeds, Clothes::needs, OwnArmour::needs>)
