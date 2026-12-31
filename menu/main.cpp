@@ -9,6 +9,7 @@
 #include "bodyguard/convoy_models.hpp"
 #include "misc/colours.hpp"
 #include "misc/crash_camera.hpp"
+#include "misc/idle_camera.hpp"
 #include "misc/minimap_shape.hpp"
 #include "misc/misc.hpp"
 #include "misc/nearby_pages.hpp"
@@ -178,6 +179,7 @@ const Feature *const features[] = {
     &cleanPictureFeature,
     &coloursFeature,
     &crashCameraFeature,
+    &idleCameraFeature,
     &nightGogglesFeature,
     &wireframeFeature,
     &miscFeature,
