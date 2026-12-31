@@ -31,6 +31,9 @@ void calmDown(const ol::Entity &entity);
 
 bool fightsPlayer(const ol::Person &person);
 
+/* Whether they were made to attack the player, or do it for a reason of their own. */
+bool isAgainstPlayer(const ol::Person &person);
+
 /* Kills a person or blows up a vehicle. */
 void killEntity(const ol::Entity &entity);
 
