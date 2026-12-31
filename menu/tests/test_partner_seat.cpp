@@ -4,8 +4,8 @@
 #include "rows.hpp"
 
 #include "common/vehicle_swap.hpp"
+#include "vehicle/garage.hpp"
 #include "vehicle/partner_seat.hpp"
-#include "vehicle/personal.hpp"
 #include "vehicle/vehicle.hpp"
 
 #include <cstring>
@@ -35,7 +35,7 @@ void openVehicles(const char *settings = "spawn_with_partner=1\n") {
             std::memcpy(context->result, &handle, sizeof handle);
         });
     test::putRest(needs<partnerSeat::needed, vehicleSwapNeeds, natives::vehicleHasTrailer, natives::vehicleKeepEngine,
-                        personalNeeds>);
+                        keptVehicleNeeds>);
     test::openMenu();
     CHECK(rows::choose("Vehicles"));
 }
