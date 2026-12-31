@@ -1,5 +1,6 @@
 #include "self/self.hpp"
 
+#include "common/water.hpp"
 #include "particles/particles.hpp"
 
 using namespace ol;
@@ -114,8 +115,76 @@ EntitySwitch switches[] = {
     {seatbelt, applySeatbelt},
 };
 
+/* --- Fast swim ------------------------------------------------------------------------------- */
+
+/* How many times the player's own speed in the water. The game moves people on another thread. */
+struct Pace {
+    float across = 1.0F;
+    float up = 1.0F;
+};
+
+Pace pace;
+
+/* What the game's own speed becomes. It counts from the ground that carries the player. */
+Vec3 atPace(const Vec3 &own, const Vec3 &ground) {
+    constexpr float fastest = 15.0F; /* metres per second */
+    if (own.length() > fastest) {
+        return own;
+    }
+    Vec3 wanted = own;
+    wanted.x += (own.x - ground.x) * (pace.across - 1.0F);
+    wanted.y += (own.y - ground.y) * (pace.across - 1.0F);
+    wanted.z += (own.z - ground.z) * (pace.up - 1.0F);
+    const float length = wanted.length();
+    return length > fastest ? wanted * (fastest / length) : wanted;
+}
+
+/* The game is about to move somebody by the speed that it has worked out for this frame. It still does that itself, so
+ * the camera, the animation and walls behave as always. */
+const CodeHook personMoves(
+    menu::addresses::personMoves, {0xc4, 0x41, 0x78, 0x10, 0xad, 0x10, 0x06, 0x00, 0x00}, [](Registers &registers) {
+        constexpr uintptr_t personField = 0x8;
+        constexpr uintptr_t personMark = 0xf; /* these bits do not belong to the address */
+        constexpr uintptr_t velocityField = 0x610;
+        constexpr uintptr_t groundVelocity = 0x820;
+        const uintptr_t motion = registers.r13;
+        if (pace.across != 1.0F && (memory::read<uintptr_t>(motion + personField) & ~personMark) ==
+                                       memory::readPointer(addresses::playerPed.get())) {
+            const auto own = memory::read<Vec3>(motion + velocityField);
+            memory::write<Vec3>(motion + velocityField, atPace(own, memory::read<Vec3>(motion + groundVelocity)));
+        }
+        return CodeHook::Next::GoOn;
+    });
+
+/* Somebody limp, or about to be, keeps the speed from before, and that would be the higher one already. */
+bool isLimp(const Player &player) {
+    constexpr uintptr_t state = 0x14;
+    constexpr uintptr_t nextState = 0x18;
+    constexpr int32_t limp = 4;
+    const uintptr_t movement = dataOf(player, menu::addresses::pedMovement);
+    return movement != 0 &&
+           (memory::read<int32_t>(movement + state) == limp || memory::read<int32_t>(movement + nextState) == limp);
+}
+
+/* Close to the surface, the height is what keeps the player afloat. */
+bool isDeep(const Player &player) {
+    constexpr uintptr_t surfaceField = 0x18; /* its height */
+    constexpr float afloat = 1.0F;           /* metres */
+    const uintptr_t water = waterOf(player);
+    return water != 0 && memory::read<float>(water + surfaceField) - player.position().z > afloat;
+}
+
 void swimFaster(const Player &player) {
-    if (menu::natives::pedSwimming.call<bool>(player)) {
+    const bool isOn = swimSpeed != 0 && player && menu::natives::pedSwimming.call<bool>(player) && !isLimp(player);
+    if (!isOn) {
+        pace = {};
+        return;
+    }
+    personMoves.install();
+    if (personMoves.isInstalled()) {
+        const float times = 1.0F + static_cast<float>(swimSpeed);
+        pace = {.across = times, .up = isDeep(player) ? times : 1.0F};
+    } else { /* some copies of the game do not let their code be changed */
         player.moveBy(player.velocity() * (static_cast<float>(swimSpeed) * frameSeconds()));
     }
 }
@@ -126,14 +195,9 @@ void frame() {
     for (EntitySwitch &each : switches) {
         each.update(player);
     }
-    if (!player) {
-        return;
-    }
-    if (aura != 0) {
+    swimFaster(player);
+    if (player && aura != 0) {
         shine(player);
-    }
-    if (swimSpeed != 0) {
-        swimFaster(player);
     }
 }
 
