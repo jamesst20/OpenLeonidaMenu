@@ -202,10 +202,10 @@ letters = "chinese"
 "Air" = "空中"
 "Magic carpet" = "魔毯"
 "You stand on a surfboard and walk through the air" = "你站在冲浪板上，在空中行走"
-"Sink in water" = "沉入水底"
-"While you swim, you go down to the bottom and walk there; you do not run out of air" = "游泳时你会沉到水底并在那里行走；不会缺氧"
 "Walk under water" = "在水下行走"
-"You walk on the bottom as if there were no water" = "你在水底行走，就像没有水一样"
+"You dive to the bottom and walk there; you do not run out of air" = "你会潜到水底并在那里行走；不会缺氧"
+"Sink fast under water" = "在水下快速下沉"
+"You drop to the bottom as if there were no water" = "你会直接落到水底，就像没有水一样"
 
 # Main Menu > Player > Powers
 "Hulk" = "绿巨人"

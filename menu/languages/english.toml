@@ -206,10 +206,10 @@ name = "English"
 "Air" = "Air"
 "Magic carpet" = "Magic carpet"
 "You stand on a surfboard and walk through the air" = "You stand on a surfboard and walk through the air"
-"Sink in water" = "Sink in water"
-"While you swim, you go down to the bottom and walk there; you do not run out of air" = "While you swim, you go down to the bottom and walk there; you do not run out of air"
 "Walk under water" = "Walk under water"
-"You walk on the bottom as if there were no water" = "You walk on the bottom as if there were no water"
+"You dive to the bottom and walk there; you do not run out of air" = "You dive to the bottom and walk there; you do not run out of air"
+"Sink fast under water" = "Sink fast under water"
+"You drop to the bottom as if there were no water" = "You drop to the bottom as if there were no water"
 
 # Main Menu > Player > Powers
 "Hulk" = "Hulk"
