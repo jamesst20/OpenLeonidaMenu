@@ -128,11 +128,6 @@ bool isJumping(const Player &player) {
     return menu::natives::pedJumping.call<bool>(player);
 }
 
-bool isInAir(const Player &player) {
-    constexpr float onGround = 1.3F; /* metres */
-    return isJumping(player) || player.height() >= onGround;
-}
-
 /* The control scheme decides which of the two jumps, so this looks at what the player jumped with. */
 class JumpButton {
   public:
