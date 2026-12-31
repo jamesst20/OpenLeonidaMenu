@@ -23,13 +23,24 @@ constexpr Part getVehicleParts[] = {
 };
 Page getVehiclePage = {.title = "Get a vehicle"};
 
+/* The player's own vehicles of all kinds: those that the menu keeps, the one used last, and those of the game. */
 constexpr Part personalVehiclesParts[] = {
-    savedVehicleRows, Section("Marked on the map"), personalVehicleRows, Section("Last vehicle"), lastCarRows,
+    Section("Kept by the menu"),
+    keptVehicleRows,
+    keepVehicleRows,
+    Section("Last driven"),
+    lastCarRows,
+    Section("Garage of the game"),
+    Submenu("Garage", ownedVehiclesPage)
+        .needs(needs<ownedVehiclesNeeds, Player::teleportNeeds, nearbyNeeds, bringVehicleNeeds>)
+        .about("The vehicles you own in the game, as your phone lists them"),
 };
 Page personalVehiclesPage = {
-    .title = "Personal vehicles",
-    .picture = [](const Item &row) { return VehicleCardSource::cardOf(row).picture(); },
-    .facts = [](PictureFacts &out, const Item &row) { VehicleCardSource::cardOf(row).write(out); },
+    .title = "My vehicles",
+    .opened = openMyVehicles,
+    .picture = [](const Item &row) { return myVehicleCard(row).picture(); },
+    .facts = [](PictureFacts &out, const Item &row) { myVehicleCard(row).write(out); },
+    .hasFixedRows = true,
 };
 
 constexpr Part glowParts[] = {
@@ -104,9 +115,10 @@ constexpr Part vehiclesParts[] = {
         .foundBy("my owned cars")
         .needs(needs<ownedVehiclesNeeds, Player::teleportNeeds, nearbyNeeds, bringVehicleNeeds>)
         .about("The vehicles you own in the game, as your phone lists them"),
-    Submenu("Personal vehicles", personalVehiclesPage)
-        .foundBy("my cars")
-        .about("Those you saved with this menu, the one marked on the map and the last one you drove"),
+    Submenu("My vehicles", personalVehiclesPage)
+        .foundBy("my cars personal saved")
+        .id("personal_vehicles")
+        .about("Those the menu keeps for you, the last one you drove, and your garage"),
     Submenu("Customize", customizePage).about("Parts, paint, wheels, lights and the license plate"),
     Submenu("Handling & speed", handlingPage).about("Faster, more grip, better brakes, or made to drift"),
     Submenu("Boost, jump & fly", boostPage).about("Nitro, jumps, tricks, and driving in the air or on water"),

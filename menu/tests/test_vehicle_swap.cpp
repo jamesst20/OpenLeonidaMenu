@@ -7,7 +7,7 @@
 #include "common/arrow.hpp"
 #include "common/bring_vehicle.hpp"
 #include "common/vehicle_swap.hpp"
-#include "vehicle/personal.hpp"
+#include "vehicle/garage.hpp"
 #include "vehicle/vehicle.hpp"
 
 /* Another vehicle in the place of one that drives. */
@@ -29,7 +29,7 @@ VehicleModel firstOf(VehicleKind kind) {
 }
 
 void putRest() {
-    test::putRest(needs<vehicleSwapNeeds, natives::vehicleHasTrailer, natives::vehicleKeepEngine, personalNeeds>);
+    test::putRest(needs<vehicleSwapNeeds, natives::vehicleHasTrailer, natives::vehicleKeepEngine, keptVehicleNeeds>);
 }
 
 /* The player in a car, with the page about new ones open. */
@@ -325,11 +325,11 @@ TEST(thePersonalVehicleStaysBehind) {
             const Handle first = Street::person(0).handle();
             std::memcpy(context->result, &first, sizeof first);
         });
-    personal::choose();
+    keepVehicleNow();
     pick(VehicleKind::Coupe);
     wait();
     CHECK(Road::isThere(old));
-    CHECK(personal::isIt(old));
+    CHECK(isSavedVehicle(old));
 }
 
 TEST(anOwnedVehicleStaysBehind) {
