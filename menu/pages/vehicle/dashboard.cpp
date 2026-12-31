@@ -1,5 +1,7 @@
 #include "vehicle/dashboard.hpp"
 
+#include "vehicle/gearbox.hpp"
+
 #include "common/entity_data.hpp"
 
 using namespace ol;
@@ -71,129 +73,6 @@ void readNitrous(const Vehicle &vehicle, uintptr_t data, Dashboard &board) {
 
 /* --- Gears ---------------------------------------------------------------------------------------- */
 
-/* How the game's list of all gearboxes starts. */
-struct GearboxList {
-    uintptr_t entries;
-    uint32_t entrySize;
-    uint32_t room;
-    uint32_t used;
-};
-
-/* An entry of it. The first gears drive backwards. */
-struct Gearbox {
-    uint8_t unknown1[8];
-    uintptr_t owner;     /* the vehicle, or 0 for a free entry; the game keeps flags in its lowest bits */
-    uint8_t unknown2[8]; /* the vehicle again, which stays there when the entry is free */
-    uintptr_t handling;  /* the part with the gears */
-    uint8_t unknown3[0x48];
-    float clutch; /* 1 when it holds, 0 when it is open */
-    uint8_t unknown4[0x28];
-    float ratio; /* below 0 for backwards */
-    uint8_t unknown5[0x3c];
-    int32_t gear;
-    uint8_t unknown6[0xc];
-    int32_t gears; /* with those for backwards */
-    uint8_t unknown7[0x10];
-    int32_t firstForwards;
-    uint8_t unknown8[0xc];
-};
-static_assert(offsetof(Gearbox, owner) == 0x8 && offsetof(Gearbox, clutch) == 0x68 &&
-                  offsetof(Gearbox, ratio) == 0x94 && offsetof(Gearbox, gear) == 0xd4 &&
-                  offsetof(Gearbox, gears) == 0xe4 && offsetof(Gearbox, firstForwards) == 0xf8 &&
-                  sizeof(Gearbox) == 0x108,
-              "gearboxes must match the game");
-
-/* The part of the handling with the gears. The game has the flag for electric cars, golf carts and mobility scooters,
- * and not for the petrol ones with a single gear. */
-struct GearHandling {
-    uint8_t unknown1[0xb5];
-    uint8_t isElectric;
-    uint8_t unknown2[2];
-    uint32_t ratios[2]; /* a pointer to one for each gear, below 0 for backwards */
-};
-static_assert(offsetof(GearHandling, isElectric) == 0xb5 && offsetof(GearHandling, ratios) == 0xb8,
-              "the handling must match the game");
-
-/* Remembers which one the last vehicle has, as there is room for 300. */
-class GearboxFinder {
-  public:
-    /* Or 0. */
-    uintptr_t find(uintptr_t vehicle) {
-        constexpr uint32_t framesBetween = 30; /* a new vehicle may not have one yet */
-        const GearboxList list = currentList();
-        const bool isSame = vehicle == vehicle_;
-        if (isSame && place_ < list.room && ownerOf(list, place_) == vehicle) {
-            return addressOf(list, place_);
-        }
-        if (isSame && place_ == none && frameNumber() - frame_ < framesBetween) {
-            return 0;
-        }
-        vehicle_ = vehicle;
-        frame_ = frameNumber();
-        place_ = search(list, vehicle);
-        return place_ != none ? addressOf(list, place_) : 0;
-    }
-
-  private:
-    static constexpr uint32_t none = UINT32_MAX;
-
-    /* Without room when it does not fit. The game makes another one when a save is loaded. */
-    static GearboxList currentList() {
-        constexpr uint32_t mostRoom = 2000;
-        const uintptr_t address = memory::readPointer(menu::addresses::gearboxList.get());
-        const auto list = address != 0 ? memory::read<GearboxList>(address) : GearboxList{};
-        const bool fits = list.entrySize == sizeof(Gearbox) && list.room <= mostRoom && list.used <= list.room &&
-                          memory::isReadable(list.entries, static_cast<size_t>(list.room) * sizeof(Gearbox));
-        return fits ? list : GearboxList{};
-    }
-
-    static uintptr_t addressOf(const GearboxList &list, uint32_t place) {
-        return list.entries + (static_cast<uintptr_t>(place) * sizeof(Gearbox));
-    }
-
-    static uintptr_t ownerOf(const GearboxList &list, uint32_t place) {
-        constexpr uintptr_t flags = 0xf;
-        return memory::read<uintptr_t>(addressOf(list, place) + offsetof(Gearbox, owner)) & ~flags;
-    }
-
-    static uint32_t search(const GearboxList &list, uintptr_t vehicle) {
-        for (uint32_t i = 0; i < list.room; i++) {
-            if (ownerOf(list, i) == vehicle) {
-                return i;
-            }
-        }
-        return none;
-    }
-
-    uintptr_t vehicle_ = 0;
-    uint32_t place_ = none;
-    uint32_t frame_ = 0;
-};
-
-GearboxFinder finder;
-
-bool isForRoads(const Vehicle &vehicle) {
-    const VehicleInfo *const info = infoOf(static_cast<VehicleModel>(vehicle.model()));
-    return !info || (info->kind < VehicleKind::Boat && info->kind != VehicleKind::Bicycle);
-}
-
-/* How much faster the engine turns than in the last gear, or 0. */
-float ratioOf(const Gearbox &box) {
-    constexpr float least = 0.05F;
-    constexpr float most = 50.0F;
-    const uintptr_t ratios = memory::readPointer(box.handling + offsetof(GearHandling, ratios));
-    if (ratios == 0) {
-        return 0.0F;
-    }
-    const auto ratioIn = [ratios](int32_t gear) {
-        return memory::read<float>(ratios + (static_cast<uintptr_t>(gear) * sizeof(float)));
-    };
-    const float now = ratioIn(box.gear);
-    const float last = ratioIn(box.gears - 1);
-    const float ratio = (now < 0.0F ? -now : now) / last;
-    return isBetween(last, least, most) && isBetween(ratio, least, most) ? ratio : 0.0F;
-}
-
 /* The game lets no engine turn slower than its idle speed, not even an electric one, where that is what the car has at
  * 110 km/h. Below it the motor turns as fast as the wheels make it: the last gear reaches the top speed with the most
  * revs. A little above it the game is right, as wheels can spin, and in between it is some of both. */
@@ -206,53 +85,29 @@ float motorRevs(const Dashboard &board, float idle, float ratio, float part) {
 void readMotor(const Gearbox &box, float idle, float speed, float topSpeed, Dashboard &board) {
     constexpr float slowest = 2.0F; /* metres per second; anything else is no top speed */
     constexpr float fastest = 400.0F;
-    const float ratio = ratioOf(box);
+    const float ratio = box.between(box.data.gear, box.data.gears - 1);
     if (board.hasRevs && idle > 0.0F && ratio > 0.0F && isBetween(topSpeed, slowest, fastest)) {
         board.revs = motorRevs(board, idle, ratio, speed / topSpeed);
     }
 }
 
-/* What the game has for the vehicle, or one without gears when it does not fit together. */
-Gearbox gearboxOf(const Vehicle &vehicle) {
-    constexpr int32_t mostGears = 16;
-    const uintptr_t object = vehicle.object();
-    if (object == 0 || !menu::addresses::gearboxList.isKnown() || !menu::addresses::handlingGears.isKnown() ||
-        !isForRoads(vehicle)) {
-        return {};
-    }
-    const uintptr_t place = finder.find(object);
-    const auto box = place != 0 ? memory::read<Gearbox>(place) : Gearbox{};
-    if (memory::readPointer(box.handling) != menu::addresses::handlingGears.get()) {
-        return {};
-    }
-    if (box.firstForwards < 0 || box.firstForwards > 2 || box.gears > mostGears || box.gear < 0 ||
-        box.gear >= box.gears || !isBetween(box.clutch, 0.0F, 1.01F)) {
-        return {};
-    }
-    const float ratio = box.gear < box.firstForwards ? -box.ratio : box.ratio;
-    return ratio >= 0.0F ? box : Gearbox{};
-}
-
 void readGear(const Vehicle &vehicle, float idle, float speed, float topSpeed, Dashboard &board) {
     constexpr float open = 0.05F;
     constexpr float standing = 0.7F; /* metres per second */
-    const Gearbox box = gearboxOf(vehicle);
-    const int32_t forwards = box.gears - box.firstForwards;
-    const bool isElectric =
-        forwards > 0 && memory::read<uint8_t>(box.handling + offsetof(GearHandling, isElectric)) == 1;
-    if (forwards < (isElectric ? 1 : 2)) {
+    const Gearbox box = Gearbox::of(vehicle);
+    if (!box) {
         return;
     }
-    const bool isBackwards = box.gear < box.firstForwards;
+    const bool isBackwards = box.isBackwards();
     board.hasGear = true;
-    if (isElectric) {
+    if (box.isElectric) {
         board.gear = isBackwards ? Dashboard::reverse : Dashboard::drive;
         readMotor(box, idle, speed, topSpeed, board);
         return;
     }
-    board.gear = isBackwards ? Dashboard::reverse : box.gear - box.firstForwards + 1;
+    board.gear = isBackwards ? Dashboard::reverse : box.data.gear - box.data.firstForwards + 1;
     /* The game has no neutral: it opens the clutch and stays in the first gear, or the one for backwards. */
-    if (box.clutch < open && speed < standing && box.gear <= box.firstForwards) {
+    if (box.data.clutch < open && speed < standing && box.data.gear <= box.data.firstForwards) {
         board.gear = Dashboard::neutral;
     }
 }
