@@ -40,6 +40,9 @@ void giveMissingWeapons(ol::List<const ol::Weapon> weapons);
 /* Puts an ordinary one of the same weapon away first. */
 void giveWeapon(const ol::WeaponVariant &variant);
 
+/* Whether one of these is still on its way. */
+bool isGivingWeapons();
+
 /* Special weapons */
 extern ol::Page variantsPage;
 

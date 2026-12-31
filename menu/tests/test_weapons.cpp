@@ -2,6 +2,7 @@
 #include "groups.hpp"
 #include "rows.hpp"
 #include "weapon/ammo_abi.hpp"
+#include "weapon/carried.hpp"
 #include "weapon/weapon.hpp"
 
 #include "check.hpp"
@@ -438,6 +439,86 @@ TEST(restoresTheLoadoutWithTheSameGunInTheHands) {
     test::frames(5);
     CHECK_EQUAL(adds, 3);
     CHECK(added == Weapon::Duke1922);
+}
+
+/* A special weapon has the item that makes it special inside it. */
+TEST(restoresASpecialWeaponAsWhatItWas) {
+    constexpr uint32_t special = 0x500;
+    startGiving();
+    test::FakeVariants variants;
+    variants.add(special, Weapon::KloseK17, "Klose K17 Night Hawk");
+    static WeaponVariant room[4];
+    const uint32_t look = weaponVariants(room)[0].item;
+    static uint32_t lookInfo[4];
+    static WeaponItem inside;
+    static const void *children[1];
+    lookInfo[2] = look;
+    inside = {.info = lookInfo};
+    children[0] = &inside;
+    const auto carrySpecial = [] {
+        carry(0, Weapon::KloseK17, 1, 20);
+        const uint16_t count = 1;
+        const void *const list = children;
+        std::memcpy(&items[0].unknown1[0x8], &list, sizeof list);
+        std::memcpy(&items[0].unknown1[0x10], &count, sizeof count);
+    };
+    carrySpecial();
+    test::put(
+        natives::pedCurrentWeapon, +[](NativeContext *context) {
+            constexpr Weapon held = Weapon::KloseK17;
+            std::memcpy(context->args[2].p, &held, sizeof held);
+        });
+    test::openMenu();
+    CHECK(rows::choose("Weapons"));
+    CHECK(rows::choose("My guns"));
+    CHECK(rows::choose("Save loadout"));
+    CHECK_EQUAL(test::game.message, "Loadout saved, with your special weapons.");
+    test::press(test::openCombo);
+    CHECK(test::game.saved.find("loadout_special=") != std::string::npos);
+    test::openMenu();
+
+    owned = Weapon::KloseK17; /* it is still there, as what it was: nothing to do */
+    CHECK(rows::choose("Restore loadout"));
+    test::frames(30);
+    CHECK_EQUAL(addedVariant, 0);
+
+    bag.count = 0; /* it is gone */
+    owned = Weapon::None;
+    adds = 0;
+    CHECK(rows::choose("Restore loadout"));
+    test::frames(300); /* the ordinary one does not arrive, and then the special one is asked for */
+    CHECK_EQUAL(addedVariant, special);
+}
+
+/* The pistol that the game gave would leave no room for the saved one. */
+TEST(aGunInTheWayOfTheLoadoutGoesToTheStorage) {
+    using PutAway = test::Recorded<menu::natives::inventoryPutAway>;
+    CHECK(roomOf(Weapon::Duke1922) == roomOf(Weapon::KloseK17));
+    CHECK(roomOf(Weapon::Duke1922) != Room::Thrown);
+    startGiving();
+    PutAway::use();
+    carry(0, Weapon::Duke1922, 1, 30);
+    test::openMenu();
+    CHECK(rows::choose("Weapons"));
+    CHECK(rows::choose("My guns"));
+    CHECK(rows::choose("Save loadout"));
+
+    carry(0, Weapon::KloseK17, 1, 40); /* another one of that size, and the saved one is gone */
+    adds = 0;
+    CHECK(rows::choose("Restore loadout"));
+    CHECK_EQUAL(PutAway::count, 1);
+    CHECK_EQUAL(adds, 0); /* not before there is room */
+    bag.count = 0;
+    test::frames(10);
+    CHECK_EQUAL(adds, 1);
+    CHECK(added == Weapon::Duke1922);
+    CHECK_EQUAL(PutAway::count, 1);
+
+    carry(0, Weapon::Duke1922, 1, 30); /* the saved one is there: nothing is in its way */
+    carry(1, Weapon::KloseK17, 1, 40);
+    CHECK(rows::choose("Restore loadout"));
+    test::frames(10);
+    CHECK_EQUAL(PutAway::count, 1);
 }
 
 TEST(restoresTheLoadoutAfterARestart) {
