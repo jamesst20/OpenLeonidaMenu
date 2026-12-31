@@ -383,6 +383,7 @@
     "object_lock_part": { "address": "0x7eeae0", "note": "from an entity id to what is there to open or to use on it, or 0" },
     "script_texts": { "address": "0xe9d31e8", "note": "pointer to the pool of the parts of texts that scripts make; the game stops itself when it is full" },
     "entity_water": { "address": "0x561f40", "note": "from an entity id to how it is in the water, or 0" },
+    "person_moves": { "address": "0x5de9af6", "note": "in the function that moves a person, where it reads the speed that it worked out for the frame" },
     "camera_under_water": { "address": "0x1b38cd0", "note": "whether the camera is under water" },
     "vehicle_set_stopped": { "address": "0x8ceb30", "note": "from what vehicle_riders gives, a reason and whether it stops the vehicle: 2 for a broken engine, 5 for water" },
     "vehicle_data":        { "address": "0x5b8840", "note": "from an entity id to what the game keeps about a vehicle, or 0" },
