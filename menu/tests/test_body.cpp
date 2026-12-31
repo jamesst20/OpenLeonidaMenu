@@ -3,6 +3,7 @@
 #include "core/outfit_abi.hpp"
 #include "fake_keyboard.hpp"
 #include "fake_natives.hpp"
+#include "fake_part_list.hpp"
 #include "fake_shapes.hpp"
 #include "recorded.hpp"
 #include "rows.hpp"
@@ -146,23 +147,6 @@ void makeParts(bool hasStoryBuilds = false) {
 }
 
 /* --- Lists of parts --- */
-
-/* The game has room for two. */
-struct PartListData {
-    static constexpr int32_t most = 100;
-
-    struct Entry {
-        uint32_t part;
-        uint32_t unknown;
-    };
-
-    uint64_t outfit;
-    uint32_t variant;
-    uint8_t unknown1[0x40];
-    uint32_t count;
-    Entry *entries;
-    uint8_t unknown2[0x28];
-};
 
 static_assert(offsetof(PartListData, count) == 0x4c, "lists must match the game");
 static_assert(sizeof(PartListData) == 0x80, "lists must match the game");

@@ -5,6 +5,7 @@
 #include "common/fight.hpp"
 #include "self/body_sliders.hpp"
 #include "self/self.hpp"
+#include "self/story_role.hpp"
 
 using namespace ol;
 
@@ -53,7 +54,7 @@ Whom whomOf(int32_t character) {
 /* Whose story it is now, also while they are in another body. A model that neither of the two has changes nothing. */
 Whom played() {
     static Whom last = Whom::Jason;
-    const int32_t character = characterOf(ownBody().model());
+    const int32_t character = characterOf(storyModelOf(ownBody()));
     if (character != noCharacter) {
         last = whomOf(character);
     }
@@ -108,7 +109,7 @@ class Candidates {
         if (!person.isOut() || person == ownBody()) {
             return false;
         }
-        const int32_t character = characterOf(person.model());
+        const int32_t character = characterOf(storyModelOf(person));
         if (isCrowd()) {
             return character == noCharacter && groupOf(person) != PersonGroup::Player;
         }

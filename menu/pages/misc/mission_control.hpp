@@ -42,5 +42,8 @@ class MissionControl {
     ol::Vec3 lastPlace_;
 };
 
+/* Whether the player is in a mission, and not only near the start of one. */
+bool isInMission();
+
 inline constexpr auto missionControlNeeds =
     ol::listOf<missionNeeds, scriptDataNeeds, menu::addresses::menuEvents, menu::addresses::menuEventSend>;
