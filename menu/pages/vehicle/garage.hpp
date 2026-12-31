@@ -2,34 +2,19 @@
 
 #include "common/arranged.hpp"
 #include "vehicle/plate.hpp"
-#include "vehicle/vehicle_card.hpp"
 
 #include "ol/ol.hpp"
 
-/*
- * The player's own vehicles outside the garage of the game. The menu saves each one with everything it wears, and looks
- * after the vehicle itself while it is out there, so that what the player left in it stays. One of them can be the main
- * one, which a single row brings.
- */
-extern const Rows keptVehicleRows; /* one for each, which leads to its page */
-extern const Rows keepVehicleRows; /* keeps the one the player has now, and brings the main one */
-extern const ol::Page garagePage;  /* to choose those of the convoy */
+/* Vehicles that the player saved, with everything they wear. While one of them is out, the menu keeps the game from
+ * removing it, and brings that one instead of a new one. */
+extern const Rows savedVehicleRows;
+extern const ol::Page garagePage; /* to choose those of the convoy */
 extern const ol::Feature garageFeature;
 
-/* For the page with these rows: writes their names, and what stands beside the menu for a row. */
-void openMyVehicles(const ol::Page &page);
-VehicleCard myVehicleCard(const ol::Item &row);
-
-/* Whether the menu looks after this one. The next vehicle that the player gets does not remove it. */
+/* Whether it is one of these and still drives. The next vehicle that the player gets does not remove it. */
 bool isSavedVehicle(const ol::Vehicle &vehicle);
 
-/* What "Keep the vehicle I have now" does. */
-void keepVehicleNow();
-
-/* Those that are out there, for a list of places to go to. Returns how many. */
-int32_t keptVehiclesOut(ol::List<ol::Vehicle> room);
-
-inline constexpr auto keptVehicleNeeds =
+inline constexpr auto savedVehicleNeeds =
     ol::listOf<ol::natives::entityKeep, menu::natives::markAddFor, menu::natives::markName, menu::natives::markRemove>;
 
 /* A saved vehicle, and what it wears. */

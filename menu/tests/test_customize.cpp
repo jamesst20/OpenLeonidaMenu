@@ -268,8 +268,10 @@ TEST(savesTheCarWithItsPartsAndPlate) {
     openCustomize();
     std::memcpy(look + plateText, "CC9  91A", 8);
     test::press(buttons::circle);
-    rows::choose("My vehicles");
-    rows::choose("Keep the vehicle I have now");
+    rows::choose("Personal vehicles");
+    rows::choose("Saved vehicles");
+    CHECK(test::shows(">1/1<"));
+    rows::choose("Keep this vehicle");
     CHECK(test::game.message.starts_with("Saved: "));
     test::press(test::openCombo);
     CHECK(test::game.saved.find("garage0=000007000000" /* the model */
@@ -279,18 +281,19 @@ TEST(savesTheCarWithItsPartsAndPlate) {
     CHECK(test::game.saved.find("garage_plate1=\n") != std::string::npos);
 }
 
-TEST(namesAKeptVehicle) {
+TEST(namesASavedVehicle) {
     openCustomize();
     fake::Keyboard::use();
     test::press(buttons::circle);
-    rows::choose("My vehicles");
-    rows::choose("Keep the vehicle I have now");
+    rows::choose("Personal vehicles");
+    rows::choose("Saved vehicles");
+    rows::choose("Keep this vehicle");
     test::press(buttons::padUp);
-    test::press(buttons::cross);
     const auto rename = [](const char *name) {
-        rows::choose("Rename");
+        test::press(buttons::padLeft);
+        test::press(buttons::padLeft);
+        test::press(buttons::cross);
         fake::Keyboard::confirm(name);
-        test::frame();
     };
     rename("Sunday car");
     CHECK(test::shows(">Sunday car<"));
@@ -302,26 +305,26 @@ TEST(namesAKeptVehicle) {
     CHECK(test::game.saved.find("garage_name0=Caf\u00e9 racer\n") != std::string::npos);
 }
 
-TEST(asksBeforeAKeptVehicleIsLost) {
+TEST(asksBeforeASavedVehicleIsLost) {
     openCustomize();
     test::press(buttons::circle);
-    rows::choose("My vehicles");
-    rows::choose("Keep the vehicle I have now");
+    rows::choose("Personal vehicles");
+    rows::choose("Saved vehicles");
+    rows::choose("Keep this vehicle");
+    CHECK(test::shows(">2/2<"));
     test::press(buttons::padUp);
+    test::press(buttons::padLeft);
     test::press(buttons::cross);
-    rows::choose("Delete it from the list");
     CHECK(test::shows(">Clear what is saved here?<"));
     CHECK(test::shows(" is gone for good.<"));
     CHECK(test::choose("No"));
     test::frame();
-    CHECK(test::shows(">Delete it from the list<"));
-    rows::choose("Delete it from the list");
+    CHECK(test::shows(">1/2<"));
+    CHECK(test::shows(">Clear<")); /* it still has what was chosen for it */
+    test::press(buttons::cross);
     CHECK(test::choose("Yes"));
-    CHECK_EQUAL(test::game.message, "It is cleared.");
     test::frame();
-    CHECK(test::shows(">Keep the vehicle I have now<")); /* back on the list */
-    test::press(test::openCombo);
-    CHECK(test::game.saved.find("garage0=\n") != std::string::npos);
+    CHECK(test::shows(">1/1<"));
 }
 
 TEST(sortsNumbersByTheirSize) {
