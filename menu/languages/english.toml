@@ -3746,9 +3746,9 @@ name = "English"
 "Wait until the last ones are done." = "Wait until the last ones are done."
 
 # In menu/pages/misc/overlay.cpp
-"FAN  " = "FAN  "
 "CPU  " = "CPU  "
 "GPU  " = "GPU  "
+"FAN  " = "FAN  "
 "{1} star" = "{1} star"
 "{1} stars" = "{1} stars"
 "chasing you" = "chasing you"
