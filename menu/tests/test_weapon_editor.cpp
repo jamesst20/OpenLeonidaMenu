@@ -2,6 +2,8 @@
 #include "fake_gun.hpp"
 #include "rows.hpp"
 
+#include "weapon/carried.hpp"
+
 /* The Weapon Editor, with a gun that has a few parts. */
 
 using namespace ol;
@@ -71,6 +73,27 @@ void waitForChange() {
 }
 
 } // namespace
+
+/* Parts that the game or a shop took off since come back with the loadout. */
+TEST(aLoadoutBringsBackWhatWasOnAGun) {
+    test::start();
+    Range range;
+    range.gun.wear({Sight, Short});
+    test::putRest(needs<Inventory::weaponNeeds, carriedNeeds, natives::pedCurrentWeapon>);
+    test::openMenu();
+    rows::choose("Weapons");
+    rows::choose("My guns");
+    CHECK(rows::choose("Save loadout"));
+    test::press(test::openCombo);
+    CHECK(test::game.saved.find("loadout_parts=") != std::string::npos);
+    test::openMenu();
+
+    range.gun.wear({Short});
+    CHECK(rows::choose("Restore loadout"));
+    test::frames(400);
+    CHECK(range.gun.worn() == std::vector<uint32_t>({Sight, Short}));
+    CHECK(range.gun.used() == std::vector<uint32_t>({Sight, Short}));
+}
 
 TEST(asksForAGunToEdit) {
     test::start();
