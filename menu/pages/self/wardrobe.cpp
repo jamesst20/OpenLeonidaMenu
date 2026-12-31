@@ -628,15 +628,20 @@ bool isPlayerBare() {
     return clothes.garments(room).size() == 0 || (isPlayerCharacter() && !clothes.isDressed());
 }
 
+/* Hair, beard and the like stay their own. Returns false when none of it fits. */
+bool lendClothesTo(const Person &person) {
+    bool isDressed = false;
+    for (const ClothesPiece &piece : wornPieces(isInWardrobe)) {
+        if (isGarment(piece.slot) && LentTies::numberOf(piece) == 0) {
+            isDressed |= othersDresser.putOn(person, piece);
+        }
+    }
+    return isDressed;
+}
+
 void makeOthersLookLikeMe() {
-    if (!allowPartialNudity && isPlayerBare()) {
-        showProblem("Put some clothes on first.");
-        return;
-    }
-    for (const Person &person : who::others()) {
-        othersDresser.rememberOwn(person);
-        dressLikePlayer(person);
-    }
+    const auto &others = who::others();
+    makeLookLikePlayer({others.begin(), others.size()});
 }
 
 void giveBackOwnClothes() {
@@ -926,9 +931,11 @@ constexpr Item othersOutfitItems[] = {
     who::forOthers(Action("Their own clothes", giveBackOwnClothes)
                        .needs(needs<Clothes::needs, outfitNeeds>)
                        .about("Gives back all that they wore before you changed anything")),
-    who::forOthers(Action("Look like me", makeOthersLookLikeMe)
+    who::forOthers(Choice("Look like me", likeness, likenessNames)
+                       .withoutPosition()
+                       .onConfirm(makeOthersLookLikeMe)
                        .needs(needs<Clothes::needs, Lookalike::needs>)
-                       .about("Gives them your body and clothes")),
+                       .about("Cross applies it; clothes alone only fit people of the same sex as you")),
 };
 
 constexpr Item hairItems[] = {
@@ -995,6 +1002,32 @@ bool allowPartialNudity;
 
 int32_t *lentTie() {
     return lentTies.isAnyLent() ? &tieChoice.number() : nullptr;
+}
+
+const char *const likenessNames[] = {"Clothes only", "Clothes & model", nullptr};
+int32_t likeness;
+
+void makeLookLikePlayer(List<const Person> people) {
+    if (!allowPartialNudity && isPlayerBare()) {
+        showProblem("Put some clothes on first.");
+        return;
+    }
+    bool isAnyDressed = false;
+    for (const Person &person : people) {
+        if (person.isAnimal()) {
+            continue;
+        }
+        if (likeness == static_cast<int32_t>(Likeness::Clothes)) {
+            isAnyDressed |= lendClothesTo(person);
+        } else {
+            othersDresser.rememberOwn(person);
+            dressLikePlayer(person);
+            isAnyDressed = true;
+        }
+    }
+    if (!isAnyDressed) {
+        showProblem("Your clothes do not fit them.");
+    }
 }
 
 void allowNewOutfit() {

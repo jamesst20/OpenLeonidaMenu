@@ -5,6 +5,7 @@
 #include "common/arrow.hpp"
 #include "common/outfit_queue.hpp"
 #include "self/outfits.hpp"
+#include "self/wardrobe.hpp"
 #include "weapon/weapon.hpp"
 
 using namespace ol;
@@ -98,13 +99,10 @@ void wearChosen() {
 
 void dressLikeMe() {
     const People guards = chosenGuards();
-    for (const Person &guard : guards) {
-        if (!guard.isAnimal()) {
-            dressLikePlayer(guard);
-        }
-    }
     if (guards.isEmpty()) {
         showNobody();
+    } else {
+        makeLookLikePlayer({guards.begin(), guards.size()});
     }
 }
 
@@ -242,9 +240,11 @@ constexpr Item guardLookItems[] = {
     Action("Random clothes", [] { dressChosen(OutfitQueue::anyVariant); })
         .needs(needs<outfitNeeds>)
         .about("Puts any of the clothes of their character on them"),
-    Action("Look like me", dressLikeMe)
-        .needs(needs<Lookalike::needs>)
-        .about("Gives them your clothes and body; not for animals"),
+    Choice("Look like me", likeness, likenessNames)
+        .withoutPosition()
+        .onConfirm(dressLikeMe)
+        .needs(needs<Clothes::needs, Lookalike::needs>)
+        .about("Cross applies it; clothes alone only fit people of the same sex as you"),
     Action("Same weapon as mine", [] { weaponCopy.start(); })
         .needs(needs<Inventory::weaponNeeds, Gun::partNeeds>)
         .about("The one in your hand, with the same attachments"),

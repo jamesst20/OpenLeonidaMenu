@@ -30,5 +30,13 @@ void wearRememberedClothes();
 using WornClothes = FixedList<ol::ClothesPiece, 96>;
 WornClothes wardrobePiecesOf(const ol::Person &person);
 
+/* What others get from the player to look alike. For a choice item. */
+enum class Likeness : int32_t { Clothes, ClothesAndModel };
+extern const char *const likenessNames[];
+extern int32_t likeness;
+
+/* Gives it to them. Clothes alone do not fit everybody. */
+void makeLookLikePlayer(ol::List<const ol::Person> people);
+
 /* Lets the wardrobe take off tops and bottoms without putting something else in their place. */
 extern bool allowPartialNudity;
