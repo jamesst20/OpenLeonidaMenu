@@ -23,11 +23,18 @@ constexpr Part unlockParts[] = {
 Page unlockPage = {.title = "Unlock for good"};
 
 constexpr Part storyParts[] = {
-    Submenu("Missions", missionsPage).about("Every mission, whether it is done, and where it starts"),
-    Submenu("Progress", progressPage).about("How much of the game is done, and what is left to find"),
-    Submenu("Money", moneyPage).about("Add or remove cash and money in the bank"),
+    Section("Jason & Lucia"),
     characterRows,
-    Submenu("Unlock for good", unlockPage).about("The whole map and the codes of safes; it stays in your save"),
+    Section("Story"),
+    Submenu("Missions", missionsPage).icon(icons::pin).about("Every mission, whether it is done, and where it starts"),
+    Submenu("Progress", progressPage)
+        .icon(icons::trophy)
+        .about("How much of the game is done, and what is left to find"),
+    Section("Money & unlocks"),
+    Submenu("Money", moneyPage).icon(icons::moneyBox).about("Add or remove cash and money in the bank"),
+    Submenu("Unlock for good", unlockPage)
+        .icon(icons::lock)
+        .about("The whole map and the codes of safes; it stays in your save"),
 };
 
 } // namespace
