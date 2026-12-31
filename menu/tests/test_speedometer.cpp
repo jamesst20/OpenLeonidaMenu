@@ -660,24 +660,20 @@ TEST(speedometersStayOnTheScreen) {
     }
 }
 
-TEST(speedometersMoveAsideForTheMenu) {
-    for (const char *const menu :
-         {"", "anchor=1\n", "anchor=2\n", "menu_style=1\n", "menu_scale=100\nmenu_width=900\n"}) {
-        for (const Style style : drawn) {
-            for (int32_t place = 0; place < 5; place++) {
-                start(style, "speedometer=1\nspeedometer_place=" + std::to_string(place) + "\n" + menu);
-                test::openMenu();
-                test::frames(3);
-                CHECK(Drawing::layer() != 0);
-                const Box box = Drawing::extent();
-                CHECK(box.x >= 180.0F && box.right() <= stageWidth - 180.0F);
-                for (const FakeRound &round :
-                     fakeGfx.rounds) { /* the bar of the selected row, and the parts of the instrument */
-                    const Box row = {.x = static_cast<float>(round.x), .width = static_cast<float>(round.width)};
-                    const bool isMenu = row.width > 500.0F;
-                    CHECK(!isMenu || box.x >= row.right() || row.x >= box.right());
-                }
-            }
+TEST(speedometersStayInTheirPlaceBehindTheMenu) {
+    for (const Style style : drawn) {
+        for (int32_t place = 0; place < 5; place++) {
+            start(style, "speedometer=1\nspeedometer_place=" + std::to_string(place) + "\n");
+            const Box before = Drawing::extent();
+            const std::vector<uint64_t> &layers = fakeGfx.objects[0].children;
+            CHECK(Drawing::layer() != 0);
+            CHECK(layers.size() > 1 && fakeGfx.objects[layers.front()].children.back() == Drawing::layer());
+            test::openMenu();
+            test::frames(3);
+            const Box box = Drawing::extent();
+            CHECK(Drawing::layer() != 0);
+            CHECK_EQUAL(box.x, before.x);
+            CHECK_EQUAL(box.y, before.y);
         }
     }
 }
