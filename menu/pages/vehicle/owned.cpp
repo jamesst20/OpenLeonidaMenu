@@ -21,7 +21,17 @@ struct OwnedList {
     uint32_t stride;
     uint32_t room;
     uint32_t count;
+    uint32_t unknown[3];
+    uintptr_t places; /* what is in use: one Place for each vehicle that there is room for */
 };
+
+/* The vehicle that was in a free place is still to be seen there. */
+struct Place {
+    uint16_t nextFree; /* or inUse */
+    uint16_t timesUsed;
+};
+
+constexpr uint16_t inUse = 0xffff;
 
 struct OwnedData {
     uint8_t unknown1[0x38];
@@ -35,6 +45,7 @@ struct OwnedData {
 };
 
 static_assert(offsetof(OwnedData, garage) == 0x70, "owned vehicles must match the game");
+static_assert(offsetof(OwnedList, places) == 0x20, "owned vehicles must match the game");
 static_assert(sizeof(OwnedData) == 0x88, "owned vehicles must match the game");
 
 constexpr uintptr_t definitionName = 0x8;
@@ -58,7 +69,7 @@ OwnedList readList() {
 }
 
 bool isAsExpected(const OwnedList &list) {
-    return list.vehicles != 0 && list.stride == sizeof(OwnedData) && list.count <= list.room;
+    return list.vehicles != 0 && list.places != 0 && list.stride == sizeof(OwnedData) && list.count <= list.room;
 }
 
 const VehicleInfo *infoOf(const OwnedVehicle &vehicle) {
@@ -394,7 +405,10 @@ FixedList<OwnedVehicle, OwnedVehicle::most> ownedVehicles() {
     if (!isAsExpected(list)) {
         return owned;
     }
-    for (uint32_t i = 0; i < list.count; i++) {
+    for (uint32_t i = 0; i < list.room; i++) {
+        if (memory::read<Place>(list.places + (i * sizeof(Place))).nextFree != inUse) {
+            continue;
+        }
         const auto data = memory::read<OwnedData>(list.vehicles + (i * sizeof(OwnedData)));
         if (data.id != 0 && data.user != nobody) {
             owned.add({

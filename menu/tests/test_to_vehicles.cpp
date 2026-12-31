@@ -183,6 +183,20 @@ TEST(listsTheVehiclesOfTheGame) {
     CHECK_EQUAL(std::string(nameOf(owned[1])), sedan.englishName);
 }
 
+TEST(listsTheLastVehicleOfTheGameWhenOneBeforeItIsGone) {
+    openPage();
+    test::press(buttons::circle);
+    FakeOwned::use();
+    FakeOwned::add(1, 0, 20, 10);
+    FakeOwned::add(2, 0, 20, 11);
+    FakeOwned::add(3, 0, 20, 12);
+    FakeOwned::remove(2);
+    const auto owned = ownedVehicles();
+    CHECK_EQUAL(owned.size(), 2);
+    CHECK_EQUAL(owned[0].id, 1U);
+    CHECK_EQUAL(owned[1].id, 3U);
+}
+
 TEST(goesToAVehicleOfTheGameOrBringsIt) {
     openPage();
     test::press(buttons::circle);
