@@ -1,9 +1,12 @@
 #include "self/self.hpp"
 
 #include "common/fixed_list.hpp"
-#include "common/tasks.hpp"
+#include "common/melee.hpp"
 
 using namespace ol;
+using melee::Move;
+using melee::moveOf;
+using melee::strike;
 
 namespace {
 
@@ -12,83 +15,11 @@ bool hitBack;
 
 /* --- What a fighter does --------------------------------------------------------------------- */
 
-/* One move of somebody who fights: a blow, a grab, a block. */
-struct Move {
-    uintptr_t action = 0;
-    uintptr_t clip = 0;
-    float phase = 0.0F; /* how much of the clip has played, 0 to 1 */
-
-    explicit operator bool() const { return action != 0 && clip != 0; }
-
-    [[nodiscard]] bool has(uint64_t anyOf) const {
-        return (memory::read<uint64_t>(action + menu::values::meleeActionKind.get()) & anyOf) != 0;
-    }
-
-    [[nodiscard]] float secondsTo(float laterPhase) const {
-        return (laterPhase - phase) * memory::read<float>(clip + menu::values::clipSeconds.get());
-    }
-
-    /* The same move, and not another one of its kind that began since. */
-    [[nodiscard]] bool goesOnFrom(const Move &earlier) const {
-        return action == earlier.action && clip == earlier.clip && phase >= earlier.phase;
-    }
-};
-
-Move moveOf(uintptr_t person) {
-    const uintptr_t task = findTask(person, TaskKind::MeleeMove);
-    const uintptr_t state = task != 0 ? memory::readPointer(task + menu::values::meleeState.get()) : 0;
-    if (state == 0) {
-        return {};
-    }
-    return {
-        .action = memory::readPointer(state + menu::values::meleeAction.get()),
-        .clip = memory::readPointer(state + menu::values::meleeClip.get()),
-        .phase = memory::read<float>(state + menu::values::meleePhase.get()),
-    };
-}
-
-/* What happens at some time in a clip, such as a step, a sound or a hit. */
-struct ClipTag {
-    uint8_t unknown[0x40];
-    uint32_t name;
-    uint32_t unused;
-    float start; /* phases */
-    float end;
-};
-static_assert(sizeof(ClipTag) == 0x50);
-
-/* The phase in which the first hit of a clip lands, or a negative number when it has none. */
-float firstHitOf(uintptr_t clip) {
-    constexpr uintptr_t countField = 0x1c;
-    constexpr uintptr_t firstField = 0x20; /* counted from here */
-    constexpr uint32_t countBits = 0x7fffffff;
-    constexpr uint32_t mostTags = 512; /* the longest list of the game has fewer */
-    constexpr uint64_t noList = 1;
-    constexpr float none = -1.0F;
-    const uintptr_t list = memory::readPointer(clip + menu::values::clipTags.get());
-    const uint32_t count = list != 0 ? memory::read<uint32_t>(list + countField) & countBits : 0;
-    const uint64_t first = list != 0 ? memory::read<uint64_t>(list + firstField) : noList;
-    if (count > mostTags || first == noList) {
-        return none;
-    }
-    float earliest = none;
-    for (uint32_t i = 0; i < count; i++) {
-        const auto tag = memory::read<ClipTag>(list + firstField + first + (i * sizeof(ClipTag)));
-        const bool isHit = tag.name == textKeyOf("meleecontact") || tag.name == textKeyOf("meleecollision");
-        if (isHit && (earliest < 0.0F || tag.start < earliest)) {
-            earliest = tag.start;
-        }
-    }
-    return earliest;
-}
-
 /* What somebody does because they were hit has hits of its own, such as the one with the ground. */
 bool isReaction(const Move &move) {
     constexpr uint64_t reaction = 0x100'01000000;
     return move.has(reaction);
 }
-
-constexpr uint64_t strike = 0x8; /* a punch or a kick, and not a grab */
 
 /* A strike that the other one already blocks. The two move together then. */
 bool isBlocked(const Move &move) {
@@ -229,7 +160,7 @@ class Blocker {
                 return;
             }
         }
-        const float hitPhase = isReaction(move) || isBlocked(move) ? -1.0F : firstHitOf(move.clip);
+        const float hitPhase = isReaction(move) || isBlocked(move) ? -1.0F : melee::hitsOf(move.clip).start;
         blows_.add({
             .attacker = person,
             .move = move,

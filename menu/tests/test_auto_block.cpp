@@ -1,4 +1,5 @@
 #include "check.hpp"
+#include "fake_moves.hpp"
 #include "fake_street.hpp"
 #include "rows.hpp"
 
@@ -16,70 +17,12 @@ namespace {
 constexpr uint32_t blockInput = textKeyOf("input_melee_block");
 constexpr uint32_t attackInput = textKeyOf("input_melee_attack");
 
-constexpr float clipSeconds = 1.5F;
-
-struct Action {
-    uint64_t unknown;
-    uint64_t kind;
-};
-
-/* As the game keeps them: where the first tag is counts from the field that says so. */
-struct Tag {
-    uint8_t unknown[0x40];
-    uint32_t name;
-    uint32_t unused;
-    float start;
-    float end;
-};
-
-struct Tags {
-    uint8_t unknown[0x1c];
-    uint32_t count;
-    uint64_t first;
-    uint64_t between;
-    Tag tags[3];
-};
-
-struct Clip {
-    const Tags *tags = nullptr;
-    float seconds = clipSeconds;
-};
-
-/* One blow. Nothing hits when `hit` is negative. */
-struct State {
-    explicit State(const Action &kind, float hit = -1.0F) : action(&kind) {
-        constexpr uint32_t atFirstHighBit = 0x80000000; /* the game uses it for something else */
-        tags.count = 3 | atFirstHighBit;
-        tags.first = offsetof(Tags, tags) - offsetof(Tags, first);
-        tags.tags[0].name = textKeyOf("camerashake");
-        tags.tags[1].name = textKeyOf(hit < 0.0F ? "sound" : "meleecollision");
-        tags.tags[1].start = hit;
-        tags.tags[2].name = textKeyOf(hit < 0.0F ? "sound" : "meleecontact");
-        tags.tags[2].start = hit + 0.2F;
-        ownClip.tags = &tags;
-    }
-
-    State(const State &) = delete;
-    State &operator=(const State &) = delete;
-
-    float phase = 0.0F;
-    const Action *action;
-    const Clip *clip = &ownClip;
-    Clip ownClip;
-    Tags tags = {};
-};
-
-/* The task of a fighter, which also stands for all they are doing. */
-struct Fighter {
-    State *state = nullptr;
-    bool isInMove = false;
-};
+using State = FakeMoves::State;
 
 /* A street with people who fight the player. */
 struct Ring {
-    static inline std::map<uint32_t, Fighter> fighters; /* by the id of the person */
-    static inline std::map<uint32_t, int32_t> presses;  /* by input, in frames */
-    static inline std::map<uint32_t, float> held;       /* what the player presses */
+    static inline std::map<uint32_t, int32_t> presses; /* by input, in frames */
+    static inline std::map<uint32_t, float> held;      /* what the player presses */
     static inline Handle target;
     static inline int32_t turns;
 
@@ -93,7 +36,7 @@ struct Ring {
         test::start();
         FakeStreet::use();
         FakeStreet::Entities::use(EntityKind::Person);
-        fighters.clear();
+        FakeMoves::use();
         presses.clear();
         held.clear();
         turns = 0;
@@ -108,15 +51,6 @@ struct Ring {
         SetHealth::use();
         constexpr uint32_t playerId = 99;
         std::memcpy(fake::playerObject + 0x9c, &playerId, sizeof playerId);
-        test::put(menu::values::meleeState, offsetof(Fighter, state));
-        test::put(menu::values::meleePhase, offsetof(State, phase));
-        test::put(menu::values::meleeClip, offsetof(State, clip));
-        test::put(menu::values::meleeAction, offsetof(State, action));
-        test::put(menu::values::meleeActionKind, offsetof(Action, kind));
-        test::put(menu::values::clipTags, offsetof(Clip, tags));
-        test::put(menu::values::clipSeconds, offsetof(Clip, seconds));
-        test::put(menu::addresses::personTasks, tasksOf);
-        test::put(menu::addresses::taskFind, findTask);
         test::put(
             menu::natives::pedMeleeTarget,
             +[](NativeContext *context) { std::memcpy(context->result, &target, sizeof target); });
@@ -148,54 +82,17 @@ struct Ring {
 
     static void switchOn() { CHECK(rows::choose("Auto block")); }
 
-    static uint32_t idOf(const Person &person) {
-        return memory::read<uint32_t>(person.object() + values::entityId.get());
-    }
-
-    static void move(const Person &person, State &state) {
-        fighters[idOf(person)] = {.state = &state, .isInMove = true};
-    }
-
-    /* The clips play on. */
-    static void frames(int32_t count) {
-        for (int32_t i = 0; i < count; i++) {
-            for (auto &[id, fighter] : fighters) {
-                if (fighter.isInMove) {
-                    fighter.state->phase += frameSeconds() / clipSeconds;
-                }
-            }
-            test::frame();
-        }
-    }
-
-    static void rest(const Person &person) { fighters[idOf(person)].isInMove = false; }
-
-    /* tasksOf gives the fighter; the game's lists are 0x650 and 0x660 bytes in it. */
-    static uintptr_t tasksOf(uint32_t id) {
-        struct Tasks {
-            uint8_t unknown[0x650];
-            const Fighter *first;
-            uint64_t between;
-            const Fighter *second;
-        };
-        static std::map<uint32_t, Tasks> tasks;
-        Tasks &of = tasks[id];
-        of.first = of.second = &fighters[id];
-        return reinterpret_cast<uintptr_t>(&of);
-    }
-
-    static uintptr_t findTask(uintptr_t first, uintptr_t /*second*/, uint32_t kind, bool /*inBoth*/) {
-        const auto *const fighter = reinterpret_cast<const Fighter *>(first);
-        return kind == 0x8b && fighter->isInMove ? first : 0;
-    }
+    static void move(const Person &person, State &state) { FakeMoves::start(person, state); }
+    static void rest(const Person &person) { FakeMoves::rest(person); }
+    static void frames(int32_t count) { FakeMoves::frames(count); }
 };
 
-constexpr Action punch = {.unknown = 0, .kind = 0x8};
-constexpr Action grab = {.unknown = 0, .kind = 0x40000400};
-constexpr Action blockedPunch = {.unknown = 0, .kind = 0x28};
-constexpr Action block = {.unknown = 0, .kind = 0x10001000050};
-constexpr Action thrown = {.unknown = 0, .kind = 0x10001000010};
-constexpr Action stagger = {.unknown = 0, .kind = 0x10000000000};
+constexpr FakeMoves::Action punch = FakeMoves::punch;
+constexpr FakeMoves::Action grab = FakeMoves::grab;
+constexpr FakeMoves::Action blockedPunch = {.unknown = 0, .kind = 0x28};
+constexpr FakeMoves::Action block = {.unknown = 0, .kind = 0x10001000050};
+constexpr FakeMoves::Action thrown = {.unknown = 0, .kind = 0x10001000010};
+constexpr FakeMoves::Action stagger = {.unknown = 0, .kind = 0x10000000000};
 constexpr int32_t tapFrames = 3;
 constexpr float late = 0.4F; /* 0.6 seconds after the start */
 
