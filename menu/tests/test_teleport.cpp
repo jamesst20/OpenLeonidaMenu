@@ -279,7 +279,7 @@ TEST(replacesAndClearsAPlace) {
 
     test::press(buttons::padLeft);
     test::press(buttons::cross);
-    CHECK(test::shows(">Clear what is saved here?<"));
+    CHECK(test::shows(">Delete what is saved here?<"));
     CHECK(test::choose("No"));
     CHECK(test::shows(">Pier<"));
     test::press(buttons::cross);
@@ -311,7 +311,7 @@ TEST(aPlaceOnTheWheelIsUsedWhateverLeftAndRightChose) {
     CHECK(rows::choose("My places"));
     CHECK(rows::select("Pier"));
     test::press(buttons::padLeft);
-    CHECK(test::shows(">Clear<"));
+    CHECK(test::shows(">Delete<"));
     test::press(test::openCombo);
     const RowPath path("teleport/my_places/slot_4");
     CHECK(useRowAt(path).result == UsedRow::Acted);
