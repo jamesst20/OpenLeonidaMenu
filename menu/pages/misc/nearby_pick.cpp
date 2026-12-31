@@ -96,7 +96,10 @@ void NearbyPick::update(List<const Item> page) {
     if (selected < page.begin() || selected >= page.end()) {
         return;
     }
-    if (frameNumber() % framesBetween == 0) {
+    const bool isOther = wasAll_ != nearbyPick::isAll() || radius_ != nearbyPick::radius;
+    if (isOther || frameNumber() % framesBetween == 0) {
+        wasAll_ = nearbyPick::isAll();
+        radius_ = nearbyPick::radius;
         around_ = find();
         if (!one_) {
             chooseNearest();
