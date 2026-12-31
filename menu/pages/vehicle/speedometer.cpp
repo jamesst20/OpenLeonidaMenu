@@ -198,7 +198,7 @@ instrument::Colours chosenColours(instrument::Style shown) {
         return instrument::coloursOf(shown);
     }
     if (colours == horizon) {
-        return instrument::horizonOf(shown);
+        return instrument::sunsetOf(shown);
     }
     return {
         .left = bright(colorOf(config.theme, ColoredPart::SelectionLeft)),
@@ -265,7 +265,7 @@ static_assert(count(placeNames) == count(boxes) + 1, "one name for each place");
 int32_t height;
 
 int32_t style;
-const char *const styleNames[] = {"Text", "Street", "Slim", "Festival", "Classic", nullptr};
+const char *const styleNames[] = {"Text", "Street", "Slim", "Ring", "Classic", nullptr};
 static_assert(count(styleNames) == static_cast<int32_t>(instrument::Style::Classic) + 2, "in the order of the styles");
 
 int32_t size;
@@ -273,7 +273,7 @@ const char *const sizeNames[] = {"Small", "Normal", "Large", nullptr};
 static_assert(count(sizeNames) == count(sizes) + 1, "one name for each size");
 
 int32_t colours;
-const char *const colourNames[] = {"Its own", "Menu theme", "Horizon", nullptr};
+const char *const colourNames[] = {"Its own", "Menu theme", "Sunset", nullptr};
 
 Speed inUnit(float metresPerSecond) {
     const bool isMph = unit == inMph;
