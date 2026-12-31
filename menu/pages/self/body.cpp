@@ -30,6 +30,14 @@ void blockDamage(const Entity &player, bool on) {
     }
 }
 
+/* Leaves it to the other switches that do the same. */
+void ignoreFalls(const Entity &player, bool on) {
+    constexpr uint8_t fall = 10;
+    if (on || !(infiniteHealth || isPlayerProtected())) {
+        natives::pedDamageScale.call(player, fall, on ? 0.0F : 1.0F);
+    }
+}
+
 void extendBreath(const Entity &player, bool on) {
     constexpr float extended = 100000.0F; /* seconds */
     constexpr float normal = -1.0F;
@@ -58,6 +66,7 @@ void setSweat(const Entity &player, bool on) {
 EntitySwitch switches[] = {
     {infiniteHealth, blockDamage},
     {isSteady, [](const Entity &player, bool on) { menu::natives::pedCanRagdoll.call(player, !on); }},
+    {isBraced, ignoreFalls},
     {infiniteBreath, extendBreath},
     {infiniteStamina, refillStamina},
     {lockSweat, setSweat},
@@ -196,6 +205,89 @@ int32_t healthOf(const Player &player) {
     return most > 0 ? player.health() * full / most : full;
 }
 
+/* What the game keeps about a fall while it lasts, or 0. Nothing else listens to this event. */
+uintptr_t fallOf(const Player &player) {
+    constexpr uintptr_t countField = 0x44;
+    constexpr uintptr_t listField = 0x48;
+    constexpr uintptr_t listenerSize = 0x18;
+    constexpr uintptr_t flagsField = 4;
+    constexpr uintptr_t ownerField = 8;
+    constexpr uint32_t fallEvent = 0x45757894;
+    constexpr uint8_t isRemoved = 4;
+    const uintptr_t events = dataOf(player, menu::addresses::pedEvents);
+    if (!events) {
+        return 0;
+    }
+    const auto count = memory::read<uint32_t>(events + countField);
+    const auto listeners = memory::read<uintptr_t>(events + listField);
+    for (uint32_t i = 0; i < count; i++) {
+        const uintptr_t listener = listeners + (i * listenerSize);
+        const bool isThere = (memory::read<uint8_t>(listener + flagsField) & isRemoved) == 0;
+        if (isThere && memory::read<uint32_t>(listener) == fallEvent) {
+            return memory::read<uintptr_t>(listener + ownerField);
+        }
+    }
+    return 0;
+}
+
+/* How the player will land after this fall, or 0. */
+uintptr_t landingAfter(uintptr_t fall) {
+    constexpr uintptr_t behaviourField = 0x10;
+    constexpr uintptr_t sharedField = 0x20;
+    auto *const landingOf = menu::addresses::landingOf.function<uintptr_t(uintptr_t shared)>();
+    const auto behaviour = memory::read<uintptr_t>(fall + behaviourField);
+    const uintptr_t shared = behaviour ? memory::read<uintptr_t>(behaviour + sharedField) : 0;
+    return shared != 0 && landingOf ? landingOf(shared) : 0;
+}
+
+void lower(uintptr_t field, float most) {
+    if (memory::read<float>(field) > most) {
+        memory::write<float>(field, most);
+    }
+}
+
+/* The game remembers from which height somebody falls, at several places. Far enough below it they crash, even when
+ * they cannot fall over, so it never learns of more than a small fall. */
+void shortenFall(const Player &player) {
+    constexpr uintptr_t startOfFall = 0xa0;
+    constexpr uintptr_t lengthOfFall = 0xa4; /* down to the ground */
+    constexpr uintptr_t startOfLanding = 0x24;
+    constexpr uintptr_t startOfMovement = 0x6d28; /* for the animations */
+    constexpr float smallFall = 2.5F;             /* metres */
+    const uintptr_t fall = fallOf(player);
+    if (!fall) {
+        return;
+    }
+    const float highest = player.position().z + smallFall;
+    lower(fall + startOfFall, highest);
+    lower(fall + lengthOfFall, smallFall);
+    if (const uintptr_t landing = landingAfter(fall)) {
+        lower(landing + startOfLanding, highest);
+    }
+    if (const uintptr_t movement = dataOf(player, menu::addresses::pedMovement)) {
+        lower(movement + startOfMovement, highest);
+    }
+}
+
+/* Down to the speed at the end of a small jump, right above the ground. */
+void softenFall(const Player &player, const Vec3 &velocity) {
+    constexpr float middle = 1.0F;       /* of a person, in metres above the ground */
+    constexpr float landingSpeed = 6.0F; /* metres per second */
+    constexpr float speedPerMetre = 10.0F;
+    const float speed = -velocity.z;
+    const Vec3 position = player.position();
+    const Vec3 end = position - Vec3{.z = middle + (speed / speedPerMetre)};
+    RayEnd ground;
+    if (!castRay(position, end, RayKind::Solid, player, ground) || !ground.hit) {
+        return;
+    }
+    const float allowed = (position.z - ground.position.z - middle) * speedPerMetre;
+    const float softened = allowed > landingSpeed ? allowed : landingSpeed;
+    if (speed > softened) {
+        player.setVelocity({.x = velocity.x, .y = velocity.y, .z = -softened});
+    }
+}
+
 void clean(const Player &player) {
     constexpr int32_t allMarks = 17;
     menu::natives::pedCleanBlood.call(player);
@@ -212,6 +304,9 @@ void frame() {
     isSteady = noRagdoll || isBraced;
     for (EntitySwitch &each : switches) {
         each.update(player);
+    }
+    if (isBraced) {
+        shortenFall(player);
     }
     if (infiniteHealth) {
         healWounds(player);
@@ -314,6 +409,29 @@ void bracePlayer() {
     isBraced = true;
     bracedAt = frameNumber();
     menu::natives::pedCanRagdoll.call(Player::current(), false);
+}
+
+bool isInAir(const Player &player) {
+    constexpr float onGround = 1.3F; /* metres */
+    return menu::natives::pedJumping.call<bool>(player) || player.height() >= onGround;
+}
+
+void landOnFeet() {
+    constexpr float fallSpeed = 3.0F; /* metres per second */
+    const Player player = Player::current();
+    const Vec3 velocity = player.velocity();
+    const bool isFalling = velocity.z < -fallSpeed;
+    /* While something else moves the player, their speed does not have to show the fall. */
+    if (player.vehicle() || (!isFalling && !isInAir(player))) {
+        return;
+    }
+    if (menu::natives::pedIsDown.call<bool>(player)) {
+        return; /* something knocked them over */
+    }
+    bracePlayer();
+    if (isFalling) {
+        softenFall(player, velocity);
+    }
 }
 
 void cleanPlayer() {
