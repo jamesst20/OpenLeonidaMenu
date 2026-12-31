@@ -143,42 +143,6 @@ Box placeOf(const Box &extent) {
     };
 }
 
-/* From the left to the right edge of the menu, with the card beside it. */
-Box menuColumn() {
-    constexpr float edge = 231.0F; /* from the menu to the side of the stage */
-    constexpr float card = 562.0F;
-    constexpr float gap = 40.0F;
-    constexpr float categories = 0.62F; /* of the width of a page */
-    const Theme &theme = config.theme;
-    const bool hasCategories = theme.style == static_cast<int32_t>(MenuStyle::Categories);
-    const float page = static_cast<float>(theme.width * theme.scale) / 100.0F;
-    const float width = page * (hasCategories ? 1.0F + categories : 1.0F);
-    const auto anchor = static_cast<Anchor>(theme.anchor);
-    float left = stageWidth - edge - width;
-    if (anchor != Anchor::Right) {
-        left = anchor == Anchor::Left ? edge : (stageWidth - width) * 0.5F;
-    }
-    left = clamp(left + static_cast<float>(theme.offsetX), safeLeft, safeRight - width);
-    const bool isCardLeft = left + (width * 0.5F) > stageWidth * 0.5F;
-    return {
-        .x = left - gap - (isCardLeft ? card : 0.0F),
-        .width = width + card + (2.0F * gap),
-        .height = stageHeight,
-    };
-}
-
-/* To the side of the menu with more room. Returns false when there is none. */
-bool keepAwayFromMenu(Box &box) {
-    if (!isMenuOpen()) {
-        return true;
-    }
-    const Box menu = menuColumn();
-    if (box.x < menu.right() && menu.x < box.right()) {
-        box.x = menu.x > stageWidth - menu.right() ? menu.x - box.width : menu.right();
-    }
-    return box.x >= safeLeft && box.right() <= safeRight;
-}
-
 /* --- Colours -------------------------------------------------------------------------------------- */
 
 /* A theme can have dark ones, which are not seen on an instrument. */
@@ -235,9 +199,6 @@ void drawInstrument(const Vehicle &vehicle, instrument::Style shown) {
     box.width *= scale;
     box.height *= scale;
     box = placeOf(box);
-    if (!keepAwayFromMenu(box)) {
-        return;
-    }
     const instrument::Colours chosen = chosenColours(shown);
     instrument::Reading reading = {
         .style = shown,
