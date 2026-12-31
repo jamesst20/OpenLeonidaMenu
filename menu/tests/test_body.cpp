@@ -444,9 +444,9 @@ static void clearBody() {
     test::press(buttons::padUp);
     test::press(buttons::padLeft);
     test::press(buttons::cross);
-    CHECK(test::shows(">Clear what is saved here?<"));
+    CHECK(test::shows(">Delete what is saved here?<"));
     CHECK(test::choose("Yes"));
-    CHECK_EQUAL(test::game.message, "It is cleared.");
+    CHECK_EQUAL(test::game.message, "It is deleted.");
     test::frame();
 }
 

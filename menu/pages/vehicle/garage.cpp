@@ -4,6 +4,7 @@
 #include "common/game_marks.hpp"
 #include "common/saved_list.hpp"
 #include "vehicle/kept_car.hpp"
+#include "vehicle/partner_seat.hpp"
 #include "vehicle/saved_car.hpp"
 #include "vehicle/vehicle.hpp"
 #include "vehicle/vehicle_card.hpp"
@@ -216,17 +217,25 @@ void setWaypoint(int32_t slot) {
     }
 }
 
-void letGoOf(int32_t slot) {
-    if (findOutside(slot)) {
-        letGo(*outsideOf(slot));
-        showHelp("The game may remove it now. It stays saved.");
+void putAway(int32_t slot) {
+    const Vehicle vehicle = findOutside(slot);
+    if (!vehicle) {
+        return;
+    }
+    if (!outsideOf(slot)->car.isOurs()) { /* the game counts those that the menu keeps as from a mission too */
+        showProblem("A mission needs it.");
+    } else if (partnerSeat::isIn(vehicle) || !vehicle.remove()) {
+        showProblem("Not while you or your partner sit in it.");
+    } else {
+        forget(*outsideOf(slot));
+        showHelp("It is put away and stays saved.");
     }
 }
 
 constexpr SavedAct acts[] = {
     {.name = "Go to it", .run = goTo, .needs = needs<Player::teleportNeeds, natives::entityPosition>},
     {.name = "Set waypoint", .run = setWaypoint, .needs = needs<menu::natives::setWaypoint, natives::entityPosition>},
-    {.name = "Let go", .run = letGoOf},
+    {.name = "Put away", .run = putAway, .needs = needs<Entity::removeNeeds>},
 };
 
 bool hasVehicle() {
@@ -267,7 +276,7 @@ constinit SavedList<count(cars)> list({
     .useName = "Bring it",
     .saveName = "Keep this vehicle",
     .saveAbout = "The one you are in or used last; what is in it stays while the game runs",
-    .about = "Left and right: go to it, set a waypoint, let it go, replace it and more",
+    .about = "Left and right: go to it, set a waypoint, put it away, replace it and more",
     .acts = acts,
     .use = bring,
     .save = [](int32_t slot) { cars[slot].save(Player::current().lastVehicle()); },

@@ -90,7 +90,7 @@ void SavedSlots::askToReplace(int32_t number) {
 }
 
 void SavedSlots::askToClear(int32_t number) {
-    ask("Clear what is saved here?", {"{1} is gone for good.", rows_[number].labelText()},
+    ask("Delete what is saved here?", {"{1} is gone for good.", rows_[number].labelText()},
         [this, number] { clear(slots_[number]); });
 }
 
@@ -117,7 +117,7 @@ void SavedSlots::clear(Slot &slot) {
     slot.act = Use;
     slot.name[0] = '\0';
     writeLabels();
-    showHelp("It is cleared.");
+    showHelp("It is deleted.");
 }
 
 int32_t SavedSlots::freeSlot() const {
@@ -141,7 +141,7 @@ void SavedSlots::saveNew() {
         return;
     }
     if (slot == slots_.size()) {
-        showProblem("There is no room for more. Replace or clear one of them.");
+        showProblem("There is no room for more. Replace or delete one of them.");
         return;
     }
     kind_.save(slot);

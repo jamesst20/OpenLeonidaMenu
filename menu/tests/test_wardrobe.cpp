@@ -791,7 +791,7 @@ TEST(namesAnOutfit) {
     useAct(buttons::padLeft, 1);
     CHECK(test::shows(">Work clothes is gone for good.<"));
     CHECK(test::choose("Yes"));
-    CHECK_EQUAL(test::game.message, "It is cleared.");
+    CHECK_EQUAL(test::game.message, "It is deleted.");
     rows::choose("Save the outfit I have now");
     test::frame();
     CHECK(test::shows("Outfit 1 (for men, 4 pieces)"));
