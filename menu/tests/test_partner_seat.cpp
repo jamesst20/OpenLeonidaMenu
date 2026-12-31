@@ -35,7 +35,7 @@ void openVehicles(const char *settings = "spawn_with_partner=1\n") {
             std::memcpy(context->result, &handle, sizeof handle);
         });
     test::putRest(needs<partnerSeat::needed, vehicleSwapNeeds, natives::vehicleHasTrailer, natives::vehicleKeepEngine,
-                        keptVehicleNeeds>);
+                        savedVehicleNeeds>);
     test::openMenu();
     CHECK(rows::choose("Vehicles"));
 }

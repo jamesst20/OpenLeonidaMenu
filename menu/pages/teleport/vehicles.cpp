@@ -1,7 +1,6 @@
 #include "common/fixed_list.hpp"
 #include "common/game_marks.hpp"
 #include "teleport/teleport.hpp"
-#include "vehicle/garage.hpp"
 
 using namespace ol;
 
@@ -88,7 +87,6 @@ class PersonalVehicles {
                 break;
             }
         }
-        addKept();
         for (int32_t i = 0; i < marks_.size(); i++) {
             TextWriter text(texts_[i]);
             text.append(i + 1, ": ", static_cast<int32_t>(center.distance(marks_[i].position)), " m");
@@ -97,23 +95,6 @@ class PersonalVehicles {
         personalNames[marks_.size()] = marks_.isEmpty() ? "None" : nullptr;
         personalNames[marks_.size() + 1] = nullptr;
         personalChoice = personalChoice < marks_.size() ? personalChoice : 0;
-    }
-
-    /* Those that the menu keeps are here too: the game does not always give them a mark. */
-    void addKept() {
-        constexpr float near = 10.0F; /* metres */
-        Vehicle kept[mostPersonal];
-        const int32_t keptCount = areKnown(needs<natives::entityPosition>) ? keptVehiclesOut(kept) : 0;
-        for (int32_t i = 0; i < keptCount; i++) {
-            const Vec3 place = kept[i].position();
-            bool isMarked = false;
-            for (const GameMark &mark : marks_) {
-                isMarked = isMarked || mark.position.distance(place) < near;
-            }
-            if (!isMarked && !marks_.add({.position = place})) {
-                break;
-            }
-        }
     }
 
     void go() {
@@ -205,7 +186,7 @@ constexpr Item items[] = {
         .onConfirm([] { personalVehicles.go(); })
         .needs(needs<Person::enterNeeds, Vehicle::seatNeeds, nearbyNeeds, Player::teleportNeeds,
                      menu::addresses::mapMarks>)
-        .about("Those on the map and those that the menu keeps; Cross takes you there and puts you in"),
+        .about("The ones that the map shows; Cross takes you there and puts you in"),
     Action("Launch my vehicle into the sky", launch)
         .needs(needs<Entity::velocityNeeds>)
         .about("The vehicle you used last flies straight up"),
