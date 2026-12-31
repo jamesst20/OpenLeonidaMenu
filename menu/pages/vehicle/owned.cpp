@@ -8,6 +8,7 @@
 #include "vehicle/delivery.hpp"
 #include "vehicle/fetch.hpp"
 #include "vehicle/keep_vehicle.hpp"
+#include "vehicle/registration.hpp"
 #include "vehicle/vehicle_card.hpp"
 
 using namespace ol;
@@ -91,7 +92,7 @@ int32_t searchesLeft; /* for the names of the vehicles on the map */
 FixedList<MarkedVehicle, mostOnMap> marked;
 FixedList<OwnedVehicle, OwnedVehicle::most> parked; /* in a garage */
 FixedList<OwnedVehicle, OwnedVehicle::most> kept;   /* those that this menu added */
-FixedList<Item, 5 + mostOnMap + (2 * OwnedVehicle::most)> rows;
+FixedList<Item, 6 + mostOnMap + (2 * OwnedVehicle::most)> rows;
 
 void fillRows();
 
@@ -300,6 +301,7 @@ void fillRows() {
     rows.add(Section("In the garage"));
     addThoseInGarage();
     rows.add(keepVehicleRow);
+    rows.add(registrationRow);
     addKeptOnes();
     ownedVehiclesPage.items = rows;
 }

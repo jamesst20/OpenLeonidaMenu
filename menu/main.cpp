@@ -46,6 +46,7 @@
 #include "vehicle/owned.hpp"
 #include "vehicle/personal.hpp"
 #include "vehicle/plate.hpp"
+#include "vehicle/registration.hpp"
 #include "vehicle/soft_body.hpp"
 #include "vehicle/stance.hpp"
 #include "vehicle/theft.hpp"
@@ -123,6 +124,7 @@ const Feature *const features[] = {
     &personalFeature,
     &ownedVehiclesFeature,
     &keepVehicleFeature,
+    &registrationFeature,
     &deliveryFeature,
     &plateFeature,
     &tuningFeature,

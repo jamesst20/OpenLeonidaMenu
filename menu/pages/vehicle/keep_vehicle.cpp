@@ -401,6 +401,10 @@ bool isKeptByMenu(const OwnedVehicle &vehicle) {
     return false;
 }
 
+uintptr_t vehicleCheckCode() {
+    return Garage::find().rules.codeAddress(checkVehicle);
+}
+
 void giveUpVehicle(const Item &row) {
     const OwnedVehicle vehicle = row.context<OwnedVehicle>();
     if (isBusy()) {

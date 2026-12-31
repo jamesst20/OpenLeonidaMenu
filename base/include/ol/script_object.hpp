@@ -51,6 +51,10 @@ class ScriptObject {
     /* Whether the game has this method where it is expected. */
     [[nodiscard]] bool has(const Method &method) const;
 
+    /* Where the code of a method is in memory, or 0 when it is not where it is expected. It is data for the game, which
+     * a script brings along anew with every load. */
+    [[nodiscard]] uintptr_t codeAddress(const Method &method) const;
+
     /* Whether its script can run something now. It can also when it is the one that runs, as the menu has its turn
      * after the script's own. If not, try again in the next frame. */
     [[nodiscard]] bool isReady() const;

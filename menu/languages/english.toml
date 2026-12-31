@@ -495,6 +495,8 @@ name = "English"
 "The garage is empty" = "The garage is empty"
 "Add this vehicle to my garage" = "Add this vehicle to my garage"
 "The one you sit in, with its look; the one you used before goes to the garage" = "The one you sit in, with its look; the one you used before goes to the garage"
+"Bypass vehicle registration restrictions" = "Bypass vehicle registration restrictions"
+"Your garage also takes vehicles that the game keeps for itself, such as standout ones" = "Your garage also takes vehicles that the game keeps for itself, such as standout ones"
 
 # Main Menu > Vehicles > Personal vehicles
 "Saved vehicles" = "Saved vehicles"

@@ -222,6 +222,11 @@ bool ScriptObject::has(const Method &method) const {
     return address_ != 0 && codeOf(address_, method).program != 0;
 }
 
+uintptr_t ScriptObject::codeAddress(const Method &method) const {
+    const MethodCode code = address_ != 0 ? codeOf(address_, method) : MethodCode{};
+    return code.program != 0 ? memory::readPointer(code.program + programCode) + code.place : 0;
+}
+
 bool ScriptObject::isReady() const {
     if (address_ == 0 || !isInsideAScript()) {
         return false;

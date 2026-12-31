@@ -13,6 +13,9 @@ extern const ol::Feature keepVehicleFeature;
 /* Whether it was added like that, and not by the game. */
 bool isKeptByMenu(const OwnedVehicle &vehicle);
 
+/* Where the script begins that says why a vehicle cannot be the player's own, or 0 while there is none. */
+uintptr_t vehicleCheckCode();
+
 /* For a row with such a vehicle: the player no longer owns it. */
 void giveUpVehicle(const ol::Item &row);
 

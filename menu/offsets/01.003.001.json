@@ -447,6 +447,8 @@
     "garage_add":    { "value": "0x3b1209", "note": "makes a vehicle the player's own" },
     "garage_remove": { "value": "0x3af20b", "note": "takes one away again, by its id" },
     "garage_check":  { "value": "0x2cb7b9", "note": "why a vehicle cannot be the player's own, or 0" },
+    "garage_check_special": { "value": "0x2cba64", "note": "in there, behind the answers for broken and owned ones: f6 c2 98 34 cf 32" },
+    "garage_request": { "value": "0x3a578e", "note": "where a new vehicle is looked up, and then asked for: 19 b7 95 71 fd 20 a6 ef" },
     "vehicle_physics":   "0x38",
     "physics_own_handling": { "value": "0x1d0", "note": "used once something changed it" },
     "handling_top_speed": "0x64",

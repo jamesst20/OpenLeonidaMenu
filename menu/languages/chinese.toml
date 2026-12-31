@@ -491,6 +491,8 @@ letters = "chinese"
 "The garage is empty" = "车库是空的"
 "Add this vehicle to my garage" = "把这辆载具加入我的车库"
 "The one you sit in, with its look; the one you used before goes to the garage" = "你乘坐的这辆，包括外观；你之前使用的那辆会进入车库"
+"Bypass vehicle registration restrictions" = "绕过载具登记限制"
+"Your garage also takes vehicles that the game keeps for itself, such as standout ones" = "车库也会接受游戏自留的载具，例如独特载具"
 
 # Main Menu > Vehicles > Personal vehicles
 "Saved vehicles" = "已保存的载具"
