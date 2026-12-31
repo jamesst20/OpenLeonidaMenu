@@ -93,6 +93,15 @@ Vec3 upOf(const Entity &entity) {
     };
 }
 
+bool isWithin(const Entity &entity, const Margin &margin, const Vec3 &place) {
+    const Bounds bounds = propBounds(entity);
+    const Vec3 way = place - objectPosition(entity.object());
+    const auto isBetween = [](float at, float least, float most) { return at > least && at < most; };
+    return bounds && isBetween(way.dot(entity.right()), bounds.min.x - margin.aside, bounds.max.x + margin.aside) &&
+           isBetween(way.dot(entity.forward()), bounds.min.y - margin.aside, bounds.max.y + margin.aside) &&
+           isBetween(way.dot(upOf(entity)), bounds.min.z - margin.aside, bounds.max.z + margin.above);
+}
+
 bool findBox(const Entity &entity, ScreenBox &box) {
     switch (entity.kind()) {
     case EntityKind::Vehicle:
