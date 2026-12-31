@@ -1,5 +1,6 @@
 #include "check.hpp"
 #include "core/outfit_abi.hpp"
+#include "fake_arrows.hpp"
 #include "fake_gun.hpp"
 #include "fake_street.hpp"
 #include "rows.hpp"
@@ -214,6 +215,17 @@ void closeLooks() {
 }
 
 } // namespace
+
+TEST(onlyTheRowsAboutGuardsYouHavePointAtThem) {
+    openLooks();
+    FakeArrows::use();
+    CHECK(rows::select("Random clothes"));
+    CHECK_EQUAL(FakeArrows::inAFrame(), 2);
+    test::press(buttons::circle);
+    CHECK(rows::select("Random clothes")); /* of new guards */
+    CHECK_EQUAL(FakeArrows::inAFrame(), 0);
+    leave();
+}
 
 TEST(oneGuardGetsOtherClothes) {
     openLooks();
