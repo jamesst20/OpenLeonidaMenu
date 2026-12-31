@@ -315,12 +315,12 @@ TEST(asksBeforeASavedVehicleIsLost) {
     test::press(buttons::padUp);
     test::press(buttons::padLeft);
     test::press(buttons::cross);
-    CHECK(test::shows(">Clear what is saved here?<"));
+    CHECK(test::shows(">Delete what is saved here?<"));
     CHECK(test::shows(" is gone for good.<"));
     CHECK(test::choose("No"));
     test::frame();
     CHECK(test::shows(">1/2<"));
-    CHECK(test::shows(">Clear<")); /* it still has what was chosen for it */
+    CHECK(test::shows(">Delete<")); /* it still has what was chosen for it */
     test::press(buttons::cross);
     CHECK(test::choose("Yes"));
     test::frame();
