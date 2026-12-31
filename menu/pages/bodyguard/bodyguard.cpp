@@ -3,6 +3,8 @@
 #include "adult/adult.hpp"
 #include "bodyguard/formation.hpp"
 #include "common/arming.hpp"
+#include "common/arranged.hpp"
+#include "common/arrow.hpp"
 #include "common/catalog_name.hpp"
 #include "common/fight.hpp"
 #include "common/fixed_list.hpp"
@@ -44,7 +46,8 @@ int32_t spacing;
 const CatalogEntry *model; /* of new guards, or nullptr for a random one each time */
 uint32_t savedModel[2];
 bool randomOutfits;
-int32_t chosen; /* the guard to delete, from 1 */
+int32_t chosen;                                                       /* the guard to delete, from 1 */
+IntRange chosenRange = {.min = 1, .max = 1, .step = 1, .initial = 1}; /* to the last one there is */
 
 Spawned<Person, mostGuards> guards;
 int32_t wanted; /* still to come */
@@ -243,6 +246,25 @@ void walkAlong() {
     }
 }
 
+void writeChosen(TextWriter &out, const Item & /*item*/) {
+    if (guards.isEmpty()) {
+        out.write("None");
+    } else {
+        out.write("{1} of {2}", chosen, chosenRange.max);
+    }
+}
+
+/* An arrow shows the player who is about to go. */
+void updateChosen() {
+    chosenRange.max = guards.isEmpty() ? 1 : guards.size();
+    chosen = clamp(chosen, 1, chosenRange.max);
+    constexpr int32_t rowsAboutOne = 2; /* the first ones of the page */
+    const Item *const selected = selectedItem();
+    if (selected && isOneOf(*selected, {removeGuardRows.begin(), rowsAboutOne}) && !guards.isEmpty()) {
+        showArrow(guards[chosen - 1]);
+    }
+}
+
 void frame() {
     constexpr uint32_t placeFrames = 15;
     constexpr uint32_t thinkFrames = 30;
@@ -256,6 +278,7 @@ void frame() {
         fightLeft -= frameSeconds();
     }
     guards.forgetGone();
+    updateChosen();
     if (guards.isEmpty()) {
         return;
     }
@@ -415,7 +438,6 @@ void reset() {
 constexpr IntRange amountRange = {.min = 1, .max = mostGuards, .step = 1, .initial = 1};
 constexpr IntRange chaseRange = {.min = 10, .max = 150, .step = 10, .initial = 60};
 constexpr IntRange spacingRange = {.min = 1, .max = 8, .step = 1, .initial = 2};
-constexpr IntRange chosenRange = {.min = 1, .max = mostGuards, .step = 1, .initial = 1};
 
 LastUsed lastModels;
 
@@ -542,8 +564,10 @@ constexpr Item guardWeaponItems[] = {
 };
 
 constexpr Item removeGuardItems[] = {
-    Number("Which guard", chosen, chosenRange).about("1 is the first one you got"),
-    Action("Remove this guard", deleteOne).foundBy("delete").needs(removeNeeds).about("The one with the number above"),
+    Number("Which guard", chosen, chosenRange)
+        .shows(writeChosen)
+        .about("The one with the arrow; 1 is the first one you got"),
+    Action("Remove this guard", deleteOne).foundBy("delete").needs(removeNeeds).about("The one with the arrow"),
     Action("Remove all bodyguards", deleteAll).foundBy("delete").needs(removeNeeds).about("They are gone at once"),
     Action("Kill all bodyguards", killAll)
         .needs(needs<Person::healthNeeds>)
