@@ -490,35 +490,41 @@ TEST(restoresASpecialWeaponAsWhatItWas) {
     CHECK_EQUAL(addedVariant, special);
 }
 
-/* The pistol that the game gave would leave no room for the saved one. */
-TEST(aGunInTheWayOfTheLoadoutGoesToTheStorage) {
-    using PutAway = test::Recorded<menu::natives::inventoryPutAway>;
-    CHECK(roomOf(Weapon::Duke1922) == roomOf(Weapon::KloseK17));
-    CHECK(roomOf(Weapon::Duke1922) != Room::Thrown);
+/* Another gun goes only when the game has no room, and never one of the loadout. */
+TEST(aGunOutsideTheLoadoutMakesRoomForIt) {
     startGiving();
-    PutAway::use();
+    CHECK(roomOf(Weapon::Duke1922) == roomOf(Weapon::KloseK17));
     carry(0, Weapon::Duke1922, 1, 30);
     test::openMenu();
     CHECK(rows::choose("Weapons"));
     CHECK(rows::choose("My guns"));
     CHECK(rows::choose("Save loadout"));
 
-    carry(0, Weapon::KloseK17, 1, 40); /* another one of that size, and the saved one is gone */
-    adds = 0;
+    carry(0, Weapon::KloseK17, 1, 40);
     CHECK(rows::choose("Restore loadout"));
-    CHECK_EQUAL(PutAway::count, 1);
-    CHECK_EQUAL(adds, 0); /* not before there is room */
-    bag.count = 0;
-    test::frames(10);
-    CHECK_EQUAL(adds, 1);
     CHECK(added == Weapon::Duke1922);
-    CHECK_EQUAL(PutAway::count, 1);
+    CHECK_EQUAL(storedId[0], 0); /* there is room for both */
 
-    carry(0, Weapon::Duke1922, 1, 30); /* the saved one is there: nothing is in its way */
-    carry(1, Weapon::KloseK17, 1, 40);
+    isFull = true;
     CHECK(rows::choose("Restore loadout"));
-    test::frames(10);
-    CHECK_EQUAL(PutAway::count, 1);
+    CHECK_EQUAL(storedId[0], 41);
+}
+
+TEST(aWeaponOfTheLoadoutDoesNotMakeRoomForAnother) {
+    startGiving();
+    carry(0, Weapon::Duke1922, 0, 30);
+    carry(1, Weapon::KloseK17, 0, 40);
+    test::openMenu();
+    CHECK(rows::choose("Weapons"));
+    CHECK(rows::choose("My guns"));
+    CHECK(rows::choose("Save loadout"));
+
+    bag.count = 1; /* the other one is gone, and the game takes no more */
+    isFull = true;
+    CHECK(rows::choose("Restore loadout"));
+    test::frames(5);
+    CHECK_EQUAL(removedId[0], 0);
+    CHECK(isRefused());
 }
 
 TEST(restoresTheLoadoutAfterARestart) {
