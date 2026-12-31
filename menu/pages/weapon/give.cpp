@@ -69,6 +69,8 @@ class WeaponGiver {
         finish();
     }
 
+    [[nodiscard]] bool isBusy() const { return expected_ != Weapon::None || !queue_.isEmpty(); }
+
   private:
     static Inventory inventory() { return Player::current().inventory(); }
 
@@ -255,6 +257,10 @@ void giveMissingWeapons(List<const Weapon> weapons) {
 
 void giveWeapon(const WeaponVariant &variant) {
     giver.start(variant);
+}
+
+bool isGivingWeapons() {
+    return giver.isBusy();
 }
 
 const Feature giveFeature = {.settings = settings, .init = [] { giver.reset(); }, .frame = [] { giver.update(); }};

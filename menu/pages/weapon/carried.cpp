@@ -5,7 +5,10 @@ using namespace ol;
 namespace {
 
 struct InventoryItem {
-    uint8_t unknown1[0x20];
+    uint8_t unknown1[0x8];
+    uintptr_t children; /* the items inside it, as addresses */
+    uint16_t childCount;
+    uint8_t unknown5[0xe];
     uint32_t id[4];
     uint8_t unknown2[0x8];
     uintptr_t info;
@@ -87,6 +90,27 @@ CarriedWeapons carriedWeapons(const Person &owner) {
         }
     }
     return carried;
+}
+
+WeaponVariant variantOf(const CarriedWeapon &carried, List<const WeaponVariant> variants) {
+    constexpr uint32_t mostInside = 16;
+    InventoryItem data = {};
+    if (!memory::readBytes(carried.item, &data, sizeof data)) {
+        return {};
+    }
+    for (uint32_t i = 0; i < data.childCount && i < mostInside; i++) {
+        InventoryItem child = {};
+        if (!memory::readBytes(memory::readPointer(data.children + (i * sizeof(uintptr_t))), &child, sizeof child)) {
+            continue;
+        }
+        const auto inside = memory::read<uint32_t>(child.info + 8);
+        for (const WeaponVariant &variant : variants) {
+            if (variant.weapon == carried.weapon && variant.item == inside) {
+                return variant;
+            }
+        }
+    }
+    return {};
 }
 
 Loadout playerLoadout() {
