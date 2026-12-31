@@ -6,6 +6,7 @@
 #include "common/vehicle_swap.hpp"
 #include "vehicle/partner_seat.hpp"
 #include "vehicle/personal.hpp"
+#include "vehicle/vehicle.hpp"
 
 #include <cstring>
 #include <string>
@@ -168,6 +169,16 @@ TEST(thePartnerIsFreeToTakeTheWheelAfterGettingOut) {
     CHECK_EQUAL(SetFlag::count, calls);
     Street::getOut(partner);
     test::frames(3);
+    CHECK_EQUAL(SetFlag::count, calls + 1);
+    CHECK_EQUAL(SetFlag::args[0].u, partner.handle().lo);
+    CHECK_EQUAL(SetFlag::args[3].u, 0U);
+}
+
+TEST(thePartnerIsFreeToTakeTheWheelAfterTheMenuLeft) {
+    openVehicles();
+    get();
+    const int32_t calls = SetFlag::count;
+    CHECK(spawnFeature.stop());
     CHECK_EQUAL(SetFlag::count, calls + 1);
     CHECK_EQUAL(SetFlag::args[0].u, partner.handle().lo);
     CHECK_EQUAL(SetFlag::args[3].u, 0U);
