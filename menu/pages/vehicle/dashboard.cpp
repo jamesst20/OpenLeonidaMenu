@@ -81,24 +81,26 @@ struct GearboxList {
 
 /* An entry of it. The first gears drive backwards. */
 struct Gearbox {
-    uint8_t unknown1[0x10];
-    uintptr_t vehicle;
-    uintptr_t handling; /* the part with the gears */
-    uint8_t unknown2[0x48];
+    uint8_t unknown1[8];
+    uintptr_t owner;     /* the vehicle, or 0 for a free entry; the game keeps flags in its lowest bits */
+    uint8_t unknown2[8]; /* the vehicle again, which stays there when the entry is free */
+    uintptr_t handling;  /* the part with the gears */
+    uint8_t unknown3[0x48];
     float clutch; /* 1 when it holds, 0 when it is open */
-    uint8_t unknown3[0x28];
+    uint8_t unknown4[0x28];
     float ratio; /* below 0 for backwards */
-    uint8_t unknown4[0x3c];
+    uint8_t unknown5[0x3c];
     int32_t gear;
-    uint8_t unknown5[0xc];
+    uint8_t unknown6[0xc];
     int32_t gears; /* with those for backwards */
-    uint8_t unknown6[0x10];
+    uint8_t unknown7[0x10];
     int32_t firstForwards;
-    uint8_t unknown7[0xc];
+    uint8_t unknown8[0xc];
 };
-static_assert(offsetof(Gearbox, clutch) == 0x68 && offsetof(Gearbox, ratio) == 0x94 &&
-                  offsetof(Gearbox, gear) == 0xd4 && offsetof(Gearbox, gears) == 0xe4 &&
-                  offsetof(Gearbox, firstForwards) == 0xf8 && sizeof(Gearbox) == 0x108,
+static_assert(offsetof(Gearbox, owner) == 0x8 && offsetof(Gearbox, clutch) == 0x68 &&
+                  offsetof(Gearbox, ratio) == 0x94 && offsetof(Gearbox, gear) == 0xd4 &&
+                  offsetof(Gearbox, gears) == 0xe4 && offsetof(Gearbox, firstForwards) == 0xf8 &&
+                  sizeof(Gearbox) == 0x108,
               "gearboxes must match the game");
 
 /* The part of the handling with the gears. The game has the flag for electric cars, golf carts and mobility scooters,
@@ -112,49 +114,59 @@ struct GearHandling {
 static_assert(offsetof(GearHandling, isElectric) == 0xb5 && offsetof(GearHandling, ratios) == 0xb8,
               "the handling must match the game");
 
-/* Remembers where the one of the last vehicle is, as there is room for 300. */
+/* Remembers which one the last vehicle has, as there is room for 300. */
 class GearboxFinder {
   public:
     /* Or 0. */
     uintptr_t find(uintptr_t vehicle) {
         constexpr uint32_t framesBetween = 30; /* a new vehicle may not have one yet */
+        const GearboxList list = currentList();
         const bool isSame = vehicle == vehicle_;
-        if (isSame && gearbox_ != 0 && vehicleOf(gearbox_) == vehicle) {
-            return gearbox_;
+        if (isSame && place_ < list.room && ownerOf(list, place_) == vehicle) {
+            return addressOf(list, place_);
         }
-        if (isSame && gearbox_ == 0 && frameNumber() - frame_ < framesBetween) {
+        if (isSame && place_ == none && frameNumber() - frame_ < framesBetween) {
             return 0;
         }
         vehicle_ = vehicle;
         frame_ = frameNumber();
-        gearbox_ = search(vehicle);
-        return gearbox_;
+        place_ = search(list, vehicle);
+        return place_ != none ? addressOf(list, place_) : 0;
     }
 
   private:
-    static uintptr_t vehicleOf(uintptr_t gearbox) {
-        return memory::read<uintptr_t>(gearbox + offsetof(Gearbox, vehicle));
-    }
+    static constexpr uint32_t none = UINT32_MAX;
 
-    static uintptr_t search(uintptr_t vehicle) {
+    /* Without room when it does not fit. The game makes another one when a save is loaded. */
+    static GearboxList currentList() {
         constexpr uint32_t mostRoom = 2000;
         const uintptr_t address = memory::readPointer(menu::addresses::gearboxList.get());
         const auto list = address != 0 ? memory::read<GearboxList>(address) : GearboxList{};
-        if (list.entrySize != sizeof(Gearbox) || list.room > mostRoom || list.used > list.room ||
-            !memory::isReadable(list.entries, static_cast<size_t>(list.room) * sizeof(Gearbox))) {
-            return 0;
-        }
+        const bool fits = list.entrySize == sizeof(Gearbox) && list.room <= mostRoom && list.used <= list.room &&
+                          memory::isReadable(list.entries, static_cast<size_t>(list.room) * sizeof(Gearbox));
+        return fits ? list : GearboxList{};
+    }
+
+    static uintptr_t addressOf(const GearboxList &list, uint32_t place) {
+        return list.entries + (static_cast<uintptr_t>(place) * sizeof(Gearbox));
+    }
+
+    static uintptr_t ownerOf(const GearboxList &list, uint32_t place) {
+        constexpr uintptr_t flags = 0xf;
+        return memory::read<uintptr_t>(addressOf(list, place) + offsetof(Gearbox, owner)) & ~flags;
+    }
+
+    static uint32_t search(const GearboxList &list, uintptr_t vehicle) {
         for (uint32_t i = 0; i < list.room; i++) {
-            const uintptr_t gearbox = list.entries + (static_cast<uintptr_t>(i) * sizeof(Gearbox));
-            if (vehicleOf(gearbox) == vehicle) {
-                return gearbox;
+            if (ownerOf(list, i) == vehicle) {
+                return i;
             }
         }
-        return 0;
+        return none;
     }
 
     uintptr_t vehicle_ = 0;
-    uintptr_t gearbox_ = 0;
+    uint32_t place_ = none;
     uint32_t frame_ = 0;
 };
 
