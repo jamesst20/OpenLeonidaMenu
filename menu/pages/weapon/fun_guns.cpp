@@ -1,5 +1,6 @@
 #include "weapon/weapon.hpp"
 
+#include "common/tasks.hpp"
 #include "weapon/no_limits.hpp"
 
 using namespace ol;
@@ -94,7 +95,8 @@ constexpr Setting settings[] = {
 };
 
 constexpr const OffsetId *punchNeeds =
-    needs<menu::natives::pedCanRagdoll, nearbyNeeds, menu::natives::pedMeleeTarget, natives::entitySetVelocity>;
+    needs<menu::natives::pedCanRagdoll, nearbyNeeds, menu::natives::pedMeleeTarget, natives::entitySetVelocity,
+          taskNeeds, natives::entityBone, menu::natives::entityBonePosition>;
 
 constexpr Item noLimitItems[] = {
     Toggle("Shoot anywhere", shootAnywhere)
