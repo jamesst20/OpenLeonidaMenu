@@ -24,6 +24,10 @@ using CarriedWeapons = FixedList<CarriedWeapon, 64>;
 /* Without tools such as binoculars. */
 CarriedWeapons carriedWeapons(const ol::Person &owner = ol::Player::current());
 
+/* The special weapon that a carried one is, of those that the game has, or an empty one. What makes a weapon special
+ * is an item inside it. */
+ol::WeaponVariant variantOf(const CarriedWeapon &carried, ol::List<const ol::WeaponVariant> variants);
+
 /* To give the same ones back later with giveMissingWeapons. The one in the hands is the last. */
 using Loadout = FixedList<ol::Weapon, 64>;
 Loadout playerLoadout();
