@@ -73,16 +73,14 @@ TEST(theRowShowsWhichModelNewGuardsGet) {
     CHECK(rows::choose("Main Characters (2)"));
     const char *const name = peopleGroups[0].entries[0].name;
     CHECK(rows::choose(name));
-    test::press(buttons::circle);
-    test::press(buttons::circle);
-    test::frame();
-    CHECK(test::shows(">Who they are<"));
+    test::frame(); /* back on the page before, on the same row */
+    CHECK_EQUAL(selectedItem()->label(), "Who they are");
     CHECK(test::shows((">" + std::string(name) + "<").c_str()));
     CHECK(rows::choose("Who they are"));
     CHECK(test::shows("Last used"));
     CHECK(rows::choose("Random"));
-    test::press(buttons::circle);
     test::frame();
+    CHECK_EQUAL(selectedItem()->label(), "Who they are");
     CHECK(test::shows(">Bodyguards<"));
     CHECK(test::shows(">Random<"));
 }
