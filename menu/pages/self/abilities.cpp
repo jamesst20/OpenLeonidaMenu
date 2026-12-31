@@ -257,8 +257,8 @@ constexpr Item flyItems[] = {
 constexpr Item powerItems[] = {
     Toggle("Hulk", hulk)
         .foundBy("god jump punch")
-        .needs(needs<Entity::invincibleNeeds, Entity::moveNeeds, menu::natives::pedJumping,
-                     menu::natives::pedMeleeTarget, natives::entityHeight>)
+        .needs(needs<Entity::invincibleNeeds, Entity::moveNeeds, landNeeds, menu::natives::pedMeleeTarget,
+                     natives::entityHeight>)
         .about("Nothing hurts you, you jump high and far, and your punches throw people and vehicles"),
     Toggle("Ghost rider", ghostRider)
         .needs(needs<particleNeeds>)
