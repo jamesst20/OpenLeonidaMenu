@@ -333,14 +333,14 @@ TEST(hidesTheFaceOfThePartner) {
     Town town;
     const Person partner = town.meet(lucia, 10.0F, {Blouse, Skirt});
     Town::knownFaces = {Town::handleOf(partner)};
-    CHECK(rows::choose("My partner too"));
+    CHECK(rows::choose("Include my partner too"));
     change();
     CHECK(sorted(town.wardrobe.worn(partner)) == Ids({Bonnet, CatEyes, Blouse, Skirt}));
     CHECK(sorted(town.wardrobe.worn()) == Ids({Cap, Tee, Chinos, Sneakers}));
 
     undo();
     CHECK(sorted(town.wardrobe.worn(partner)) == Ids({Blouse, Skirt}));
-    CHECK(rows::choose("My partner too"));
+    CHECK(rows::choose("Include my partner too"));
 }
 
 TEST(keepsOverallsOnOverAnotherShirt) {
@@ -388,14 +388,14 @@ TEST(leavesThePartnerAloneUnlessAsked) {
     CHECK(sorted(town.wardrobe.worn()) == Ids({Cap, Vest, Chinos, Sneakers}));
     CHECK(town.wardrobe.worn(partner) == own);
 
-    CHECK(rows::choose("My partner too"));
+    CHECK(rows::choose("Include my partner too"));
     change();
     CHECK(sorted(town.wardrobe.worn(partner)) == Ids({Top, Skirt}));
     CHECK(town.wardrobe.worn(stranger) == Ids({Tee, Chinos}));
 
     undo();
     CHECK(sorted(town.wardrobe.worn(partner)) == own);
-    CHECK(rows::choose("My partner too"));
+    CHECK(rows::choose("Include my partner too"));
 }
 
 TEST(leavesAPartnerWhoIsFarAwayAlone) {
@@ -403,10 +403,10 @@ TEST(leavesAPartnerWhoIsFarAwayAlone) {
     const Ids own = {Blouse, Skirt};
     const Person partner = town.meet(lucia, 60.0F, own);
     Town::known = {Blouse};
-    CHECK(rows::choose("My partner too"));
+    CHECK(rows::choose("Include my partner too"));
     change();
     CHECK(town.wardrobe.worn(partner) == own);
-    CHECK(rows::choose("My partner too"));
+    CHECK(rows::choose("Include my partner too"));
 }
 
 TEST(leavesThePartnerAloneDuringAMission) {
@@ -415,9 +415,9 @@ TEST(leavesThePartnerAloneDuringAMission) {
     const Ids own = {Blouse, Skirt};
     const Person partner = town.meet(lucia, 10.0F, own);
     Town::known = {Cap, Blouse};
-    CHECK(rows::choose("My partner too"));
+    CHECK(rows::choose("Include my partner too"));
     change();
     CHECK(town.wardrobe.worn(partner) == own);
     CHECK(sorted(town.wardrobe.worn()) == Ids({Beret, Tee, Chinos, Sneakers}));
-    CHECK(rows::choose("My partner too"));
+    CHECK(rows::choose("Include my partner too"));
 }
