@@ -7,6 +7,9 @@ extern const ol::Feature theftFeature;
 extern bool noTracker;
 extern bool opensLocked;
 
+/* Needs Vehicle::partNeeds. */
+bool hasTracker(const ol::Vehicle &vehicle);
+
 /* Without its tracker the police cannot find a stolen vehicle. */
 void removeNearbyTrackers();
 

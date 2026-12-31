@@ -181,13 +181,17 @@ constexpr Setting settings[] = {
 
 } // namespace
 
+bool hasTracker(const Vehicle &vehicle) {
+    return static_cast<bool>(vehicle.partIn(tracker));
+}
+
 void removeNearbyTrackers() {
     constexpr float reach = 150.0F;
     static int32_t removed;
     removed = 0;
     const auto remove = [](const Entity &entity) {
         const Vehicle vehicle = entity.asVehicle();
-        if (vehicle.partIn(tracker)) {
+        if (hasTracker(vehicle)) {
             vehicle.takeOff(tracker);
             removed++;
         }
