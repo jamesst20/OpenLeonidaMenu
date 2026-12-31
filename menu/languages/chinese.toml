@@ -40,6 +40,8 @@ letters = "chinese"
 # Main Menu > Player
 "God mode" = "无敌模式"
 "Nothing can hurt you" = "什么都伤害不了你"
+"God mode for my partner" = "搭档无敌模式"
+"Nothing can hurt Jason or Lucia, whoever you do not play, and nothing throws them off a seat" = "什么都伤害不了你没有操控的 Jason 或 Lucia，他们也不会从座位上被甩下"
 "Full heal" = "完全治疗"
 "Fills your health" = "补满你的生命值"
 "Refill armour" = "补满护甲"
