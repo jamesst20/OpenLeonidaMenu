@@ -1,5 +1,6 @@
 #include "common/lowest_is.hpp"
 #include "misc/crash_camera.hpp"
+#include "misc/idle_camera.hpp"
 #include "misc/misc.hpp"
 
 using namespace ol;
@@ -203,6 +204,9 @@ constexpr Item myViewItems[] = {
     Toggle("No slow motion camera in crashes", noCrashCamera)
         .needs(crashCameraNeeds)
         .about("The camera stays behind your vehicle in a hard crash"),
+    Toggle("No idle camera", noIdleCamera)
+        .needs(idleCameraNeeds)
+        .about("The camera stays behind you when you do nothing for a while"),
 };
 
 } // namespace
