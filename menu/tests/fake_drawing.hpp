@@ -39,13 +39,15 @@ class FakeDrawing {
         invokeMember = keep<InvokeMember>(ol::addresses::gfxInvokeMember, onInvoke);
         setMember = keep<SetMember>(ol::addresses::gfxSetMember, onSet);
         ol::gfx::init();
-        menuLayers = ol::fakeGfx.objects[0].children.size();
     }
 
-    /* What the feature has put into the HUD after the menu did, or 0 while it is not seen. */
+    /* What the feature has put behind the menu, or 0 while it is not seen. */
     static uint64_t layer() {
-        const std::vector<uint64_t> &children = ol::fakeGfx.objects[0].children;
-        const uint64_t last = children.size() > menuLayers ? children.back() : 0;
+        const std::vector<uint64_t> &all = ol::fakeGfx.objects[0].children;
+        const uint64_t behindMenu = all.empty() ? 0 : all.front();
+        const uint64_t last = behindMenu != 0 && !ol::fakeGfx.objects[behindMenu].children.empty()
+                                  ? ol::fakeGfx.objects[behindMenu].children.back()
+                                  : 0;
         return last != 0 && !hidden[last] ? last : 0;
     }
 
@@ -202,7 +204,6 @@ class FakeDrawing {
 
     static inline std::map<uint64_t, std::vector<Call>> calls;
     static inline std::map<uint64_t, bool> hidden;
-    static inline size_t menuLayers;
     static inline InvokeMember invokeMember;
     static inline SetMember setMember;
 };
