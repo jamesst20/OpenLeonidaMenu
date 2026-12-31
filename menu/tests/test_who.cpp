@@ -8,6 +8,7 @@
 
 #include "animations/people.hpp"
 #include "bodyguard/bodyguard.hpp"
+#include "bodyguard/lookalike.hpp"
 #include "common/fight.hpp"
 #include "common/locked_choice.hpp"
 #include "common/people.hpp"
@@ -507,6 +508,40 @@ TEST(everyChosenOneGetsWhatFits) {
     settle();
     CHECK(town.wardrobe.worn(first) == Ids({Tee, Chinos}));
     CHECK(town.wardrobe.worn(second) == Ids({Tee, Chinos}));
+}
+
+TEST(othersGetOnlyTheClothesOfThePlayer) {
+    Town town;
+    const Person man = town.meet(manOfTheHotel, 3.0F);
+    const Person woman = town.meet(womanOfTheHotel, 5.0F, {Blouse, Skirt});
+    town.wardrobe.wear({Cap, Tee, Jeans, Goatee, Rose});
+    test::putRest(needs<Lookalike::needs>);
+    Town::openLooks();
+    chooseCrowd(3);
+    CHECK(rows::select("Look like me"));
+    test::frame();
+    CHECK(test::shows(">Clothes only<"));
+    test::press(buttons::cross);
+    settle();
+    CHECK(town.wardrobe.worn(man) == Ids({Cap, Tee, Jeans}));
+    CHECK(town.wardrobe.worn(woman) == Ids({Blouse, Skirt}));
+    CHECK_EQUAL(man.model(), manOfTheHotel);
+
+    CHECK(rows::choose("Undo last change"));
+    settle();
+    CHECK(town.wardrobe.worn(man) == Ids({Tee, Chinos}));
+}
+
+TEST(tellsWhenTheClothesOfThePlayerFitNobody) {
+    Town town;
+    const Person woman = town.meet(womanOfTheHotel, 3.0F, {Blouse, Skirt});
+    test::putRest(needs<Lookalike::needs>);
+    Town::openLooks();
+    chooseCrowd();
+    CHECK(rows::choose("Look like me"));
+    CHECK_EQUAL(test::game.message, "Your clothes do not fit them.");
+    settle();
+    CHECK(town.wardrobe.worn(woman) == Ids({Blouse, Skirt}));
 }
 
 TEST(aRandomOutfitLeavesNobodyWithoutClothes) {
