@@ -3,6 +3,7 @@
 #include "recorded.hpp"
 #include "rows.hpp"
 
+#include "common/tasks.hpp"
 #include "vehicle/gadgets.hpp"
 #include "vehicle/gearbox.hpp"
 
@@ -27,6 +28,11 @@ constexpr uint32_t both = buttons::padLeft | buttons::padRight;
 constexpr size_t idField = 0x9c;
 
 float metres; /* per second */
+
+bool isPhoneOpen;
+uintptr_t taskLists[0x670 / sizeof(uintptr_t)];
+constexpr uintptr_t phoneList = 0x658;
+const auto phoneTasks = reinterpret_cast<uintptr_t>(taskLists); /* any place that can be read */
 
 struct Engine {
     uint8_t unknown1[0x34];
@@ -155,6 +161,14 @@ void start(const std::string &settings = "manual_gears=1\n") {
             const Vec3 velocity = {.x = metres};
             std::memcpy(context->result, &velocity, sizeof velocity);
         });
+    isPhoneOpen = false;
+    taskLists[phoneList / sizeof(uintptr_t)] = phoneTasks;
+    test::put(
+        menu::addresses::personTasks, +[](uint32_t /*number*/) { return reinterpret_cast<uintptr_t>(taskLists); });
+    test::put(
+        menu::addresses::taskFind, +[](uintptr_t first, uintptr_t /*second*/, TaskKind kind, bool /*inBoth*/) {
+            return static_cast<uintptr_t>(isPhoneOpen && first == phoneTasks && kind == TaskKind::Phone ? 1 : 0);
+        });
     test::putRest(needs<Entity::velocityNeeds>);
     automatic = 1;
     metres = 20.0F;
@@ -215,6 +229,20 @@ TEST(theGameSeesALongPressButNoTap) {
     }
     CHECK_EQUAL(hidden & both, 0U);
     driveFor(2);
+    CHECK_EQUAL(box().gear, 2);
+}
+
+TEST(theButtonsOfThePhoneChangeNoGear) {
+    start();
+    isPhoneOpen = true;
+    driveFor(2);
+    CHECK_EQUAL(drive(buttons::padRight) & both, 0U);
+    drive();
+    tap(buttons::padRight);
+    CHECK_EQUAL(box().gear, 1);
+    isPhoneOpen = false;
+    driveFor(2);
+    tap(buttons::padRight);
     CHECK_EQUAL(box().gear, 2);
 }
 
