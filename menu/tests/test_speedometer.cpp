@@ -57,7 +57,8 @@ Data data;
 
 /* And of the gears. */
 struct Gearbox {
-    uint8_t unknown1[0x10];
+    uint8_t unknown1[8];
+    uintptr_t owner; /* 0 for a free entry */
     uintptr_t vehicle;
     const void *handling;
     uint8_t unknown2[0x48];
@@ -137,6 +138,7 @@ void setGear(int32_t gear, float clutch = 1.0F) {
 }
 
 void addGearbox() {
+    gearbox().owner = Cars::object(0) | 1U; /* with a flag of the game */
     gearbox().vehicle = Cars::object(0);
     gearbox().handling = &gears;
     gearbox().gears = 7;
@@ -383,7 +385,7 @@ TEST(aGearThatDoesNotFitIsNotShown) {
     CHECK(!shown([] { gearbox().firstForwards = 5; }));
     CHECK(!shown([] { gearbox().ratio = -3.0F; }));
     CHECK(!shown([] { gearbox().clutch = std::nanf(""); }));
-    CHECK(!shown([] { gearbox().vehicle++; }));
+    CHECK(!shown([] { gearbox().owner += 0x10; }));
     CHECK(!shown([] { gearbox().handling = nullptr; }));
     CHECK(!shown([] { list.size = 0x110; }));
     CHECK(!shown([] { list.room = 1'000'000; }));
@@ -503,13 +505,40 @@ TEST(anotherVehicleHasItsOwnGear) {
     test::frames(5);
     CHECK(!Drawing::shows("4"));
     gearboxes[0] = gearbox();
+    gearboxes[0].owner = Cars::object(1);
     gearboxes[0].vehicle = Cars::object(1);
     gearboxes[0].gear = 3;
     test::frames(35); /* it is looked for again now and then */
     CHECK(Drawing::shows("3"));
-    gearboxes[0].vehicle = 0; /* the game takes the place back */
+    gearboxes[0].owner = 0; /* the game takes the place back */
     test::frames(2);
     CHECK(!Drawing::shows("3"));
+}
+
+/* The game leaves the vehicle in it, and gives its address to a later one. */
+TEST(aGearboxThatIsFreeAgainIsNotRead) {
+    start(Slim);
+    addGearbox();
+    setGear(4);
+    gearboxes[0] = gearbox();
+    gearboxes[0].owner = 0;
+    gearboxes[0].gear = 2;
+    drive(60.0F);
+    CHECK(Drawing::shows("4") && !Drawing::shows("2"));
+}
+
+TEST(theGearIsFoundInTheListOfAnotherSave) {
+    static Gearbox next[room];
+    start(Slim);
+    addGearbox();
+    setGear(4);
+    drive(60.0F);
+    CHECK(Drawing::shows("4"));
+    next[2] = gearbox();
+    next[2].gear = 5;
+    list.first = next; /* the old one would still fit */
+    test::frames(2);
+    CHECK(Drawing::shows("5"));
 }
 
 TEST(speedometersShowTheTank) {
