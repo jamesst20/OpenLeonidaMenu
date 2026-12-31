@@ -65,6 +65,7 @@ Long lists such as vehicles and weapons show a picture of what you are about to 
 | Triangle | Add the row to Quick access, a hotkey, the quick wheel or the top of its page, or take it off. In a list of what you saved, it adds that one |
 | L1 / R1 | The next or previous entry of the main menu, with *Settings > Layout > Menu style > Categories* |
 | R3 | Search: type a word, and see the rows with it from the shown page and those below it. The make of a vehicle works too, such as `Karin` |
+| L3 | In the results of a search and in Quick access: go to the place of the row in the menu |
 
 The game keeps the sticks and all other buttons, so you can walk and drive while the menu is open.
 
