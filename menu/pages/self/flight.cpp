@@ -18,7 +18,8 @@ constexpr int32_t onWater = 1;
 constexpr int32_t onAir = 2;
 constexpr const char *walkNames[] = {"Off", "Water", "Air", nullptr};
 
-constexpr float feet = 1.0F; /* metres below the middle of the player */
+constexpr float feet = 1.0F;           /* metres below the middle of the player */
+constexpr float preparedBelow = 10.0F; /* where the objects wait */
 
 /* An object that is made when it is needed. Only one of them loads at a time. */
 class LateProp {
@@ -68,7 +69,7 @@ class LateProp {
     bool isLying_;
 };
 
-/* What the player walks on: two objects that nobody sees. They take turns, as the player would move along with the
+/* What the player walks on: two flat objects that nobody sees. They take turns, as the player would move along with the
  * one under their feet. */
 class Floor {
   public:
@@ -76,14 +77,21 @@ class Floor {
 
     /* Puts the other one under the feet when they get too far from the middle of this one. */
     void follow(const Vec3 &to) {
-        constexpr float step = 0.8F; /* metres */
-        constexpr float heightStep = 0.15F;
-        const Vec3 off = topOf(halves_[under_].prop()) - to;
-        if (off.horizontalLength() > step || off.z > heightStep || off.z < -heightStep) {
+        constexpr Vec3 step = {.x = 0.8F, .y = 2.4F, .z = 0.15F}; /* metres to its side, along it and up */
+        const Entity &under = halves_[under_].prop();
+        const Vec3 off = topOf(under) - to;
+        if (isMore(off.dot(under.right()), step.x) || isMore(off.dot(under.forward()), step.y) ||
+            isMore(off.z, step.z)) {
             under_ = 1 - under_;
-            const Entity &prop = halves_[under_].prop();
-            prop.setPosition(prop.position() + to - topOf(prop));
+            const Entity &next = halves_[under_].prop();
+            jump(next, next.position() + to - topOf(next));
         }
+    }
+
+    /* Takes whoever stands on it along. */
+    void lift(float by) const {
+        const Entity &under = halves_[under_].prop();
+        under.setPosition(under.position() + Vec3{.z = by});
     }
 
     void remove() {
@@ -96,6 +104,13 @@ class Floor {
 
   private:
     static void hide(const Entity &prop) { prop.setVisible(false); }
+    static bool isMore(float off, float step) { return off > step || off < -step; }
+
+    /* Without a jump, the game takes the way as a movement and carries along who stands on it. */
+    static void jump(const Entity &prop, const Vec3 &position) {
+        constexpr bool isJump = true;
+        natives::entityMove.call(prop, position, 1, isJump, 0, 0);
+    }
 
     /* The middle of its top. */
     static Vec3 topOf(const Entity &prop) {
@@ -109,7 +124,7 @@ class Floor {
         return position;
     }
 
-    LateProp halves_[2] = {LateProp(shippingContainer, hide), LateProp(shippingContainer, hide)};
+    LateProp halves_[2] = {LateProp(steelSheet, hide), LateProp(steelSheet, hide)};
     int32_t under_ = 0;
 };
 
@@ -118,67 +133,127 @@ void letThrough(const Entity &prop) {
 }
 
 Floor ground;
+bool isOnFloor;    /* the game asks for it on another thread */
+bool isAboveWater; /* and walks on it */
+
+/* The floor is a sheet of steel, and would sound like one. */
+const CodeHook footsteps(menu::addresses::footstepSounds, {0x55, 0x48, 0x89, 0xe5, 0x41, 0x57},
+                         [](Registers &registers) {
+                             constexpr uintptr_t partField = 0x40;
+                             constexpr uintptr_t ownerField = 0xb0;
+                             constexpr uintptr_t countField = 0x148; /* of the new ones */
+                             const uintptr_t owner =
+                                 memory::readPointer(memory::readPointer(registers.rdi + partField) + ownerField);
+                             if (!isOnFloor || owner != memory::readPointer(addresses::playerPed.get())) {
+                                 return CodeHook::Next::GoOn;
+                             }
+                             memory::write<int32_t>(registers.rdi + countField, 0);
+                             return CodeHook::Next::Return;
+                         });
+
 LateProp board(surfboard, letThrough, true); /* what the magic carpet looks like */
 
-/* It lies on its back, so its own up is the way it points. */
-void moveBoard(Vec3 to) {
+/* It stands on its end by itself, with the fins to the front. So its front points down, and its own up is the way it
+ * points: where the player looks. */
+void moveBoard(const Player &player, Vec3 to) {
     if (const Bounds bounds = propBounds(board.prop())) {
-        const Vec3 right = board.prop().right();
-        const float middle = (bounds.min.z + bounds.max.z) / 2.0F;
-        to += {.x = -right.y * middle, .y = right.x * middle, .z = -bounds.max.y};
+        const Vec3 ahead = player.forward().horizontal().normalized();
+        const Vec3 rotation = {.x = -pi / 2.0F, .z = headingOf(ahead.x, ahead.y)};
+        constexpr int32_t usualOrder = 2;
+        natives::entityRotate.call(board.prop().handle(), rotation, usualOrder, true);
+        to += ahead * (-(bounds.min.z + bounds.max.z) / 2.0F);
+        to.z += bounds.min.y;
         board.prop().setPosition(to);
     }
 }
 
+/* Without the waves, so that the floor lies still. On land it is somewhere below. */
+void findWaterLevel(const Vec3 &position, float &level) {
+    if (!menu::natives::calmWaterHeight.call<bool>(position, &level)) {
+        level = position.z - feet - preparedBelow;
+    }
+}
+
+bool isInAir() {
+    return carpet || walkOn == onAir;
+}
+
+float airLevel;
+constexpr float carpetRise = 1.0F; /* metres, so that the board is not in the ground */
+float riseLeft;
+
 /* Finds the height to walk at. Returns false when the player walks as always. */
 bool walkLevel(const Player &player, float &level) {
-    constexpr float carpetRise = 1.0F; /* so that the board is not in the ground */
     static bool wasInAir;
-    static float airLevel;
-    const bool isInAir = carpet || walkOn == onAir;
-    if (!player || player.vehicle() || (!isInAir && walkOn != onWater)) {
+    if (!player || player.vehicle() || (!isInAir() && walkOn != onWater)) {
         wasInAir = false;
         return false;
     }
     const Vec3 position = player.position();
-    if (!isInAir) {
+    if (!isInAir()) {
         wasInAir = false;
-        return surfaceBelow(position, level);
+        findWaterLevel(position, level);
+        return true;
     }
     if (!wasInAir) {
-        airLevel = position.z - feet + (carpet ? carpetRise : 0.0F);
+        airLevel = position.z - feet;
+        riseLeft = carpet ? carpetRise : 0.0F;
         wasInAir = true;
     }
     level = airLevel;
     return true;
 }
 
+/* The carpet starts under the feet and carries the player up. */
+void rise() {
+    constexpr float speed = 1.5F; /* metres per second */
+    if (riseLeft > 0.0F) {
+        const float most = speed * frameSeconds();
+        const float step = most < riseLeft ? most : riseLeft;
+        riseLeft -= step;
+        airLevel += step;
+        ground.lift(step);
+    }
+}
+
 void walk(const Player &player) {
-    constexpr float swimming = 0.3F;       /* metres above the level */
-    constexpr float preparedBelow = 10.0F; /* where the objects wait */
+    constexpr float swimming = 0.3F; /* metres above the level */
+    constexpr float stepHeight = 0.5F;
+    constexpr float boardDepth = 0.35F; /* with its fins */
     float level = 0.0F;
+    isOnFloor = false;
+    isAboveWater = false;
     if (!walkLevel(player, level)) {
         ground.remove();
         board.remove();
         return;
     }
+    footsteps.install();
     Vec3 position = player.position();
     const Vec3 below = {.x = position.x, .y = position.y, .z = level};
     const Vec3 waiting = {.x = position.x, .y = position.y, .z = level - preparedBelow};
     const bool isReady = ground.isReady(waiting);
     if (isReady) {
         ground.follow(below);
+        rise();
     }
     if (!carpet) {
         board.remove();
-    } else if (isReady && board.isReady(waiting)) {
-        moveBoard(below);
+    } else if (isReady && board.isReady(waiting) && carpetRise - riseLeft >= boardDepth) {
+        moveBoard(player, below);
     }
-    if (position.z < level + (isReady ? swimming : feet)) {
+    const float height = position.z - level;
+    if (!isReady && !isInAir()) {
+        return; /* they swim until there is something to stand on */
+    }
+    if (height < (isReady ? swimming : feet)) {
         position.z = level + feet;
         player.setVelocity({});
         player.setPosition(position);
+        return;
     }
+    isOnFloor = isReady && height < feet + stepHeight;
+    isAboveWater = !isInAir() && height < preparedBelow;
 }
 
 /* --- Smash ----------------------------------------------------------------------------------- */
@@ -336,9 +411,10 @@ bool isWalkingUnderWater() {
     return walksUnderWater || isOnSeaFloor;
 }
 
-/* The game then sees the player as on land. It is set every frame, as the game works on the same byte. */
+/* The game then sees the player as on land. It is set every frame, as the game works on the same byte. Who walks on the
+ * water needs it too, or would swim in every wave. */
 void walkUnderWater(const Player &player) {
-    const bool walks = isWalkingUnderWater();
+    const bool walks = isWalkingUnderWater() || isAboveWater;
     if (player && (walks || wasUnderWater)) {
         setWaterFlag(waterOf(player), Water::isIgnored, walks);
         wasUnderWater = walks;
@@ -380,9 +456,11 @@ constexpr const OffsetId *floatNeeds = needs<nearbyNeeds, natives::entitySetVelo
 
 constexpr Item walkOnWaterItems[] = {
     Choice("Walk on", walkOn, walkNames)
-        .needs(needs<floorNeeds, natives::surfaceHeight>)
+        .needs(needs<floorNeeds, menu::natives::calmWaterHeight, menu::addresses::entityWater, values::entityId>)
         .about("You walk on the water, or in the air at the height where you are now"),
-    Toggle("Magic carpet", carpet).needs(needs<floorNeeds>).about("You stand on a surfboard and walk through the air"),
+    Toggle("Magic carpet", carpet)
+        .needs(needs<floorNeeds, Entity::turnNeeds>)
+        .about("You stand on a surfboard and walk through the air"),
     Toggle("Sink in water", sinking)
         .needs(needs<Entity::moveNeeds, menu::natives::pedSwimming, menu::natives::pedMaxBreath, natives::entityHeight,
                      menu::addresses::entityWater, values::entityId>)
