@@ -3,6 +3,8 @@
 #include "recorded.hpp"
 #include "rows.hpp"
 
+#include "self/self.hpp"
+
 #include "ol/ol.hpp"
 
 #include <cstring>
@@ -21,6 +23,7 @@ constexpr Vec3 cameraForward = {.y = 1.0F};
 
 bool isJumping;
 bool isBlocked;
+float fallSpeed;
 
 Vec3 movedTo() {
     return Move::argument<Vec3>(2);
@@ -41,6 +44,7 @@ void openMovement() {
             context->result[0].u = 2;
         });
     test::put(addresses::cameraForward, &cameraForward);
+    test::putRest(needs<landNeeds>);
     isJumping = false;
     isBlocked = false;
     test::openMenu();
@@ -65,6 +69,66 @@ TEST(superJumpCarriesThePlayerUp) {
     /* 3 m at 7.7 m/s take 0.78 s, which is 16 frames. */
     CHECK_EQUAL(Move::count, 16);
     CHECK(rows::choose("Super jump"));
+}
+
+TEST(superJumpLandsOnTheFeet) {
+    using CanRagdoll = test::Recorded<menu::natives::pedCanRagdoll>;
+    using SetVelocity = test::Recorded<natives::entitySetVelocity>;
+    openMovement();
+    CanRagdoll::use();
+    SetVelocity::use();
+    test::put(
+        natives::entityVelocity, +[](NativeContext *context) {
+            const Vec3 velocity = {.z = -fallSpeed};
+            std::memcpy(context->result, &velocity, sizeof velocity);
+        });
+    fallSpeed = 20.0F;
+    test::frames(5);
+    CHECK_EQUAL(CanRagdoll::count, 0);
+
+    CHECK(rows::choose("Super jump"));
+    test::frames(5);
+    CHECK(CanRagdoll::count > 0);
+    CHECK_EQUAL(CanRagdoll::args[2].u, 0U);
+    CHECK_EQUAL(SetVelocity::count, 0); /* still high up */
+    isBlocked = true;
+    test::frame();
+    CHECK(SetVelocity::argument<Vec3>(2).z > -20.0F);
+
+    fallSpeed = 0.0F;
+    CHECK(rows::choose("Super jump"));
+    test::frames(30);
+    CHECK_EQUAL(CanRagdoll::args[2].u, 1U);
+}
+
+/* The menu carries them forward, so their speed does not show the fall. */
+TEST(aLeapOfHulkEndsOnTheFeet) {
+    using CanRagdoll = test::Recorded<menu::natives::pedCanRagdoll>;
+    static float height;
+    openMovement();
+    CanRagdoll::use();
+    test::put(natives::entityHeight, +[](NativeContext *context) { context->result[0].f = height; });
+    test::putRest(needs<Entity::invincibleNeeds, menu::natives::pedMeleeTarget>);
+    fallSpeed = 0.0F;
+    test::press(buttons::circle);
+    CHECK(rows::choose("Powers"));
+    CHECK(rows::choose("Hulk"));
+    height = 1.0F;
+    test::frames(30);
+    CHECK_EQUAL(CanRagdoll::count, 0);
+
+    isJumping = true;
+    test::frames(2);
+    isJumping = false;
+    height = 10.0F;
+    for (int32_t i = 0; i < 60; i++) {
+        test::frame();
+        CHECK_EQUAL(CanRagdoll::args[2].u, 0U);
+    }
+    height = 1.0F;
+    test::frames(30);
+    CHECK_EQUAL(CanRagdoll::args[2].u, 1U);
+    CHECK(rows::choose("Hulk"));
 }
 
 TEST(superJumpStopsAtACeiling) {
