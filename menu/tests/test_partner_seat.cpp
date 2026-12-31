@@ -90,6 +90,20 @@ TEST(aVehicleWithThePartnerInItIsNotRemovedBeforeTheyAreOut) {
     CHECK(Street::isGone(first));
 }
 
+TEST(theLastOneIsNotRemovedWithThePartnerInIt) {
+    openVehicles();
+    const Vehicle car = get();
+    Street::getOut(Player::current());
+    test::press(buttons::circle);
+    test::press(buttons::circle);
+    CHECK(rows::choose("Remove the last one I got"));
+    CHECK(!Street::isGone(car));
+    CHECK_EQUAL(test::game.message, "There is nothing to remove, or you or your partner are in it.");
+    Street::getOut(partner);
+    CHECK(rows::choose("Remove the last one I got"));
+    CHECK(Street::isGone(car));
+}
+
 TEST(thePartnerIsNotLostWithoutASeat) {
     openVehicles();
     const Vehicle first = get();

@@ -442,7 +442,7 @@ name = "English"
 "When I get one" = "When I get one"
 "Sit in it at once, a random colour, and what happens to the one before" = "Sit in it at once, a random colour, and what happens to the one before"
 "Remove the last one I got" = "Remove the last one I got"
-"Not while you sit in it" = "Not while you sit in it"
+"Not while you or your partner sit in it" = "Not while you or your partner sit in it"
 
 # Main Menu > Vehicles > Get a vehicle > All vehicles
 "Super cars" = "Super cars"
@@ -4238,7 +4238,7 @@ name = "English"
 # In menu/pages/vehicle/spawn.cpp
 "Let go of what you pull or carry first." = "Let go of what you pull or carry first."
 "It cannot go on from here. Stop first to get it." = "It cannot go on from here. Stop first to get it."
-"There is nothing to remove, or you are in it." = "There is nothing to remove, or you are in it."
+"There is nothing to remove, or you or your partner are in it." = "There is nothing to remove, or you or your partner are in it."
 
 # In menu/pages/vehicle/speedometer.cpp
 " mph" = " mph"
