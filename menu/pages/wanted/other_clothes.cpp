@@ -368,7 +368,8 @@ constexpr Item items[] = {
         .needs(needs<Clothes::needs, policeNeeds>)
         .disabledFor([]() -> const char * { return isSeen ? "The police see you" : nullptr; })
         .about("For clothes that the police know; a hat and sunglasses hide a known face"),
-    Toggle("My partner too", withPartner)
+    Toggle("Include my partner too", withPartner)
+        .partOf([] { return true; }) /* always there, but it belongs to the row above */
         .needs(needs<Clothes::needs, policeNeeds, nearbyNeeds, missionNeeds>)
         .about("Also dresses Lucia or Jason within 50 m, but not during a mission"),
     Action("Wear the old clothes again", [] { otherClothes.undo(); })
