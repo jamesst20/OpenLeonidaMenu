@@ -286,7 +286,7 @@ TEST(aSavedVehicleOnTheWheelStaysWithItsSlot) {
     test::press(buttons::padLeft);
     test::press(buttons::cross);
     CHECK(test::choose("Yes"));
-    CHECK_EQUAL(test::game.message, "It is cleared.");
+    CHECK_EQUAL(test::game.message, "It is deleted.");
     test::press(test::openCombo);
     useFirstOnWheel("Empty");
     CHECK_EQUAL(test::game.message, "This slot is empty.");
@@ -321,7 +321,8 @@ Vehicle newOne() {
 void openSaved(const char *settings) {
     openVehicles(settings);
     fake::MainScript::use();
-    test::putRest(needs<savedVehicleNeeds, Entity::keepNeeds, Vehicle::partNeeds, bringVehicleNeeds>);
+    test::putRest(
+        needs<savedVehicleNeeds, Entity::keepNeeds, Vehicle::partNeeds, bringVehicleNeeds, Entity::removeNeeds>);
     Health::use();
     Health::result = 1000;
     LetGo::use();
@@ -458,25 +459,34 @@ TEST(leavingASavedVehicleDoesNotChangeWhatIsSaved) {
     CHECK(test::game.saved.find("garage0=000005000001\n") != std::string::npos);
 }
 
-TEST(letsGoOfASavedVehicle) {
+TEST(putsASavedVehicleAway) {
+    constexpr size_t originField = 0x1a0;
+    constexpr uint32_t ofAMission = 7U << 18U; /* as the game marks each one that is kept */
     openSaved(twoCars);
     getRedCar();
+    const Vehicle car = newOne();
+    test::put(values::entityOrigin, originField);
+    Vehicles::set(spawned, originField, ofAMission);
+    PedVehicle::result = car.handle().lo;
     doWithIt(3);
-    CHECK_EQUAL(test::game.message, "The game may remove it now. It stays saved.");
-    CHECK_EQUAL(LetGo::count, 1);
-    CHECK(!isSavedVehicle(newOne()));
+    CHECK_EQUAL(test::game.message, "Not while you or your partner sit in it.");
+    CHECK(isSavedVehicle(car));
+    PedVehicle::result = 0;
+    test::press(buttons::cross);
+    CHECK_EQUAL(test::game.message, "It is put away and stays saved.");
+    CHECK(!isSavedVehicle(car));
+    CHECK(rows::select("Red car")); /* still saved */
     test::frames(200);
     test::press(buttons::cross);
     CHECK_EQUAL(test::game.message, "It is not in the world now. Get a new one first.");
-    CHECK_EQUAL(LetGo::count, 1);
 }
 
-TEST(letsGoOfAVehicleWhoseSlotIsCleared) {
+TEST(letsGoOfAVehicleWhoseSlotIsDeleted) {
     openSaved(twoCars);
     getRedCar();
     doWithIt(6);
     CHECK(test::choose("Yes"));
-    CHECK_EQUAL(test::game.message, "It is cleared.");
+    CHECK_EQUAL(test::game.message, "It is deleted.");
     CHECK_EQUAL(LetGo::count, 1);
 }
 

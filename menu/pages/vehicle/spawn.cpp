@@ -208,7 +208,7 @@ bool replace(const Player &player, VehicleModel model, const VehicleVariant &loo
 
 void deleteLast() {
     if (isSavedVehicle(lastSpawned)) {
-        showProblem("It is one of your saved vehicles. Let go of it first.");
+        showProblem("It is one of your saved vehicles. Put it away there.");
     } else if (!removeWithoutPartner(lastSpawned)) {
         showProblem("There is nothing to remove, or you or your partner are in it.");
     }
