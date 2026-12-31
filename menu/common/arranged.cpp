@@ -28,7 +28,8 @@ void arrange(List<const ArrangedPages *const> all) {
 bool isOneOf(const Item &row, const Rows &rows) {
     // NOLINTNEXTLINE(readability-use-anyofallof): there is no standard library here
     for (const Item &one : rows) {
-        if (one.label() == row.label()) { /* the copies share their texts */
+        /* The copies share their texts. A row of another page may have the same name, but not the same explanation. */
+        if (one.label() == row.label() && one.explanation() == row.explanation()) {
             return true;
         }
     }
