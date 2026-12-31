@@ -453,6 +453,8 @@
     "garage_add":    { "value": "0x3b1209", "note": "makes a vehicle the player's own" },
     "garage_remove": { "value": "0x3af20b", "note": "takes one away again, by its id" },
     "garage_check":  { "value": "0x2cb7b9", "note": "why a vehicle cannot be the player's own, or 0" },
+    "garage_lookup": { "value": "0x3a57b2", "note": "after the search for the item of a new vehicle: d7 32 b1 50 62 93 bf 19 b7" },
+    "garage_parts":  { "value": "0x3a5801", "note": "where its parts are listed: 7b e1 0e dd 0b 7b e1 75 69 19 89" },
     "vehicle_physics":   "0x38",
     "physics_own_handling": { "value": "0x1d0", "note": "used once something changed it" },
     "handling_top_speed": "0x64",
