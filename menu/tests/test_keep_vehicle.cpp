@@ -43,6 +43,21 @@ uint64_t used;
 std::vector<uint64_t> asked;
 std::vector<uint64_t> added;
 std::vector<uint64_t> removed;
+std::vector<uint8_t> scriptMeanwhile; /* while it added one */
+
+/* The two places of the script that can be changed, as the game has them. */
+constexpr uint32_t lookupPlace = 0x700;
+constexpr uint32_t partsPlace = 0x800;
+constexpr uint32_t platePlace = partsPlace + 0x6e;
+constexpr uint8_t lookupInGame[] = {0xd7, 0x32, 0xb1, 0x50, 0x62, 0x93, 0xbf, 0x19, 0xb7, 0x40, 0x0f, 0xad, 0xc4};
+constexpr uint8_t partsInGame[] = {0x7b, 0xe1, 0x0e, 0xdd, 0x0b, 0x7b, 0xe1, 0x75, 0x69,
+                                   0x19, 0x89, 0x01, 0xd9, 0x0e, 0x5e, 0xfa, 0x63};
+constexpr uint8_t plateInGame[] = {0x3d, 0x84, 0xa4, 0xd7, 0x32, 0x77, 0xf6, 0xc2,
+                                   0x9a, 0xf4, 0xb2, 0xfc, 0x7b, 0xe1, 0x44};
+
+std::vector<uint8_t> script() {
+    return {Objects::codeAt(0), Objects::codeAt(0x1000)};
+}
 
 ScriptObject::Method method(uint16_t slot, ValueId code, uint64_t starts) {
     return {.slot = slot, .code = code, .starts = starts};
@@ -64,6 +79,7 @@ void addScripts() {
     Objects::method(garage, method(0x9b, menu::values::garageAdd, 0x21e8b6a77a0396d6), addPlace,
                     [](const std::vector<uint64_t> &arguments) {
                         added = arguments;
+                        scriptMeanwhile = script();
                         return uint64_t{0};
                     });
     Objects::method(garage, method(0x8e, menu::values::garageRemove, 0x8cb7b6a7bfaa96d6), 0x500,
@@ -77,6 +93,9 @@ void addScripts() {
                         asked = arguments;
                         return answer;
                     });
+    std::memcpy(Objects::codeAt(lookupPlace), lookupInGame, sizeof lookupInGame);
+    std::memcpy(Objects::codeAt(partsPlace), partsInGame, sizeof partsInGame);
+    std::memcpy(Objects::codeAt(platePlace), plateInGame, sizeof plateInGame);
 }
 
 void sitIn(VehicleKind kind) {
@@ -118,6 +137,7 @@ void start(const char *settings = nullptr) {
     asked.clear();
     added.clear();
     removed.clear();
+    scriptMeanwhile.clear();
     test::putRest(needs<keepVehicleNeeds, bringVehicleNeeds, Player::teleportNeeds, nearbyNeeds>);
     test::openMenu();
     CHECK(rows::choose("Vehicles"));
@@ -136,6 +156,49 @@ void agreeToAdd() {
 
 bool isTold(const char *text) {
     return test::game.message.find(text) != std::string::npos;
+}
+
+/* What the vehicle wears: nothing, or only a tracker. */
+void wearTracker(bool isOn) {
+    alignas(8) static uint8_t data[0x80];
+    alignas(8) static uint8_t asset[0x20];
+    alignas(8) static uint8_t look[0x10];
+    static const void *const worn = asset;
+    const auto slot = static_cast<uint32_t>(textKeyOf("tracker"));
+    const uint32_t id = 40;
+    const uint32_t count = isOn ? 1 : 0;
+    const void *const itsData = data;
+    const void *const list = &worn;
+    std::memcpy(data + 0xc, &slot, sizeof slot);
+    std::memcpy(asset + 0x10, &itsData, sizeof itsData);
+    asset[0x19] = 1;
+    std::memcpy(asset + 0x1c, &id, sizeof id);
+    std::memcpy(look, &count, sizeof count);
+    std::memcpy(look + 4, &list, sizeof list);
+    test::put(values::lookParts, 0);
+    test::put(addresses::vehicleLook, +[](uint32_t /*number*/) { return reinterpret_cast<uintptr_t>(look); });
+}
+
+/* With a vehicle that the game keeps for itself, a script that can be changed, and no tracker. */
+void startSpecial() {
+    start();
+    answer = 3;
+    wearTracker(false);
+    test::put(menu::values::garageLookup, lookupPlace);
+    test::put(menu::values::garageParts, partsPlace);
+    test::putRest(needs<Vehicle::partNeeds>);
+}
+
+/* The places where the script was not as it is now, while it added a vehicle. */
+std::vector<uint32_t> placesChanged() {
+    std::vector<uint32_t> found;
+    const std::vector<uint8_t> now = script();
+    for (uint32_t i = 0; i < scriptMeanwhile.size(); i++) {
+        if (scriptMeanwhile[i] != now[i]) {
+            found.push_back(i);
+        }
+    }
+    return found;
 }
 
 /* Tries to add it, and checks that the game was not asked to. */
@@ -210,6 +273,106 @@ TEST(refusesWhatTheGameWouldNotSell) {
         answer = each.answer;
         CHECK(isRefusedWith(each.text));
     }
+}
+
+TEST(asksForAnOrdinaryVehicleWithTheScriptAsItIs) {
+    startSpecial();
+    answer = 0;
+    const auto before = script();
+    agreeToAdd();
+    CHECK(!added.empty());
+    CHECK(scriptMeanwhile == before);
+}
+
+TEST(addsASpecialVehicleAfterAQuestion) {
+    using Places = std::vector<uint32_t>;
+    startSpecial();
+    const auto before = script();
+    CHECK(rows::choose(addRow));
+    CHECK(test::shows(">Add it anyway?<"));
+    CHECK(test::shows("for itself. This is saved with your game."));
+    CHECK(test::choose("No"));
+    test::frames(5);
+    CHECK(added.empty());
+
+    CHECK(rows::choose(addRow));
+    CHECK(test::choose("Yes"));
+    test::frames(3);
+    CHECK(placesChanged() == Places({lookupPlace + 3, lookupPlace + 4}));
+    CHECK_EQUAL(added[10], 1U);
+    CHECK(script() == before);
+
+    FakeOwned::add(newId, jason, 0, car->textKey + 1); /* saved as a related model */
+    test::frames(2);
+    CHECK(isTold("is yours now"));
+}
+
+TEST(changesNothingWhenTheScriptChangedAfterTheQuestion) {
+    startSpecial();
+    CHECK(rows::choose(addRow));
+    CHECK(test::shows(">Add it anyway?<"));
+    Objects::changeCode(lookupPlace);
+    CHECK(test::choose("Yes"));
+    test::frames(3);
+    CHECK(added.empty());
+    CHECK(isTold("not as expected"));
+}
+
+/* From here on, the menu knows that the game refused this model. */
+TEST(triesASpecialVehicleWithoutItsPartsWhenTheGameRefusedIt) {
+    using Places = std::vector<uint32_t>;
+    startSpecial();
+    const auto before = script();
+    CHECK(rows::choose(addRow));
+    CHECK(test::choose("Yes"));
+    test::frames(400);
+    CHECK(isTold("without its parts"));
+
+    added.clear();
+    CHECK(rows::choose(addRow));
+    CHECK(test::shows(">Add it without its parts?<"));
+    CHECK(test::choose("Yes"));
+    test::frames(3);
+    CHECK(placesChanged() == Places({lookupPlace + 3, lookupPlace + 4, partsPlace + 10}));
+    CHECK_EQUAL(added[10], 0U);
+    CHECK(script() == before);
+    /* The jump leads to where the script looks whether the vehicle keeps its plate. */
+    CHECK_EQUAL(partsPlace + 10 + static_cast<uint8_t>((scriptMeanwhile[partsPlace + 10] ^ 0x85U) * 109U), platePlace);
+
+    test::frames(400);
+    sitIn(VehicleKind::Suv); /* the game may give another vehicle the same handle */
+    CHECK(rows::choose(addRow));
+    CHECK(test::shows(">Add it anyway?<"));
+}
+
+TEST(putsTheScriptBackWhenItDidNotComeToItsEnd) {
+    startSpecial();
+    const auto before = script();
+    CHECK(rows::choose(addRow));
+    CHECK(test::choose("Yes"));
+    Objects::comesToAnEnd = false;
+    test::frames(3);
+    CHECK(script() == before);
+}
+
+TEST(refusesASpecialVehicleWithATracker) {
+    startSpecial();
+    wearTracker(true);
+    CHECK(isRefusedWith("a tracker"));
+    CHECK(!test::shows(">Add it anyway?<"));
+}
+
+TEST(stillRefusesASpecialVehicleWhenTheScriptIsAnotherOne) {
+    for (const uint32_t place : {lookupPlace, partsPlace + 16, platePlace + 14}) {
+        startSpecial();
+        Objects::changeCode(place);
+        const auto before = script();
+        CHECK(isRefusedWith("does not let you"));
+        CHECK(script() == before);
+    }
+    startSpecial();
+    test::remove(menu::values::garageParts);
+    CHECK(isRefusedWith("does not let you"));
 }
 
 TEST(refusesVehiclesThatNoGarageHasRoomFor) {
