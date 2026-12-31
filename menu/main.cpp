@@ -22,6 +22,7 @@
 #include "self/face_editor.hpp"
 #include "self/model.hpp"
 #include "self/self.hpp"
+#include "self/story_role.hpp"
 #include "self/wardrobe.hpp"
 #include "settings/settings.hpp"
 #include "spooner/around.hpp"
@@ -91,6 +92,7 @@ const Feature *const features[] = {
     &blockFeature,
     &lookFeature,
     &possessFeature,
+    &storyRoleFeature,
     &whoFeature,
     &modelFeature,
     &wardrobeFeature,

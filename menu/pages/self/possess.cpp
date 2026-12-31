@@ -492,6 +492,12 @@ bool returnToOwnBody() {
     return true;
 }
 
+void replaceOwnBody(const Person &person) {
+    if (isInAnotherBody()) {
+        own = person;
+    }
+}
+
 bool playAsWhole(uint64_t model, void (*before)()) {
     constexpr float distance = 2.0F; /* metres */
     const Player player = Player::current();

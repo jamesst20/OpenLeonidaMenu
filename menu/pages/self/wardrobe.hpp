@@ -1,6 +1,7 @@
 #pragma once
 
 #include "common/arranged.hpp"
+#include "common/fixed_list.hpp"
 
 #include "ol/ol.hpp"
 
@@ -24,6 +25,10 @@ int32_t *lentTie();
 /* What the player wears now, for wearing it again after having been somebody else. */
 void rememberClothes();
 void wearRememberedClothes();
+
+/* What somebody wears that the wardrobe can change, with hair, beard and tattoos, but without lent ties. */
+using WornClothes = FixedList<ol::ClothesPiece, 96>;
+WornClothes wardrobePiecesOf(const ol::Person &person);
 
 /* Lets the wardrobe take off tops and bottoms without putting something else in their place. */
 extern bool allowPartialNudity;

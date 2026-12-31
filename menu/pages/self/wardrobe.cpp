@@ -1002,6 +1002,17 @@ void allowNewOutfit() {
     lock.renew();
 }
 
+WornClothes wardrobePiecesOf(const Person &person) {
+    static ClothesPiece room[mostClothesOnPerson];
+    WornClothes worn;
+    for (const ClothesPiece &piece : person.clothes().pieces(room)) {
+        if (isInWardrobe(piece) && LentTies::numberOf(piece) == 0) {
+            worn.add(piece);
+        }
+    }
+    return worn;
+}
+
 void rememberClothes() {
     remembered.save();
 }

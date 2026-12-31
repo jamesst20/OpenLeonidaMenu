@@ -6,6 +6,7 @@
 #include "self/body_sliders.hpp"
 #include "self/dresser.hpp"
 #include "self/others_dresser.hpp"
+#include "self/story_role.hpp"
 
 using namespace ol;
 
@@ -43,7 +44,7 @@ Person partnerNearby() {
     found = {};
     if (isPlayerCharacter()) {
         eachNear(EntityKind::Person, radius, [](const Entity &entity) {
-            const int32_t character = characterOf(entity.model());
+            const int32_t character = characterOf(storyModelOf(entity.asPerson()));
             if (character != noCharacter && character != playerCharacter() && entity.asPerson().isAlive()) {
                 found = entity.asPerson();
             }
