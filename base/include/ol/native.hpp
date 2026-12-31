@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ol/offsets.hpp"
+#include "ol/trace.hpp"
 #include "ol/types.hpp"
 
 /*
@@ -66,9 +67,12 @@ class NativeCall {
 
     void push(const Vec3 &vector) { push(__builtin_bit_cast(Handle, vector)); }
 
-    void run(NativeHandler *handler) {
+    OL_PART_OF_CALLER void run(NativeHandler *handler) {
         NativeContext context = {.args = args_, .result = result_, .argumentCount = count_, .reserved = {}};
         handler(&context);
+        if (trace::level >= 2) {
+            trace::native(reinterpret_cast<uintptr_t>(handler), args_, count_, result_);
+        }
     }
 
     template <typename Result> [[nodiscard]] Result result() const {
@@ -103,7 +107,7 @@ class NativeCall {
 /* A native of the game. */
 struct NativeId : OffsetId {
     /* Calls it. Without calling, the result is zero when it is not known for this game version. */
-    template <typename Result = void, typename... Args> Result call(const Args &...args) const {
+    template <typename Result = void, typename... Args> OL_PART_OF_CALLER Result call(const Args &...args) const {
         NativeCall call(args...);
         if (NativeHandler *handler = this->handler()) {
             call.run(handler);

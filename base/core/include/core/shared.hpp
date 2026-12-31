@@ -8,7 +8,12 @@
 #include "core/theme_box.hpp"
 #include "core/update_box.hpp"
 #include "ol/text.hpp"
+#include "ol/trace.hpp"
 #include "ol/types.hpp"
+
+#if OL_TRACE >= 1
+#include "core/trace_box.hpp"
+#endif
 
 namespace ol {
 
@@ -55,6 +60,9 @@ struct SharedBlock {
     ExternalPadBox externalPad;
     UpdateBox update;
     LanguageBox languages;
+#if OL_TRACE >= 1
+    TraceBox trace; /* only in a build with TRACE, and the last one, so that all others are where they always are */
+#endif
 
     void log(const char *message);
     /* `write` returns the length of what it wrote. */

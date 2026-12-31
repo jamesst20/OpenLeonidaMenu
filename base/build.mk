@@ -52,6 +52,7 @@ help:
 	@echo 'make                build the payload with debug information, $(PAYLOAD) (needs PS5_PAYLOAD_SDK)'
 	@echo 'make release        build it to give away: no debug information, named after version and commit'
 	@echo 'make deploy         send it to the console: PS5_HOST=<address>'
+	@echo 'make TRACE=1        after make clean: a build that tells what it changes in the game, see base/docs/TRACE.md'
 	@echo 'make image          build only the part that runs inside the game'
 	@echo 'make test           run all tests; test-base, test-menu and test-docs run a part'
 	@echo 'make texts          bring menu/languages/english.toml up to date, and tell what the other languages lack'
@@ -78,7 +79,7 @@ $(VERSION_HDR): base/VERSION menu/VERSION menu/config.mk base/tools/gen_version.
 
 # Apart from the version, as few files should build again after a commit.
 $(BUILD_HDR): base/tools/gen_build.py FORCE
-	$(Q)$(PY) base/tools/gen_build.py --commit '$(COMMIT)' --out $@
+	$(Q)$(PY) base/tools/gen_build.py --commit '$(COMMIT)$(if $(TRACE),-trace)' --out $@
 
 # --- Themes --------------------------------------------------------------------------------------
 # The folders in menu/themes/ are read by the code that reads those of players, in a tool that runs on the computer.
@@ -136,6 +137,14 @@ CORE_FLAGS := --target=x86_64-unknown-none-elf -ffreestanding -nostdinc++ -fno-b
                -fno-stack-protector -fno-jump-tables -fno-exceptions -fno-rtti -fno-threadsafe-statics -Wglobal-constructors \
                -fPIE -fvisibility=hidden -ffunction-sections -fdata-sections -Os \
                $(LANGUAGE) $(WARNINGS) $(PUBLIC_INC)
+
+# Tells programs that listen to the HTTP API what the menu changes in the game: base/docs/TRACE.md. Never for a release.
+ifneq ($(TRACE),)
+ifneq ($(filter release,$(MAKECMDGOALS)),)
+$(error A build with TRACE is not for a release: it is slower and tells the network what the player does. Leave TRACE out)
+endif
+CORE_FLAGS += -DOL_TRACE=$(TRACE)
+endif
 
 # A file with the list of sources, so that removing one builds again: $(call source_list,file,list).
 define source_list
@@ -209,7 +218,7 @@ deploy: payload
 # would refuse. The base is tested with a small menu of its own, never with the pages in menu/.
 
 TEST_FLAGS := $(LANGUAGE) $(WARNINGS) -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all \
-               -fno-sanitize=function \
+               -fno-sanitize=function -DOL_TRACE=2 \
                $(PUBLIC_INC) $(PRIVATE_INC) -Ibase/tests/support
 TEST_CORE   := $(filter-out %/mem.cpp,$(CORE_SRC))
 SUPPORT     := $(filter-out %/menu.cpp,$(wildcard base/tests/support/*.cpp))

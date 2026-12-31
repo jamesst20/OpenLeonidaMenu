@@ -1,6 +1,7 @@
 #include "ol/memory.hpp"
 
 #include "core/host.hpp"
+#include "ol/trace.hpp"
 
 namespace ol::memory {
 
@@ -34,7 +35,11 @@ bool readBytes(uintptr_t address, void *out, size_t size) {
 }
 
 bool writeBytes(uintptr_t address, const void *data, size_t size) {
-    if (!isReadable(address, size)) {
+    const bool isAllowed = isReadable(address, size);
+    if (trace::level >= 1) {
+        trace::write(address, data, size, !isAllowed, __builtin_return_address(0));
+    }
+    if (!isAllowed) {
         return false;
     }
     __builtin_memcpy(reinterpret_cast<void *>(address), data, size);

@@ -1,4 +1,5 @@
 #include "check.hpp"
+#include "core/trace_box.hpp"
 #include "http_client.hpp"
 
 #include "ol_loader/menu_api.hpp"
@@ -18,6 +19,7 @@ class Core {
     explicit Core(std::chrono::milliseconds patience = MenuApi::usualPatience) {
         box->isAllowed = 1;
         api = std::make_unique<MenuApi>(Process(1), reinterpret_cast<uint64_t>(box.get()), 0, patience);
+        api->passTraceFrom(reinterpret_cast<uint64_t>(traces.get()));
         api->poll();
     }
 
@@ -56,6 +58,7 @@ class Core {
     }
 
     std::unique_ptr<ApiBox> box = std::make_unique<ApiBox>();
+    std::unique_ptr<TraceBox> traces = std::make_unique<TraceBox>(); /* a block of its own, as in the shared block */
     std::unique_ptr<MenuApi> api;
     ApiBox::Request last = {};
     int32_t calls = 0;
@@ -210,6 +213,48 @@ TEST(tellsListenersHowTheMenuLooksAndWhatChanges) {
                                           "event: menu\ndata: {\"call\":1}\n\n"
                                           "event: value\ndata: {\"row\":\"b\"}\n\n"));
     CHECK_EQUAL(uint32_t{core.box->eventsRead}, 3U);
+}
+
+TEST(passesOnWhatTheMenuChangedInTheGame) {
+    using Kind = TraceBox::Kind;
+    Core core;
+    CHECK(has(core.get("/v1/info"), R"(,"trace":2,"inGame":)"));
+    TraceBox &trace = *core.traces;
+    trace.records[0] = {.kind = Kind::Write, .address = 0x99, .size = 1, .times = 1}; /* before anybody listened */
+    trace.written = 1;
+    HttpClient stream(core.api->port());
+    stream.get("/v1/events");
+    stream.received(core);
+
+    trace.records[1] = {.kind = Kind::Write,
+                        .frame = 7,
+                        .address = 0x1123f3d280,
+                        .from = 0xabc,
+                        .size = 4,
+                        .times = 1,
+                        .before = {1, 2, 3, 4},
+                        .after = {0xff, 0, 0, 0x10}};
+    trace.records[2] = {
+        .kind = Kind::Refused, .frame = 8, .address = 0x20, .from = 0xabd, .size = 2, .times = 4, .after = {9, 8}};
+    trace.records[3] = {.kind = Kind::Native,
+                        .frame = 9,
+                        .address = 0x400010,
+                        .from = 0xdef,
+                        .size = 1,
+                        .times = 2,
+                        .before = {5},
+                        .after = {1}};
+    trace.written = 4;
+    CHECK(stream.received(core).ends_with(
+        "event: trace\ndata: {\"kind\":\"write\",\"frame\":7,\"address\":\"0x1123f3d280\",\"from\":\"0xabc\","
+        "\"size\":4,\"times\":1,\"before\":\"01020304\",\"after\":\"ff000010\"}\n\n"
+        "event: trace\ndata: {\"kind\":\"refused\",\"frame\":8,\"address\":\"0x20\",\"from\":\"0xabd\","
+        "\"size\":2,\"times\":4,\"before\":\"\",\"after\":\"0908\"}\n\n"
+        "event: trace\ndata: {\"kind\":\"native\",\"frame\":9,\"address\":\"0x400010\",\"from\":\"0xdef\","
+        "\"size\":1,\"times\":2,\"before\":\"0500000000000000\",\"after\":\"01000000000000000000000000000000\"}\n\n"));
+
+    trace.written = 4 + TraceBox::recordCount + 10;
+    CHECK(has(stream.received(core), "event: trace\ndata: {\"kind\":\"lost\",\"times\":10}\n\n"));
 }
 
 TEST(tellsTheCoreWhenNobodyListensAnyMore) {

@@ -4,8 +4,15 @@
 #include <array>
 #include <charconv>
 #include <cstddef>
+#include <span>
+#include <string_view>
 #include <utility>
 
+#include "ol/trace.hpp"
+
+#if OL_TRACE >= 1
+#include "core/trace_box.hpp"
+#endif
 #include "ol_build.hpp"
 #include "ol_loader/log.hpp"
 #include "ol_loader/picture.hpp"
@@ -215,6 +222,9 @@ void MenuApi::poll() {
     server_->poll();
     takeAnswer();
     passEvents();
+#if OL_TRACE >= 1
+    passTrace();
+#endif
     askNext();
 }
 
@@ -267,7 +277,8 @@ std::optional<HttpAnswer> MenuApi::handle(const HttpRequest &request) {
 HttpAnswer MenuApi::info() const {
     const bool isInGame = readNumber(offsetof(ApiBox, isInGame)) != 0;
     return {.body = R"({"api":1,"menu":)" + quoted(version::menuName) + R"(,"version":)" + quoted(version::menu) +
-                    R"(,"base":)" + quoted(version::base) + R"(,"build":)" + quoted(version::build) + R"(,"inGame":)" +
+                    R"(,"base":)" + quoted(version::base) + R"(,"build":)" + quoted(version::build) +
+                    (trace::level >= 1 ? R"(,"trace":)" + std::to_string(trace::level) : "") + R"(,"inGame":)" +
                     (isInGame ? "true" : "false") + R"(,"frames":{"game":)" +
                     std::to_string(readNumber(offsetof(ApiBox, gameFrames))) + R"(,"menu":)" +
                     std::to_string(readNumber(offsetof(ApiBox, menuFrames))) + "}}"};
@@ -357,5 +368,73 @@ void MenuApi::passEvents() {
     }
     static_cast<void>(write(offsetof(ApiBox, eventsRead), eventsRead_));
 }
+
+#if OL_TRACE >= 1
+
+namespace {
+
+std::string hex(uint64_t number) {
+    char text[20] = {};
+    const auto [end, error] = std::to_chars(text, text + sizeof text, number, 16);
+    return "\"0x" + std::string(text, end) + '"';
+}
+
+std::string hex(std::span<const uint8_t> bytes) {
+    constexpr std::string_view digits = "0123456789abcdef";
+    std::string text = "\"";
+    for (const uint8_t byte : bytes) {
+        text += digits[byte >> 4U];
+        text += digits[byte & 0xFU];
+    }
+    return text + '"';
+}
+
+std::string traceJson(const TraceBox::Record &record) {
+    using Kind = TraceBox::Kind;
+    const bool isNative = record.kind == Kind::Native;
+    const char *const kind = isNative ? "native" : record.kind == Kind::Refused ? "refused" : "write";
+    /* A native shows two arguments and a result of two parts. A write shows its first bytes. */
+    const size_t most = sizeof record.before;
+    const size_t before =
+        isNative ? std::min<size_t>(record.size, 2) * sizeof(uint64_t) : std::min<size_t>(record.size, most);
+    const size_t after = isNative ? most : before;
+    return std::string(R"({"kind":")") + kind + R"(","frame":)" + std::to_string(record.frame) + R"(,"address":)" +
+           hex(record.address) + R"(,"from":)" + hex(record.from) + R"(,"size":)" + std::to_string(record.size) +
+           R"(,"times":)" + std::to_string(record.times) + R"(,"before":)" +
+           hex(std::span(record.before, record.kind == Kind::Refused ? 0 : before)) + R"(,"after":)" +
+           hex(std::span(record.after, after)) + "}";
+}
+
+} // namespace
+
+/* What the menu changed in the game, as events with the name "trace". Only a build with TRACE has any. */
+void MenuApi::passTrace() {
+    constexpr uint32_t mostAtOnce = 256; /* the rest follows 10 ms later, and nobody waits for an answer meanwhile */
+    if (traceBox_ == 0) {
+        return;
+    }
+    const uint32_t written = process_.read<uint32_t>(traceBox_ + offsetof(TraceBox, written)).value_or(0);
+    if (listeners_ == 0) {
+        traceRead_ = written;
+        return;
+    }
+    if (written - traceRead_ > TraceBox::recordCount) {
+        const uint32_t lost = written - traceRead_ - TraceBox::recordCount;
+        server_->sendEvent("trace", R"({"kind":"lost","times":)" + std::to_string(lost) + "}");
+        traceRead_ += lost;
+    }
+    for (uint32_t i = 0; i < mostAtOnce && traceRead_ != written; i++) {
+        const size_t place =
+            offsetof(TraceBox, records) + ((traceRead_ % TraceBox::recordCount) * sizeof(TraceBox::Record));
+        const auto record = process_.read<TraceBox::Record>(traceBox_ + place);
+        if (!record) {
+            break;
+        }
+        traceRead_++;
+        server_->sendEvent("trace", traceJson(*record));
+    }
+}
+
+#endif
 
 } // namespace ol::loader

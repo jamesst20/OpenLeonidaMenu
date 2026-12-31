@@ -234,6 +234,9 @@ End serve(const Game &game, const Injected &menu, LoaderLock &lock, UpdateCheck 
     ThemePictures themes(process, shared + offsetof(SharedBlock, themes), files::themes);
     LanguageTexts languages(process, shared + offsetof(SharedBlock, languages), files::languages, builtInLanguages);
     MenuApi api(process, shared + offsetof(SharedBlock, api));
+#if OL_TRACE >= 1
+    api.passTraceFrom(shared + offsetof(SharedBlock, trace));
+#endif
     ExternalInput input(process, shared + offsetof(SharedBlock, externalPad));
     Updates updates(process, shared + offsetof(SharedBlock, update), updateCheck, version::menu);
     Handover handover(lock, process, shared + offsetof(SharedBlock, leave), menu.hooks, codeHooks);

@@ -7,6 +7,7 @@
 #include <string>
 
 #include "core/api_box.hpp"
+#include "ol/trace.hpp"
 #include "ol_loader/http_server.hpp"
 #include "ol_loader/process.hpp"
 
@@ -28,6 +29,11 @@ class MenuApi {
     /* Never waits. Call it often, as every answer needs it. */
     void poll();
 
+#if OL_TRACE >= 1
+    /* Where the core keeps what it changed in the game: the TraceBox, which only a build with TRACE has. */
+    void passTraceFrom(uint64_t box) { traceBox_ = box; }
+#endif
+
     /* 0 while it is closed. */
     [[nodiscard]] uint16_t port() const { return server_ ? server_->port() : 0; }
 
@@ -48,6 +54,9 @@ class MenuApi {
     void takeAnswer();
     void finish(const HttpAnswer &answer);
     void passEvents();
+#if OL_TRACE >= 1
+    void passTrace();
+#endif
 
     [[nodiscard]] uint32_t readNumber(size_t place) const;
     template <typename T> bool write(size_t place, const T &value) const;
@@ -63,6 +72,10 @@ class MenuApi {
     Clock::time_point deadline_;
     uint32_t asked_ = 0;
     uint32_t eventsRead_ = 0;
+#if OL_TRACE >= 1
+    uint64_t traceBox_ = 0;
+    uint32_t traceRead_ = 0;
+#endif
     uint32_t listeners_ = 0;
 };
 
