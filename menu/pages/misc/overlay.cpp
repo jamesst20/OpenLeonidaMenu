@@ -77,6 +77,24 @@ bool showPolice;
 int32_t degreeUnit;
 FrameMeter meter;
 
+/* The lines stand below each other, beside the minimap. */
+class Column {
+  public:
+    /* The place of the next line. */
+    TextBox next(float height) {
+        constexpr float left = 688.0F;
+        constexpr float width = 760.0F;
+        const TextBox box = {.x = left, .y = bottom_, .width = width, .height = height};
+        bottom_ += height;
+        return box;
+    }
+
+  private:
+    float bottom_ = 1752.0F; /* at first the top of the minimap */
+};
+
+constexpr float lineHeight = 50.0F;
+
 uint32_t colorOf(int32_t rate) {
     if (rate == 0) {
         return unknown;
@@ -147,8 +165,7 @@ void writePercent(TextWriter &out, int32_t percent) {
     out.append(percent, " %");
 }
 
-void drawSensor(Sensor &sensor, const char *name, void (*write)(TextWriter &out, int32_t value), float y) {
-    const TextBox box = {.x = 688.0F, .y = y, .width = 420.0F, .height = 50.0F};
+void drawSensor(Sensor &sensor, const char *name, void (*write)(TextWriter &out, int32_t value), Column &column) {
     sensor.update();
     char number[16];
     TextWriter out(number);
@@ -161,27 +178,24 @@ void drawSensor(Sensor &sensor, const char *name, void (*write)(TextWriter &out,
         {.text = name, .size = 26, .color = 0xD2D2D2},
         {.text = number, .size = 32, .color = sensor.color()},
     };
-    showOverlayText(box, spans);
+    showOverlayText(column.next(lineHeight), spans);
 }
 
-/* Above the frame rate. */
-void drawSensors() {
-    if (showFan) {
-        drawSensor(fan, shownText("FAN  "), writePercent, 1600.0F);
-    }
+void drawSensors(Column &column) {
     if (showCpu) {
-        drawSensor(cpu, shownText("CPU  "), writeDegrees, 1650.0F);
+        drawSensor(cpu, shownText("CPU  "), writeDegrees, column);
     }
     if (showChip) {
-        drawSensor(chip, shownText("GPU  "), writeDegrees, 1700.0F);
+        drawSensor(chip, shownText("GPU  "), writeDegrees, column);
+    }
+    if (showFan) {
+        drawSensor(fan, shownText("FAN  "), writePercent, column);
     }
 }
 
 /* --- Police ----------------------------------------------------------------------------------- */
 
-/* Above the sensors. */
-void drawPolice() {
-    constexpr TextBox box = {.x = 688.0F, .y = 1550.0F, .width = 760.0F, .height = 50.0F};
+void drawPolice(Column &column) {
     constexpr float lostSight = 0.5F; /* seconds; 0 when they have not seen the player yet */
     const Player player = Player::current();
     if (!showPolice || !player) {
@@ -210,14 +224,13 @@ void drawPolice() {
         {.text = shownText("POLICE  "), .size = 26, .color = 0xD2D2D2},
         {.text = status, .size = 32, .color = color},
     };
-    showOverlayText(box, spans);
+    showOverlayText(column.next(lineHeight), spans);
 }
 
 /* --- Frame rate ------------------------------------------------------------------------------ */
 
-void drawRate() {
-    /* To the right of the minimap. */
-    constexpr TextBox box = {.x = 688.0F, .y = 1752.0F, .width = 420.0F, .height = 68.0F};
+void drawRate(Column &column) {
+    constexpr float height = 68.0F;
     if (!showRate && !showFrameTime) {
         return;
     }
@@ -241,7 +254,7 @@ void drawRate() {
         {.text = number, .size = 46, .color = colorOf(rate)},
         {.text = unit, .size = 26, .color = 0xD2D2D2},
     };
-    showOverlayText(box, spans);
+    showOverlayText(column.next(height), spans);
 }
 
 constexpr Setting settings[] = {
@@ -278,11 +291,12 @@ const Feature overlayFeature = {
     .background = [] { meter.addFrame(); },
     .frame =
         [] {
+            Column column;
+            drawRate(column);
             if (areKnown(policeNeeds)) {
-                drawPolice();
+                drawPolice(column);
             }
-            drawSensors();
-            drawRate();
+            drawSensors(column);
         },
 };
 

@@ -7,6 +7,7 @@
 #include "ol/ol.hpp"
 
 #include <bit>
+#include <string>
 
 using namespace ol;
 
@@ -17,6 +18,17 @@ void framesOf(uint64_t microseconds, int32_t count) {
         test::game.clock += microseconds;
         test::frame();
     }
+}
+
+/* How far down the line with this text is, or -1. */
+double heightOf(const char *text) {
+    for (const auto &[number, object] : fakeGfx.objects) {
+        if (object.html.find(text) != std::string::npos) {
+            const auto place = object.numbers.find("y");
+            return place != object.numbers.end() ? place->second : -1.0;
+        }
+    }
+    return -1.0;
 }
 
 } // namespace
@@ -146,4 +158,24 @@ TEST(showsWhatThePoliceDo) {
     Hidden::result = std::bit_cast<uint32_t>(12.7F);
     test::frame();
     CHECK(test::shows("#FFC83C\">3 stars, searching for you, 12 s</font>"));
+}
+
+TEST(theNumbersStandBelowEachOtherWithoutGaps) {
+    test::start("fps=1\npolice_status=1\ncpu_temperature=1\nfan_speed=1");
+    test::Recorded<natives::wantedLevel>::use();
+    test::Recorded<menu::natives::policeCaseState>::use();
+    test::Recorded<menu::natives::policeHiddenTime>::use();
+    test::frames(2);
+    const double rate = heightOf("  FPS");
+    const double police = heightOf("POLICE");
+    const double cpu = heightOf("CPU");
+    const double fan = heightOf("FAN");
+    CHECK(rate > 0.0);
+    CHECK(police > rate);
+    CHECK(cpu > police);
+    CHECK_EQUAL(fan - cpu, cpu - police);
+
+    test::start("cpu_temperature=1");
+    test::frames(2);
+    CHECK_EQUAL(heightOf("CPU"), rate); /* the first line is always at the top */
 }
