@@ -31,7 +31,21 @@ extern const Rows glideRows;
 extern const Rows noClipRows;
 extern const ol::Feature movementFeature;
 extern bool noRagdoll;
-void bracePlayer();   /* they stay on their feet for a moment, such as when they knock somebody over */
+
+/* They stay on their feet for a moment, such as when they knock somebody over, and land well from any height. */
+void bracePlayer();
+inline constexpr auto braceNeeds =
+    ol::listOf<menu::natives::pedCanRagdoll, ol::natives::pedDamageScale, ol::addresses::entityObject,
+               menu::addresses::pedEvents, menu::addresses::landingOf, menu::addresses::pedMovement>;
+
+bool isInAir(const ol::Player &player);
+
+/* Call it in every frame in which the player should not tumble when they come down, from any height. */
+void landOnFeet();
+inline constexpr auto landNeeds =
+    ol::listOf<braceNeeds, menu::natives::pedJumping, menu::natives::pedIsDown, ol::natives::entityHeight,
+               ol::natives::pedVehicle, ol::Entity::velocityNeeds, ol::rayNeeds>;
+
 extern bool jetpack;  /* shown there too */
 extern bool superman; /* flying without a vehicle; shown on the Abilities page */
 
