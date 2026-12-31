@@ -2,10 +2,15 @@
 
 #include "teleport/building_visit.hpp"
 #include "teleport/locations.hpp"
+#include "teleport/place_names.hpp"
 
 using namespace ol;
 
 namespace {
+
+const char *buildingGameName(const CatalogEntry &entry) {
+    return placeGameText(entry.name);
+}
 
 /* The names here are the same in every language. */
 
@@ -202,6 +207,7 @@ constexpr Catalog buildings = {
     .needs = needs<BuildingVisit::needs>,
     .above = &leaveItem,
     .areNames = true,
+    .gameNameOf = buildingGameName,
 };
 
 } // namespace
