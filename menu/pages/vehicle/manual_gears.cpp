@@ -1,5 +1,6 @@
 #include "vehicle/manual_gears.hpp"
 
+#include "common/tasks.hpp"
 #include "vehicle/dashboard.hpp"
 #include "vehicle/gadgets.hpp"
 #include "vehicle/gearbox.hpp"
@@ -19,7 +20,7 @@ bool startsInFirst;
 
 enum class Shift : int8_t { Down = -1, None = 0, Up = 1 };
 
-/* A short press counts, when it ends. A longer one is for the game. */
+/* A short press counts, when it ends. A longer one is for the game, and so is every one while the phone is open. */
 class Taps {
   public:
     void forget() { armed_ = 0; }
@@ -30,7 +31,7 @@ class Taps {
             buttons::r3 | buttons::l3 | buttons::padUp | buttons::padDown | buttons::touchpad; /* for a combination */
         const Input &pad = padInput();
         const uint32_t pressed = pad.pressed & both;
-        if (isMenuOpen() || pad.isHeld(others) || pressed == both) {
+        if (isMenuOpen() || pad.isHeld(others) || pressed == both || isUsingPhone(Player::current())) {
             forget();
             return Shift::None;
         }
@@ -188,7 +189,7 @@ Vehicle drivenVehicle() {
     return isDriver && !gadgets::autoDrive && !planeFlight::isFlying() ? vehicle : Vehicle();
 }
 
-constexpr auto needed = listOf<gearboxNeeds, menu::natives::pedSeat, Entity::velocityNeeds>;
+constexpr auto needed = listOf<gearboxNeeds, menu::natives::pedSeat, Entity::velocityNeeds, taskNeeds>;
 
 void frame() {
     gearbox.update(isOn && areKnown(needs<needed>) ? drivenVehicle() : Vehicle());
