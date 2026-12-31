@@ -69,7 +69,7 @@ TEST(theRowShowsWhichModelNewGuardsGet) {
     CHECK(rows::choose("Bodyguards"));
     CHECK(test::shows(">Random<"));
     CHECK(rows::choose("Who they are"));
-    test::press(buttons::cross);
+    CHECK(rows::choose("Main Characters (2)"));
     const char *const name = peopleGroups[0].entries[0].name;
     CHECK(rows::choose(name));
     test::press(buttons::circle);
@@ -77,16 +77,13 @@ TEST(theRowShowsWhichModelNewGuardsGet) {
     test::frame();
     CHECK(test::shows(">Who they are<"));
     CHECK(test::shows((">" + std::string(name) + "<").c_str()));
-    CHECK(rows::choose("Everyone different"));
-    test::frame();
-    CHECK(test::shows(">Random<"));
-    CHECK(rows::choose("Who they are")); /* disabled, so nothing opens */
+    CHECK(rows::choose("Who they are"));
+    CHECK(test::shows("Last used"));
+    CHECK(rows::choose("Random"));
+    test::press(buttons::circle);
     test::frame();
     CHECK(test::shows(">Bodyguards<"));
-    CHECK(rows::choose("Everyone different"));
-    CHECK(rows::choose("Who they are"));
-    test::frame();
-    CHECK(!test::shows(">Random model per guard<"));
+    CHECK(test::shows(">Random<"));
 }
 
 TEST(thePickedModelIsStillThereNextTime) {
@@ -95,7 +92,7 @@ TEST(thePickedModelIsStillThereNextTime) {
     CHECK(rows::choose("People"));
     CHECK(rows::choose("Bodyguards"));
     CHECK(rows::choose("Who they are"));
-    test::press(buttons::cross);
+    CHECK(rows::choose("Main Characters (2)"));
     const char *const name = peopleGroups[0].entries[1].name;
     CHECK(rows::choose(name));
     test::press(test::openCombo); /* closed, so that it is saved */
