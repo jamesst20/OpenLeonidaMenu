@@ -173,6 +173,19 @@ void bringLast() {
     bringVehicle(vehicle);
 }
 
+void goToLast() {
+    constexpr Vec3 beside = {.x = 3.0F};
+    const Player player = Player::current();
+    const Vehicle vehicle = player.lastVehicle();
+    if (!vehicle) {
+        showProblem("You have not used a vehicle yet.");
+    } else if (player.vehicle() == vehicle) {
+        showProblem("You sit in it.");
+    } else if (!Player::teleport(vehicle.position() + beside, Arrival::Nearby)) {
+        showProblem("You cannot go there now.");
+    }
+}
+
 void clone() {
     if (const Vehicle vehicle = Player::current().lastVehicle()) {
         spawnVehicle(static_cast<VehicleModel>(vehicle.model()));
@@ -194,6 +207,11 @@ constexpr Item lastCarItems[] = {
         .foundBy("car come")
         .needs(needs<bringVehicleNeeds, addresses::entityObject>)
         .about("Puts the last vehicle you used in front of you; on foot only"),
+    Action("Go to my last vehicle", goToLast)
+        .with(&lastVehicleCard)
+        .foundBy("teleport car")
+        .needs(needs<Player::teleportNeeds, natives::entityPosition>)
+        .about("Takes you beside the last vehicle you used"),
     Action("Copy my last vehicle", clone)
         .with(&lastVehicleCard)
         .foundBy("clone car")

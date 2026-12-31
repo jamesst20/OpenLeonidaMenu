@@ -6,7 +6,6 @@
 #include "vehicle/engine_sound.hpp"
 #include "vehicle/garage.hpp"
 #include "vehicle/handling.hpp"
-#include "vehicle/personal.hpp"
 #include "vehicle/plate.hpp"
 #include "vehicle/stance.hpp"
 #include "vehicle/tuning.hpp"
@@ -79,22 +78,6 @@ constexpr Item getVehicleItems[] = {
         .about("Moves the object up or down until it looks right"),
 };
 
-constexpr Item personalVehicleItems[] = {
-    Action("Make this my personal vehicle", personal::choose)
-        .with(&lastVehicleCard)
-        .foundBy("car")
-        .needs(needs<personalNeeds>)
-        .about("Marks your vehicle on the map, so that you can bring it to you"),
-    Action("Bring my personal vehicle", personal::bring)
-        .with(&personal::cardSource)
-        .needs(needs<personalNeeds, bringVehicleNeeds>)
-        .about("Puts it on a free place near you; when it is gone, you get the same one anew"),
-    Action("Forget my personal vehicle", personal::forget)
-        .with(&personal::cardSource)
-        .needs(needs<personalNeeds>)
-        .about("Removes the mark; the vehicle stays where it is"),
-};
-
 constexpr Item customizeItems[] = {
     Submenu("Parts", customizePage).icon(icons::wrench).about("Wheels, bodywork, lights, windows and small things"),
     Submenu("Paint", paintPage).icon(icons::toolbox).about("Colours, finishes and the paints of the garages"),
@@ -144,7 +127,6 @@ constexpr Item cleanVehicleItems[] = {
 
 const Rows quickFixRows = quickFixItems;
 const Rows getVehicleRows = getVehicleItems;
-const Rows personalVehicleRows = personalVehicleItems;
 const Rows customizeRows = customizeItems;
 const Rows plateRows = plateItems;
 const Rows maxOutRows = maxOutItems;

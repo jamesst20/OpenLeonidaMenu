@@ -10,7 +10,6 @@ inline constexpr float kmh = 3.6F;
 
 extern const Rows quickFixRows;
 extern const Rows getVehicleRows;
-extern const Rows personalVehicleRows;
 extern const Rows customizeRows;
 extern const Rows plateRows;
 extern const Rows maxOutRows;
@@ -30,6 +29,9 @@ void spawnVehicle(ol::VehicleModel model, const ol::VehicleVariant &look = {},
 /* The same for one that the player picked: when they want to keep driving, it takes the place of theirs. */
 void getVehicle(ol::VehicleModel model, const ol::VehicleVariant &look = {}, ol::List<const ol::VehiclePart> parts = {},
                 const plate::Text &plateText = {});
+
+/* The last one that the player got, or an empty one. */
+ol::Vehicle lastSpawnedVehicle();
 
 /* A trailer: the player and their vehicle stay where they are. */
 void spawnTrailer(ol::VehicleModel model);
