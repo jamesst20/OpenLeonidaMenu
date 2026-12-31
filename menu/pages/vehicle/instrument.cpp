@@ -132,7 +132,7 @@ class Instrument {
 
     void leave() {
         if (isReady_) {
-            root_.removeChild(layer_);
+            gfx::removeBehindMenu(layer_);
             release();
         }
         forget();
@@ -189,7 +189,6 @@ class Instrument {
     void drawRing();
     void drawClassic();
 
-    gfx::Object root_;
     gfx::Object layer_;
     gfx::Shape back_;
     gfx::Object pen_;  /* draws on it */
@@ -209,8 +208,8 @@ class Instrument {
 
 bool Instrument::build(Style style) {
     if (!isReady_) {
-        isReady_ = root_.openRoot() && layer_.create("flash.display.Sprite") && root_.addChild(layer_) &&
-                   back_.create(layer_) && pen_.openMember(back_, "graphics") && shadow_.create();
+        isReady_ = layer_.create("flash.display.Sprite") && gfx::addBehindMenu(layer_) && back_.create(layer_) &&
+                   pen_.openMember(back_, "graphics") && shadow_.create();
         if (!isReady_) {
             return false;
         }
@@ -252,7 +251,6 @@ void Instrument::release() {
     pen_.release();
     back_.releaseShape();
     layer_.release();
-    root_.release();
 }
 
 /* Only for the letters and digits of an instrument, which HTML has no other meaning for. */
