@@ -117,6 +117,20 @@ TEST(pointsAtWhomTheRowsAreAbout) {
     CHECK_EQUAL(FakeArrows::inAFrame(), 0);
 }
 
+TEST(friendsLoseTheirArrowAtOnce) {
+    openPage("People near me", [] {
+        Street::addPerson(east(3.0F));
+        Group::result = playerGroup;
+    });
+    constexpr int32_t framesBetween = 15;
+    for (int32_t i = 0; i < framesBetween; i++) {
+        CHECK_EQUAL(FakeArrows::inAFrame(), 1);
+        chooseAll();
+        CHECK_EQUAL(FakeArrows::inAFrame(), 0);
+        chooseMarked();
+    }
+}
+
 TEST(leavesFriendsOutOfAll) {
     openPage("People near me", [] {
         Street::addPerson(east(3.0F));
