@@ -45,7 +45,6 @@
 #include "vehicle/heavy_car.hpp"
 #include "vehicle/keep_vehicle.hpp"
 #include "vehicle/owned.hpp"
-#include "vehicle/personal.hpp"
 #include "vehicle/plate.hpp"
 #include "vehicle/soft_body.hpp"
 #include "vehicle/stance.hpp"
@@ -121,7 +120,6 @@ const Feature *const features[] = {
     &uprightFeature,
     &handlingFeature,
     &stanceFeature,
-    &personalFeature,
     &ownedVehiclesFeature,
     &keepVehicleFeature,
     &deliveryFeature,
