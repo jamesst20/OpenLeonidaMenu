@@ -199,7 +199,6 @@ class Leap {
         if (secondsLeft_ <= 0.0F) {
             return;
         }
-        bracePlayer(); /* they would fall over when they land this fast */
         const bool goesOn = isInAir(player) && player.moveBy(direction_ * (speed * frameSeconds()));
         secondsLeft_ = goesOn ? secondsLeft_ - frameSeconds() : 0.0F;
     }
@@ -393,6 +392,9 @@ void frame() {
     if (airJumps != 0 || airDash) {
         moveInAir(player);
     }
+    if (superJump || hulk) {
+        landOnFeet();
+    }
 }
 
 /* --- The page -------------------------------------------------------------------------------- */
@@ -424,7 +426,9 @@ constexpr Item runJumpItems[] = {
         .withoutPosition()
         .needs(runNeeds)
         .about("How much faster you run"),
-    Toggle("Super jump", superJump).needs(jumpNeeds).about("You jump much higher"),
+    Toggle("Super jump", superJump)
+        .needs(needs<Entity::moveNeeds, landNeeds>)
+        .about("You jump much higher and always land on your feet"),
     Number("Jump height", jumpHeight, heightRange, " m").partOf(superJump).needs(jumpNeeds).about("How high you jump"),
     Choice("Multi jump", airJumps, airJumpNames)
         .needs(airNeeds)
