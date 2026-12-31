@@ -2,10 +2,18 @@
 #include "common/fixed_list.hpp"
 #include "teleport/found.hpp"
 #include "teleport/locations.hpp"
+#include "teleport/place_names.hpp"
 
 using namespace ol;
 
 namespace {
+
+const char *placeNameOfCatalog(const CatalogEntry &entry) {
+    if (const char *const text = placeGameText(entry.name)) {
+        return text;
+    }
+    return secretNameOf(entry);
+}
 
 void go(const CatalogEntry &entry) {
     constexpr float middle = 1.0F; /* of the player, above the ground */
@@ -124,7 +132,7 @@ struct Places {
             .needs = needs<Player::teleportNeeds>,
             .above = above,
             .areNames = true,
-            .gameNameOf = secretNameOf,
+            .gameNameOf = placeNameOfCatalog,
             .groupRow = withProgress,
             .entryRow = withCheckMark,
             .aboveEntries = nearestAbove,
@@ -182,7 +190,7 @@ void openPlaces(const Page & /*page*/) {
         .choose = goToPlace,
         .needs = needs<Player::teleportNeeds>,
         .areNames = true,
-        .gameNameOf = secretNameOf,
+        .gameNameOf = placeNameOfCatalog,
     };
     CatalogBranch branches[kindCount];
     for (int32_t i = 0; i < kindCount; i++) {
