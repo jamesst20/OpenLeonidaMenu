@@ -57,6 +57,11 @@ void hideWhileHeld(uint32_t holder, uint32_t hidden);
  * frame in which it should be so; more calls add up. padInput() still has them. */
 void hideButtons(uint32_t buttons);
 
+/* A hidden button stays hidden until the player lets go of it. This gives it to the game before that, such as when a
+ * short press is yours and a long one is not. Only for a button that you hid yourself, or the game sees the press that
+ * closed the menu. Call it in every frame in which it should be so. */
+void returnButtons(uint32_t buttons);
+
 /* The game sees the right stick moved less far in this frame: `part` of the way, up to 1. Small movements stay as they
  * are, so the player can always turn. Call it in every frame in which it should be so. padInput() has the real one. */
 void slowRightStick(float part);

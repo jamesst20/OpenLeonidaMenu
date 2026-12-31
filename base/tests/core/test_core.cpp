@@ -148,6 +148,23 @@ TEST(aFeatureKeepsItsButtonsFromTheGame) {
     CHECK_EQUAL(test::frame(buttons::l1), 0);
 }
 
+TEST(aFeatureGivesAHiddenButtonBackWhileItIsHeld) {
+    test::start();
+    test::onFrame = [] { hideButtons(buttons::l1); };
+    test::frame();
+    CHECK_EQUAL(test::frame(buttons::l1), buttons::l1);
+    test::onFrame = [] { returnButtons(buttons::l1); };
+    test::frame(buttons::l1);
+    CHECK_EQUAL(test::frame(buttons::l1), 0U);
+    test::onFrame = [] { /* another feature needs it */
+                         returnButtons(buttons::l1);
+                         hideButtons(buttons::l1);
+    };
+    test::frame(buttons::l1);
+    CHECK_EQUAL(test::frame(buttons::l1), buttons::l1);
+    test::onFrame = nullptr;
+}
+
 TEST(theGameGetsItsButtonsBackWithoutFrames) {
     test::start();
     test::onFrame = [] { hideButtons(buttons::l1); };

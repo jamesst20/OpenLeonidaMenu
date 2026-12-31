@@ -25,6 +25,8 @@ left stick, L1, R1, Square and Triangle while the player [picks a color](pages.m
 
 `hideWhileHeld(buttons::r3, buttons::padUp)` keeps a button of your own from the game while another one is held.
 `hideButtons(buttons::l1 | buttons::r1)` keeps buttons from the game in this frame, such as while they fly something.
+A button that was hidden stays hidden until the player lets go of it; `returnButtons(buttons::l1)` gives it to the game
+before that, such as when only a short press is yours.
 `slowRightStick(0.5F)` lets the game see the right stick moved half as far in this frame, such as near something that
 the player wants to look at. Small movements stay as they are. `pretendRightStick({.x = 60})` lets the game see the
 stick there in this frame, wherever the player holds it.

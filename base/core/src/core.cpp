@@ -69,6 +69,7 @@ struct PadState {
     Atomic<uint32_t> hidden; /* from the game */
     Atomic<HideRule> hideRule;
     Atomic<uint32_t> featureButtons;          /* that the features keep from the game */
+    Atomic<uint32_t> returnedButtons;         /* that they give back while the player still holds them */
     Atomic<float> rightStickPart{wholeStick}; /* that the game sees */
     Atomic<Stick> pretendedStick;             /* that it sees instead of the right one, if any */
     Atomic<bool> isTaken;                     /* by a feature, with both sticks */
@@ -133,6 +134,7 @@ bool listensTo(int32_t id, uint32_t held, const Sticks &sticks) {
 const Host *activeHost;
 int32_t lastFrameCount;
 uint32_t nextHiddenButtons; /* what the features want in this frame */
+uint32_t nextReturnedButtons;
 float nextStickPart = wholeStick;
 Stick nextPretendedStick;
 bool isControllerTaken; /* by a feature in this frame */
@@ -464,6 +466,7 @@ void runFrame() {
     const bool usedWheel = updateQuickWheel(canShow);
     const bool usedHotkey = updateHotkeys(canShow);
     nextHiddenButtons = 0;
+    nextReturnedButtons = 0;
     nextStickPart = wholeStick;
     nextPretendedStick = {};
     const Input all = input;
@@ -478,6 +481,7 @@ void runFrame() {
     runFeatures();
     input = all;
     pad.featureButtons.store(nextHiddenButtons);
+    pad.returnedButtons.store(nextReturnedButtons);
     pad.rightStickPart.store(nextStickPart);
     pad.pretendedStick.store(nextPretendedStick);
     pad.isTaken.store(isControllerTaken);
@@ -598,6 +602,10 @@ void hideButtons(uint32_t buttons) {
     nextHiddenButtons |= buttons;
 }
 
+void returnButtons(uint32_t buttons) {
+    nextReturnedButtons |= buttons;
+}
+
 void slowRightStick(float part) {
     nextStickPart = clamp(part, 0.0F, wholeStick);
 }
@@ -629,6 +637,7 @@ void startCore(const Host *host) {
     pad.hidden.store(0);
     pad.hideRule.store({});
     pad.featureButtons.store(0);
+    pad.returnedButtons.store(0);
     pad.rightStickPart.store(wholeStick);
     pad.pretendedStick.store({});
     pad.isTaken.store(false);
@@ -761,7 +770,7 @@ PadAnswer ol_core_pad(uint32_t held, int8_t leftX, int8_t leftY, int8_t rightX, 
         return answerPad(0, left, right, wholeStick);
     }
 
-    uint32_t hidden = pad.hidden.load();
+    uint32_t hidden = pad.hidden.load() & ~pad.returnedButtons.load();
     if (menuOpen.load()) {
         hidden |= menuButtons.load();
     }
