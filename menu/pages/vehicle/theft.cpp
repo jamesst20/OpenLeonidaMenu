@@ -2,6 +2,7 @@
 
 #include "common/entity_data.hpp"
 #include "common/fixed_list.hpp"
+#include "vehicle/vehicle.hpp"
 
 using namespace ol;
 
@@ -14,16 +15,6 @@ namespace {
 
 constexpr PartSlot tracker = static_cast<PartSlot>(textKeyOf("tracker"));
 
-bool isMade(const Vehicle &vehicle) {
-    // NOLINTNEXTLINE(readability-use-anyofallof): there is no standard library here
-    for (const Entity &made : madeEntities()) {
-        if (made == vehicle) {
-            return true;
-        }
-    }
-    return false;
-}
-
 /* Expensive models have one, also when the menu made the vehicle, and nobody is to look for that. */
 void removeTracker() {
     constexpr uint32_t framesBetween = 30;
@@ -31,7 +22,7 @@ void removeTracker() {
         return;
     }
     const Vehicle vehicle = Player::current().vehicle();
-    if (vehicle && (noTracker || isMade(vehicle))) {
+    if (vehicle && (noTracker || isMadeByMenu(vehicle))) {
         vehicle.takeOff(tracker);
     }
 }
