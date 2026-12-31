@@ -380,35 +380,46 @@ void throwAll() {
     psychokinesis = false;
 }
 
-/* --- Sinking --------------------------------------------------------------------------------- */
-
-bool sinking;
-bool isOnSeaFloor;
-
-/* Takes the player down with air for as long as they want. At the bottom they walk, as nobody can swim still there. */
-void sink(const Player &player) {
-    constexpr float floorBelow = 1.5F; /* metres */
-    constexpr float stepBelow = 4.0F;  /* a ledge they may walk off */
-    if (isOnSeaFloor) {
-        isOnSeaFloor = player.height() < stepBelow;
-        return;
-    }
-    constexpr float speed = 12.0F; /* metres per second */
-    constexpr float breathSeconds = 1000.0F;
-    if (menu::natives::pedSwimming.call<bool>(player)) {
-        menu::natives::pedMaxBreath.call(player, breathSeconds);
-        player.moveBy({.z = -speed * frameSeconds()});
-        isOnSeaFloor = player.height() < floorBelow;
-    }
-}
-
 /* --- Walking under water --------------------------------------------------------------------- */
 
 bool walksUnderWater;
+bool sinksFast;
+bool isOnSeaFloor;
+bool hasAir;
 bool wasUnderWater;
 
+bool isDiver() {
+    return walksUnderWater && !sinksFast;
+}
+
+/* The game's own dive takes the player down, with air for as long as they want, and they steer with the left stick. At
+ * the bottom they walk, as nobody can swim still there. */
+void dive(const Player &player) {
+    constexpr float floorBelow = 2.0F;  /* metres; the game ends a dive a little above the bottom */
+    constexpr float stepBelow = 4.0F;   /* a ledge they may walk off */
+    constexpr float extended = 1000.0F; /* seconds */
+    const float height = player.height();
+    if (isOnSeaFloor) {
+        isOnSeaFloor = height < stepBelow;
+    } else if (menu::natives::pedSwimming.call<bool>(player)) {
+        menu::natives::pedMaxBreath.call(player, extended);
+        hasAir = true;
+        menu::natives::controlPress.call(0, textKeyOf("input_dive"), 1.0F);
+        isOnSeaFloor = height < floorBelow;
+    }
+}
+
+void endDive(const Player &player) {
+    constexpr float normal = -1.0F;
+    isOnSeaFloor = false;
+    if (hasAir && player) {
+        menu::natives::pedMaxBreath.call(player, normal);
+        hasAir = false;
+    }
+}
+
 bool isWalkingUnderWater() {
-    return walksUnderWater || isOnSeaFloor;
+    return walksUnderWater && (sinksFast || isOnSeaFloor);
 }
 
 /* The game then sees the player as on land. It is set every frame, as the game works on the same byte. Who walks on the
@@ -437,10 +448,10 @@ void frame() {
         walk(player);
     }
     smash.update(player);
-    if (sinking && player) {
-        sink(player);
+    if (isDiver() && player) {
+        dive(player);
     } else {
-        isOnSeaFloor = false;
+        endDive(player);
     }
     walkUnderWater(player);
     if (psychokinesis) {
@@ -461,13 +472,14 @@ constexpr Item walkOnWaterItems[] = {
     Toggle("Magic carpet", carpet)
         .needs(needs<floorNeeds, Entity::turnNeeds>)
         .about("You stand on a surfboard and walk through the air"),
-    Toggle("Sink in water", sinking)
-        .needs(needs<Entity::moveNeeds, menu::natives::pedSwimming, menu::natives::pedMaxBreath, natives::entityHeight,
-                     menu::addresses::entityWater, values::entityId>)
-        .about("While you swim, you go down to the bottom and walk there; you do not run out of air"),
     Toggle("Walk under water", walksUnderWater)
+        .needs(needs<menu::natives::pedSwimming, menu::natives::pedMaxBreath, menu::natives::controlPress,
+                     natives::entityHeight, menu::addresses::entityWater, values::entityId>)
+        .about("You dive to the bottom and walk there; you do not run out of air"),
+    Toggle("Sink fast under water", sinksFast)
+        .partOf(walksUnderWater)
         .needs(needs<menu::addresses::entityWater, values::entityId>)
-        .about("You walk on the bottom as if there were no water"),
+        .about("You drop to the bottom as if there were no water"),
 };
 
 constexpr Item floatingCarItems[] = {
