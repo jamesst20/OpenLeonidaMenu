@@ -210,7 +210,7 @@ LastUsed lastVehicles;
 constexpr Setting settings[] = {
     {"last_vehicles", lastVehicles.numbers()},
     {"spawn_inside", spawnInside, true},
-    {"spawn_with_partner", partnerSeat::isOn, true},
+    {"spawn_with_partner", partnerSeat::isOn, false},
     {"delete_previous", deletePrevious, true},
     {"spawn_in_air", spawnInAir, false},
     {"spawn_random_style", randomStyle, false},
