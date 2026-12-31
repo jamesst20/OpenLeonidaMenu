@@ -22,16 +22,18 @@ extern const Rows deleteSpawnRows;
 extern const ol::Feature spawnFeature;
 
 /* Makes a vehicle in front of the player, some frames later. The parts are what it wears instead of what comes with its
- * look, and must stay where they are until then. Without a text for its plate, the game chooses one. */
-void spawnVehicle(ol::VehicleModel model, const ol::VehicleVariant &look = {},
+ * look, and must stay where they are until then. Without a text for its plate, the game chooses one. Returns false
+ * while the last one still loads. */
+bool spawnVehicle(ol::VehicleModel model, const ol::VehicleVariant &look = {},
                   ol::List<const ol::VehiclePart> parts = {}, const plate::Text &plateText = {});
 
-/* The same for one that the player picked: when they want to keep driving, it takes the place of theirs. */
-void getVehicle(ol::VehicleModel model, const ol::VehicleVariant &look = {}, ol::List<const ol::VehiclePart> parts = {},
-                const plate::Text &plateText = {});
+/* The same for one that the player picked: when they want to keep driving, it takes the place of theirs. `arrived`
+ * gets it as soon as it is there. Returns false when it does not come, and tells the player why. */
+bool getVehicle(ol::VehicleModel model, const ol::VehicleVariant &look = {}, ol::List<const ol::VehiclePart> parts = {},
+                const plate::Text &plateText = {}, void (*arrived)(const ol::Vehicle &vehicle) = nullptr);
 
-/* The last one that the player got, or an empty one. */
-ol::Vehicle lastSpawnedVehicle();
+/* Whether it is one of the vehicles that the menu made. */
+bool isMadeByMenu(const ol::Vehicle &vehicle);
 
 /* A trailer: the player and their vehicle stay where they are. */
 void spawnTrailer(ol::VehicleModel model);

@@ -7,10 +7,9 @@
 #include "rows.hpp"
 
 #include "vehicle/crowd.hpp"
-#include "vehicle/garage.hpp"
 #include "vehicle/plate.hpp"
 
-/* The license plate, the personal vehicle and driving through others. */
+/* The license plate and driving through others. */
 
 using namespace ol;
 
@@ -42,7 +41,7 @@ void openMenuInCar() {
     PedVehicle::result = Cars::handle(0).lo;
     Keep::use();
     fake::MainScript::use();
-    test::putRest(needs<keptVehicleNeeds, Vehicle::partNeeds, noContactNeeds>);
+    test::putRest(needs<noContactNeeds>);
     test::openMenu();
     CHECK(rows::choose("Vehicles"));
 }
@@ -129,14 +128,6 @@ TEST(writesWhatThePlayerTypes) {
     CHECK_EQUAL(FakePlate::shown(), "__VICE__");
     test::press(test::openCombo);
     CHECK(test::game.saved.find("own_plate=VICE\n") != std::string::npos);
-}
-
-/* One that the game tells nothing about would be an empty place in the list. */
-TEST(doesNotKeepAVehicleWithoutAModel) {
-    openMenuInCar();
-    CHECK(rows::choose("Keep the vehicle I have now"));
-    CHECK_EQUAL(test::game.message, "This vehicle cannot be kept.");
-    CHECK(!isSavedVehicle(Vehicle(Cars::handle(0))));
 }
 
 TEST(endsDrivingThroughOthersFromAnEarlierStart) {

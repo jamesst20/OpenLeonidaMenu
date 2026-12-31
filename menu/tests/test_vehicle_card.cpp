@@ -254,6 +254,6 @@ TEST(aVehicleInTheWorldShowsItsOwnNumbers) {
     CHECK(test::shows(">Top speed<"));
     CHECK(test::shows(">289 km/h<"));
     CHECK_EQUAL(std::string(pictureFacts().bars[1].value), "100");
-    CHECK(rows::select("Garage"));
+    CHECK(rows::select("Saved vehicles"));
     CHECK(!isPreviewVisible());
 }
