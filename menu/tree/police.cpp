@@ -10,8 +10,14 @@ using namespace ol;
 namespace {
 
 constexpr Part policeParts[] = {
-    wantedRows,       Section("Not seen, not heard"), invisibleRows, flashInvisibleRows, stepNoiseRows,
-    otherClothesRows, Section("Stealing vehicles"),   stealRows,     Section("Police"),  policeRows,
+    wantedRows,
+    Section("Not seen, not heard"),
+    stepNoiseRows,
+    otherClothesRows,
+    Section("Stealing vehicles"),
+    stealRows,
+    Section("Police"),
+    policeRows,
 };
 
 } // namespace
