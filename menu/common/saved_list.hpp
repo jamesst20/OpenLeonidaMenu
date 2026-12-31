@@ -5,7 +5,7 @@
 /*
  * A page with what the player saved, which works the same for places, vehicles and all other things. It has a row for
  * each slot with something in it, and below them one that saves what the player has now. Cross uses a row. Left and
- * Right change what Cross does: replace it, rename it or clear it, and before these what the kind itself can do.
+ * Right change what Cross does: replace it, rename it or delete it, and before these what the kind itself can do.
  *
  *     constinit SavedList<10> places({.useName = "Go there", .use = goTo, ...});
  *
@@ -29,7 +29,7 @@ struct SavedKind {
     const char *useName = "";
     const char *saveName = ""; /* such as "Save the place I am at now" */
     const char *saveAbout = nullptr;
-    const char *about = "Left and right: replace it with what you have now, rename it or clear it";
+    const char *about = "Left and right: replace it with what you have now, rename it or delete it";
     ol::List<const SavedAct> acts; /* at most SavedSlots::mostActs */
 
     void (*use)(int32_t slot) = nullptr;
@@ -86,7 +86,7 @@ class SavedSlots {
     };
 
     explicit constexpr SavedSlots(const SavedKind &kind) : kind_(kind) {
-        constexpr const char *others[] = {"Replace", "Rename", "Clear"};
+        constexpr const char *others[] = {"Replace", "Rename", "Delete"};
         const char **name = actNames_;
         *name++ = kind.useName;
         for (const SavedAct &act : kind.acts) {
