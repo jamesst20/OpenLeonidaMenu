@@ -1,11 +1,14 @@
 #include "check.hpp"
 #include "fake_natives.hpp"
+#include "fake_road.hpp"
 #include "recorded.hpp"
 #include "rows.hpp"
 
 #include "ol/ol.hpp"
 
 #include <cstring>
+#include <utility>
+#include <vector>
 
 using namespace ol;
 
@@ -64,6 +67,65 @@ TEST(godModeAppliesAndLifts) {
     const int32_t count = Invincible::count;
     test::frames(40);
     CHECK_EQUAL(Invincible::count, count);
+}
+
+/* Jason and Lucia: who is played, who is the partner, and each time one of them was made invincible or not. */
+Handle playedInTest;
+Handle partnerInTest;
+struct Protected {
+    Handle who;
+    bool on;
+};
+std::vector<Protected> protections;
+
+void answer(NativeContext *context, const Handle &who) {
+    std::memcpy(context->result, &who, sizeof who);
+}
+
+void addPartner() {
+    FakeStreet::use();
+    playedInTest = fake::player;
+    partnerInTest = FakeStreet::addPerson(fake::playerPosition + Vec3{.x = 2.0F}).handle();
+    protections.clear();
+    test::put(menu::natives::partnerPed, +[](NativeContext *context) { answer(context, partnerInTest); });
+    test::put(natives::playerHandle, +[](NativeContext *context) { answer(context, playedInTest); });
+    test::put(
+        natives::entityInvincible, +[](NativeContext *context) {
+            protections.push_back(
+                {.who = {.lo = context->args[0].u, .hi = context->args[1].u}, .on = context->args[2].u != 0});
+        });
+}
+
+TEST(godModeForThePartnerIsASwitchOfItsOwn) {
+    openSelf();
+    addPartner();
+    CHECK(rows::choose("God mode for my partner"));
+    CHECK(!protections.empty());
+    for (const Protected &one : protections) {
+        CHECK(one.who == partnerInTest && one.on); /* and not the player */
+    }
+
+    CHECK(rows::choose("God mode for my partner"));
+    CHECK(protections.back().who == partnerInTest && !protections.back().on);
+    const size_t count = protections.size();
+    test::frames(40);
+    CHECK_EQUAL(protections.size(), count);
+}
+
+TEST(bothKeepGodModeWhenThePlayerChangesToThePartner) {
+    test::start("god_mode=1\ngod_mode_partner=1\n");
+    test::putRest(needs<Entity::invincibleNeeds, Person::healthNeeds>);
+    DamageScale::use();
+    addPartner();
+    test::frames(40);
+    CHECK(!protections.empty());
+    const size_t count = protections.size();
+    std::swap(playedInTest, partnerInTest);
+    test::frames(40);
+    CHECK(protections.size() > count);
+    for (const Protected &one : protections) {
+        CHECK(one.on); /* each has it from the other switch now */
+    }
 }
 
 TEST(healsToTheMaximum) {
