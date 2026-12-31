@@ -24,7 +24,7 @@ using SetFlag = test::Recorded<natives::pedSetFlag>;
 constexpr int32_t behindDriver = 1;
 Person partner;
 
-void openVehicles(const char *settings = "") {
+void openVehicles(const char *settings = "spawn_with_partner=1\n") {
     test::start((std::string("spawn_clean=0\n") + settings).c_str());
     Road::use();
     SetFlag::use();
@@ -134,7 +134,7 @@ TEST(thePartnerStaysWhereTheyAreWhenNotWithThePlayer) {
     test::Recorded<natives::entityHealth>::result = 0;
     staysOut();
 
-    openVehicles("spawn_with_partner=0\n");
+    openVehicles("");
     staysOut();
 
     openVehicles();
@@ -143,7 +143,7 @@ TEST(thePartnerStaysWhereTheyAreWhenNotWithThePlayer) {
 }
 
 TEST(nobodyGetsInWhenThePlayerDoesNot) {
-    openVehicles("spawn_inside=0\n");
+    openVehicles("spawn_inside=0\nspawn_with_partner=1\n");
     const Vehicle car = nextOne();
     CHECK(rows::choose("All vehicles"));
     CHECK(rows::choose(labelOf(groupOf(VehicleKind::Coupe)).c_str()));
