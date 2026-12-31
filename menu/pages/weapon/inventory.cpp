@@ -148,7 +148,8 @@ void saveLoadout() {
         WeaponPart room[mostPartsOnGun];
         int32_t used = 0;
         for (const WeaponPart &part : gun.parts(room)) {
-            if (used < mostSavedParts) {
+            /* Two parts can be in one slot: only the first one counts. */
+            if (used < mostSavedParts && gun.partIn(part.slot) == part) {
                 parts[used * partNumbers] = part.id;
                 parts[(used * partNumbers) + 1] = static_cast<uint32_t>(part.slot);
                 used++;

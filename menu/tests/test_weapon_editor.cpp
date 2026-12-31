@@ -99,6 +99,26 @@ TEST(aLoadoutBringsBackWhatWasOnAGun) {
     CHECK(range.gun.used() == std::vector<uint32_t>({Sight, Short}));
 }
 
+TEST(aLoadoutSavesOnlyThePartThatCountsInASlot) {
+    test::start();
+    Range range;
+    range.gun.wear({Scope, Sight, Short}); /* the first two are in the same slot */
+    test::putRest(needs<Inventory::weaponNeeds, carriedNeeds, natives::pedCurrentWeapon>);
+    static bool hasGun;
+    hasGun = false;
+    test::put(natives::pedHasWeapon, +[](NativeContext *context) { context->result[0].u = hasGun ? 1 : 0; });
+    test::openMenu();
+    rows::choose("Weapons");
+    rows::choose("My guns");
+    CHECK(rows::choose("Save loadout"));
+
+    range.gun.wear({Short});
+    CHECK(rows::choose("Restore loadout"));
+    hasGun = true;
+    test::frames(400);
+    CHECK(range.gun.worn() == std::vector<uint32_t>({Scope, Short}));
+}
+
 /* The player may have changed it since. */
 TEST(aLoadoutLeavesAGunAloneThatIsStillThere) {
     test::start();
