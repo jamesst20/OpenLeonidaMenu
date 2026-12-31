@@ -429,6 +429,7 @@
     "raster_states": { "address": "0xe6a1010", "note": "the ways to draw triangles: pointers at 0x10, what they were made from at 0x36c" },
     "world_raster_state": { "address": "0xc2caa54", "note": "the number of the one for the world, a byte" },
     "camera_data": { "address": "0xdb431a0", "note": "a hash table with pointers to how cameras behave" },
+    "idle_camera_allowed": { "address": "0xc8e5955", "note": "a byte: whether the game may show the player from other sides when nobody touches the controller" },
     "ped_movement": { "address": "0x410670", "note": "from an entity id to how a person moves" },
     "ped_presence": { "address": "0x7b4240", "note": "from an entity id to how well others see and hear a person" },
     "ped_signal_crouch": { "address": "0x2a5c140", "note": "tells the animations whether to crouch: count and pointer from ped_movement, then a pointer to a bool" },
