@@ -7,6 +7,7 @@
 #include "vehicle/carry.hpp"
 #include "vehicle/looks.hpp"
 #include "vehicle/owned.hpp"
+#include "vehicle/partner_seat.hpp"
 #include "vehicle/personal.hpp"
 #include "vehicle/tuning.hpp"
 #include "vehicle/ufo.hpp"
@@ -84,6 +85,13 @@ void dress(const Vehicle &vehicle) {
     plate::writeWhenReady(vehicle, savedPlate);
 }
 
+/* Not with the partner in it, who would be gone too. */
+void removePrevious(const Vehicle &vehicle) {
+    if (!partnerSeat::isIn(vehicle)) {
+        vehicle.remove();
+    }
+}
+
 void spawned(const Vehicle &vehicle, VehicleResult result) {
     showResult(vehicle, result);
     if (!vehicle) {
@@ -92,11 +100,13 @@ void spawned(const Vehicle &vehicle, VehicleResult result) {
     const Vehicle previous = lastSpawned;
     lastSpawned = vehicle;
     if (spawnInside) {
+        const Person partner = partnerSeat::whoComesAlong();
         Player::current().enter(vehicle);
+        partnerSeat::seat(partner, vehicle);
     }
     dressing = onceFinished([vehicle, previous] {
         if (deletePrevious) {
-            previous.remove(); /* the player sat in it until now */
+            removePrevious(previous); /* the player sat in it until now */
         }
         dress(vehicle);
     });
@@ -202,6 +212,7 @@ LastUsed lastVehicles;
 constexpr Setting settings[] = {
     {"last_vehicles", lastVehicles.numbers()},
     {"spawn_inside", spawnInside, true},
+    {"spawn_with_partner", partnerSeat::isOn, true},
     {"delete_previous", deletePrevious, true},
     {"spawn_in_air", spawnInAir, false},
     {"spawn_random_style", randomStyle, false},
@@ -236,6 +247,11 @@ void openGroups(const Page & /*page*/) {
 
 constexpr Item optionItems[] = {
     Toggle("Put me in it", spawnInside).foundBy("spawn inside warp").about("You sit in every vehicle that you get"),
+    Toggle("Bring my partner", partnerSeat::isOn)
+        .partOf(spawnInside)
+        .foundBy("jason lucia passenger escape")
+        .needs(needs<partnerSeat::needed>)
+        .about("Jason or Lucia sits beside you at once when they are with you"),
     Toggle("Keep driving when I switch", keepsDriving)
         .partOf(spawnInside)
         .foundBy("replace swap speed on the move")
@@ -296,7 +312,7 @@ void spawnVehicle(VehicleModel model, const VehicleVariant &look, List<const Veh
     swap.cancel();
     wear(parts, plateText);
     if (deletePrevious) {
-        lastSpawned.remove();
+        removePrevious(lastSpawned);
     }
 }
 
@@ -324,10 +340,12 @@ const Feature spawnFeature = {
         [] {
             lastSpawned = {};
             swap.forget();
+            partnerSeat::forget();
         },
     .frame =
         [] {
             swap.update();
+            partnerSeat::update();
             if (swap.isBusy()) {
                 showWorking();
             }
