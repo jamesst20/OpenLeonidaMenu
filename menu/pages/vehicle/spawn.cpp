@@ -86,10 +86,8 @@ void dress(const Vehicle &vehicle) {
 }
 
 /* Not with the partner in it, who would be gone too. */
-void removePrevious(const Vehicle &vehicle) {
-    if (!partnerSeat::isIn(vehicle)) {
-        vehicle.remove();
-    }
+bool removeWithoutPartner(const Vehicle &vehicle) {
+    return !partnerSeat::isIn(vehicle) && vehicle.remove();
 }
 
 void spawned(const Vehicle &vehicle, VehicleResult result) {
@@ -106,7 +104,7 @@ void spawned(const Vehicle &vehicle, VehicleResult result) {
     }
     dressing = onceFinished([vehicle, previous] {
         if (deletePrevious) {
-            removePrevious(previous); /* the player sat in it until now */
+            removeWithoutPartner(previous); /* the player sat in it until now */
         }
         dress(vehicle);
     });
@@ -173,7 +171,7 @@ void replaced(const VehicleSwap::Order &order, const Vehicle &vehicle, VehicleSw
         return;
     }
     if (deletePrevious && lastSpawned != order.old) {
-        lastSpawned.remove();
+        removeWithoutPartner(lastSpawned);
     }
     lastSpawned = vehicle;
 }
@@ -202,8 +200,8 @@ void replace(const Player &player, VehicleModel model, const VehicleVariant &loo
 }
 
 void deleteLast() {
-    if (!lastSpawned.remove()) {
-        showProblem("There is nothing to remove, or you are in it.");
+    if (!removeWithoutPartner(lastSpawned)) {
+        showProblem("There is nothing to remove, or you or your partner are in it.");
     }
 }
 
@@ -280,7 +278,7 @@ constexpr Item deleteSpawnItems[] = {
     Action("Remove the last one I got", deleteLast)
         .foundBy("delete spawned")
         .needs(needs<Entity::removeNeeds>)
-        .about("Not while you sit in it"),
+        .about("Not while you or your partner sit in it"),
 };
 
 } // namespace
@@ -312,7 +310,7 @@ void spawnVehicle(VehicleModel model, const VehicleVariant &look, List<const Veh
     swap.cancel();
     wear(parts, plateText);
     if (deletePrevious) {
-        removePrevious(lastSpawned);
+        removeWithoutPartner(lastSpawned);
     }
 }
 
