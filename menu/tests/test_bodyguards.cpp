@@ -225,6 +225,27 @@ TEST(onlyTheRowsAboutGuardsYouHavePointAtThem) {
     leave();
 }
 
+TEST(anArrowShowsWhichGuardIsRemoved) {
+    openLooks();
+    test::press(buttons::circle);
+    CHECK(rows::choose("Remove guards"));
+    FakeArrows::use();
+    CHECK(rows::select("Which guard"));
+    test::press(buttons::padRight);
+    CHECK_EQUAL(FakeArrows::inAFrame(), 1);
+    CHECK(test::shows(">2 of 2<"));
+    test::press(buttons::padRight);
+    CHECK(rows::choose("Remove this guard"));
+    CHECK_EQUAL(FakeArrows::inAFrame(), 1);
+    CHECK(test::shows(">1 of 1<"));
+    CHECK(rows::select("Remove all bodyguards"));
+    CHECK_EQUAL(FakeArrows::inAFrame(), 0);
+    test::press(buttons::cross);
+    test::frame();
+    CHECK(test::shows(">None<"));
+    CHECK_EQUAL(FakeArrows::inAFrame(), 0);
+}
+
 TEST(oneGuardGetsOtherClothes) {
     openLooks();
     CHECK(rows::choose("Random clothes"));
@@ -242,11 +263,10 @@ TEST(oneGuardGetsOtherClothes) {
     CHECK_EQUAL(static_cast<uint32_t>(Wear::args[3].u), outfitNames[1].variant);
 
     CHECK(rows::select("Which guard"));
-    test::press(buttons::padRight);
-    CHECK(rows::choose("Random clothes"));
-    CHECK_EQUAL(test::game.message, "There is no bodyguard with this number.");
-    CHECK(rows::select("Which guard"));
-    for (int32_t i = 0; i < 3; i++) {
+    test::press(buttons::padRight); /* the second one is the last */
+    test::frame();
+    CHECK(test::shows(">2 of 2<"));
+    for (int32_t i = 0; i < 2; i++) {
         test::press(buttons::padLeft);
     }
     closeLooks();
