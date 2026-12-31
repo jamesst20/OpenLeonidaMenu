@@ -18,7 +18,7 @@ bool isWanted(const Person &person) {
     const PersonGroup group = groupOf(person);
     return group != PersonGroup::Player && (targetRules.police || group != PersonGroup::Police) &&
            (targetRules.animals || !person.isAnimal()) && (targetRules.inVehicles || !person.vehicle()) &&
-           (!targetRules.enemiesOnly || isEnemy(person));
+           (!targetRules.enemiesOnly || isAgainstPlayer(person));
 }
 
 /* With the real bones, so it also fits people who sit or crouch. */
@@ -202,7 +202,7 @@ void TargetList::search(const Gaze &gaze, float widest) {
                 target = known;
             }
         }
-        target.isEnemy = isEnemy(person);
+        target.isEnemy = isAgainstPlayer(person);
         target.aimFrom(gaze);
         targets_.add(target);
     };

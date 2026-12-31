@@ -105,7 +105,7 @@ uint32_t colorOf(const Entity &entity, uint32_t usual) {
     if (const Person person = entity.asPerson(); person && color == colorChoice::bySide) {
         constexpr uint32_t enemy = 0xFF4040;
         constexpr uint32_t fellow = 0x40E060;
-        if (isEnemy(person)) {
+        if (isAgainstPlayer(person)) {
             return enemy;
         }
         return isFriend(person) ? fellow : usual;
