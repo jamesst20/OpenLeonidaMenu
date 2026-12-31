@@ -27,7 +27,7 @@ uint32_t colorOf(int32_t percent) {
 }
 
 void show() {
-    /* To the right of the minimap, above the frame rate and the temperatures. */
+    /* To the right of the minimap, above the frame rate. */
     constexpr TextBox box = {.x = 688.0F, .y = 1545.0F, .width = 700.0F, .height = 60.0F};
     constexpr uint32_t gray = 0xD2D2D2;
     constexpr int32_t small = 26;
