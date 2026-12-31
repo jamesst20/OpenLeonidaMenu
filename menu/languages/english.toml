@@ -473,6 +473,8 @@ name = "English"
 # Main Menu > Vehicles > Get a vehicle > When I get one
 "Put me in it" = "Put me in it"
 "You sit in every vehicle that you get" = "You sit in every vehicle that you get"
+"Bring my partner" = "Bring my partner"
+"Jason or Lucia sits beside you at once when they are with you" = "Jason or Lucia sits beside you at once when they are with you"
 "Keep driving when I switch" = "Keep driving when I switch"
 "While you drive, the new vehicle takes over at the same speed, with everybody in it" = "While you drive, the new vehicle takes over at the same speed, with everybody in it"
 "Aircraft start in the air" = "Aircraft start in the air"
@@ -4215,6 +4217,9 @@ name = "English"
 "Cross has it delivered to you for free, like a call with your phone" = "Cross has it delivered to you for free, like a call with your phone"
 "Remove from my garage" = "Remove from my garage"
 "Only vehicles that you added with this menu are here" = "Only vehicles that you added with this menu are here"
+
+# In menu/pages/vehicle/partner_seat.cpp
+"There is no seat for your partner." = "There is no seat for your partner."
 
 # In menu/pages/vehicle/personal.cpp
 "Your personal vehicle did not load. Try again." = "Your personal vehicle did not load. Try again."
