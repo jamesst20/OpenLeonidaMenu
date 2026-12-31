@@ -158,12 +158,16 @@ void saveLoadout() {
     showHelp(hasSpecial ? "Loadout saved, with your special weapons." : "Loadout saved.");
 }
 
-/* After the ordinary weapons: gives the special ones as what they were, and puts on each gun what was on it. One step
- * at a time, as the game needs a moment for each. */
+/* After the ordinary weapons: gives the special ones as what they were, and puts on each gun that came back what was on
+ * it. One that the player still had stays as it is. One step at a time, as the game needs a moment for each. */
 class Restoring {
   public:
+    /* Before the ordinary weapons are given. */
     void start() {
         player_ = Player::current();
+        for (int32_t i = 0; i < mostSaved; i++) {
+            wasMissing_[i] = loadout[i] != 0 && !inventory().hasWeapon(static_cast<Weapon>(loadout[i]));
+        }
         phase_ = Phase::Special;
         place_ = 0;
         hasChanged_ = false;
@@ -213,7 +217,7 @@ class Restoring {
     void fitNext() {
         for (; place_ < mostSaved; place_++) {
             const auto weapon = static_cast<Weapon>(loadout[place_]);
-            if (weapon == Weapon::None || loadoutVariants[place_] != 0 || !inventory().hasWeapon(weapon)) {
+            if (!wasMissing_[place_] || loadoutVariants[place_] != 0 || !inventory().hasWeapon(weapon)) {
                 continue; /* a special weapon is what it is, and one that is only in the storage stays as it is */
             }
             const Gun gun = inventory().gun(weapon);
@@ -268,6 +272,7 @@ class Restoring {
     Player player_;
     Phase phase_ = Phase::Done;
     int32_t place_ = 0;
+    bool wasMissing_[mostSaved] = {};
     uint32_t lastChange_ = 0;
     uint32_t settleFrom_ = 0;
     bool hasChanged_ = false;
@@ -281,8 +286,8 @@ void restoreLoadout() {
         showProblem("Save a loadout first.");
         return;
     }
-    giveMissingWeapons(weapons);
     restoring.start();
+    giveMissingWeapons(weapons);
 }
 
 void giveParachute() {
@@ -334,7 +339,7 @@ constexpr Item items[] = {
         .about("Remembers your weapons with what is on them, also after a restart; replaces the last ones"),
     Action("Restore loadout", restoreLoadout)
         .needs(needs<Inventory::weaponNeeds, carriedNeeds>)
-        .about("Gives back the saved weapons with what was on them; another gun goes only if there is no room"),
+        .about("Gives back what is missing, with its parts; another gun goes only if there is no room"),
 };
 
 constexpr Item parachuteItems[] = {
