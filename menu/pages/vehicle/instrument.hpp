@@ -6,7 +6,7 @@
 /* The speedometers that are drawn in the HUD, by the game's own user interface as the menu is. */
 namespace instrument {
 
-enum class Style : uint8_t { None, Street, Slim, Festival, Classic };
+enum class Style : uint8_t { None, Street, Slim, Ring, Classic };
 
 /* What one shows. The tick works it out, and the render thread draws it. */
 struct Reading {
@@ -45,7 +45,7 @@ ol::Box extentOf(Style style);
 Colours coloursOf(Style style);
 
 /* From pink to amber for a ring, and pink up to its own red part for any other. */
-Colours horizonOf(Style style);
+Colours sunsetOf(Style style);
 
 /* Shows it for this frame. Call it again every frame, from the tick. */
 void show(const Reading &reading);
