@@ -435,24 +435,26 @@ const Setting settings[] = {
     {"guard_random_outfit", randomOutfits, false},
 };
 
+extern Page modelPage;
+
 void chooseModel(const CatalogEntry &entry) {
     lastModels.add(entry);
     model = &entry;
     putModel(savedModel, 0, entry.id);
     showHelp(Name{personName(entry.id)});
+    closePage(modelPage);
 }
 
 void chooseRandomModel() {
     model = nullptr;
     putModel(savedModel, 0, 0);
     showHelp("Random");
+    closePage(modelPage);
 }
 
 void writeModel(TextWriter &out) {
     out.append(model ? RowText(Name{personName(model->id)}) : "Random");
 }
-
-extern Page modelPage;
 
 void openModels(const Page & /*page*/) {
     static constexpr Item random = Action("Random", chooseRandomModel)
