@@ -2,6 +2,7 @@
 
 #include "misc/colours.hpp"
 #include "misc/misc.hpp"
+#include "self/self.hpp"
 
 using namespace ol;
 
@@ -28,6 +29,9 @@ Page picturePage = {.title = "Picture"};
 
 constexpr Part effectsParts[] = {
     screenEffectRows,
+    Section("Your character"),
+    invisibleRows,
+    flashInvisibleRows,
 };
 Page effectsPage = {.title = "Screen effects"};
 
@@ -37,7 +41,7 @@ constexpr Part screenParts[] = {
     Submenu("Numbers on the screen", overlayPage).about("Frame rate, temperatures and the police"),
     Submenu("ESP", espPage).about("Marks people, animals and vehicles, also behind walls"),
     Submenu("Picture", picturePage).about("Brightness, colours and sharpness, and effects to switch off"),
-    Submenu("Screen effects", effectsPage).about("Night vision, wireframe, drunk and more"),
+    Submenu("Screen effects", effectsPage).about("Night vision, wireframe, drunk, invisible and more"),
     Submenu("Radio & my music", radioPage).about("Stations, their songs, and your own ones"),
 };
 
