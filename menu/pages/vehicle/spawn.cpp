@@ -5,10 +5,10 @@
 #include "common/spawned.hpp"
 #include "common/vehicle_swap.hpp"
 #include "vehicle/carry.hpp"
+#include "vehicle/garage.hpp"
 #include "vehicle/looks.hpp"
 #include "vehicle/owned.hpp"
 #include "vehicle/partner_seat.hpp"
-#include "vehicle/personal.hpp"
 #include "vehicle/tuning.hpp"
 #include "vehicle/ufo.hpp"
 #include "vehicle/vehicle_card.hpp"
@@ -26,6 +26,7 @@ bool isClean;
 bool keepsDriving;
 
 Vehicle lastSpawned;
+
 VehiclePart savedParts[mostWornParts]; /* for the vehicle that is loading */
 int32_t savedPartCount;
 plate::Text savedPlate;
@@ -85,9 +86,10 @@ void dress(const Vehicle &vehicle) {
     plate::writeWhenReady(vehicle, savedPlate);
 }
 
-/* Not with the partner in it, who would be gone too. */
+/* Not with the partner in it, who would be gone too, and never one that the menu keeps: the player counts on it, and
+ * on what is in it. */
 bool removeWithoutPartner(const Vehicle &vehicle) {
-    return !partnerSeat::isIn(vehicle) && vehicle.remove();
+    return !partnerSeat::isIn(vehicle) && !isSavedVehicle(vehicle) && vehicle.remove();
 }
 
 void spawned(const Vehicle &vehicle, VehicleResult result) {
@@ -141,7 +143,7 @@ bool isDriving(const Player &player) {
 
 /* What the player owns in the game, and what a mission or another script of the game needs. */
 bool isToBeLeft(const Vehicle &vehicle) {
-    if (personal::isIt(vehicle)) {
+    if (isSavedVehicle(vehicle)) {
         return true;
     }
     // NOLINTNEXTLINE(readability-use-anyofallof): there is no standard library here
@@ -200,7 +202,9 @@ void replace(const Player &player, VehicleModel model, const VehicleVariant &loo
 }
 
 void deleteLast() {
-    if (!removeWithoutPartner(lastSpawned)) {
+    if (isSavedVehicle(lastSpawned)) {
+        showProblem("That is one of your vehicles. Stop keeping it first to remove it.");
+    } else if (!removeWithoutPartner(lastSpawned)) {
         showProblem("There is nothing to remove, or you or your partner are in it.");
     }
 }
@@ -282,6 +286,10 @@ constexpr Item deleteSpawnItems[] = {
 };
 
 } // namespace
+
+Vehicle lastSpawnedVehicle() {
+    return lastSpawned;
+}
 
 void getVehicle(VehicleModel model, const VehicleVariant &look, List<const VehiclePart> parts,
                 const plate::Text &plateText) {
