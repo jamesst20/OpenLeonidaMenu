@@ -351,6 +351,7 @@ const Feature spawnFeature = {
     .stop =
         [] {
             swap.cancel();
+            partnerSeat::release();
             return !swap.isBusy();
         },
 };
