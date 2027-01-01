@@ -31,9 +31,13 @@ void startQuickAccessWith(List<const char *const> first);
 using AddActiveRow = void (*)(const Page &page, const Item &item);
 void showActiveRows(void (*each)(AddActiveRow add));
 
-/* Rows that the player uses while the menu is closed, with R3 and R1 held and one more button. */
+/* Rows that the player uses while the menu is closed: with R3 and R1 held and one more button, or with what they chose
+ * in place of R3 and R1. */
 extern const Feature hotkeysFeature;
 extern Page hotkeysPage;
+
+/* Whether a hotkey that the player uses has exactly these buttons. */
+bool isHotkey(uint32_t buttons);
 
 /* Gives a button of buttons:: a row, unless it has one already. */
 void offerHotkey(uint32_t button, const char *path);

@@ -76,4 +76,16 @@ void pretendRightStick(Stick stick);
  * in which it should be so. */
 const Input &takeController();
 
+/* Buttons that something beside the menu uses when all of them are held, such as a program beside the game. */
+struct UsedButtons {
+    uint32_t buttons = 0;
+    const char *user = ""; /* its short name */
+    const char *reason = "Another program uses these buttons";
+};
+
+/* The quick wheel and the hotkeys then leave these alone: the player cannot choose them any more. The wheel stays on
+ * those that it has already, but a hotkey makes room, and rests for as long. A new list takes the place of the last
+ * one. There is room for eight. */
+void keepButtonsFree(List<const UsedButtons> used);
+
 } // namespace ol

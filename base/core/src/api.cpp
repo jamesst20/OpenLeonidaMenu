@@ -88,6 +88,7 @@ constexpr Refusal notListed = {404, "row_gone", "This row is not in the list."};
 constexpr Refusal unknownList = {400, "bad_request", "The menu does not have this list."};
 constexpr Refusal teleporting = {409, "not_now", "The player cannot be moved now."};
 constexpr Refusal unknownButton = {400, "bad_request", "There is no such button."};
+constexpr Refusal buttonInUse = {409, "disabled", "This button does something else now, so it cannot be a hotkey."};
 constexpr Refusal unknownWheelPage = {400, "bad_request", "The wheel does not have this page."};
 constexpr Refusal wrongValue = {400, "bad_request", "This row does not take this value."};
 constexpr Refusal nothingToPress = {400, "bad_request", "Pressing does nothing on this row."};
@@ -238,6 +239,8 @@ Refusal refusalFor(ShortcutResult result) {
         return listFull;
     case ShortcutResult::Busy:
         return wheelShown;
+    case ShortcutResult::ButtonInUse:
+        return buttonInUse;
     }
     return wrongValue;
 }

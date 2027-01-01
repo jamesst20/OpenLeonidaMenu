@@ -88,8 +88,28 @@ int32_t findHotkey(const RowPath &path); /* or -1 */
 /* What has to be held together with a hotkey, or 0 for a menu without them. */
 uint32_t hotkeyHold();
 
-/* Those that have a row. */
+/* The one of these buttons that the game does not get after R3, or 0. */
+uint32_t hiddenHoldButton();
+
+/* While all of these are held, neither the menu nor the quick wheel opens. 0 when it is R3 alone, which opens them
+ * too. */
+uint32_t hotkeyGuard();
+
+/* All that the player presses for one, such as "R3 + R1 + D-pad Up". Good until the next call. */
+RowText hotkeyText(int32_t index);
+
+/* Why the button cannot be a hotkey now, or nullptr. */
+const char *whyNoHotkey(int32_t index);
+
+/* Those that have a row and can be used now. */
 uint32_t usedHotkeys();
+
+/* Once in every frame, after the quick wheel: makes room for what the menu, the wheel and others use now, and tells the
+ * player. `claimed` is what a feature uses together with R3. */
+void makeRoomForOthers(uint32_t claimed);
+
+/* Call it after the settings are loaded and the quick wheel is ready. */
+void resetHotkeys();
 
 /* The row whose hotkey went down in this frame, or empty. */
 RowPath pressedHotkey(const Input &input);

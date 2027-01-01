@@ -25,8 +25,9 @@ const Feature *const features[] = {&quickWheelFeature};
 ```
 
 The page picks the button that opens it together with R3, which skips what opens the menu. A button that a feature took
-with `hideWhileHeld(buttons::r3, ...)` goes to that feature. `keepOffQuickWheel` names buttons that something beside the menu
-uses, which the page then skips too, and `quickWheelButtons` tells which ones the wheel has.
+with `hideWhileHeld(buttons::r3, ...)` goes to that feature. The page also skips what
+[something beside the menu](input.md#buttons-of-something-beside-the-menu) uses, and the
+[hotkeys](shortcuts.md#which-buttons-go-first) that are held with R3 alone. `quickWheelButtons` tells which buttons the wheel has.
 
 ## Arranging it
 

@@ -12,9 +12,9 @@ namespace ol {
 struct WheelConditions {
     bool canShow = false; /* the game is on, and draws the HUD */
     bool isMenuOpen = false;
-    uint32_t openCombo = 0;  /* of the menu, which goes first */
-    uint32_t hotkeyHold = 0; /* what a hotkey is held with. While it is, neither the wheel nor the menu opens. */
-    uint32_t claimed = 0;    /* the buttons that a feature uses together with R3 */
+    uint32_t openCombo = 0;   /* of the menu, which goes first */
+    uint32_t hotkeyGuard = 0; /* while all of these are held, neither the wheel nor the menu opens */
+    uint32_t claimed = 0;     /* the buttons that a feature uses together with R3 */
 };
 
 /* What came of one frame. */

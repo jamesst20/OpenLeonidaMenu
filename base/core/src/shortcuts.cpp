@@ -215,8 +215,10 @@ void showsHotkey(TextWriter &out) {
         out.write(notForNumbers);
     } else if (index < 0) {
         out.write("None");
+    } else if (whyNoHotkey(index)) {
+        out.write("{1} (paused)", hotkeyText(index));
     } else {
-        out.append("R3 + R1 + ", MenuText{hotkeyButtons[index].label});
+        out.append(hotkeyText(index));
     }
 }
 

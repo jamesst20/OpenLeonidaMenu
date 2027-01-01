@@ -1,5 +1,6 @@
 #include "core/api.hpp"
 #include "core/atomic.hpp"
+#include "core/button_use.hpp"
 #include "core/color_picker.hpp"
 #include "core/controls.hpp"
 #include "core/external_pad.hpp"
@@ -77,7 +78,9 @@ struct PadState {
     Atomic<uint32_t> wheelCombo;   /* which opens the quick wheel, or 0 */
     Atomic<uint32_t> wheelButtons; /* that it uses while it is open */
     Atomic<uint32_t> hotkeyHold;   /* what is held together with a hotkey, or 0 */
-    Atomic<uint32_t> hotkeys;      /* the buttons that have a row */
+    Atomic<uint32_t> hotkeyGuard;  /* see hotkeyGuard() */
+    Atomic<uint32_t> hotkeys;      /* that the game does not get while all of that is held */
+    Atomic<uint32_t> hiddenHold;   /* what it does not get after R3, as it is for a hotkey */
     Atomic<bool> wheelStick;       /* whether it has the right stick */
     Atomic<bool> colorStick;       /* whether the color picker has the left one */
 };
@@ -148,6 +151,8 @@ bool openedOnce;
 bool featuresReady;
 Input controller; /* all of it */
 Input input;      /* what the quick wheel leaves for the features and the menu */
+uint32_t ofGame;  /* buttons that went down before they could be for a hotkey, until they are let go of */
+uint32_t ofHold;  /* those that only the hotkeys get, until they are let go of */
 Input takenInput; /* for the feature that takes the controller */
 Navigation navigation;
 
@@ -224,12 +229,19 @@ bool hasFramesNow() {
     return pad.readsSinceTick.load() < mostReads;
 }
 
+/* What the game does not get of these buttons because of the hotkeys. */
+uint32_t hiddenForHotkeys(uint32_t held) {
+    const uint32_t afterR3 = (held & buttons::r3) != 0 ? pad.hiddenHold.load() : 0;
+    return afterR3 | (areAllHeld(held, pad.hotkeyHold.load()) ? pad.hotkeys.load() : 0);
+}
+
 /* The game goes by how far L2 and R2 are pulled, and not by their buttons. */
 void hidePulls(GamePad &read, int32_t controllerId) {
     if (controllerId != pad.id.load() || isGamePaused()) {
         return;
     }
-    const uint32_t hidden = pad.hidden.load() | (hasFramesNow() ? pad.featureButtons.load() : 0);
+    const uint32_t now = hasFramesNow() ? pad.featureButtons.load() | hiddenForHotkeys(read.buttons) : 0;
+    const uint32_t hidden = pad.hidden.load() | now;
     if ((hidden & buttons::l2) != 0) {
         read.l2 = 0;
     }
@@ -298,6 +310,12 @@ bool isHeldByKeyboard(bool canShow) {
     return true;
 }
 
+/* The buttons that a feature uses together with R3. */
+uint32_t claimedButtons() {
+    const HideRule rule = pad.hideRule.load();
+    return (rule.holder & buttons::r3) != 0 ? rule.hidden : 0;
+}
+
 /* Returns whether the player used a row on it. */
 bool updateQuickWheel(bool canShow) {
     if (isArrangingWheel()) {
@@ -305,13 +323,12 @@ bool updateQuickWheel(bool canShow) {
         controller.held |= others;
         controller.pressed |= others;
     }
-    const HideRule rule = pad.hideRule.load();
     const WheelFrame frame = updateWheel(controller, {
                                                          .canShow = canShow,
                                                          .isMenuOpen = navigation.isOpen(),
                                                          .openCombo = navigation.openCombo(),
-                                                         .hotkeyHold = hotkeyHold(),
-                                                         .claimed = (rule.holder & buttons::r3) != 0 ? rule.hidden : 0,
+                                                         .hotkeyGuard = hotkeyGuard(),
+                                                         .claimed = claimedButtons(),
                                                      });
     input = frame.input;
     if (frame.steps.size() > 0) {
@@ -323,17 +340,42 @@ bool updateQuickWheel(bool canShow) {
     return frame.used;
 }
 
+/* While the player holds the buttons of something beside the menu, such as of a wheel that it shows, it may use all
+ * others too. It only knows of those that the game gets. */
+bool canUseHotkeys(bool canShow) {
+    const bool isHeldForWheel = ((controller.held ^ input.held) & hotkeyHold()) != 0;
+    const uint32_t hidden = pad.hidden.load() | hiddenForHotkeys(controller.held);
+    const bool isHeldForOthers = areOthersInUse(controller.held & ~hidden);
+    return canShow && !navigation.isOpen() && !isTyping() && !isHeldForWheel && !isHeldForOthers;
+}
+
+/* Tells the hook of the controller what the game does not get from now on. What the game has already stays there, or
+ * the player would stop aiming when R3 goes down. */
+void shareHotkeys(bool canUse) {
+    const uint32_t held = controller.held;
+    const uint32_t hold = hotkeyHold();
+    const uint32_t hidden = canUse && usedHotkeys() != 0 ? hiddenHoldButton() : 0;
+    const bool isR3Held = (held & buttons::r3) != 0;
+    const uint32_t forHotkeys = (canUse && areAllHeld(held, hold) ? ~0U : 0) | (isR3Held ? hidden : 0);
+    ofGame = held & (ofGame | ~forHotkeys);
+    ofHold = held & (ofHold | (isR3Held ? hidden & ~ofGame : 0));
+    pad.hotkeyHold.store(canUse ? hold : 0);
+    pad.hotkeyGuard.store(canUse ? hotkeyGuard() : 0);
+    pad.hotkeys.store(usedHotkeys() & ~ofGame);
+    pad.hiddenHold.store(hidden & ~ofGame);
+}
+
 /* Returns whether the player used one. */
 bool updateHotkeys(bool canShow) {
-    const uint32_t hold = hotkeyHold();
-    const bool canUse = hold != 0 && canShow && !navigation.isOpen() && !isTyping();
-    pad.hotkeyHold.store(canUse ? hold : 0);
-    pad.hotkeys.store(usedHotkeys());
-    if (!canUse || (input.held & hold) != hold) {
+    makeRoomForOthers(claimedButtons());
+    const bool canUse = canUseHotkeys(canShow);
+    shareHotkeys(canUse);
+    const bool opensMenu = hotkeyGuard() == 0 && isCompleted(controller, navigation.openCombo());
+    if (!canUse || opensMenu || !areAllHeld(input.held, hotkeyHold())) {
         return false;
     }
     const RowPath path = pressedHotkey(input);
-    input = withoutButtons(input, usedHotkeys());
+    input = withoutButtons(input, usedHotkeys() & ~ofGame);
     if (!path) {
         return false;
     }
@@ -364,7 +406,7 @@ bool updateNavigation(bool canShow) {
     navigation.setOpenCombo(openComboButtons());
     navigation.setSearchButton(searchButton());
     navigation.setAddButton(addRowButton());
-    navigation.setHotkeyHold(hotkeyHold());
+    navigation.setHotkeyGuard(hotkeyGuard());
     navigation.setTyping(areKnown(needs<typingNeeds>));
     navigation.setCategories(config.theme.style == static_cast<int32_t>(MenuStyle::Categories));
     if (navigation.isOpen() && isHeldByKeyboard(canShow)) {
@@ -477,9 +519,7 @@ void runFrame() {
     nextStickPart = wholeStick;
     nextPretendedStick = {};
     const Input all = input;
-    if (navigation.isOpen()) {
-        input = withoutButtons(input, navigation.usedButtons());
-    }
+    input = withoutButtons(input, ofHold | (navigation.isOpen() ? navigation.usedButtons() : 0));
     takenInput = input;
     if (isControllerTaken) {
         input = {}; /* also for the features that come before the one that takes it */
@@ -656,7 +696,9 @@ void startCore(const Host *host) {
     pad.wheelCombo.store(0);
     pad.wheelButtons.store(0);
     pad.hotkeyHold.store(0);
+    pad.hotkeyGuard.store(0);
     pad.hotkeys.store(0);
+    pad.hiddenHold.store(0);
     pad.wheelStick.store(false);
     pad.colorStick.store(false);
     buttonsSeen.store(ButtonsSeen::Nothing);
@@ -665,6 +707,8 @@ void startCore(const Host *host) {
     renderSeen.store(false);
     controller = {};
     input = {};
+    ofGame = 0;
+    ofHold = 0;
     takenInput = {};
     isControllerTaken = false;
 
@@ -699,7 +743,9 @@ void startCore(const Host *host) {
     resetTasks();
     resetWatcher();
     resetShortcuts();
+    resetButtonUse();
     resetWheel();
+    resetHotkeys();
     resetApi();
     resetExternalPad();
     resetScriptSlot();
@@ -785,17 +831,12 @@ PadAnswer ol_core_pad(uint32_t held, int8_t leftX, int8_t leftY, int8_t rightX, 
     if (menuOpen.load()) {
         hidden |= menuButtons.load();
     }
-    const uint32_t hotkeyHold = pad.hotkeyHold.load();
-    const bool isHotkey = hotkeyHold != 0 && (held & hotkeyHold) == hotkeyHold;
-    if (isHotkey) {
-        hidden |= pad.hotkeys.load();
-    }
-    const uint32_t combo = openCombo.load();
-    if (!isHotkey && combo != 0 && (held & combo) == combo) {
+    const bool isForHotkey = areAllHeld(held, pad.hotkeyGuard.load());
+    if (const uint32_t combo = openCombo.load(); !isForHotkey && areAllHeld(held, combo)) {
         hidden |= combo;
     }
     const uint32_t wheel = pad.wheelCombo.load();
-    if (!isHotkey && (held & wheel) == wheel && (held & ~previous & wheel) != 0) {
+    if (!isForHotkey && (held & wheel) == wheel && (held & ~previous & wheel) != 0) {
         hidden |= wheel;
     }
     hidden |= pad.wheelButtons.load();
@@ -804,7 +845,7 @@ PadAnswer ol_core_pad(uint32_t held, int8_t leftX, int8_t leftY, int8_t rightX, 
     }
     const bool hasFrames = hasFramesNow();
     if (hasFrames) {
-        hidden |= pad.featureButtons.load();
+        hidden |= pad.featureButtons.load() | hiddenForHotkeys(held);
     }
     /* A hidden button stays hidden until it is released, so that the game does not see the press that
      * closes the menu. */

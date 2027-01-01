@@ -70,11 +70,34 @@ void writeHotkeys(JsonWriter &json) {
     for (int32_t i = 0; i < hotkeyButtons.size(); i++) {
         json.object([&] {
             json.field("button", hotkeyButtons[i].name);
+            if (whyNoHotkey(i)) {
+                json.field("disabled", true);
+            }
             if (const RowPath path = hotkeyPath(i)) {
                 writeShortcut(json, path);
             }
         });
     }
+}
+
+/* What the player holds together with one of them. */
+void writeHotkeyHold(JsonWriter &json) {
+    constexpr struct {
+        uint32_t button;
+        const char *name;
+    } names[] = {
+        {.button = buttons::r3, .name = "r3"},
+        {.button = buttons::r1, .name = "r1"},
+        {.button = buttons::l1, .name = "l1"},
+        {.button = buttons::l2, .name = "l2"},
+    };
+    json.list("hotkeyHold", [&] {
+        for (const auto &each : names) {
+            if ((hotkeyHold() & each.button) != 0) {
+                json.value(each.name);
+            }
+        }
+    });
 }
 
 void writeList(JsonWriter &json, const RowPaths &paths) {
@@ -129,6 +152,9 @@ void writeShortcuts(JsonWriter &json) {
             }
         });
     }
+    if (isInMenu(hotkeysFeature)) {
+        writeHotkeyHold(json);
+    }
 }
 
 ShortcutResult addShortcut(const Request &request) {
@@ -157,6 +183,9 @@ ShortcutResult addShortcut(const Request &request) {
         const int32_t index = hotkeyCalled(request.button);
         if (index == RowPaths::none) {
             return ShortcutResult::UnknownButton;
+        }
+        if (whyNoHotkey(index)) {
+            return ShortcutResult::ButtonInUse;
         }
         setHotkey(index, path);
         return ShortcutResult::Done;
@@ -215,8 +244,9 @@ uint32_t ShortcutWatch::hashOf(int32_t list) {
     }
     for (int32_t i = 0; i < hotkeyButtons.size(); i++) {
         hash = (hash * 31) + textKeyOf(hotkeyPath(i).text);
+        hash = (hash * 31) + (whyNoHotkey(i) ? 1 : 0);
     }
-    return hash;
+    return (hash * 31) + hotkeyHold();
 }
 
 const char *ShortcutWatch::nameOf(int32_t list) {

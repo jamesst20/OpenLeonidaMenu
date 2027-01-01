@@ -8,7 +8,7 @@ the row somewhere else too, and takes it off again:
 | | What it is | Feature | Page |
 |---|---|---|---|
 | Quick access | One page with rows from anywhere, which work there as in their own place | `quickAccessFeature` | `quickAccessPage` |
-| Hotkey | **R3 + R1** held, and one more button, while the menu is closed | `hotkeysFeature` | `hotkeysPage` |
+| Hotkey | **R3 + R1** held, or what the player [chose instead](#which-buttons-go-first), and one more button, while the menu is closed | `hotkeysFeature` | `hotkeysPage` |
 | [Quick wheel](quick-wheel.md) | A ring with five pages of eight rows | `quickWheelFeature` | `quickWheelPage` |
 | Pin to top | The row comes first on its own page | `pinsFeature` | |
 
@@ -125,5 +125,31 @@ void init() {
 
 ## Which buttons go first
 
-While R3 and R1 are both held, neither the menu nor the wheel opens, so a hotkey may use the same direction button as
-they do. The game and your features do not see a button that has a hotkey during that time.
+The first row of the page "Hotkeys" has what is held for all of them: R3 + R1, R3 + L1, R3 + L2, or R3 alone.
+
+While two buttons are held, neither the menu nor the wheel opens, so a hotkey may use the same direction button as they do.
+With R3 alone that cannot be, so each button belongs to the first one here that wants it:
+
+1. what opens the menu
+2. what opens the quick wheel
+3. what a feature took with `hideWhileHeld(buttons::r3, ...)`, and what `keepButtonsFree` names
+4. a hotkey
+
+A hotkey whose button something else has is paused: its row is disabled and says why, and it works again once the button is
+free. The same goes for the button that is held, such as L2 with R3 + L2. The player gets a message when that happens. The
+quick wheel passes over hotkeys when the player picks another button for it. When the menu opens with the buttons that are held
+for hotkeys, or something beside the menu has them, the hotkeys go on to the next choice.
+
+`isHotkey(buttons::r3 | buttons::padUp)` tells whether a hotkey has exactly these buttons now.
+
+What the game gets, while hotkeys are in use:
+
+| | |
+|---|---|
+| The button of a hotkey, pressed while the others are held | nobody but the hotkey, also none of your features |
+| L1 or L2, pressed after R3, when it is held for hotkeys | the same, so the game does not open its weapon wheel or aim |
+| A button that was down before | the game, until it is let go of. Who aims already goes on |
+| All others | the game |
+
+While all buttons of `keepButtonsFree` are held that belong together, hotkeys wait, as a wheel of another program may use more
+buttons then.

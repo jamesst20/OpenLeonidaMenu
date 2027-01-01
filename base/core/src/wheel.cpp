@@ -1,5 +1,6 @@
 #include "core/wheel.hpp"
 
+#include "core/button_use.hpp"
 #include "core/keyboard.hpp"
 #include "core/nav.hpp"
 #include "core/notice.hpp"
@@ -181,11 +182,6 @@ bool isComboFree(const WheelConditions &conditions) {
     return (conditions.claimed & wheelButtons[buttonChoice]) == 0;
 }
 
-/* In this frame, the last of these buttons went down. */
-bool isCompleted(const Input &input, uint32_t combo) {
-    return combo != 0 && (input.held & combo) == combo && input.isPressed(combo);
-}
-
 /* On the page that was shown last, if it still has a row to use. */
 bool open() {
     updateRows();
@@ -360,34 +356,44 @@ constexpr Setting settings[] = {
 static_assert(wheelPageCount == 5, "every page is saved");
 
 int32_t choiceBefore;
-uint32_t takenCombos[8]; /* by others, or 0 */
 
-/* The menu goes first when both have the same buttons. Those of others are only skipped while the player chooses. */
-bool isTaken(uint32_t openCombo, bool isByPlayer) {
-    bool isOfOthers = false;
-    for (const uint32_t each : takenCombos) {
-        isOfOthers = isOfOthers || each == combo();
+/* Looks at each button once, from the `first` one on. Returns false when none is free. A hotkey can make room. */
+bool goToFreeButton(uint32_t openCombo, int32_t first, int32_t step, bool keepsHotkeys) {
+    const int32_t size = count(wheelButtons);
+    for (int32_t i = 0; i < size; i++) {
+        const int32_t place = wrap(first + (i * step), size);
+        const uint32_t both = buttons::r3 | wheelButtons[place];
+        if (both != openCombo && !otherUserOf(both) && !(keepsHotkeys && isHotkey(both))) {
+            buttonChoice = place;
+            return true;
+        }
     }
-    return combo() == openCombo || (isByPlayer && isOfOthers);
+    return false;
 }
 
-void avoidTakenCombos(uint32_t openCombo) {
-    const int32_t size = count(wheelButtons);
-    const bool isByPlayer = buttonChoice != choiceBefore;
-    const int32_t step = isByPlayer && buttonChoice == wrap(choiceBefore - 1, size) ? -1 : 1;
-    bool isMoved = false;
-    for (int32_t i = 1; i < size && isTaken(openCombo, isByPlayer); i++) {
-        buttonChoice = wrap(buttonChoice + step, size);
-        isMoved = true;
-    }
-    if (isMoved && !isByPlayer) {
-        showNotice({"The quick wheel is on {1} now", MenuText{buttonNames[buttonChoice]}});
-    }
-    if (isTaken(openCombo, isByPlayer)) {
-        buttonChoice = choiceBefore;
-    }
-    if (isByPlayer && buttonChoice == choiceBefore) {
+void followPlayersChoice(uint32_t openCombo, int32_t wanted) {
+    const int32_t before = buttonChoice;
+    const bool isBack = wanted == wrap(before - 1, count(wheelButtons));
+    if (!goToFreeButton(openCombo, wanted, isBack ? -1 : 1, true) || buttonChoice == before) {
         showProblem("The other buttons are already in use.");
+    }
+}
+
+void makeRoomForMenu(uint32_t openCombo) {
+    if (!goToFreeButton(openCombo, buttonChoice, 1, true) && !goToFreeButton(openCombo, buttonChoice, 1, false)) {
+        buttonChoice = wrap(buttonChoice + 1, count(wheelButtons));
+    }
+    showNotice({"The quick wheel is on {1} now", MenuText{buttonNames[buttonChoice]}});
+}
+
+void avoidUsedButtons(uint32_t openCombo) {
+    const int32_t wanted = buttonChoice;
+    buttonChoice = choiceBefore; /* until it is sure, as a hotkey makes room for what the wheel has */
+    if (wanted != buttonChoice) {
+        followPlayersChoice(openCombo, wanted);
+    }
+    if (combo() == openCombo) {
+        makeRoomForMenu(openCombo);
     }
     choiceBefore = buttonChoice;
 }
@@ -447,17 +453,9 @@ uint32_t quickWheelButtons() {
     return isUsed ? combo() : 0;
 }
 
-void keepOffQuickWheel(List<const uint32_t> taken) {
-    int32_t used = 0;
-    for (uint32_t &each : takenCombos) {
-        each = used < taken.size() ? taken[used++] : 0;
-    }
-}
-
 void resetWheel() {
     isUsed = isInMenu(quickWheelFeature);
     choiceBefore = buttonChoice;
-    keepOffQuickWheel({});
     shownPage = 0;
     canOpen = false;
     withheld = 0;
@@ -472,10 +470,9 @@ WheelFrame updateWheel(const Input &controller, const WheelConditions &condition
     if (!isUsed) {
         return frame;
     }
-    avoidTakenCombos(conditions.openCombo);
-    const bool isHotkey =
-        conditions.hotkeyHold != 0 && (controller.held & conditions.hotkeyHold) == conditions.hotkeyHold;
-    const bool opensMenu = !isHotkey && isCompleted(controller, conditions.openCombo);
+    avoidUsedButtons(conditions.openCombo);
+    const bool isForHotkey = areAllHeld(controller.held, conditions.hotkeyGuard);
+    const bool opensMenu = !isForHotkey && isCompleted(controller, conditions.openCombo);
     const bool canShow = !wasGamePaused() && conditions.canShow && !isTyping() && !opensMenu;
     uint32_t taken = 0;
     stickFrames = stickFrames > 0 && isTilted(controller.rightStick, 40) ? stickFrames - 1 : 0;
@@ -488,7 +485,7 @@ WheelFrame updateWheel(const Input &controller, const WheelConditions &condition
     } else if (isWheelShown()) {
         taken = combo() | closeButtons | pageButtons;
         followPlayer(controller, canShow && !conditions.isMenuOpen, frame);
-    } else if (canShow && canOpen && !conditions.isMenuOpen && !isHotkey && isCompleted(controller, combo()) &&
+    } else if (canShow && canOpen && !conditions.isMenuOpen && !isForHotkey && isCompleted(controller, combo()) &&
                isPlayerAlive()) {
         taken = combo() | closeButtons;
         if (open()) {

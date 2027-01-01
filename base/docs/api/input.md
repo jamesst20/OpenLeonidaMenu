@@ -44,6 +44,23 @@ void drift() {
 }
 ```
 
+## Buttons of something beside the menu
+
+`keepButtonsFree` names buttons that a program beside the game uses when all of them are held, with its name and a reason for
+the player. They can then no longer be chosen for the quick wheel or a hotkey:
+
+```cpp
+void tellAboutRadio() {
+    constexpr UsedButtons used[] = {
+        {.buttons = buttons::r3 | buttons::padDown, .user = "Radio", .reason = "The radio uses these buttons"},
+    };
+    keepButtonsFree(used);
+}
+```
+
+The quick wheel stays on buttons that it has already, and a hotkey [makes room](shortcuts.md#which-buttons-go-first). A new list
+takes the place of the last one, and has room for eight.
+
 ## Typing a text
 
 `typeText` opens the console's keyboard, and calls you when the player confirms what they typed:

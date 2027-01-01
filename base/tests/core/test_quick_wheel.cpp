@@ -346,9 +346,10 @@ TEST(theWheelsButtonsSkipThoseOfTheMenu) {
 
 TEST(theWheelsButtonsSkipThoseThatOthersUse) {
     const Wheel wheel;
-    constexpr uint32_t taken[] = {buttons::r3 | buttons::padDown, buttons::r3 | buttons::padLeft};
+    constexpr UsedButtons used[] = {{.buttons = buttons::r3 | buttons::padDown},
+                                    {.buttons = buttons::r3 | buttons::padLeft}};
     CHECK_EQUAL(quickWheelButtons(), buttons::r3 | buttons::padLeft);
-    keepOffQuickWheel(taken);
+    keepButtonsFree(used);
     test::frame();
     CHECK_EQUAL(quickWheelButtons(), buttons::r3 | buttons::padLeft); /* it had them first */
     test::openMenu();
@@ -359,7 +360,7 @@ TEST(theWheelsButtonsSkipThoseThatOthersUse) {
     test::press(buttons::padRight); /* no others are free */
     CHECK_EQUAL(quickWheelButtons(), buttons::r3 | buttons::padUp);
     CHECK(says("The other buttons are already in use."));
-    keepOffQuickWheel({});
+    keepButtonsFree({});
     test::press(buttons::padRight);
     CHECK_EQUAL(quickWheelButtons(), buttons::r3 | buttons::padLeft);
 }

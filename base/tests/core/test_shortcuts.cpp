@@ -4,6 +4,8 @@
 #include "menu.hpp"
 #include "row_path_text.hpp"
 
+#include "core/button_use.hpp"
+#include "core/host.hpp"
 #include "core/nav.hpp"
 #include "core/notice.hpp"
 #include "core/pins.hpp"
@@ -413,6 +415,466 @@ TEST(aSliderFitsQuickAccessOnly) {
     test::frame();
     CHECK(test::shows(">Add to: Speed<"));
     CHECK(test::shows(">Not for a number<"));
+}
+
+/* --- What is held for a hotkey --------------------------------------------------------------- */
+
+namespace {
+
+constexpr uint32_t r3 = buttons::r3;
+
+/* A hotkey on each button, as rows of a garage that may come later. */
+std::string everyHotkey(const char *hold) {
+    std::string settings = std::string("hotkey_hold=") + hold + "\n";
+    for (const HotkeyButton &each : hotkeyButtons) {
+        settings += std::string("hotkey_r1_") + each.name + "=garage/fast/comet\n";
+    }
+    return settings;
+}
+
+const Item &rowOf(std::string_view label) {
+    for (const Item &item : hotkeysPage.items) {
+        if (item.label() == label) {
+            return item;
+        }
+    }
+    return hotkeysPage.items[0];
+}
+
+std::string reasonOf(const char *label) {
+    const char *const reason = rowOf(label).disabledReason();
+    return reason ? reason : "";
+}
+
+/* What the game gets of these buttons. */
+uint32_t seen(uint32_t buttons) {
+    return buttons & ~test::frame(buttons);
+}
+
+/* The same for how far L2 is pulled, when the controller is read before the hook has its buttons. */
+int32_t seenPull(uint32_t buttons) {
+    GamePad pad = {.buttons = buttons, .l2 = 200, .isConnected = true};
+    ol_core_external_pad(&pad, 0);
+    return pad.l2;
+}
+
+void chooseHold(int32_t steps, const char *shown) {
+    if (!isMenuOpen()) {
+        test::openMenu();
+    }
+    goToFirstPage();
+    CHECK(test::choose("Hotkeys"));
+    CHECK(test::select("Hold"));
+    for (int32_t i = 0; i < steps; i++) {
+        test::press(buttons::padRight);
+    }
+    test::frame();
+    CHECK(test::shows(shown));
+}
+
+constexpr UsedButtons emoteWheel[] = {
+    {.buttons = r3 | buttons::padDown, .user = "Emotes", .reason = "Emotes uses these buttons"},
+};
+
+} // namespace
+
+TEST(eachHoldUsesTheHotkeys) {
+    constexpr uint32_t all[] = {r3 | buttons::r1, r3 | buttons::l1, r3 | buttons::l2, r3};
+    for (int32_t i = 0; i < count(all); i++) {
+        const std::string settings = "hotkey_r1_cross=inner/flag\nhotkey_hold=" + std::to_string(i) + "\n";
+        const Shortcuts shortcuts(settings.c_str());
+        CHECK_EQUAL(hotkeyHold(), all[i]);
+        for (const uint32_t other : all) {
+            const bool before = test::flag;
+            test::frame(other);
+            CHECK_EQUAL(seen(other | buttons::cross) & buttons::cross, areAllHeld(other, all[i]) ? 0 : buttons::cross);
+            CHECK_EQUAL(test::flag != before, areAllHeld(other, all[i]));
+            test::frame();
+        }
+        CHECK_EQUAL(seen(buttons::cross), buttons::cross);
+    }
+}
+
+TEST(thePlayerChoosesWhatIsHeld) {
+    const Shortcuts shortcuts("hotkey_r1_up=inner/flag\n");
+    chooseHold(0, "R3 + R1");
+    chooseHold(2, "R3 + L2");
+    CHECK(test::shows(">Then press<"));
+    CHECK(test::choose("D-pad Left"));
+    CHECK(says("Triangle on any row"));
+    CHECK(test::choose("D-pad Up"));
+    test::frame();
+    CHECK(test::shows(">R3 + L2 + D-pad Up uses Flag now.<"));
+    CHECK(test::choose("Yes"));
+    CHECK(says("R3 + L2 + D-pad Up is free now"));
+    goToFirstPage();
+    openAddTo({"Inner", "Flag"});
+    CHECK(test::choose("Hotkey"));
+    CHECK(test::choose("D-pad Left"));
+    CHECK(says("Now on R3 + L2 + D-pad Left"));
+    test::frame();
+    CHECK(test::shows(">R3 + L2 + D-pad Left<"));
+    test::press(test::openCombo);
+    CHECK(test::game.saved.find("hotkey_hold=2\n") != std::string::npos);
+    CHECK_EQUAL(usedPaths().size(), 0);
+    test::frame(r3 | buttons::l2);
+    test::frame(r3 | buttons::l2 | buttons::padLeft);
+    CHECK(!test::flag);
+}
+
+TEST(aHeldButtonIsNoHotkey) {
+    const Shortcuts shortcuts("hotkey_r1_l1=inner/flag\n");
+    chooseHold(0, ">Flag<");
+    chooseHold(1, ">Flag (paused)<");
+    CHECK(says("L1 is paused. You hold this button for every hotkey"));
+    CHECK_EQUAL(usedHotkeys(), 0U);
+    CHECK(test::choose("L1"));
+    CHECK(says("You hold this button for every hotkey"));
+    CHECK_EQUAL(hotkeyPath(4), RowPath("inner/flag"));
+    test::frame();
+    chooseHold(1, "R3 + L2");
+    CHECK(test::shows(">Held<"));
+    CHECK(test::shows(">Flag<"));
+    CHECK_EQUAL(usedHotkeys(), buttons::l1);
+
+    /* The window for another row shows the same. */
+    goToFirstPage();
+    openAddTo({"Garage", "Slow (2)", "Truck"});
+    CHECK(test::choose("Hotkey"));
+    CHECK(test::choose("L2"));
+    CHECK(says("You hold this button for every hotkey"));
+    CHECK_EQUAL(findHotkey(RowPath("garage/slow/truck")), -1);
+}
+
+TEST(aPausedHotkeyIsToldWhereItIsAdded) {
+    const Shortcuts shortcuts("hotkey_r1_l2=inner/flag\nhotkey_hold=2\n");
+    test::frame();
+    CHECK(!currentNotice()); /* it was so before */
+    openAddTo({"Inner", "Flag"});
+    CHECK(test::shows(">L2 (paused)<"));
+}
+
+TEST(theGameDoesNotAimWhileL2IsHeldForAHotkey) {
+    const Shortcuts shortcuts("hotkey_r1_up=inner/flag\nhotkey_hold=2\n");
+    CHECK_EQUAL(seen(buttons::l2), buttons::l2); /* on its own, L2 belongs to the game */
+    CHECK_EQUAL(seenPull(buttons::l2), 200);
+    test::frame();
+    CHECK_EQUAL(seen(r3), r3);
+    CHECK_EQUAL(seenPull(r3), 0); /* it is pulled a little before its button is down */
+    CHECK_EQUAL(seenPull(r3 | buttons::l2), 0);
+    CHECK_EQUAL(seen(r3 | buttons::l2), r3);
+    CHECK_EQUAL(seenPull(r3 | buttons::l2), 0);
+    CHECK_EQUAL(seen(r3 | buttons::l2 | buttons::cross), r3 | buttons::cross); /* no hotkey */
+    test::frame(r3 | buttons::l2);
+    CHECK_EQUAL(seen(r3 | buttons::l2 | buttons::padUp), r3);
+    CHECK(!test::flag);
+    CHECK_EQUAL(seen(buttons::l2), 0U); /* until it is let go of */
+    CHECK_EQUAL(seenPull(buttons::l2), 0);
+    test::frame();
+    CHECK_EQUAL(seen(buttons::l2), buttons::l2);
+}
+
+TEST(whoAimsAlreadyGoesOn) {
+    const Shortcuts shortcuts("hotkey_r1_up=inner/flag\nhotkey_hold=2\n");
+    test::frame(buttons::l2);
+    CHECK_EQUAL(seen(buttons::l2 | r3), buttons::l2 | r3);
+    CHECK_EQUAL(seenPull(buttons::l2 | r3), 200);
+    CHECK_EQUAL(seen(buttons::l2 | r3 | buttons::padUp), buttons::l2 | r3);
+    CHECK(!test::flag);
+}
+
+TEST(aButtonThatIsDownAlreadyIsNoHotkey) {
+    const Shortcuts shortcuts("hotkey_r1_l2=inner/flag\nhotkey_hold=3\n");
+    test::frame(buttons::l2);
+    static uint32_t held;
+    test::onFrame = [] { held = padInput().held; };
+    CHECK_EQUAL(seen(buttons::l2 | r3), buttons::l2 | r3);
+    CHECK_EQUAL(held, buttons::l2 | r3);
+    CHECK_EQUAL(seenPull(buttons::l2 | r3), 200);
+    CHECK(test::flag);
+    test::frame(r3);
+    CHECK_EQUAL(seen(buttons::l2 | r3), r3);
+    CHECK_EQUAL(held, r3);
+    CHECK(!test::flag);
+    test::onFrame = nullptr;
+}
+
+TEST(featuresDoNotGetWhatIsHeldForAHotkey) {
+    static uint32_t held;
+    const Shortcuts shortcuts("hotkey_r1_up=inner/flag\nhotkey_hold=2\n");
+    test::onFrame = [] { held = padInput().held; };
+    test::frame(r3);
+    test::frame(r3 | buttons::l2);
+    CHECK_EQUAL(held, r3);
+    test::frame(buttons::l2);
+    CHECK_EQUAL(held, 0U);
+    test::frame();
+    test::frame(buttons::l2);
+    CHECK_EQUAL(held, buttons::l2);
+    test::onFrame = nullptr;
+}
+
+TEST(withoutAHotkeyTheGameGetsEverything) {
+    for (const char *settings : {"hotkey_hold=1\n", "hotkey_hold=2\n", "hotkey_hold=3\n"}) {
+        const Shortcuts shortcuts(settings);
+        constexpr uint32_t both = r3 | buttons::l1 | buttons::l2;
+        test::frame(r3);
+        CHECK_EQUAL(seen(both), both);
+        CHECK_EQUAL(seenPull(both), 200);
+    }
+}
+
+TEST(withR3AloneTheMenuAndTheWheelKeepTheirButtons) {
+    const Shortcuts shortcuts((everyHotkey("3") + "quick_wheel_rows=inner/flag\n").c_str());
+    CHECK_EQUAL(reasonOf("D-pad Right"), "These buttons open the menu");
+    CHECK_EQUAL(reasonOf("D-pad Left"), "These buttons open the quick wheel");
+    CHECK_EQUAL(reasonOf("D-pad Up"), "");
+    CHECK_EQUAL(usedHotkeys() & (buttons::padLeft | buttons::padRight), 0U);
+    test::frame(r3);
+    test::frame(r3 | buttons::padLeft);
+    CHECK(isQuickWheelOpen());
+    CHECK_EQUAL(test::car, 0U);
+
+    /* Its pages, and Circle, are no hotkeys while it is open. */
+    test::frame(r3 | buttons::padLeft | buttons::l1);
+    test::frame(r3 | buttons::padLeft | buttons::circle);
+    CHECK_EQUAL(test::car, 0U);
+    CHECK(!isQuickWheelOpen());
+    test::frame();
+    test::press(test::openCombo);
+    CHECK(isMenuOpen());
+    CHECK_EQUAL(test::car, 0U);
+    test::press(test::openCombo);
+    test::frame(r3);
+    test::frame(r3 | buttons::l1);
+    CHECK_EQUAL(test::car, 12U);
+}
+
+TEST(onePressOpensTheMenuOrUsesAHotkey) {
+    /* L1 and R1 open the menu, and R3 + L1 is a hotkey. */
+    const Shortcuts shortcuts("open_left=4\nopen_right=1\nhotkey_hold=3\nhotkey_r1_l1=garage/fast/comet\n");
+    test::frame(r3);
+    test::frame(r3 | buttons::r1);
+    test::frame(r3 | buttons::r1 | buttons::l1);
+    CHECK(isMenuOpen());
+    CHECK_EQUAL(test::car, 0U);
+    test::frame();
+    test::press(buttons::r1 | buttons::l1);
+    CHECK(!isMenuOpen());
+    test::frame(r3);
+    test::frame(r3 | buttons::l1);
+    CHECK_EQUAL(test::car, 12U);
+    CHECK(!isMenuOpen());
+}
+
+TEST(hotkeysFollowTheMenusButtons) {
+    const Shortcuts shortcuts("hotkey_hold=3\nhotkey_r1_up=inner/flag\n");
+    test::openMenu();
+    config.openLeft = 2; /* D-pad Up */
+    test::frame();
+    CHECK(says("R3 + D-pad Up is paused. These buttons open the menu"));
+    CHECK_EQUAL(reasonOf("D-pad Up"), "These buttons open the menu");
+    CHECK_EQUAL(reasonOf("D-pad Right"), "");
+    test::press(buttons::circle);
+    test::frame(r3);
+    test::frame(r3 | buttons::padUp);
+    CHECK(isMenuOpen());
+    CHECK(test::flag);
+    config.openLeft = 0;
+    test::frame();
+    test::press(buttons::circle);
+    test::frame(r3);
+    test::frame(r3 | buttons::padUp); /* it was never lost */
+    CHECK(!test::flag);
+    CHECK(!isMenuOpen());
+}
+
+TEST(severalHotkeysPauseWithOneMessage) {
+    const Shortcuts shortcuts((everyHotkey("0")).c_str());
+    chooseHold(0, "R3 + R1");
+    test::press(buttons::padLeft);
+    CHECK(says("2 hotkeys are paused, as their buttons do something else"));
+}
+
+TEST(theWheelSkipsHotkeysWithR3Alone) {
+    const Shortcuts shortcuts("hotkey_hold=3\nhotkey_r1_down=inner/flag\n");
+    CHECK(isHotkey(r3 | buttons::padDown));
+    CHECK(!isHotkey(r3 | buttons::padUp));
+    test::openMenu();
+    CHECK(test::choose("Wheel"));
+    CHECK(test::select("Hold to open"));
+    test::press(buttons::padRight);
+    CHECK_EQUAL(quickWheelButtons(), r3 | buttons::padUp);
+    test::press(buttons::padRight);
+    test::press(buttons::padRight);
+    CHECK_EQUAL(quickWheelButtons(), r3 | buttons::padUp);
+    CHECK_EQUAL(usedHotkeys(), buttons::padDown);
+}
+
+/* With other buttons held, the same D-pad button can do both. */
+TEST(theWheelDoesNotSkipOtherHotkeys) {
+    const Shortcuts shortcuts("hotkey_r1_down=inner/flag\n");
+    test::openMenu();
+    CHECK(test::choose("Wheel"));
+    CHECK(test::select("Hold to open"));
+    test::press(buttons::padRight);
+    CHECK_EQUAL(quickWheelButtons(), r3 | buttons::padDown);
+    CHECK_EQUAL(usedHotkeys(), buttons::padDown);
+}
+
+TEST(theWheelMakesRoomForTheMenuWithoutTakingAHotkey) {
+    const Shortcuts shortcuts("hotkey_hold=3\nhotkey_r1_down=inner/flag\n");
+    config.openLeft = 1; /* D-pad Left, which the wheel has */
+    test::frames(2);
+    CHECK_EQUAL(quickWheelButtons(), r3 | buttons::padUp);
+    CHECK_EQUAL(usedHotkeys(), buttons::padDown);
+}
+
+TEST(theWheelTakesAHotkeyWhenNothingElseIsLeft) {
+    const Shortcuts shortcuts("hotkey_hold=3\nhotkey_r1_down=inner/flag\nhotkey_r1_up=garage/fast/comet\n"
+                              "hotkey_r1_right=inner\n");
+    test::frame();
+    config.openLeft = 1;
+    test::frames(2); /* D-pad Right was paused, and is a hotkey again */
+    CHECK_EQUAL(quickWheelButtons(), r3 | buttons::padDown);
+    CHECK(says("R3 + D-pad Down is paused. These buttons open the quick wheel"));
+    CHECK_EQUAL(usedHotkeys(), buttons::padUp | buttons::padRight);
+}
+
+TEST(theWheelTakesAHotkeyBeforeWhatAnotherProgramUses) {
+    const Shortcuts shortcuts("hotkey_hold=3\nhotkey_r1_right=inner/flag\n");
+    constexpr UsedButtons used[] = {{.buttons = r3 | buttons::padDown}, {.buttons = r3 | buttons::padUp}};
+    keepButtonsFree(used);
+    config.openLeft = 1;
+    test::frames(2);
+    CHECK_EQUAL(quickWheelButtons(), r3 | buttons::padRight);
+    CHECK_EQUAL(usedHotkeys(), 0U);
+    keepButtonsFree({});
+}
+
+TEST(theMenuGoesBeforeWhatIsHeld) {
+    const Shortcuts shortcuts("hotkey_hold=1\nhotkey_r1_cross=inner/flag\n");
+    config.openLeft = 4; /* L1 and R3 open the menu now */
+    test::frame();
+    CHECK(says("Hotkeys are with R3 + L2 now, as R3 + L1 does something else"));
+    CHECK_EQUAL(hotkeyHold(), r3 | buttons::l2);
+    test::press(r3 | buttons::l1);
+    CHECK(isMenuOpen());
+
+    /* The player cannot choose them either. */
+    chooseHold(3, "R3 + L2"); /* R3, R3 + R1, and past R3 + L1 */
+    test::press(buttons::padLeft);
+    CHECK_EQUAL(hotkeyHold(), r3 | buttons::r1);
+    CHECK(says("R3 + L1 does something else already"));
+}
+
+TEST(whatAnotherProgramUsesIsNoHotkey) {
+    const Shortcuts shortcuts("hotkey_hold=3\nhotkey_r1_down=inner/flag\nhotkey_r1_l1=garage/fast/comet\n");
+    test::openMenu();
+    CHECK(test::choose("Hotkeys"));
+    test::frame();
+    CHECK(test::shows(">Flag<"));
+    keepButtonsFree(emoteWheel);
+    test::frame();
+    CHECK(says("R3 + D-pad Down is paused. Emotes uses these buttons"));
+    test::frame();
+    CHECK(test::shows(">Flag (paused)<"));
+    CHECK(test::choose("D-pad Down"));
+    CHECK(says("Emotes uses these buttons"));
+    test::press(test::openCombo);
+
+    /* The program gets its buttons, and all others for as long as they are held. */
+    test::frame(r3);
+    CHECK_EQUAL(seen(r3 | buttons::padDown), r3 | buttons::padDown);
+    CHECK(test::flag);
+    CHECK_EQUAL(seen(r3 | buttons::padDown | buttons::l1), r3 | buttons::padDown | buttons::l1);
+    CHECK_EQUAL(test::car, 0U);
+    test::frame();
+    test::frame(r3);
+    CHECK_EQUAL(seen(r3 | buttons::l1), r3);
+    CHECK_EQUAL(test::car, 12U);
+    test::frame();
+    keepButtonsFree({});
+    test::frame(r3);
+    test::frame(r3 | buttons::padDown);
+    CHECK(!test::flag);
+}
+
+TEST(whatAnotherProgramUsesHasItsNameOnAFreeRow) {
+    const Shortcuts shortcuts("hotkey_hold=3\n");
+    keepButtonsFree(emoteWheel);
+    test::openMenu();
+    CHECK(test::choose("Hotkeys"));
+    test::frame();
+    CHECK(test::shows(">Emotes<"));
+    CHECK(test::shows(">Quick wheel<"));
+    CHECK(test::shows(">Opens the menu<"));
+    CHECK(test::shows(">Free<"));
+    keepButtonsFree({});
+}
+
+/* Its wheel may go through its pages with the button that is held for a hotkey. */
+TEST(theWheelOfAnotherProgramKeepsItsPages) {
+    for (const auto &[hold, page] :
+         {std::pair("0", buttons::r1), std::pair("1", buttons::l1), std::pair("2", buttons::l2)}) {
+        const Shortcuts shortcuts(everyHotkey(hold).c_str());
+        keepButtonsFree(emoteWheel);
+        constexpr uint32_t wheel = r3 | buttons::padDown;
+        test::frame(r3);
+        CHECK_EQUAL(seen(wheel), wheel);
+        CHECK_EQUAL(seen(wheel | page), wheel | page);
+        CHECK_EQUAL(seenPull(wheel | page), 200);
+        CHECK_EQUAL(test::car, 0U);
+        test::frame();
+
+        /* The other way round it is a hotkey, and the program does not see it. */
+        test::frame(r3);
+        test::frame(r3 | page);
+        CHECK_EQUAL(seen(r3 | page | buttons::padDown) & buttons::padDown, 0U);
+        test::frame(r3 | page);
+        test::frame();
+        keepButtonsFree({});
+    }
+}
+
+TEST(hotkeysAreNotHeldWithWhatAnotherProgramUses) {
+    const Shortcuts shortcuts;
+    constexpr UsedButtons used[] = {{.buttons = r3 | buttons::r1}};
+    keepButtonsFree(used);
+    test::frame();
+    CHECK_EQUAL(hotkeyHold(), r3 | buttons::l1);
+    keepButtonsFree({});
+    test::frame();
+    CHECK_EQUAL(hotkeyHold(), r3 | buttons::l1);
+}
+
+TEST(aFeatureThatTookAButtonWithR3KeepsIt) {
+    const Shortcuts shortcuts("hotkey_hold=3\nhotkey_r1_up=inner/flag\n");
+    hideWhileHeld(r3, buttons::padUp);
+    test::frame();
+    CHECK(says("R3 + D-pad Up is paused. Another option of the menu uses these buttons"));
+    test::frame(r3);
+    test::frame(r3 | buttons::padUp);
+    CHECK(test::flag);
+    CHECK(padInput().isPressed(buttons::padUp));
+    hideWhileHeld(0, 0);
+    test::frame();
+    CHECK_EQUAL(usedHotkeys(), buttons::padUp);
+}
+
+/* R3 is still down when the wheel closes. */
+TEST(hotkeysRestUntilTheWheelsButtonsAreLetGoOf) {
+    const Shortcuts shortcuts("hotkey_hold=3\nhotkey_r1_cross=garage/fast/comet\nquick_wheel_rows=inner/flag\n");
+    test::frame(r3);
+    test::frame(r3 | buttons::padLeft);
+    test::frame(r3);
+    CHECK(!isQuickWheelOpen());
+    CHECK_EQUAL(seen(r3 | buttons::cross) & buttons::cross, buttons::cross);
+    CHECK_EQUAL(test::car, 0U);
+    test::frame();
+    test::frame(r3);
+    test::frame(r3 | buttons::cross);
+    CHECK_EQUAL(test::car, 12U);
 }
 
 /* --- Rows for what is chosen ------------------------------------------------------------------ */

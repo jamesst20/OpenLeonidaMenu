@@ -1,5 +1,6 @@
 #include "core/nav.hpp"
 
+#include "core/button_use.hpp"
 #include "core/color_picker.hpp"
 #include "core/origin.hpp"
 #include "core/pins.hpp"
@@ -709,9 +710,7 @@ void Navigation::handlePage(const Input &input, NavigationEvents &events, float 
 
 NavigationEvents Navigation::update(const Input &input, float seconds) {
     NavigationEvents events;
-    const bool isHotkey = hotkeyHold_ != 0 && (input.held & hotkeyHold_) == hotkeyHold_;
-    const bool isCombo = openCombo_ != 0 && (input.held & openCombo_) == openCombo_;
-    if (isCombo && !isHotkey && input.isPressed(openCombo_)) {
+    if (isCompleted(input, openCombo_) && !areAllHeld(input.held, hotkeyGuard_)) {
         events.opened = !isOpen_;
         events.closed = isOpen_;
         if (isOpen_) {

@@ -237,7 +237,7 @@ TEST(addToIsInTheMiddleOfTheScreen) {
 
         CHECK(test::choose("Hotkey"));
         test::frame();
-        CHECK_EQUAL(shownView().rowCount, 11); /* also where the menu has less room */
+        CHECK_EQUAL(shownView().rowCount, 12); /* also where the menu has less room */
         test::press(buttons::circle);
         test::press(buttons::circle);
         test::frame();

@@ -184,7 +184,7 @@ class Navigation {
     void setOpenCombo(uint32_t buttons) { openCombo_ = buttons; }
 
     /* While all of these are held, the open combo does nothing. 0 for none. */
-    void setHotkeyHold(uint32_t buttons) { hotkeyHold_ = buttons; }
+    void setHotkeyGuard(uint32_t buttons) { hotkeyGuard_ = buttons; }
 
     void setVisibleRows(const VisibleRows &rows) { visibleRows_ = rows; }
 
@@ -275,7 +275,7 @@ class Navigation {
     bool isAtEnd_ = false; /* the value that was changed last */
     uint32_t searchButton_ = 0;
     uint32_t addButton_ = 0;
-    uint32_t hotkeyHold_ = 0;
+    uint32_t hotkeyGuard_ = 0;
     ButtonTap searchTap_;
     ButtonTap addTap_;
     ButtonTap originTap_;

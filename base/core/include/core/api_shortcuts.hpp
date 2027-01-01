@@ -21,6 +21,7 @@ enum class ShortcutResult : uint8_t {
     NotListed,
     Full,
     Busy,
+    ButtonInUse,
 };
 
 /* Adds a row, or moves one that is there already. */

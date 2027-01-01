@@ -550,7 +550,7 @@ TEST(listsWhatThePlayerAdded) {
                       R"({"path":"garage","row":"gone","gone":true}],"wheel":[],"hotkeys":[{"button":"up"},)"));
         CHECK(all.has(
             R"({"button":"l1","path":"garage/fast","row":"comet","kind":"action","label":"Comet"},{"button":"l2"},)"));
-        CHECK(all.has(R"("pins":[]})"));
+        CHECK(all.has(R"("pins":[],"hotkeyHold":["r3","r1"]})"));
     }
     test::start();
     CHECK_EQUAL(ask(request(Call::Shortcuts)).text, "{}"); /* a menu without them */
@@ -583,6 +583,17 @@ TEST(changesWhatThePlayerAdded) {
     CHECK(ask(inList(Call::Add, "wheel", "inner", "speed")).has("not_addable"));
     CHECK_EQUAL(ask(inList(Call::Add, "quick_access", "inner", "speed")).status, 200U);
     CHECK(ask(inList(Call::Add, "quick_access", "nearby", "flag")).has("not_addable"));
+}
+
+TEST(tellsWhatIsHeldForAHotkey) {
+    using Call = ApiBox::Call;
+    const Shortcuts shortcuts("hotkey_hold=2\nhotkey_r1_l2=inner/flag\n");
+    const Answer all = ask(request(Call::Shortcuts));
+    CHECK(all.has(R"("hotkeyHold":["r3","l2"])"));
+    CHECK(all.has(R"({"button":"l1"},{"button":"l2","disabled":true,"path":"inner","row":"flag",)"));
+    CHECK(ask(inList(Call::Add, "hotkeys", "garage", "fast", "l2")).has(R"("error":"disabled")"));
+    CHECK_EQUAL(ask(inList(Call::Remove, "hotkeys", "", "", "l2")).status, 200U);
+    CHECK_EQUAL(ask(inList(Call::Add, "hotkeys", "garage", "fast", "l1")).status, 200U);
 }
 
 /* As programs did it before the wheel had pages. */

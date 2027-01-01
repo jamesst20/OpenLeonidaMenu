@@ -147,7 +147,7 @@ data: {"path": "player", "row": "god_mode", "label": "God mode", "value": true}
 | `selected` | The cursor moved | `selected`, `buttons` |
 | `value` | A value changed, from the TV, a shortcut or a program | `path`, `row`, `label`, `value` |
 | `message` | The menu told the player something | `text` |
-| `shortcuts` | The player or a program changed quick access, the wheel, a hotkey or a pin | `list` |
+| `shortcuts` | The player or a program changed quick access, the wheel, a hotkey, what is held for hotkeys, or a pin | `list` |
 | `game` | The player got into or out of the game | `inGame` |
 
 - There is no event per feature. There are hundreds, and each fork has its own. A program looks at `row` instead.
@@ -224,13 +224,18 @@ A question that is on the TV, as the player or the button `cross` used a row the
     {"button": "up", "path": "player", "row": "full_heal", "kind": "action", "label": "Full heal"},
     {"button": "down"}
   ],
-  "pins": [{"path": "player", "row": "old_row", "gone": true}]
+  "pins": [{"path": "player", "row": "old_row", "gone": true}],
+  "hotkeyHold": ["r3", "r1"]
 }
 ```
 
 `quick_access` only has the rows that the player added. What is on now and what was used last are on the page itself,
 `GET /v1/page?path=quick_access`, under headings of their own. They cannot be added to or removed from, and what a program
 sets or presses does not count as used.
+
+`hotkeyHold` has the buttons that the player holds together with a hotkey: `r3` and one of `r1`, `l1` and `l2`, or `r3` alone.
+The player chooses them in the menu, so show these and not fixed ones. A hotkey is `"disabled": true` while its button does
+something else, such as opening the menu. Its row stays there and works again later.
 
 `path` and `row` work in every other request too. `gone` is `true` for a row that the menu no longer has.
 
@@ -246,7 +251,7 @@ sets or presses does not count as used.
   when the page has eight other rows. Without `wheelPage`, a new row comes on the first page with room, and `place` counts
   through the whole list: the rows in between move by one, also from one page to the next.
 - A hotkey needs a `button`: `up`, `down`, `left`, `right`, `l1`, `l2`, `cross`, `circle`, `square` or `triangle`. **It
-  replaces the row that was on it**, so ask the user first. The player holds R3 and R1 with it.
+  replaces the row that was on it**, so ask the user first. One that is `disabled` takes no row, but its own can be removed.
 - `remove` takes the same fields. For a hotkey, `list` and `button` are enough.
 - Both answer with all lists, as they are now.
 
@@ -265,7 +270,7 @@ sets or presses does not count as used.
 | 409 | `not_now` | The menu is closed or does not use this button, or the player has the wheel open |
 | 409 | `asks` | The row [asks first](#a-row-that-asks). Nothing was done |
 | 409 | `not_available` | Not in this version of the game |
-| 409 | `disabled` | The row is disabled now, and `message` says why. Nothing was done |
+| 409 | `disabled` | The row, or the button of a hotkey, is disabled now, and `message` says why. Nothing was done |
 | 409 | `not_addable` | A slider for a hotkey or the wheel, or a row of a page with `changes` |
 | 409 | `full` | There is no room for more rows |
 | 503 | `busy` | Too many requests wait, or the game did not answer in time, such as in its pause menu |
