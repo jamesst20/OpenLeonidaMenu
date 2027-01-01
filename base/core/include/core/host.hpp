@@ -21,6 +21,7 @@ struct Picture {
     enum class Format : int32_t {
         Palette, /* the data starts with 256 RGB colours, and then has the number of its colour for each pixel */
         Rgb,     /* three bytes for each pixel */
+        Rgba,    /* four, and the last one is 0 where it is see-through */
     };
 
     const uint8_t *data;

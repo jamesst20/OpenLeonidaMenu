@@ -49,6 +49,9 @@ struct MemoryRange {
 /* Whether an address is in any of them. */
 bool isInside(std::span<const MemoryRange> ranges, uint64_t address);
 
+/* Whether any of them has a part of these bytes. */
+bool isAnyUsed(std::span<const MemoryRange> ranges, uint64_t start, size_t size);
+
 /* A place for `size` bytes that calls in the game can reach, outside its image and where nothing is yet. The game is
  * at another address each time, so no fixed place is always free. */
 std::optional<uint64_t> findFreeRegion(uint64_t base, size_t size, const std::function<bool(uint64_t)> &isUsed);

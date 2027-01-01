@@ -344,6 +344,26 @@ TEST(theWheelsButtonsSkipThoseOfTheMenu) {
     CHECK(test::shows("R3 + D-pad Up"));
 }
 
+TEST(theWheelsButtonsSkipThoseThatOthersUse) {
+    const Wheel wheel;
+    constexpr uint32_t taken[] = {buttons::r3 | buttons::padDown, buttons::r3 | buttons::padLeft};
+    CHECK_EQUAL(quickWheelButtons(), buttons::r3 | buttons::padLeft);
+    keepOffQuickWheel(taken);
+    test::frame();
+    CHECK_EQUAL(quickWheelButtons(), buttons::r3 | buttons::padLeft); /* it had them first */
+    test::openMenu();
+    CHECK(test::choose("Wheel"));
+    CHECK(test::select("Hold to open"));
+    test::press(buttons::padRight);
+    CHECK_EQUAL(quickWheelButtons(), buttons::r3 | buttons::padUp);
+    test::press(buttons::padRight); /* no others are free */
+    CHECK_EQUAL(quickWheelButtons(), buttons::r3 | buttons::padUp);
+    CHECK(says("The other buttons are already in use."));
+    keepOffQuickWheel({});
+    test::press(buttons::padRight);
+    CHECK_EQUAL(quickWheelButtons(), buttons::r3 | buttons::padLeft);
+}
+
 TEST(theHintTellsWhatCanBeAdded) {
     const Wheel wheel;
     test::openMenu();
@@ -478,7 +498,7 @@ TEST(aRowThatIsGoneHasNoSlice) {
     CHECK(test::choose("Wheel"));
     CHECK(test::choose("Arrange the wheel"));
     test::frame();
-    CHECK(test::shows("gone (gone)"));
+    CHECK(test::shows("Gone (not there now)"));
     test::press(buttons::square);
     CHECK_EQUAL(wheelRows.on(0).size(), 1);
 }

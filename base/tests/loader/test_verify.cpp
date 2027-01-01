@@ -112,6 +112,17 @@ TEST(findsAFreePlaceWhereverTheGameIs) {
     }
 }
 
+TEST(noticesThatAnotherToolTookThePlace) {
+    constexpr size_t size = 0xa94000;
+    constexpr uint64_t place = 0x12000000;
+    /* What a tool mapped that came into the game at the same time. */
+    const std::array<MemoryRange, 2> used = {{{0x400000, 0xfc10000}, {0x12384000, 0x12388000}}};
+    CHECK(isAnyUsed(used, place, size));
+    CHECK(!isAnyUsed(used, 0x14000000, size));
+    CHECK(!isAnyUsed(used, 0x12388000, size) && !isAnyUsed(used, 0x12384000 - size, size));
+    CHECK(isAnyUsed(used, 0x12387fff, 1) && !isAnyUsed({}, place, size));
+}
+
 TEST(hasRoomForManyMenusInOneRunOfTheGame) {
     constexpr size_t size = 0xa00000;
     constexpr uint64_t base = 0x400000;

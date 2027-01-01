@@ -32,6 +32,11 @@ ifneq ($(filter 1 2,$(TRACE)),)
 CXXFLAGS += -DOL_TRACE=$(TRACE)
 endif
 
+# Another program that the menu brings along: base/docs/api/companion.md.
+ifneq ($(COMPANION),)
+CXXFLAGS += -DOL_COMPANION='"$(COMPANION)"'
+endif
+
 # One folder of objects for each output, as the flags differ.
 OBJ_DIR := $(dir $(GENERATED))objects/$(notdir $(basename $(OUT)))$(if $(filter 1,$(HIDE_CODE)),-hidden)
 OBJ     := $(patsubst %.cpp,$(OBJ_DIR)/%.o,$(SRC))
@@ -45,6 +50,16 @@ all: $(OUT)
 $(OBJ_DIR)/%.o: %.cpp $(HEADERS) base/loader/Makefile
 	@mkdir -p $(dir $@)
 	@$(CXX) $(CXXFLAGS) -c -o $@ $<
+
+# Built again also when there is none any more.
+$(OBJ_DIR)/companion.txt: FORCE
+	@mkdir -p $(dir $@)
+	@echo '$(COMPANION)' | cmp -s - $@ || echo '$(COMPANION)' > $@
+
+.PHONY: FORCE
+FORCE:
+
+$(OBJ_DIR)/base/loader/src/companion_file.o: $(COMPANION) $(OBJ_DIR)/companion.txt
 
 $(OUT): $(OBJ)
 	@echo '  LINK  $@'

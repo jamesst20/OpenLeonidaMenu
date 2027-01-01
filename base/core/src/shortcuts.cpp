@@ -4,6 +4,7 @@
 #include "core/notice.hpp"
 #include "core/pins.hpp"
 #include "core/question.hpp"
+#include "core/row_id.hpp"
 #include "core/search.hpp"
 #include "core/used_last.hpp"
 #include "core/wheel.hpp"
@@ -48,6 +49,21 @@ void discardGoneRows() {
 
 /* --- Rows in another place ------------------------------------------------------------------- */
 
+namespace {
+
+/* For a row that is missing, only its id is known: "get_griddy" becomes "Get griddy". */
+void writeMissing(TextWriter &out, const RowPath &path) {
+    char name[rowIdCapacity];
+    TextWriter(name).append(path.name());
+    name[0] = static_cast<char>(name[0] >= 'a' && name[0] <= 'z' ? name[0] - 'a' + 'A' : name[0]);
+    for (char &letter : name) {
+        letter = letter == '_' ? ' ' : letter;
+    }
+    out.write(isGone(path) ? "{1} (gone)" : "{1} (not there now)", name);
+}
+
+} // namespace
+
 void RowCopy::update(const RowPath &from) {
     if (isThere && path == from) {
         if (looksUp) {
@@ -64,7 +80,7 @@ void RowCopy::update(const RowPath &from) {
     looksUp = nullptr;
     own = {};
     if (!isThere) {
-        item = Info(label.write("{1} (gone)", path.name()), nullptr);
+        item = Info(label.write([&](TextWriter &out) { writeMissing(out, path); }), nullptr);
         picture = {};
         home = nullptr;
         return;
@@ -158,6 +174,7 @@ RowText pinText;
 const Page *requestedPage;
 const Page *leftPage; /* to go to the page before it */
 bool isBackRequested;
+bool isCloseRequested;
 
 constexpr const char *notForNumbers = "Not for a number";
 
@@ -286,7 +303,7 @@ void showAddTo(Navigation &navigation) {
             if (const int32_t place = quickAccessPaths().find(added); added && place >= 0) {
                 quickAccessPaths().remove(place);
                 navigation.reload();
-                showNotice("The menu no longer has this row, so it is off quick access");
+                showNotice("This row is not there, so it is off quick access");
             } else {
                 showNotice("This row cannot be added");
             }
@@ -317,17 +334,25 @@ void closePage(const Page &page) {
     leftPage = &page;
 }
 
+void closeMenu() {
+    isCloseRequested = true;
+}
+
 void followRequests(Navigation &navigation) {
     const Page *const page = requestedPage;
     const Page *const left = leftPage;
     const bool goesBack = isBackRequested;
+    const bool closes = isCloseRequested;
     requestedPage = nullptr;
     leftPage = nullptr;
     isBackRequested = false;
+    isCloseRequested = false;
     if (!navigation.isOpen()) {
         return;
     }
-    if (page) {
+    if (closes) {
+        navigation.close();
+    } else if (page) {
         navigation.show(*page);
     } else if (left) {
         navigation.leave(*left);
@@ -341,6 +366,7 @@ void resetShortcuts() {
     requestedPage = nullptr;
     leftPage = nullptr;
     isBackRequested = false;
+    isCloseRequested = false;
     resetQuickAccess();
     resetUses();
 }

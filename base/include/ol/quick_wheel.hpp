@@ -23,4 +23,12 @@ extern const Page quickWheelPage;
 /* Whether it is on the screen. The game nearly stands still, and does not get the right stick, L1 and R1. */
 bool isQuickWheelOpen();
 
+/* The buttons that open it when all of them are held, or 0 for a menu without it. */
+uint32_t quickWheelButtons();
+
+/* What something else uses, such as a program beside the game: each number is a few buttons that are held together. The
+ * player can no longer choose one of these for the wheel, but one that it has already stays. A new list takes the place
+ * of the last one. There is room for eight. */
+void keepOffQuickWheel(List<const uint32_t> taken);
+
 } // namespace ol

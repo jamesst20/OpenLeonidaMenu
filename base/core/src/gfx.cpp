@@ -170,9 +170,14 @@ void Tint::set(double red, double green, double blue) const {
     owner_.set("colorTransform", transform_);
 }
 
-void Tint::set(uint32_t color) const {
-    const auto part = [color](uint32_t shift) { return static_cast<double>((color >> shift) & 0xFFU) / 255.0; };
-    set(part(16), part(8), part(0));
+void Tint::set(uint32_t white, uint32_t black) const {
+    constexpr double most = 255.0;
+    const auto part = [](uint32_t color, uint32_t shift) { return static_cast<double>((color >> shift) & 0xFFU); };
+    const auto factor = [&](uint32_t shift) { return (part(white, shift) - part(black, shift)) / most; };
+    transform_.set("redOffset", part(black, 16));
+    transform_.set("greenOffset", part(black, 8));
+    transform_.set("blueOffset", part(black, 0));
+    set(factor(16), factor(8), factor(0));
 }
 
 void Tint::moveTo(const Object &object) {

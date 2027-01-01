@@ -55,6 +55,7 @@ const Page dayPage = {.title = "My day", .items = items};
 
 - [The game, numbers and places](api/game.md)
 - [Text](api/text.md)
+- [A second program beside the menu](api/companion.md): one that comes with the menu, and talks to it
 - [Beyond the classes](api/natives.md): calling natives, reading memory
 - [Tests](api/testing.md): trying your code without a console
 

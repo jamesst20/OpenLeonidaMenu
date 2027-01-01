@@ -12,6 +12,7 @@
 #include "built_in_languages.hpp"
 #include "ol_build.hpp"
 #include "ol_loader/code_hooks.hpp"
+#include "ol_loader/companion.hpp"
 #include "ol_loader/external_input.hpp"
 #include "ol_loader/files.hpp"
 #include "ol_loader/handover.hpp"
@@ -225,7 +226,8 @@ std::optional<Injected> inject(Game &game, LoaderLock &lock) {
 enum class End : uint8_t { GameClosed, Replaced };
 
 /* Works for the menu until one of them happens. */
-End serve(const Game &game, const Injected &menu, LoaderLock &lock, UpdateCheck &updateCheck) {
+End serve(const Game &game, const Injected &menu, LoaderLock &lock, UpdateCheck &updateCheck,
+          CompanionStart &companionStart) {
     const Process &process = game.process;
     const uint64_t shared = menu.core.shared;
     CoreMailbox mailbox(process, shared);
@@ -239,6 +241,7 @@ End serve(const Game &game, const Injected &menu, LoaderLock &lock, UpdateCheck 
 #endif
     ExternalInput input(process, shared + offsetof(SharedBlock, externalPad));
     Updates updates(process, shared + offsetof(SharedBlock, update), updateCheck, version::menu);
+    CompanionLink companion(process, shared + offsetof(SharedBlock, companion), companionStart, files::companion);
     Handover handover(lock, process, shared + offsetof(SharedBlock, leave), menu.hooks, codeHooks);
     constexpr uint32_t stepsBetweenPolls = 5;
     bool hasController = true;
@@ -250,6 +253,7 @@ End serve(const Game &game, const Injected &menu, LoaderLock &lock, UpdateCheck 
             themes.poll();
             updates.poll();
             languages.poll();
+            companion.poll();
             if (hasController && !isPadHookInPlace(game, menu.core)) {
                 hasController = false;
                 log("hooks: another tool now reads the controller before the menu");
@@ -269,7 +273,14 @@ End serve(const Game &game, const Injected &menu, LoaderLock &lock, UpdateCheck 
     return End::GameClosed;
 }
 
-int run(UpdateCheck &updateCheck) {
+/* So that it is there before the game, if the player had it on the last time. */
+void startCompanion(CompanionStart &companion) {
+    if (access(files::companion, F_OK) == 0 && companion.isThere() && !companion.connect()) {
+        companion.start();
+    }
+}
+
+int run(UpdateCheck &updateCheck, CompanionStart &companion) {
     using Turn = LoaderLock::Turn;
     constexpr long wholeProcess = -1;
     const int nameError = thr_set_name(wholeProcess, version::processName);
@@ -297,6 +308,7 @@ int run(UpdateCheck &updateCheck) {
         log("lock: the loader before this one made room");
     }
 
+    startCompanion(companion);
     std::optional<Game> game = waitForStory(lock);
     if (!game) {
         return 0;
@@ -320,7 +332,7 @@ int run(UpdateCheck &updateCheck) {
                                       : "The menu could not be loaded. See loader.log.");
         return 1;
     }
-    if (serve(*game, *menu, lock, updateCheck) == End::Replaced) {
+    if (serve(*game, *menu, lock, updateCheck, companion) == End::Replaced) {
         log("handover: done, the memory of this menu stays until the game closes");
         lock.makeRoom(); /* the log is the next loader's from here on */
         return 0;
@@ -332,7 +344,8 @@ int run(UpdateCheck &updateCheck) {
 } // namespace
 
 int main() {
-    /* Ends last: it may have to wait for its thread, while the next loader already has the lock. */
+    /* These end last: they may have to wait for their threads, while the next loader already has the lock. */
     UpdateCheck updateCheck(version::updateUrl);
-    return run(updateCheck);
+    CompanionStart companion(packedCompanion());
+    return run(updateCheck, companion);
 }

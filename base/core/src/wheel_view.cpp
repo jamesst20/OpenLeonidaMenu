@@ -325,7 +325,11 @@ void WheelObjects::updateSlice(SliceObjects &objects, const Slice &slice, const 
     objects.icon.poll();
     objects.icon.place({.x = middle.x - (side * 0.5F), .y = bottom - side, .width = side, .height = side});
     iconTint_.moveTo(objects.icon.object());
-    iconTint_.set(icon.color != 0 ? icon.color : colors.icon);
+    if (icon.color != 0) {
+        iconTint_.set(icon.color);
+    } else {
+        iconTint_.set(colors.icon, isChosen ? colors.background.from : 0);
+    }
 }
 
 /* Which page it is, small at the bottom of the disc. */

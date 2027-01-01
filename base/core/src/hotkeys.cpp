@@ -212,7 +212,8 @@ RowPath pressedHotkey(const Input &input) {
 RowUse useHotkey(const RowPath &path) {
     const RowUse use = useRowAt(path);
     if (use.result == UsedRow::Gone) {
-        showHelp("The menu no longer has the row of this hotkey.");
+        showHelp(isGone(path) ? "The menu no longer has the row of this hotkey."
+                              : "What this hotkey uses is not there now.");
     } else if (use.result == UsedRow::Unavailable) {
         showHelp("This does not work in this version of the game.");
     } else if (use.result == UsedRow::Changed) {

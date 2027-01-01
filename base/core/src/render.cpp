@@ -66,13 +66,21 @@ int32_t fontSize(const Panel &panel, const TextStyle &style, float part = 1.0F) 
 }
 
 /* The objects of one row. */
+/* The icons of the game are white with black lines. */
+struct IconColors {
+    uint32_t white = noColor;
+    uint32_t black = 0;
+
+    bool operator==(const IconColors &) const = default;
+};
+
 struct RowObjects {
     gfx::Text label;
     gfx::Text value;
     gfx::Image iconBack;
     gfx::Image icon;
     gfx::Tint iconTint;
-    uint32_t iconColor = noColor;
+    IconColors iconColors;
 
     bool createIcons(const gfx::Object &menu) {
         return iconBack.create(menu) && icon.create(menu) && iconTint.create(icon.object());
@@ -99,7 +107,7 @@ struct RowObjects {
         iconTint.release();
     }
 
-    void updateIcon(const Panel &panel, const Box &box, const Icon &look, uint32_t usualColor);
+    void updateIcon(const RowPainter &painter, const Box &box, const Icon &look);
     void updateHeading(const RowPainter &painter, int32_t index, const ViewRow &row) const;
     void update(const RowPainter &painter, int32_t index, const ViewRow &row);
 
@@ -119,8 +127,10 @@ void showIcon(gfx::Image &image, uint32_t texture, const Box &box) {
     image.place(box);
 }
 
-/* An icon keeps the color that its item gives it. */
-void RowObjects::updateIcon(const Panel &panel, const Box &box, const Icon &look, uint32_t usualColor) {
+/* An icon keeps the color that its item gives it. On the bar of the selected row, others look as if they were cut out
+ * of one color: black lines would not show in a dark one. */
+void RowObjects::updateIcon(const RowPainter &painter, const Box &box, const Icon &look) {
+    const Panel &panel = painter.panel();
     const float size = panel.content * 42.75F;
     const Box place = {
         .x = box.x + (panel.scale * 36.7F) - (size * 0.5F),
@@ -130,10 +140,16 @@ void RowObjects::updateIcon(const Panel &panel, const Box &box, const Icon &look
     };
     showIcon(iconBack, look.back, place);
     showIcon(icon, look.texture, place);
-    const uint32_t color = look.color != 0 ? look.color : usualColor;
-    if (iconColor != color) {
-        iconColor = color;
-        iconTint.set(color);
+    IconColors colors = {.white = look.color};
+    if (look.color == 0) {
+        colors = {
+            .white = painter.colors().icon,
+            .black = painter.isSelected() ? painter.look().selection.background.from : 0,
+        };
+    }
+    if (iconColors != colors) {
+        iconColors = colors;
+        iconTint.set(colors.white, colors.black);
     }
 }
 
@@ -274,7 +290,7 @@ void RowObjects::update(const RowPainter &painter, int32_t index, const ViewRow 
     const int32_t size = fontSize(panel, style);
     const float before = row.isPart ? partIndent : 0.0F;
     const float indent = panel.scale * (before + (row.isIndented ? labelAfterIcon : paddingLeft));
-    updateIcon(panel, box.moved(panel.scale * before, 0.0F), row.icon, painter.colors().icon);
+    updateIcon(painter, box.moved(panel.scale * before, 0.0F), row.icon);
 
     Box text = textLine(box, size);
     text.x += indent;

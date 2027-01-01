@@ -646,6 +646,12 @@ void closePage();
  * Does nothing while the menu is on other pages. */
 void closePage(const Page &page);
 
+/* Closes the menu, for a row after which the player needs the whole controller. */
+void closeMenu();
+
+/* The buttons that open the menu when all of them are held. */
+uint32_t openMenuButtons();
+
 /* The row under the cursor, for a page that shows in the world what its rows stand for. nullptr while the menu is
  * closed. */
 const Item *selectedItem();

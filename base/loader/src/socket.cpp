@@ -68,6 +68,23 @@ Socket acceptFrom(Socket &listener) {
     return {};
 }
 
+Socket connectTo(uint16_t port) {
+    sockaddr_in address = {};
+    address.sin_family = AF_INET;
+    address.sin_port = htons(port);
+    address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    Socket connection(socket(AF_INET, SOCK_STREAM, 0));
+#ifdef SO_NOSIGPIPE
+    const int on = 1;
+    if (connection) {
+        setsockopt(connection.file(), SOL_SOCKET, SO_NOSIGPIPE, &on, sizeof on);
+    }
+#endif
+    const bool isOpen =
+        connection && connect(connection.file(), reinterpret_cast<const sockaddr *>(&address), sizeof address) == 0;
+    return isOpen ? std::move(connection) : Socket();
+}
+
 uint16_t portOf(const Socket &listener) {
     sockaddr_in address = {};
     socklen_t size = sizeof address;

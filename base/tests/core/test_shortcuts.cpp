@@ -224,10 +224,10 @@ TEST(l3GoesFromQuickAccessToTheOwnPlace) {
     goToFirstPage();
 
     CHECK(test::choose("Quick access"));
-    CHECK(test::select("gone (gone)"));
+    CHECK(test::select("Gone (not there now)"));
     test::press(buttons::l3);
     test::frame();
-    CHECK(test::shows("The menu no longer has this row"));
+    CHECK(test::shows("This row is not there now"));
     CHECK(test::shows(">Quick access<"));
 }
 
@@ -241,10 +241,10 @@ TEST(aRowComesOffQuickAccessInTheSamePlace) {
     CHECK_EQUAL(quickAccessPaths().size(), 2);
     CHECK(!test::select("Flag"));
 
-    CHECK(test::select("gone (gone)"));
+    CHECK(test::select("Gone (not there now)"));
     test::press(buttons::triangle);
     CHECK_EQUAL(quickAccessPaths().size(), 1);
-    CHECK(!test::select("gone (gone)"));
+    CHECK(!test::select("Gone (not there now)"));
 }
 
 /* The rows of a garage come when it opens, so one that is missing at the start may still be there. */

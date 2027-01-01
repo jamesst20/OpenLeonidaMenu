@@ -27,6 +27,8 @@ class RowPainter {
     [[nodiscard]] const Look &look() const { return look_; }
     [[nodiscard]] const RowLook &colors() const { return *colors_; }
 
+    [[nodiscard]] bool isSelected() const { return colors_ == &look_.selectedRow; }
+
     /* For what is drawn from now on. */
     void useSelected(bool isSelected) { colors_ = isSelected ? &look_.selectedRow : &look_.row; }
 

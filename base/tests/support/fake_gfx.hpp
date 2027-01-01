@@ -56,6 +56,15 @@ struct FakeObject {
 };
 
 /* A round shape in one color. */
+/* What becomes of one part of a color. */
+struct FakeTint {
+    double factor = 1.0;
+    double offset = 0.0; /* 0 to 255 */
+
+    [[nodiscard]] double white() const { return factor + black(); }
+    [[nodiscard]] double black() const { return offset / 255.0; }
+};
+
 struct FakeRound {
     uint32_t color;
     double x;
@@ -85,7 +94,7 @@ struct FakeGfxState {
     std::vector<FakeRound> rounds; /* also in the last render */
     bool hasButtonIcons = true;
     std::vector<int32_t> buttonIcons; /* each time one gets a picture */
-    double tint[3] = {};              /* the last color something was multiplied with */
+    FakeTint tint[3] = {};            /* the last one that something got, for red, green and blue */
     std::string url;                  /* the last one requested */
     std::string text;                 /* all htmlText set by the last render */
 };

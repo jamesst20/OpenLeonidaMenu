@@ -24,6 +24,7 @@ In the console's list of processes, its name is the first 11 letters and digits 
 | Step | File | |
 |---|---|---|
 | Take turns | `loader_lock.cpp` | One loader works at a time. If there is one with a menu in the game, it is asked to make room: see [below](#sending-another-build). |
+| Start the companion | `companion.cpp` | Only for a menu with [a second program](api/companion.md), when the player had it on the last time. The ELF loader of the console gets it, as it got this one. |
 | Wait for the game | `wait.cpp` | Up to five minutes for it to start, then a minute for its modules to load. If it closes before story mode, this starts again. |
 | Pick the offsets | `game.cpp`, `builds.cpp` | By the addresses of functions in the game's data, see [OFFSETS.md](OFFSETS.md). The version in the game's `param.json` is only used while there are none yet. |
 | Check them | `game.cpp`, `verify.cpp` | Every native has its uid at its address, and the controller import looks as expected. Only reads. |
@@ -31,7 +32,7 @@ In the console's list of processes, its name is the first 11 letters and digits 
 | Share memory | `shared_memory.cpp`, `alloc.cpp` | The loader creates it. The game's own thread opens it through a small stub that is removed again, close to the game's code, so a 5-byte jump of a `CodeHook` reaches it. |
 | Copy the core | `map.cpp` | Adjusts its addresses and fills in the `Host`: live offsets, images, settings. |
 | Place the hooks | `hooks.cpp`, `stub.cpp` | Reads every write back. If one fails, all are undone. |
-| Stay | `main.cpp`, `music_player.cpp`, `themes.cpp`, `languages.cpp`, `code_hooks.cpp` | Copies new log lines and saved settings to `/data/<id>/`, plays songs from `/data/<id>/music/`, reads the pictures of a theme and the texts of a language, and places the hooks that a menu asks for. |
+| Stay | `main.cpp`, `music_player.cpp`, `themes.cpp`, `languages.cpp`, `companion.cpp`, `code_hooks.cpp` | Copies new log lines and saved settings to `/data/<id>/`, plays songs from `/data/<id>/music/`, reads the pictures of a theme and the texts of a language, passes messages to and from the companion, and places the hooks that a menu asks for. |
 
 ## Notifications
 

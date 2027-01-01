@@ -277,14 +277,14 @@ TEST(anIconCanHaveAColor) {
     show(coloredPage);
     FakeMovie hud = makeHud();
     hud.render(ready + 1);
-    CHECK_EQUAL(fakeGfx.tint[0], 1.0);
-    CHECK_EQUAL(fakeGfx.tint[1], 0.0);
-    CHECK_EQUAL(fakeGfx.tint[2], 0.2);
+    CHECK_EQUAL(fakeGfx.tint[0].white(), 1.0);
+    CHECK_EQUAL(fakeGfx.tint[1].white(), 0.0);
+    CHECK_EQUAL(fakeGfx.tint[2].white(), 0.2);
 
     show(plainPage);
     hud.render(1);
-    CHECK_EQUAL(fakeGfx.tint[1], 1.0);
-    CHECK_EQUAL(fakeGfx.tint[2], 1.0);
+    CHECK_EQUAL(fakeGfx.tint[1].white(), 1.0);
+    CHECK_EQUAL(fakeGfx.tint[2].white(), 1.0);
 }
 
 TEST(anIconCanHaveAnotherBehindIt) {
@@ -551,8 +551,12 @@ TEST(iconsWithoutAColorGetTheOneOfTheTheme) {
     config.theme.colors[static_cast<int32_t>(ColoredPart::SelectedText)] = 0x0000FF;
     show(page);
     hud.render(ready + 1);
-    CHECK_EQUAL(fakeGfx.tint[2], 1.0); /* on the bar of the selected row */
-    CHECK_EQUAL(fakeGfx.tint[1], 0.0);
+    config.theme.colors[static_cast<int32_t>(ColoredPart::SelectionLeft)] = 0xFF0000;
+    hud.render(1);
+    CHECK_EQUAL(fakeGfx.tint[2].white(), 1.0); /* on the bar of the selected row */
+    CHECK_EQUAL(fakeGfx.tint[1].white(), 0.0);
+    CHECK_EQUAL(fakeGfx.tint[0].black(), 1.0); /* its lines have the color of the bar */
+    CHECK_EQUAL(fakeGfx.tint[2].black(), 0.0);
 }
 
 TEST(eitherAllRowsLeaveRoomForAnIconOrNoneHasOne) {
@@ -797,6 +801,21 @@ TEST(servesOnlyItsOwnImages) {
     CHECK(requestImage(headerUrl(1).text()));
     CHECK_EQUAL(pixelAt(0, 1), 0x070809);
     CHECK_EQUAL(pixelAt(1, 1), 0x0A0B0C);
+}
+
+TEST(drawsTheGearItself) {
+    test::startWithoutHud();
+    test::put(addresses::gfxCreateImage, fakeCreateImage);
+    CHECK(requestImage(iconUrl(icons::gear).text()));
+    CHECK_EQUAL(shownTexture.width, 64U);
+    const auto opacityAt = [](uint32_t x, uint32_t y) { return pixels[(((y * 64) + x) * 4) + 3]; };
+    CHECK_EQUAL(opacityAt(0, 0), 0);
+    CHECK_EQUAL(opacityAt(32, 32), 0); /* the hole */
+    CHECK_EQUAL(opacityAt(32, 10), 255);
+    CHECK_EQUAL(pixelAt(32, 10), 0xFFFFFFU); /* a tooth */
+    CHECK_EQUAL(opacityAt(32, 6), 255);
+    CHECK_EQUAL(pixelAt(32, 6), 0U); /* its edge */
+    CHECK_EQUAL(pixelAt(20, 32), 0xFFFFFFU);
 }
 
 TEST(servesThePicturesOfATheme) {

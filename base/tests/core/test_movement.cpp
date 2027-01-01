@@ -445,7 +445,7 @@ TEST(aMovementNeedsNoMoreCalls) {
     shortFrame(test::openCombo);
     shortFrames(enough);
     shortFrame(buttons::padDown);
-    shortFrame(); /* the hints have their pictures by now */
+    shortFrames(2); /* the hints have their pictures by now, and the icons their colors */
     CHECK(shownMovement().bar < 1.0F);
     const int32_t moving = fakeGfx.calls;
     shortFrames(enough);

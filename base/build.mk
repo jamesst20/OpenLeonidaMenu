@@ -199,6 +199,22 @@ $(BUILD)/core.sym: $(BUILD)/core.elf
 
 image: $(BUILD)/core.img
 
+# --- The companion -------------------------------------------------------------------------------
+# Another program that a menu brings along: base/docs/api/companion.md. In menu/config.mk, COMPANION_RULES names a file with
+# the rule that builds $(COMPANION).
+
+COMPANION := $(BUILD)/companion/companion.elf
+
+ifneq ($(COMPANION_RULES),)
+include $(COMPANION_RULES)
+COMPANION_FILE := $(GENERATED)/companion.bin
+
+$(COMPANION_FILE): $(COMPANION) base/tools/pack_companion.py
+	@mkdir -p $(dir $@)
+	$(call say,PACK  $<)
+	$(Q)$(PY) base/tools/pack_companion.py $< $@
+endif
+
 # --- The payload ---------------------------------------------------------------------------------
 
 $(GENERATED)/core_image.hpp: $(BUILD)/core.img $(BUILD)/core.sym base/tools/embed_core.py
@@ -208,20 +224,21 @@ $(GENERATED)/ui_images.hpp: $(THEMES_SRC) base/tools/embed_images.py
 	$(call say,GEN   images)
 	$(Q)$(PY) base/tools/embed_images.py $(THEME_PICTURES) --out $@
 
-PAYLOAD_PARTS := $(GENERATED_HDR) $(GENERATED)/core_image.hpp $(GENERATED)/ui_images.hpp $(LANGUAGES_HDR)
+PAYLOAD_PARTS := $(GENERATED_HDR) $(GENERATED)/core_image.hpp $(GENERATED)/ui_images.hpp $(LANGUAGES_HDR) \
+                 $(COMPANION_FILE)
+LOADER_MAKE    = $(MAKE) --no-print-directory -f base/loader/Makefile GENERATED=$(GENERATED) COMPANION=$(COMPANION_FILE)
 
 payload: $(PAYLOAD_PARTS)
-	+@$(MAKE) --no-print-directory -f base/loader/Makefile OUT=$(PAYLOAD) GENERATED=$(GENERATED)
+	+@$(LOADER_MAKE) OUT=$(PAYLOAD)
 
 debug: payload
 
 release: $(PAYLOAD_PARTS)
 	@mkdir -p $(BUILD)/release
-	+@$(MAKE) --no-print-directory -f base/loader/Makefile OUT=$(RELEASE_FILE) GENERATED=$(GENERATED) RELEASE=1
+	+@$(LOADER_MAKE) OUT=$(RELEASE_FILE) RELEASE=1
 
 deploy: payload
-	+@$(MAKE) --no-print-directory -f base/loader/Makefile deploy OUT=$(PAYLOAD) \
-	    GENERATED=$(GENERATED)
+	+@$(LOADER_MAKE) deploy OUT=$(PAYLOAD)
 
 # --- Tests ---------------------------------------------------------------------------------------
 # They run on the computer, against a fake game (base/tests/support). mem.cpp would clash with the C
@@ -257,7 +274,8 @@ $(eval $(call TEST_BINARY,loader,$(addprefix base/loader/src/,verify.cpp stub.cp
     station_list.cpp record_picture.cpp jpeg_reader.cpp code_hooks.cpp page_tables.cpp \
     shared_memory.cpp http_message.cpp socket.cpp http_server.cpp menu_api.cpp external_input.cpp \
     block_decoder.cpp picture.cpp loader_lock.cpp files.cpp inflate.cpp png_reader.cpp picture_fit.cpp \
-    toml.cpp theme_text.cpp theme_folder.cpp themes.cpp language_text.cpp languages.cpp update.cpp) \
+    toml.cpp theme_text.cpp theme_folder.cpp themes.cpp language_text.cpp languages.cpp update.cpp \
+    companion.cpp) \
     $(addprefix base/core/src/,text.cpp translation.cpp) base/tests/support/main.cpp \
     $(wildcard base/tests/loader/*.cpp),-Ibase/loader/include -isystem base/third_party))
 $(BUILD)/tests/objects/loader/base/tests/loader/test_themes.o: $(THEMES_SRC)

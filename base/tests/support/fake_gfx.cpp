@@ -128,13 +128,15 @@ uint8_t setMember(void *context, uint64_t object, const char *member, gfx::Value
     if (type == numberType) {
         fakeGfx.objects[object].numbers[member] = readData<double>(value);
     }
-    if (name == "redMultiplier") {
-        fakeGfx.tint[0] = readData<double>(value);
-    } else if (name == "greenMultiplier") {
-        fakeGfx.tint[1] = readData<double>(value);
-    } else if (name == "blueMultiplier") {
-        fakeGfx.tint[2] = readData<double>(value);
-    } else if (name == "url") {
+    constexpr const char *parts[] = {"red", "green", "blue"};
+    for (int32_t i = 0; i < 3; i++) {
+        if (name == std::string(parts[i]) + "Multiplier") {
+            fakeGfx.tint[i].factor = readData<double>(value);
+        } else if (name == std::string(parts[i]) + "Offset") {
+            fakeGfx.tint[i].offset = readData<double>(value);
+        }
+    }
+    if (name == "url") {
         fakeGfx.url = readData<const char *>(value);
     } else if (name == "htmlText") {
         fakeGfx.objects[object].html = readData<const char *>(value);

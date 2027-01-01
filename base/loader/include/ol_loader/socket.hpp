@@ -41,6 +41,9 @@ Socket listenOn(uint16_t port);
 /* The next program that connects, or an empty socket. Closes a listener that broke, such as in rest mode. */
 Socket acceptFrom(Socket &listener);
 
+/* To a program on this console, or an empty socket when none listens there. It still waits. */
+Socket connectTo(uint16_t port);
+
 /* 0 for an empty socket. */
 uint16_t portOf(const Socket &listener);
 

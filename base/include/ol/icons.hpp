@@ -48,6 +48,7 @@ inline constexpr uint32_t cards = 0x9ada7cc9;
 inline constexpr uint32_t cctv = 0xc3f44390;
 inline constexpr uint32_t cctvOff = 0xad5bdf4f;
 inline constexpr uint32_t chest = 0xb1cf5b6c;
+inline constexpr uint32_t gear = named("menu_gear"); /* the menu draws it */
 inline constexpr uint32_t dumbbell = 0x656468a7;
 inline constexpr uint32_t golf = 0xde3f6b57;
 inline constexpr uint32_t hanger = 0x0985827f;

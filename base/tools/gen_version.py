@@ -66,6 +66,8 @@ def main() -> None:
         f'inline constexpr char music[] = "/data/{args.id}/music";\n'
         f'inline constexpr char themes[] = "/data/{args.id}/themes";\n'
         f'inline constexpr char languages[] = "/data/{args.id}/languages";\n\n'
+        "/* It is there while the companion of the menu is to be started with it. */\n"
+        f'inline constexpr char companion[] = "/data/{args.id}/companion";\n\n'
         "} // namespace ol::files\n"
     )
 

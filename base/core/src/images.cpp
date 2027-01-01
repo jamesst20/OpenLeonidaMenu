@@ -1,9 +1,11 @@
 #include "core/images.hpp"
 #include "core/image_abi.hpp"
 
+#include "core/gear.hpp"
 #include "core/host.hpp"
 #include "core/own_pictures.hpp"
 #include "core/themes.hpp"
+#include "ol/icons.hpp"
 #include "ol/log.hpp"
 #include "ol/text.hpp"
 
@@ -35,12 +37,14 @@ void releaseImage(void *image) {
 void write(const Picture &picture, uint8_t *data, uint64_t pitch) {
     constexpr uint64_t colorSize = 3;
     const bool hasPalette = picture.format == Picture::Format::Palette;
+    const bool isSeeThrough = picture.format == Picture::Format::Rgba;
+    const uint64_t size = hasPalette ? 1 : colorSize + (isSeeThrough ? 1 : 0);
     const uint8_t *next = picture.data + (hasPalette ? Picture::colors * colorSize : 0);
     for (int32_t y = 0; y < picture.height; y++) {
         uint8_t *pixel = data + (static_cast<uint64_t>(y) * pitch);
-        for (int32_t x = 0; x < picture.width; x++, pixel += 4, next += hasPalette ? 1 : colorSize) {
+        for (int32_t x = 0; x < picture.width; x++, pixel += 4, next += size) {
             __builtin_memcpy(pixel, hasPalette ? picture.data + (*next * colorSize) : next, colorSize);
-            pixel[3] = 255;
+            pixel[3] = isSeeThrough ? next[3] : 255;
         }
     }
 }
@@ -95,6 +99,10 @@ void *newImage(const Picture &picture) {
     return image;
 }
 
+NumberedUrl::NumberedUrl(const char *whole) {
+    TextWriter(text_).append(whole);
+}
+
 NumberedUrl::NumberedUrl(const char *start, int32_t number) {
     TextWriter(text_).append(start, number);
 }
@@ -105,6 +113,9 @@ NumberedUrl accentUrl(int32_t accent) {
 
 /* The dictionary of the game's map icons, and in it a texture as a signed 32-bit number. */
 NumberedUrl iconUrl(uint32_t icon) {
+    if (icon == icons::gear) {
+        return NumberedUrl(urls::gear);
+    }
     return {"img://7862371198674901435/", static_cast<int32_t>(icon)};
 }
 
@@ -120,6 +131,9 @@ void *createImage(const void *creator, const void *args, const void *url) {
     const auto *text = reinterpret_cast<const char *>(string + values::stringText.get());
     if (sameText(text, urls::blur)) {
         return blurredScene(creator, args);
+    }
+    if (sameText(text, urls::gear)) {
+        return newImage(gearPicture());
     }
     const Picture header = headerAt(text);
     const Picture picture = isUsable(header) ? header : ownPictureAt(text);

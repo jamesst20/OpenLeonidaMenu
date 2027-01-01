@@ -96,6 +96,7 @@ The engine asks for an image by a URL, and the image hook answers the menu's own
 | URL | Image |
 |---|---|
 | `img://0/1869375491` | the blurred scene |
+| `img://0/1869375492` | `icons::gear`, which `gear.cpp` draws |
 | `img://0/1870000001` to `...016` | the headers of the built-in themes, from `menu/themes/` |
 | `img://0/1870000018` and higher | the header of a [theme of the player](THEMES.md), with a new number each time |
 | `img://<name>/<number>` | the picture of a [station of the player](MUSIC.md), whose name starts with `4F4C5354` in hexadecimal |

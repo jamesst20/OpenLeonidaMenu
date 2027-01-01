@@ -9,6 +9,7 @@
 #include "core/wheel_rows.hpp"
 #include "core/wheel_view.hpp"
 #include "ol/angle.hpp"
+#include "ol/feedback.hpp"
 #include "ol/game.hpp"
 
 namespace ol {
@@ -358,18 +359,35 @@ constexpr Setting settings[] = {
 };
 static_assert(wheelPageCount == 5, "every page is saved");
 
-/* The menu goes first when both have the same buttons. */
 int32_t choiceBefore;
+uint32_t takenCombos[8]; /* by others, or 0 */
 
-void avoidOpenCombo(uint32_t openCombo) {
+/* The menu goes first when both have the same buttons. Those of others are only skipped while the player chooses. */
+bool isTaken(uint32_t openCombo, bool isByPlayer) {
+    bool isOfOthers = false;
+    for (const uint32_t each : takenCombos) {
+        isOfOthers = isOfOthers || each == combo();
+    }
+    return combo() == openCombo || (isByPlayer && isOfOthers);
+}
+
+void avoidTakenCombos(uint32_t openCombo) {
     const int32_t size = count(wheelButtons);
     const bool isByPlayer = buttonChoice != choiceBefore;
-    if (combo() == openCombo) {
-        const bool goesBack = isByPlayer && buttonChoice == wrap(choiceBefore - 1, size);
-        buttonChoice = wrap(buttonChoice + (goesBack ? -1 : 1), size);
-        if (!isByPlayer) {
-            showNotice({"The quick wheel is on {1} now", MenuText{buttonNames[buttonChoice]}});
-        }
+    const int32_t step = isByPlayer && buttonChoice == wrap(choiceBefore - 1, size) ? -1 : 1;
+    bool isMoved = false;
+    for (int32_t i = 1; i < size && isTaken(openCombo, isByPlayer); i++) {
+        buttonChoice = wrap(buttonChoice + step, size);
+        isMoved = true;
+    }
+    if (isMoved && !isByPlayer) {
+        showNotice({"The quick wheel is on {1} now", MenuText{buttonNames[buttonChoice]}});
+    }
+    if (isTaken(openCombo, isByPlayer)) {
+        buttonChoice = choiceBefore;
+    }
+    if (isByPlayer && buttonChoice == choiceBefore) {
+        showProblem("The other buttons are already in use.");
     }
     choiceBefore = buttonChoice;
 }
@@ -425,9 +443,21 @@ bool isQuickWheelOpen() {
     return mode() == WheelMode::Open;
 }
 
+uint32_t quickWheelButtons() {
+    return isUsed ? combo() : 0;
+}
+
+void keepOffQuickWheel(List<const uint32_t> taken) {
+    int32_t used = 0;
+    for (uint32_t &each : takenCombos) {
+        each = used < taken.size() ? taken[used++] : 0;
+    }
+}
+
 void resetWheel() {
     isUsed = isInMenu(quickWheelFeature);
     choiceBefore = buttonChoice;
+    keepOffQuickWheel({});
     shownPage = 0;
     canOpen = false;
     withheld = 0;
@@ -442,7 +472,7 @@ WheelFrame updateWheel(const Input &controller, const WheelConditions &condition
     if (!isUsed) {
         return frame;
     }
-    avoidOpenCombo(conditions.openCombo);
+    avoidTakenCombos(conditions.openCombo);
     const bool isHotkey =
         conditions.hotkeyHold != 0 && (controller.held & conditions.hotkeyHold) == conditions.hotkeyHold;
     const bool opensMenu = !isHotkey && isCompleted(controller, conditions.openCombo);

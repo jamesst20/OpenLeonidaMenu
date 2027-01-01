@@ -2,6 +2,7 @@
 
 #include "core/api_box.hpp"
 #include "core/code_hook_box.hpp"
+#include "core/companion_box.hpp"
 #include "core/external_pad.hpp"
 #include "core/language_box.hpp"
 #include "core/music_box.hpp"
@@ -60,6 +61,7 @@ struct SharedBlock {
     ExternalPadBox externalPad;
     UpdateBox update;
     LanguageBox languages;
+    CompanionBox companion;
 #if OL_TRACE >= 1
     TraceBox trace; /* only in a build with TRACE, and the last one, so that all others are where they always are */
 #endif

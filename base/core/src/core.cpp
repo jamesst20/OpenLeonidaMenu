@@ -404,12 +404,13 @@ bool updateNavigation(bool canShow) {
         if (events.located) {
             endReadNotice();
             if (!navigation.goToOrigin()) {
-                showNotice("The menu no longer has this row");
+                showNotice("This row is not there now");
             }
         }
+        const bool wasOpen = navigation.isOpen();
         followRequests(navigation);
         followColorRequest(navigation);
-        return events.closed;
+        return events.closed || (wasOpen && !navigation.isOpen());
     }
     const bool closed = navigation.isOpen();
     navigation.close();
@@ -575,6 +576,10 @@ uint32_t pacedFrames() {
 
 bool isMenuOpen() {
     return menuOpen.load();
+}
+
+uint32_t openMenuButtons() {
+    return openComboButtons();
 }
 
 const Item *selectedItem() {

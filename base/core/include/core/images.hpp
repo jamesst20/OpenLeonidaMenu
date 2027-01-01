@@ -10,12 +10,14 @@ namespace ol {
 namespace urls {
 
 inline constexpr char blur[] = "img://0/1869375491"; /* the blurred scene */
+inline constexpr char gear[] = "img://0/1869375492"; /* icons::gear */
 
 } // namespace urls
 
 /* A URL that ends with a number. */
 class NumberedUrl {
   public:
+    explicit NumberedUrl(const char *whole);
     NumberedUrl(const char *start, int32_t number);
 
     [[nodiscard]] const char *text() const { return text_; }
@@ -24,7 +26,7 @@ class NumberedUrl {
     char text_[48];
 };
 
-/* A texture from the game's own icons. */
+/* One of the game's own icons, or one that the menu draws. */
 NumberedUrl iconUrl(uint32_t icon);
 
 struct Picture;

@@ -8,6 +8,7 @@
 #include "ol/clothes.hpp"
 #include "ol/code_hook.hpp"
 #include "ol/color.hpp"
+#include "ol/companion.hpp"
 #include "ol/entity.hpp"
 #include "ol/events.hpp"
 #include "ol/explosion.hpp"

@@ -7,6 +7,7 @@
 
 #include <dirent.h>
 #include <sys/stat.h>
+#include <unistd.h>
 
 namespace ol::loader {
 
@@ -52,7 +53,9 @@ bool replaceFile(const std::string &path, std::string_view text) {
     if (!file) {
         return false;
     }
-    const bool isWritten = std::fwrite(text.data(), 1, text.size(), file.get()) == text.size();
+    /* Without fsync() the file may be empty after the console went down. */
+    const bool isWritten = std::fwrite(text.data(), 1, text.size(), file.get()) == text.size() &&
+                           std::fflush(file.get()) == 0 && fsync(fileno(file.get())) == 0;
     return std::fclose(file.release()) == 0 && isWritten && std::rename(next.c_str(), path.c_str()) == 0;
 }
 

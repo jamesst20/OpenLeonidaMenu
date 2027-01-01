@@ -195,12 +195,14 @@ class MaskedLayer : public Object {
     Shape mask_;
 };
 
-/* Lets the colors of everything in an object be multiplied. */
+/* Changes the colors of everything in an object. */
 class Tint {
   public:
     bool create(const Object &object);
-    void set(double red, double green, double blue) const;
-    void set(uint32_t color) const;
+    void set(double red, double green, double blue) const; /* to multiply with */
+
+    /* The color for what is white and the one for what is black. All others get one between them. */
+    void set(uint32_t white, uint32_t black = 0) const;
 
     /* From now on, it is for another object. The one before keeps its colors. */
     void moveTo(const Object &object);

@@ -629,6 +629,20 @@ TEST(aFeatureClosesThePageItIsOn) {
     CHECK(test::shows(">Main Page<"));
 }
 
+TEST(aFeatureClosesTheMenu) {
+    test::start();
+    test::openMenu();
+    CHECK(test::choose("Inner"));
+    test::onFrame = closeMenu;
+    test::frame();
+    test::onFrame = nullptr;
+    test::frame();
+    CHECK(!isMenuOpen());
+    test::openMenu();
+    test::frames(2);
+    CHECK(isMenuOpen());
+}
+
 TEST(aFeatureClosesAPageFromTheOnesBelowIt) {
     test::start();
     test::openMenu();
