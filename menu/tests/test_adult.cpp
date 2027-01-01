@@ -351,4 +351,161 @@ TEST(allowPartialNudityLetsTakeOffBottomsInWardrobe) {
     CHECK(wardrobe.worn() == (std::vector<uint32_t>{1, 3}));
 }
 
+namespace {
+
+constexpr uint64_t luciaModel = 0x6b13b6b43f959856;
+constexpr size_t pedArchetypeField = 0x20;
+constexpr size_t archetypeModelField = 0x60;
+constexpr size_t speciesField = 0x68;
+constexpr uint32_t humanSpecies = 0xf6a70676;
+
+alignas(8) uint8_t luciaArchetype[0x80];
+
+void playAsLucia() {
+    std::memcpy(luciaArchetype + archetypeModelField, &luciaModel, sizeof luciaModel);
+    std::memcpy(luciaArchetype + speciesField, &humanSpecies, sizeof humanSpecies);
+    const void *const type = luciaArchetype;
+    std::memcpy(fake::playerObject + pedArchetypeField, &type, sizeof type);
+    test::put(values::entityArchetype, pedArchetypeField);
+    test::put(values::archetypeModel, archetypeModelField);
+    test::put(values::archetypeSpecies, speciesField);
+}
+
+CodeHookBox::Request *hookAt(uint64_t place) {
+    for (CodeHookBox::Request &request : test::game.host.shared->codeHooks.requests) {
+        if (request.state != CodeHookBox::State::Free && request.place == place) {
+            return &request;
+        }
+    }
+    return nullptr;
+}
+
+} // namespace
+
+TEST(persistsClothesAcrossReload) {
+    std::string saved;
+    {
+        test::start();
+        Health::use();
+        Health::result = 100;
+        playAsLucia();
+        test::FakeWardrobe wardrobe;
+        wardrobe.sell(10, ClothesSlot::TShirts, test::FakeWardrobe::women);
+        wardrobe.sell(20, ClothesSlot::Trousers, test::FakeWardrobe::women);
+        wardrobe.wear({10, 20});
+        test::putRest(needs<Clothes::needs>);
+        openPlayerAdult();
+        CHECK(rows::choose("Naked"));
+        test::frames(5);
+        CHECK(wardrobe.worn().empty());
+        test::press(test::openCombo);
+        saved = test::game.saved;
+    }
+
+    test::start(saved.c_str());
+    Health::use();
+    Health::result = 100;
+    playAsLucia();
+    test::FakeWardrobe wardrobe;
+    wardrobe.sell(10, ClothesSlot::TShirts, test::FakeWardrobe::women);
+    wardrobe.sell(20, ClothesSlot::Trousers, test::FakeWardrobe::women);
+    wardrobe.wear({});
+    test::putRest(needs<Clothes::needs>);
+    openPlayerAdult();
+    CHECK(rows::choose("Put clothes back"));
+    test::frames(5);
+    CHECK(wardrobe.worn() == (std::vector<uint32_t>{10, 20}));
+}
+
+TEST(applyOutfitHookBlocksRedressOfStrippedOutfit) {
+    test::start();
+    Health::use();
+    Health::result = 100;
+    playAsLucia();
+    test::FakeWardrobe wardrobe;
+    wardrobe.sell(10, ClothesSlot::TShirts, test::FakeWardrobe::women);
+    wardrobe.sell(20, ClothesSlot::Trousers, test::FakeWardrobe::women);
+    wardrobe.sell(99, ClothesSlot::Dresses, test::FakeWardrobe::women);
+    wardrobe.setOutfitOf(luciaModel, {10, 20});
+    constexpr uint64_t missionModel = 0x123456789abcdef0;
+    wardrobe.setOutfitOf(missionModel, {99});
+    wardrobe.wear({10, 20});
+    uint8_t dummyApply[8] = {};
+    test::put(menu::addresses::applyOutfit, dummyApply);
+    test::putRest(needs<Clothes::needs, outfitNeeds>);
+
+    const Outfit scriptOutfit = Outfit::startLoading(luciaModel, 0);
+    const Outfit missionOutfit = Outfit::startLoading(missionModel, 0);
+    openPlayerAdult();
+    CHECK(rows::choose("Naked"));
+    test::frames(5);
+
+    const CodeHookBox::Request *const hook = hookAt(reinterpret_cast<uint64_t>(dummyApply));
+    CHECK(hook != nullptr);
+    auto *const routine = reinterpret_cast<CodeHook::Routine *>(hook->routine);
+
+    /* A loaded outfit containing the stripped garments is blocked via Next::Return with rax = 0. */
+    Registers regs = {};
+    regs.rdi = reinterpret_cast<uint64_t>(fake::playerObject);
+    regs.rsi = scriptOutfit.id;
+    regs.rdx = scriptOutfit.variant;
+    regs.rax = 1;
+    CHECK(routine(regs) == CodeHook::Next::Return);
+    CHECK_EQUAL(regs.rax, 0U);
+
+    /* A genuinely different outfit (e.g. mission or wardrobe) goes through. */
+    regs.rsi = missionOutfit.id;
+    regs.rdx = missionOutfit.variant;
+    regs.rax = 1;
+    CHECK(routine(regs) == CodeHook::Next::GoOn);
+}
+
+TEST(refillsSavedCharacterOutfitSlotWhenEmptied) {
+    struct Slot {
+        uint32_t name;
+        uint32_t handle;
+        uint32_t pad[2];
+    };
+    struct Record {
+        uint32_t id;
+        uint32_t pad0[3];
+        uintptr_t slots;
+        uint16_t slotCount;
+        uint16_t pad1[3];
+        uint32_t current;
+        uint8_t rest[0x948 - 0x24];
+    };
+    static_assert(sizeof(Record) == 0x948, "record layout");
+    struct CharacterOutfits {
+        uintptr_t records;
+        uint16_t count;
+    };
+
+    test::start();
+    Health::use();
+    Health::result = 100;
+    playAsLucia();
+    test::FakeWardrobe wardrobe;
+    wardrobe.sell(10, ClothesSlot::TShirts, test::FakeWardrobe::women);
+    wardrobe.sell(20, ClothesSlot::Trousers, test::FakeWardrobe::women);
+    wardrobe.wear({10, 20});
+
+    /* Create an empty draft representing Lucia's saved current outfit slot. */
+    const uint32_t slotHandle = natives::outfitDraftCreate.call<uint32_t>(0, 0);
+    Slot slots[1] = {{.name = 0x9d26590d, .handle = slotHandle}};
+    Record records[1] = {
+        {.id = 0xd058819f, .slots = reinterpret_cast<uintptr_t>(slots), .slotCount = 1, .current = 0x9d26590d}};
+    CharacterOutfits table = {.records = reinterpret_cast<uintptr_t>(records), .count = 1};
+    test::put(menu::addresses::characterOutfits, &table);
+    test::putRest(needs<Clothes::needs>);
+
+    openPlayerAdult();
+    CHECK(rows::choose("Naked"));
+    test::frames(40);
+
+    const uintptr_t draftAt = addresses::outfitDrafts.get() + (uintptr_t{slotHandle & 0xffffU} * 0x80U);
+    CHECK_EQUAL(memory::read<uint32_t>(draftAt + 0x4c), 2U);
+    natives::outfitDraftFree.call(slotHandle);
+}
+
 } // namespace
