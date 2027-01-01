@@ -2913,7 +2913,12 @@ name = "English"
 "It stays in your save" = "It stays in your save"
 "Learn this safe's code" = "Learn this safe's code"
 "Shows the code of the safe within {1} m, and keeps it in your save" = "Shows the code of the safe within {1} m, and keeps it in your save"
+"Learn this keypad's code" = "Learn this keypad's code"
+"Shows the code of the keypad within {1} m, and keeps it in your save if the game can" = "Shows the code of the keypad within {1} m, and keeps it in your save if the game can"
 "Learn all safe codes" = "Learn all safe codes"
+"Jason and Lucia know them from then on, and those of most keypads. It stays in your save" = "Jason and Lucia know them from then on, and those of most keypads. It stays in your save"
+"Always know all codes" = "Always know all codes"
+"Jason and Lucia know all codes; story keypads show theirs when near. Stays in your save" = "Jason and Lucia know all codes; story keypads show theirs when near. Stays in your save"
 
 # Main Menu > Objects & effects
 "Add objects" = "Add objects"
@@ -4560,6 +4565,7 @@ name = "English"
 
 # In menu/pages/world/locks.cpp
 "Learn all safe codes?" = "Learn all safe codes?"
+"You cannot learn the codes now." = "You cannot learn the codes now."
 "You know all safe codes now." = "You know all safe codes now."
 "There is no safe code left to learn." = "There is no safe code left to learn."
 
@@ -4571,12 +4577,14 @@ name = "English"
 
 # In menu/pages/world/this_safe.cpp
 "The code is {1}." = "The code is {1}."
-"There is no safe near you." = "There is no safe near you."
+"Type it in yourself." = "Type it in yourself."
 "This one belongs to a mission." = "This one belongs to a mission."
 "This one has no code." = "This one has no code."
 "You know it already." = "You know it already."
 "You know it now." = "You know it now."
 "You cannot learn it now." = "You cannot learn it now."
+"There is no safe near you." = "There is no safe near you."
+"There is no keypad with a code near you." = "There is no keypad with a code near you."
 
 # In menu/pages/world/weather.cpp
 "The weather is changing. This takes a while." = "The weather is changing. This takes a while."
