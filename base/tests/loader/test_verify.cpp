@@ -94,7 +94,7 @@ TEST(findsAFreePlaceWhereverTheGameIs) {
         {{0x4b40000, 0x13308000}, {0x133c0000, 0x13400000}, {0x127a6c000, 0x127c0c000}}};
     CHECK(isInside(used, 0x4b40000) && isInside(used, 0x133fffff));
     CHECK(!isInside(used, 0x13308000) && !isInside({}, 0x4b40000));
-    CHECK(findFreeRegion(0x4b40000, size, [&](uint64_t at) { return isInside(used, at); }) == 0x16000000);
+    CHECK(findFreeRegion(0x4b40000, size, [&](uint64_t at) { return isInside(used, at); }) == 0x22000000);
     /* Here the game itself covers 0x10000000. */
     const auto low = findFreeRegion(0x6234000, size, nothing);
     CHECK(low.has_value());
@@ -123,6 +123,15 @@ TEST(noticesThatAnotherToolTookThePlace) {
     CHECK(isAnyUsed(used, 0x12387fff, 1) && !isAnyUsed({}, place, size));
 }
 
+TEST(leavesTheRoomBehindTheGameToOthers) {
+    constexpr size_t size = 0xac8000;
+    constexpr uint64_t base = 0x400000;
+    /* A program that runs mods, before it has mapped all of its pages from 0xfb30000 to 0x1abb4000. */
+    const std::array<MemoryRange, 2> used = {{{base, 0xf92c000}, {0xfb30000, 0x19974000}}};
+    const auto place = chooseRegion(base, size, used);
+    CHECK(place.has_value() && *place >= 0x1abb4000);
+}
+
 TEST(hasRoomForManyMenusInOneRunOfTheGame) {
     constexpr size_t size = 0xa00000;
     constexpr uint64_t base = 0x400000;
@@ -131,7 +140,7 @@ TEST(hasRoomForManyMenusInOneRunOfTheGame) {
     while (const auto place = findFreeRegion(base, size, isUsed)) {
         menus.push_back({*place, *place + size});
     }
-    CHECK(menus.size() == 55);
+    CHECK(menus.size() == 49);
 }
 
 TEST(takesTheUsualPlaceWhenTheMemoryIsNotKnown) {
@@ -140,6 +149,6 @@ TEST(takesTheUsualPlaceWhenTheMemoryIsNotKnown) {
     CHECK(chooseRegion(base, size, {}) == usualRegion);
     const std::array<MemoryRange, 1> withoutGame = {{{0x10000000, 0x20000000}}};
     CHECK(chooseRegion(base, size, withoutGame) == usualRegion);
-    const std::array<MemoryRange, 2> all = {{{base, 0xec80000}, {0x12000000, 0x12004000}}};
-    CHECK(chooseRegion(base, size, all) == 0x14000000);
+    const std::array<MemoryRange, 2> all = {{{base, 0xec80000}, {0x1e000000, 0x1e004000}}};
+    CHECK(chooseRegion(base, size, all) == 0x20000000);
 }

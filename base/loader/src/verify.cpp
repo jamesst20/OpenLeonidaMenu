@@ -69,6 +69,10 @@ JumpCode encodeJump(uint64_t from, uint64_t to) {
 
 namespace {
 constexpr uint64_t imageSpan = 0x10000000; /* more than any version needs */
+
+/* Left to other programs. One that runs mods maps the pages it needs from here bit by bit, and its mods also use those
+ * in between. */
+constexpr uint64_t behindImage = 0xc000000;
 } // namespace
 
 bool isInImage(uint64_t base, uint64_t address) {
@@ -91,7 +95,7 @@ std::optional<uint64_t> findFreeRegion(uint64_t base, size_t size, const std::fu
     constexpr uint64_t page = 0x4000;
     for (uint64_t start = usualRegion; start <= last; start += step) {
         const uint64_t end = start + size;
-        const bool overlaps = start < base + imageSpan && end > base;
+        const bool overlaps = start < base + imageSpan + behindImage && end > base;
         if (overlaps || !isReachable(base, end) || !isReachable(base + imageSpan, start) || !isReachable(end, base) ||
             !isReachable(start, base + imageSpan)) {
             continue;
