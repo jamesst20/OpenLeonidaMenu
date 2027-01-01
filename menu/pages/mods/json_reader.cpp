@@ -8,12 +8,16 @@ bool isSpace(char letter) {
     return letter == ' ' || letter == '\t' || letter == '\r' || letter == '\n';
 }
 
+bool isDigit(char letter) {
+    return letter >= '0' && letter <= '9';
+}
+
 /* The four digits behind \u, or -1. */
 int32_t codeAt(const char *digits) {
     int32_t code = 0;
     for (int32_t i = 0; i < 4; i++) {
         const char digit = digits[i];
-        const bool isNumber = digit >= '0' && digit <= '9';
+        const bool isNumber = isDigit(digit);
         const auto lower = static_cast<char>(static_cast<uint8_t>(digit) | 0x20U);
         if (!isNumber && (lower < 'a' || lower > 'f')) {
             return -1;
@@ -136,6 +140,23 @@ bool JsonReader::isTrue() {
     const bool isIt = next() == 't';
     skip();
     return isIt;
+}
+
+float JsonReader::number() {
+    const bool isNegative = next() == '-';
+    double value = 0.0;
+    double parts = 1.0; /* that the last digit is counted in */
+    bool isBehindPoint = false;
+    for (const char *at = at_ + (isNegative ? 1 : 0); isDigit(*at) || (*at == '.' && !isBehindPoint); at++) {
+        if (*at == '.') {
+            isBehindPoint = true;
+            continue;
+        }
+        value = (value * 10.0) + (*at - '0');
+        parts *= isBehindPoint ? 10.0 : 1.0;
+    }
+    skip();
+    return static_cast<float>((isNegative ? -value : value) / parts);
 }
 
 /* Returns the place behind it, or nullptr. */

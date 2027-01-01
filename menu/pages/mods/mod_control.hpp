@@ -18,15 +18,18 @@ class ModControl {
     void press(const char *page, const char *id);
     void switchTo(const char *page, const char *id, bool isOn);
 
+    /* The same for a mod that is no script: the value that the setting has now, or that it is pressed. */
+    void put(const ModSetting &setting);
+
     /* For a number that the mod only has a button for. */
     void setNumber(const char *page, const char *id, int32_t wanted);
 
     /* The number to show: the one that the player wants, until the mod has it. */
     [[nodiscard]] int32_t shownNumber(const ModSetting &setting) const;
 
-    /* Puts the switches to where the player has them. A mod does not always publish its settings again when one of them
-     * changes, and what it published just before is too old. */
-    void keepSwitches(ModSettings &settings);
+    /* Puts the settings to where the player has them. A script does not always publish them again when one of them
+     * changes, and what a mod published just before is too old. */
+    void keepChoices(ModSettings &settings);
 
     /* Call it in every frame, with what the mods publish now. Returns true when the rows may show something else now.
      */
@@ -36,15 +39,18 @@ class ModControl {
     struct Choice {
         char page[65] = {};
         char id[65] = {};
-        bool isOn = false;
+        float value = 0.0F;
+        bool isOfScript = true;
         uint64_t at = 0; /* microseconds */
     };
 
     [[nodiscard]] const StepTarget *targetOf(const char *page, const char *id) const;
+    void choose(const char *page, const char *id, float value, bool isOfScript);
+    void forgetRefused();
     void makeRoomForButton(ModSettings &settings);
 
     ModLink link_;
-    FixedList<Choice, 24> choices_; /* of switches, the last one at the end */
+    FixedList<Choice, 24> choices_; /* the last one at the end */
     bool hasNewChoice_ = false;
     StepTarget targets_[4]; /* for numbers that the player changes one right after the other */
 

@@ -38,13 +38,25 @@ void switchMod(const Item &item) {
     modControl.switchMod(item.context<Mod>());
 }
 
+void putSetting(const Item &item) {
+    modControl.put(item.context<ModSetting>());
+}
+
 void pressButton(const Item &item) {
     const auto &setting = item.context<ModSetting>();
+    if (!setting.isOfScript) {
+        modControl.put(setting);
+        return;
+    }
     modControl.press(setting.page, setting.id);
 }
 
 void switchSetting(const Item &item) {
     const auto &setting = item.context<ModSetting>();
+    if (!setting.isOfScript) {
+        modControl.put(setting);
+        return;
+    }
     modControl.switchTo(setting.page, setting.id, setting.isOn);
 }
 
@@ -93,6 +105,10 @@ void writeSwitch(TextWriter &out, const Item &item) {
 void writeSteps(TextWriter &out, const Item &item) {
     const ModSetting::Steps &steps = item.context<ModSetting>().steps;
     out.append(steps.shown, steps.unit);
+}
+
+void writeText(TextWriter &out, const Item &item) {
+    out.append(item.context<ModSetting>().about);
 }
 
 bool isWaitingForStart(const Item &item) {
@@ -175,6 +191,18 @@ void addSetting(RowMaker &rows, ModSetting &setting) {
                                .onConfirm(pressButton),
                            setting));
         break;
+    case ModSetting::Kind::Number:
+        rows.add(withAbout(Number(label, setting.number, setting.range).with(&setting).onChange(putSetting), setting));
+        break;
+    case ModSetting::Kind::Choice:
+        if (setting.names) {
+            const Names names = Names::asTheyAre(setting.names);
+            rows.add(withAbout(Choice(label, setting.chosen, names).with(&setting).onChange(putSetting), setting));
+        }
+        break;
+    case ModSetting::Kind::Text:
+        rows.add(Info(label, nothing).with(&setting).shows(writeText));
+        break;
     case ModSetting::Kind::Button:
         rows.add(withAbout(Action(label, pressButton).with(&setting), setting));
         if (setting.buttons != 0) {
@@ -188,12 +216,17 @@ void addSetting(RowMaker &rows, ModSetting &setting) {
 /* Does nothing, but a page with it counts as one whose rows change, so none can be added elsewhere. */
 void openChanging(const Page & /*page*/) {}
 
+/* The place of the mod that a page is from, or -1. */
+int32_t modOf(const ModPage &page) {
+    return page.module[0] != '\0' ? link.mods().withModule(page.module) : link.mods().find(page.id, page.title);
+}
+
 /* Adds what the mod publishes: its first page here, and a row for each of the others. */
 void addPagesOf(RowMaker &rows, int32_t index, ModSettings &settings) {
     bool isFirst = true;
     for (int32_t i = 0; i < settings.pages().size(); i++) {
         const ModPage &page = settings.pages()[i];
-        if (link.mods().find(page.id, page.title) != index) {
+        if (modOf(page) != index) {
             continue;
         }
         if (isFirst) {
@@ -278,7 +311,7 @@ void makeFirstPage(ModSettings &settings) {
     }
     for (int32_t i = 0; i < settings.pages().size(); i++) {
         const ModPage &page = settings.pages()[i];
-        if (mods.find(page.id, page.title) < 0) {
+        if (modOf(page) < 0) {
             firstItems[used++] = Submenu(Name{page.title}, settingPages[i]).partOf(isEnabled);
         }
     }
@@ -304,7 +337,7 @@ void makePages() {
     Shown &out = shown[next];
     copyText(out.json, link.settings());
     out.settings.read(out.json);
-    modControl.keepSwitches(out.settings);
+    modControl.keepChoices(out.settings);
     RowMaker rows(out);
     makeSettingPages(rows, out.settings);
     for (int32_t i = 0; i < link.mods().size(); i++) {

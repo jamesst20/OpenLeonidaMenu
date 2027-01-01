@@ -4,6 +4,15 @@ using namespace ol;
 
 constinit ModControl modControl;
 
+namespace {
+
+bool isAt(const ModSetting &setting, float value) {
+    const float rest = setting.value() > value ? setting.value() - value : value - setting.value();
+    return rest < setting.range.step / 2.0F;
+}
+
+} // namespace
+
 void ModControl::reset() {
     link_.reset();
     choices_.clear();
@@ -32,6 +41,17 @@ void ModControl::press(const char *page, const char *id) {
 
 void ModControl::switchTo(const char *page, const char *id, bool isOn) {
     link_.switchTo(page, id, isOn);
+    choose(page, id, isOn ? 1.0F : 0.0F, true);
+}
+
+void ModControl::put(const ModSetting &setting) {
+    link_.put(setting);
+    if (setting.kind != ModSetting::Kind::Button) {
+        choose(setting.page, setting.id, setting.value(), false);
+    }
+}
+
+void ModControl::choose(const char *page, const char *id, float value, bool isOfScript) {
     for (int32_t i = choices_.size() - 1; i >= 0; i--) {
         if (sameText(choices_[i].page, page) && sameText(choices_[i].id, id)) {
             choices_.remove(i);
@@ -40,22 +60,34 @@ void ModControl::switchTo(const char *page, const char *id, bool isOn) {
     if (choices_.isFull()) {
         choices_.remove(0);
     }
-    Choice choice = {.isOn = isOn, .at = clockMicroseconds()};
+    Choice choice = {.value = value, .isOfScript = isOfScript, .at = clockMicroseconds()};
     copyText(choice.page, page);
     copyText(choice.id, id);
     choices_.add(choice);
     hasNewChoice_ = true;
 }
 
-void ModControl::keepSwitches(ModSettings &settings) {
-    constexpr uint64_t knownAfter = 2'000'000; /* microseconds, until the mod has it */
+void ModControl::keepChoices(ModSettings &settings) {
+    constexpr uint64_t knownAfter = 2'000'000; /* microseconds, until a script has it */
     for (int32_t i = choices_.size() - 1; i >= 0; i--) {
         const Choice &choice = choices_[i];
         ModSetting *const setting = settings.find(choice.page, choice.id);
-        if (link_.settingsAt() > choice.at + knownAfter) {
+        const bool isNewer = link_.settingsAt() > choice.at + (choice.isOfScript ? knownAfter : 0);
+        if (isNewer && (choice.isOfScript || (setting && isAt(*setting, choice.value)))) {
             choices_.remove(i);
-        } else if (setting && setting->kind == ModSetting::Kind::Switch) {
-            setting->isOn = choice.isOn;
+        } else if (setting && (!choice.isOfScript || setting->kind == ModSetting::Kind::Switch)) {
+            setting->setValue(choice.value);
+        }
+    }
+}
+
+/* A mod that is no script publishes each change, so what it has after a while counts. */
+void ModControl::forgetRefused() {
+    constexpr uint64_t patience = 1'500'000; /* microseconds */
+    for (int32_t i = choices_.size() - 1; i >= 0; i--) {
+        if (!choices_[i].isOfScript && clockMicroseconds() - choices_[i].at > patience) {
+            choices_.remove(i);
+            hasNewChoice_ = true;
         }
     }
 }
@@ -89,6 +121,7 @@ int32_t ModControl::shownNumber(const ModSetting &setting) const {
 bool ModControl::update(ModSettings &settings) {
     link_.update();
     makeRoomForButton(settings);
+    forgetRefused();
     bool isOther = hasNewChoice_;
     hasNewChoice_ = false;
     for (StepTarget &target : targets_) {
