@@ -1,6 +1,7 @@
 #include "tree/tree.hpp"
 
 #include "adult/adult.hpp"
+#include "self/borrowed_look.hpp"
 #include "self/model.hpp"
 #include "self/others_dresser.hpp"
 #include "self/self.hpp"
@@ -22,7 +23,8 @@ constexpr Part faceParts[] = {
 Page facePage = {.title = "Face"};
 
 constexpr Part modelParts[] = {
-    modelRows, Section("Options"), modelOptionRows, Section("Possess"), possessRows,
+    modelRows,       Section("Only the look"), borrowedLookRows, Section("Options"),
+    modelOptionRows, Section("Possess"),       possessRows,
 };
 Page modelPage = {.title = "Be somebody else"};
 

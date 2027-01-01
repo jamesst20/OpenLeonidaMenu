@@ -20,6 +20,7 @@
 #include "self/body_rating.hpp"
 #include "self/body_shape.hpp"
 #include "self/body_sliders.hpp"
+#include "self/borrowed_look.hpp"
 #include "self/condition.hpp"
 #include "self/face_editor.hpp"
 #include "self/model.hpp"
@@ -98,6 +99,7 @@ const Feature *const features[] = {
     &storyRoleFeature,
     &whoFeature,
     &modelFeature,
+    &borrowedLookFeature,
     &wardrobeFeature,
     &bodyShapeFeature,
     &bodySlidersFeature,
