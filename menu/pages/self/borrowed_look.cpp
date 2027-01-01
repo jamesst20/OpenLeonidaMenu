@@ -28,7 +28,11 @@ constexpr ClothesSlot head{0x378ad10c};
 constexpr ClothesSlot upperBody{0x3817131d};
 constexpr ClothesSlot lowerBody{0x44925bfd};
 constexpr ClothesSlot hands{0x9d283797};
-constexpr ClothesSlot build{0x1e047664}; /* only changes the shape of the others */
+constexpr ClothesSlot build{0x1e047664}; /* only changes the shape of the others, and shows nothing itself */
+
+constexpr ClothesSlot facialHair[] = {
+    ClothesSlot::Beard, ClothesSlot::Moustache, ClothesSlot::ChinBeard, ClothesSlot::Chops, ClothesSlot::Stubble,
+};
 
 /* What makes the looks of somebody. The two characters have pieces of their own for most of it. */
 constexpr ClothesSlot lookSlots[] = {
@@ -43,10 +47,17 @@ constexpr ClothesSlot lookSlots[] = {
     ClothesSlot::Lashes,
     ClothesSlot::ChestHair,
     ClothesSlot::Beard,
+    ClothesSlot::Moustache,
+    ClothesSlot::ChinBeard,
+    ClothesSlot::Chops,
+    ClothesSlot::Stubble,
     ClothesSlot::Hair,
 };
 
 bool isOfLook(const ClothesPiece &piece) {
+    if (tattooAreaOf(piece) != TattooArea::None) {
+        return true;
+    }
     // NOLINTNEXTLINE(readability-use-anyofallof): there is no standard library here
     for (const ClothesSlot slot : lookSlots) {
         if (piece.slot == slot) {
@@ -56,7 +67,7 @@ bool isOfLook(const ClothesPiece &piece) {
     return false;
 }
 
-constexpr int32_t mostLookPieces = count(lookSlots) * 2;
+constexpr int32_t mostLookPieces = mostClothesOnPerson / 2;
 using LookPieces = FixedList<ClothesPiece, mostLookPieces>;
 
 LookPieces lookPiecesOf(List<const ClothesPiece> pieces) {
@@ -102,6 +113,7 @@ class LookSource {
     };
 
     Outcome putOn(const LookPieces &worn) {
+        const ClothesPiece beard = facialHairWithout(worn);
         const Disguise::Trait tone =
             traitFrom(skinTone, {tone_, 1}, [](const ClothesPiece & /*piece*/) { return true; });
         Outcome outcome;
@@ -112,7 +124,8 @@ class LookSource {
             if (isLast) {
                 addSharedTo(traits, worn, worn[i]);
             }
-            const Disguise::Result result = Disguise::put(worn[i], sameAs(worn[i]), {traits.begin(), traits.size()});
+            const Disguise::Result result = Disguise::put(worn[i], sameAs(worn[i]), {traits.begin(), traits.size()},
+                                                          worn[i].slot == build ? beard : ClothesPiece{});
             if (result == Disguise::Result::Done) {
                 outcome.done++;
             } else if (result != Disguise::Result::NotPossible) {
@@ -130,6 +143,17 @@ class LookSource {
     /* Changes to the shape of the body and the face, which the game adds up over all pieces. */
     static constexpr uint32_t shapes[] = {0x36313cc7, 0x02484ea6, 0x6b3fb5a6, 0x179c8d5c, 0x63d3733d};
     static constexpr int32_t mostValues = 32; /* of one kind, as many as the game takes from a piece */
+
+    /* Their facial hair when the player is clean-shaven. */
+    [[nodiscard]] ClothesPiece facialHairWithout(const LookPieces &worn) const {
+        for (const ClothesSlot slot : facialHair) {
+            const ClothesPiece theirs = pieceIn(all_, slot);
+            if (theirs && !pieceIn({worn.begin(), worn.size()}, slot)) {
+                return theirs;
+            }
+        }
+        return {};
+    }
 
     /* Almost everybody has the plain hands that come with the body. */
     [[nodiscard]] ClothesPiece sameAs(const ClothesPiece &piece) const {
