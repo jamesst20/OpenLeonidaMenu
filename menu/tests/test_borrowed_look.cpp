@@ -1,9 +1,11 @@
 #include "check.hpp"
+#include "fake_shapes.hpp"
 #include "fake_wardrobe.hpp"
 #include "recorded.hpp"
 #include "rows.hpp"
 
 #include "common/people.hpp"
+#include "self/body_sliders.hpp"
 #include "self/model.hpp"
 
 #include "ol/ol.hpp"
@@ -727,4 +729,79 @@ TEST(walksLikeTheOtherCharacter) {
     CHECK(rows::choose("Walk like the other character"));
     test::frames(2);
     CHECK_EQUAL(walk, jasonsWalk);
+}
+
+/* --- The shape of the body ------------------------------------------------------------------- */
+
+namespace {
+
+constexpr uint32_t fatBelly = 0xefc858c0;
+constexpr uint32_t fatBack = 0x722b3991;
+constexpr uint32_t biceps = 0xc0fd5915;
+constexpr float full = 0.6F;
+
+/* Abel has a fat belly and back, and Cal a fat back and strong arms. */
+class TownWithBodies : public Town {
+  public:
+    TownWithBodies() {
+        wardrobe.say(AbelCheeks, shapes, {fatBelly, fatBack});
+        wardrobe.say(CalTone, shapes, {fatBack, biceps});
+        body_.make(jason, {{fatBelly, 0.0F}, {fatBack, 0.0F}, {biceps, 0.0F}});
+        now_ = &body_;
+        wardrobe.dressed = shape;
+    }
+
+    [[nodiscard]] bool hasBody(float belly, float back, float arms) {
+        return body_[fatBelly] == belly && body_[fatBack] == back && body_[biceps] == arms;
+    }
+
+  private:
+    /* The game only sets what the clothes tell, and leaves everything else as it was. */
+    static void shape() {
+        for (const uint32_t piece : jasonsPieces) {
+            for (const uint32_t name : saidBy(piece, shapes)) {
+                if (name == fatBelly || name == fatBack || name == biceps) {
+                    (*now_)[name] = full;
+                }
+            }
+        }
+    }
+
+    static inline FakeShapes *now_;
+    FakeShapes body_;
+};
+
+} // namespace
+
+TEST(keepsNothingOfTheBodyFromBefore) {
+    TownWithBodies town;
+    borrow("Abel");
+    CHECK(town.hasBody(full, full, 0.0F));
+    borrow("Cal");
+    CHECK(town.hasBody(0.0F, full, full));
+    CHECK(rows::choose("My own look again"));
+    test::frames(300);
+    CHECK(town.hasBody(0.0F, 0.0F, 0.0F));
+}
+
+TEST(keepsTheSlidersWithABorrowedBody) {
+    constexpr float more = 0.2F;
+    TownWithBodies town;
+    bodyNow[BodySlider::BellyFat] = 20;
+    borrow("Abel");
+    CHECK(town.hasBody(full + more, full, 0.0F));
+    borrow("Cal");
+    CHECK(town.hasBody(more, full, full));
+    CHECK(rows::choose("My own look again"));
+    test::frames(300);
+    CHECK(town.hasBody(more, 0.0F, 0.0F));
+}
+
+TEST(givesTheOwnBodyBackBeforeTheMenuIsLoadedAgain) {
+    TownWithBodies town;
+    borrow("Abel");
+    test::game.host.shared->leave.isAsked = 1;
+    test::frames(300);
+    CHECK(town.hasBody(0.0F, 0.0F, 0.0F));
+    test::game.host.shared->leave.isAsked = 0;
 }

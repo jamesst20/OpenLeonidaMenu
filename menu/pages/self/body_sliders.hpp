@@ -68,4 +68,8 @@ inline bool isPlayerCharacter() {
     return playerCharacter() != noCharacter;
 }
 
+/* Call it when the player is about to get another body. The game only sets the values that the new one tells, so all
+ * others would stay as they were. What the player chose with the sliders stays. */
+void clearBodyShape();
+
 extern const ol::Feature bodySlidersFeature;
