@@ -226,7 +226,6 @@
     "door_locked": { "uid": "0x3adea79ddf95ad81", "address": "0x6f10050" },
     "door_set_locked": { "uid": "0x395269f19e3f424e", "address": "0x6f111f0", "note": "door, important, decides, locked, no opinion any more" },
     "safe_code_known": { "uid": "0xaf22f749c8dec91c", "address": "0x70fe930", "note": "code, person" },
-    "safe_code_learn": { "uid": "0xf4f8302a9720ddc6", "address": "0x7104050" },
     "safe_code_teach": { "uid": "0xe57d5a7c8314ea1c", "address": "0x7105670", "note": "code, character, whether it is kept in the save, 1, 1" },
     "safe_code_digits": { "uid": "0xd3b02c0a1b2c9a8", "address": "0x71034c0", "note": "code, where to write its digits; false when there is no such code" },
     "object_lock": { "uid": "0x42781b0042461bad", "address": "0x7104eb0", "note": "object, where to write what opens it; false when that is not of the kind that was asked for" },
