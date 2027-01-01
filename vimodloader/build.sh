@@ -24,6 +24,7 @@ git -C "$here/source" archive HEAD | tar -x -C "$work/source"
 
 # Without the ceiling, git would look for these files in the repository around them, and change nothing.
 for patch in "$here"/fixes/*.patch "$here/openleonida.patch"; do
+    [ -f "$patch" ] || continue
     GIT_CEILING_DIRECTORIES=$work git -C "$work/source" apply "$patch" ||
         fail "$(basename "$patch") does not fit this version of VIModLoader"
 done
