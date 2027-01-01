@@ -15,6 +15,7 @@ namespace {
 
 bool isOn;
 bool startsInFirst;
+bool isLower; /* than in the last frame, by the player */
 int32_t shiftButtons;
 constexpr const char *shiftButtonNames[] = {"D-pad Left and Right", "L1 and R1", nullptr};
 
@@ -194,6 +195,7 @@ class ManualGearbox {
     void shift(const Vehicle &vehicle, const Gearbox &box, Shift way) {
         const int32_t next = clamp(gear_ + static_cast<int32_t>(way), box.data.firstForwards, own_.highest);
         if (way == Shift::Up || !isTooFast(vehicle, box, next)) {
+            isLower = next < gear_;
             gear_ = next;
         }
     }
@@ -216,19 +218,11 @@ class ManualGearbox {
 
 ManualGearbox gearbox;
 
-/* Not while something else drives it. */
-Vehicle drivenVehicle() {
-    const Player player = Player::current();
-    const Vehicle vehicle = player.vehicle();
-    const bool isDriver = vehicle && player.isAlive() && !Player::isTeleporting() &&
-                          menu::natives::pedSeat.call<int32_t>(player) == seats::driver;
-    return isDriver && !gadgets::autoDrive && !planeFlight::isFlying() ? vehicle : Vehicle();
-}
-
-constexpr auto needed = listOf<gearboxNeeds, menu::natives::pedSeat, Entity::velocityNeeds, taskNeeds>;
+constexpr auto needed = listOf<gearboxNeeds, manualGears::drivenNeeds, Entity::velocityNeeds, taskNeeds>;
 
 void frame() {
-    gearbox.update(isOn && areKnown(needs<needed>) ? drivenVehicle() : Vehicle());
+    isLower = false;
+    gearbox.update(isOn && areKnown(needs<needed>) ? manualGears::drivenVehicle() : Vehicle());
 }
 
 const Setting settings[] = {
@@ -255,6 +249,18 @@ constexpr Item items[] = {
 };
 
 } // namespace
+
+Vehicle manualGears::drivenVehicle() {
+    const Player player = Player::current();
+    const Vehicle vehicle = player.vehicle();
+    const bool isDriver = vehicle && player.isAlive() && !Player::isTeleporting() &&
+                          menu::natives::pedSeat.call<int32_t>(player) == seats::driver;
+    return isDriver && !gadgets::autoDrive && !planeFlight::isFlying() ? vehicle : Vehicle();
+}
+
+bool manualGears::wentDown() {
+    return isLower;
+}
 
 const Rows manualGearsRows = items;
 const Feature manualGearsFeature = {
