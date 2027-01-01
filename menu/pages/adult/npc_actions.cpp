@@ -5,6 +5,7 @@
 #include "common/fixed_list.hpp"
 #include "common/game_lock.hpp"
 #include "common/people.hpp"
+#include "self/others_dresser.hpp"
 #include "self/wardrobe.hpp"
 
 #include "ol/script.hpp"
@@ -100,20 +101,9 @@ bool isHandleSet(uint32_t handle) {
 
 /* --- Clothes transfer ------------------------------------------------------------------------ */
 
-MadeFor playerFit(const Person &player) {
-    switch (sexOf(player)) {
-    case Sex::Female:
-        return MadeFor::Women;
-    case Sex::Male:
-        return MadeFor::Men;
-    case Sex::Unknown:
-        return player.clothes().madeFor();
-    }
-}
-
 int32_t matchingGarments(const Person &from, const Person &to, List<ClothesPiece> out) {
     static ClothesPiece worn[mostClothesOnPerson];
-    const MadeFor fit = playerFit(to);
+    const MadeFor fit = fitOf(to);
     int32_t used = 0;
     for (const ClothesPiece &piece : from.clothes().garments(worn)) {
         const bool fits = piece.madeFor == MadeFor::Anyone || fit == MadeFor::Anyone || piece.madeFor == fit;

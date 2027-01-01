@@ -1,5 +1,7 @@
 #include "self/self.hpp"
 
+#include "self/others_dresser.hpp"
+
 using namespace ol;
 
 namespace {
@@ -46,7 +48,7 @@ ClothesPiece armourFor(const Player &player) {
     if (const ClothesPiece piece = own.piece()) {
         return piece;
     }
-    const MadeFor wearer = player.clothes().madeFor();
+    const MadeFor wearer = fitOf(player);
     const ClothesPiece usual = pieceOf(wearer == MadeFor::Women ? blackVestForWomen : blackVestForMen);
     if (usual && wearer != MadeFor::Anyone) {
         own.give(usual);

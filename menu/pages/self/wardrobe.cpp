@@ -516,7 +516,7 @@ Page wornPage = {
     .items = noClothes,
     .opened =
         [](const Page & /*page*/) {
-            const bool isMan = Dresser::clothes().madeFor() == MadeFor::Men;
+            const bool isMan = fitOf(Player::current()) == MadeFor::Men;
             shelf.fill(wornPieces([isMan](const ClothesPiece &piece) {
                 const Slot *slot = findSlot(piece.slot);
                 return slot ? ((allowPartialNudity && isGarment(piece.slot)) || slot->emptied == Emptied::Always ||
@@ -556,7 +556,7 @@ ClothesPiece randomPiece(List<const ClothesSlot> slots, MadeFor wearer) {
 
 /* Also takes off what is in the other slots. Without anything to put on, the old clothes stay. */
 void putOnRandom(List<const ClothesSlot> slots) {
-    const ClothesPiece piece = randomPiece(slots, Dresser::clothes().madeFor());
+    const ClothesPiece piece = randomPiece(slots, fitOf(Player::current()));
     if (!piece) {
         return;
     }
@@ -680,7 +680,7 @@ class SavedOutfit {
 
     void save() {
         clear();
-        numbers_[0] = static_cast<uint32_t>(Dresser::clothes().madeFor());
+        numbers_[0] = static_cast<uint32_t>(fitOf(Player::current()));
         int32_t used = 0;
         for (const ClothesPiece &piece : wornPieces(isInWardrobe)) {
             if (used < mostPieces) {
@@ -723,7 +723,7 @@ SavedOutfit outfits[20];
 SavedOutfit remembered;
 
 void wearOutfit(const SavedOutfit &outfit) {
-    if (outfit.madeFor() != Dresser::clothes().madeFor()) {
+    if (outfit.madeFor() != fitOf(Player::current())) {
         showProblem("This outfit does not fit this character.");
     } else {
         outfit.load();
@@ -1051,7 +1051,7 @@ void rememberClothes() {
 }
 
 void wearRememberedClothes() {
-    if (!remembered.isEmpty() && remembered.madeFor() == Dresser::clothes().madeFor()) {
+    if (!remembered.isEmpty() && remembered.madeFor() == fitOf(Player::current())) {
         remembered.load();
         lock.renew();
     }

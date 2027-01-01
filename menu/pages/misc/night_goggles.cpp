@@ -1,6 +1,7 @@
 #include "misc/night_goggles.hpp"
 
 #include "self/dresser.hpp"
+#include "self/others_dresser.hpp"
 
 using namespace ol;
 
@@ -22,7 +23,7 @@ class NightGoggles {
         if (!player || (!on && player == checked_)) {
             return;
         }
-        const uint32_t goggles = gogglesFor(player.clothes().madeFor());
+        const uint32_t goggles = gogglesFor(fitOf(player));
         if (goggles == 0) {
             return;
         }
