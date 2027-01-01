@@ -189,7 +189,7 @@ void ModLink::readFile(const char *text) {
     char changed[sizeof file_ - 64];
     TextWriter json(changed);
     const char *const saved = text[name] == '\n' ? text + name + 1 : "";
-    const emoteButtons::Choice choice = emoteButtons::choose(saved, taken, json);
+    const emoteButtons::Choice choice = emoteButtons::choose(saved, taken, isHotkey, json);
     if (!choice.name) {
         return;
     }

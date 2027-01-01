@@ -63,26 +63,33 @@ bool has(List<const uint32_t> taken, uint32_t buttons) {
     return false;
 }
 
-const WheelButton *findFree(List<const uint32_t> taken, uint32_t line) {
+const WheelButton *findFree(List<const uint32_t> taken, uint32_t line, emoteButtons::IsUsed isHotkey) {
+    const WheelButton *ofHotkey = nullptr;
     for (const WheelButton &each : wheelButtons) {
         const uint32_t both = buttons::r3 | each.button;
-        if (both != line && !has(taken, both)) {
+        if (both == line || has(taken, both)) {
+            continue;
+        }
+        if (!isHotkey(both)) {
             return &each;
         }
+        ofHotkey = ofHotkey ? ofHotkey : &each;
     }
-    return nullptr;
+    return ofHotkey;
 }
 
 } // namespace
 
-emoteButtons::Choice emoteButtons::choose(const char *saved, List<const uint32_t> taken, TextWriter &out) {
+emoteButtons::Choice emoteButtons::choose(const char *saved, List<const uint32_t> taken, IsUsed isHotkey,
+                                          TextWriter &out) {
     const bool isNew = saved[0] == '\0';
     const Value button = findValue(saved, R"("pad_button":")");
     const Value other = findValue(saved, R"("pad_mod":")");
     if (!isNew && (!button.is("RS") || !other.is(atFirst.id))) {
         return {};
     }
-    if (!has(taken, buttons::r3 | atFirst.button)) {
+    constexpr uint32_t first = buttons::r3 | atFirst.button;
+    if (!has(taken, first) && !isHotkey(first)) {
         return {};
     }
     uint32_t line = lineAtFirst;
@@ -91,8 +98,8 @@ emoteButtons::Choice emoteButtons::choose(const char *saved, List<const uint32_t
         const bool isWithR3 = findValue(saved, R"("conga_pad_mod":")").is("RS");
         line = isWithR3 ? buttons::r3 | wheelButtonOf(lineButton) : 0;
     }
-    const WheelButton *const free = findFree(taken, line);
-    if (!free) {
+    const WheelButton *const free = findFree(taken, line, isHotkey);
+    if (!free || free == &atFirst) {
         return {};
     }
     if (isNew) {
