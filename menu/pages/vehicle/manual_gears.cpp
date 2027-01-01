@@ -15,49 +15,75 @@ namespace {
 
 bool isOn;
 bool startsInFirst;
+int32_t shiftButtons;
+constexpr const char *shiftButtonNames[] = {"D-pad Left and Right", "L1 and R1", nullptr};
 
 /* --- The buttons ---------------------------------------------------------------------------------- */
 
 enum class Shift : int8_t { Down = -1, None = 0, Up = 1 };
 
+struct Pair {
+    uint32_t down;
+    uint32_t up;
+};
+constexpr Pair pairs[] = {
+    {.down = buttons::padLeft, .up = buttons::padRight},
+    {.down = buttons::l1, .up = buttons::r1},
+};
+static_assert(count(shiftButtonNames) == count(pairs) + 1, "every pair needs a name");
+
 /* A short press counts, when it ends. A longer one is for the game, and so is every one while the phone is open. */
 class Taps {
   public:
-    void forget() { armed_ = 0; }
+    /* The game gets a button back that the player still holds. */
+    void stop() {
+        armed_ = 0;
+        hide(0);
+    }
 
     Shift read() {
         constexpr uint32_t longest = 10; /* frames of a tap, a third of a second */
-        constexpr uint32_t others =
-            buttons::r3 | buttons::l3 | buttons::padUp | buttons::padDown | buttons::touchpad; /* for a combination */
+        constexpr uint32_t combination = buttons::r3 | buttons::l3 | buttons::padUp | buttons::padDown |
+                                         buttons::padLeft | buttons::padRight | buttons::touchpad;
+        const Pair &pair = pairs[shiftButtons];
+        const uint32_t both = pair.down | pair.up;
         const Input &pad = padInput();
         const uint32_t pressed = pad.pressed & both;
-        if (isMenuOpen() || pad.isHeld(others) || pressed == both || isUsingPhone(Player::current())) {
-            forget();
+        if (isMenuOpen() || pad.isHeld(combination & ~both) || pressed == both || isUsingPhone(Player::current())) {
+            stop();
             return Shift::None;
         }
+        armed_ &= both; /* the player may have chosen the other pair since */
         if (pressed != 0) {
             armed_ = pressed;
             since_ = pacedFrames();
         }
         const bool isShort = pacedFrames() - since_ <= longest;
-        if (!pad.isHeld(both) || (armed_ != 0 && isShort)) {
-            hideButtons(both); /* before one is pressed too, or the game sees its first frame */
-        } else if (armed_ != 0) {
-            returnButtons(armed_);
-        }
+        const uint32_t ofGame = pad.held & ~(isShort ? armed_ : 0);
+        hide(both & ~ofGame); /* before one is pressed too, or the game sees its first frame */
         if (armed_ == 0 || pad.isHeld(armed_)) {
             return Shift::None;
         }
-        const Shift way = armed_ == buttons::padRight ? Shift::Up : Shift::Down;
-        forget();
-        return isShort ? way : Shift::None;
+        /* The quick wheel takes a button away without the player letting go of it. */
+        const bool isLetGo = ((pad.released | pad.pressed) & armed_) != 0;
+        const Shift way = armed_ == pair.up ? Shift::Up : Shift::Down;
+        armed_ = 0;
+        return isLetGo && isShort ? way : Shift::None;
     }
 
   private:
-    static constexpr uint32_t both = buttons::padLeft | buttons::padRight;
+    /* Those that were hidden before go back to the game, for as long as the player holds them. */
+    void hide(uint32_t buttons) {
+        returned_ = (returned_ | hidden_) & padInput().held & ~buttons;
+        hidden_ = buttons;
+        hideButtons(hidden_);
+        returnButtons(returned_);
+    }
 
     uint32_t armed_ = 0; /* the button that went down, or 0 */
     uint32_t since_ = 0;
+    uint32_t hidden_ = 0;
+    uint32_t returned_ = 0;
 };
 
 /* --- The gears ------------------------------------------------------------------------------------ */
@@ -96,6 +122,7 @@ class ManualGearbox {
         if (isStillThere() && limits() == set_) {
             write(own_);
         }
+        taps_.stop();
         forget();
     }
 
@@ -197,6 +224,7 @@ void frame() {
 
 const Setting settings[] = {
     {"manual_gears", isOn, false},
+    {"manual_gears_buttons", shiftButtons, shiftButtonNames, 0},
     {"manual_gears_first", startsInFirst, true},
 };
 
@@ -206,7 +234,11 @@ constexpr Item items[] = {
     Toggle("Manual gears", isOn)
         .foundBy("transmission shift gearbox")
         .needs(needs<needed>)
-        .about("Tap D-pad right for a higher gear, left for a lower one; holding them does what it always did"),
+        .about("Tap a button for a higher or a lower gear; holding it does what it always did"),
+    Choice("Shift with", shiftButtons, shiftButtonNames)
+        .partOf(isOn)
+        .needs(needs<needed>)
+        .about("Right and R1 are for a higher gear. Held ones reach the game a third of a second later"),
     Toggle("First gear when you stop", startsInFirst)
         .partOf(isOn)
         .needs(needs<needed>)
