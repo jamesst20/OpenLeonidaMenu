@@ -247,7 +247,7 @@ constexpr Item items[] = {
     Choice("Shift with", shiftButtons, shiftButtonNames)
         .partOf(isOn)
         .needs(needs<needed>)
-        .about("Right and R1 are for a higher gear. Held ones reach the game a third of a second later"),
+        .about("Right or R1 shifts up. With L1 and R1, hold R1 to shoot and L1 for the inventory"),
     Toggle("First gear when you stop", startsInFirst)
         .partOf(isOn)
         .needs(needs<needed>)
