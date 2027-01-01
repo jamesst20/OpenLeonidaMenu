@@ -32,4 +32,4 @@ const Feature fallFeature = {.frame = frame};
   let the routine do nothing while the option is off.
 - The routine runs in the middle of the game's work, on any of its threads. Read and write memory there, but do not call
   natives or other functions of the game.
-- There is room for 8 hooks. `Music::lendPictures()` takes four of them.
+- There is room for 16 hooks. `Music::lendPictures()` takes four of them.
