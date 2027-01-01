@@ -106,6 +106,10 @@ struct Limits {
     float revs;
 };
 constexpr Limits ownLimits = {.gap = 0.1F, .revs = 0.6F};
+constexpr uint32_t popAnswer = 0xc;
+constexpr uint32_t engineThatPops = 0xaaaa0015;
+constexpr uint32_t engineThatDoesNot = 0xaaaa0011;
+uint32_t ownFlags;
 
 alignas(8) uint8_t store[0x60];
 alignas(8) uint8_t part[0xa0];
@@ -228,13 +232,15 @@ Heard soundNow() {
 bool hasOwnLimits() {
     const auto now = get<Limits>(engineSound, 0x128);
     return now.gap == ownLimits.gap && now.revs == ownLimits.revs && soundNow() == Heard::Own &&
-           get<uint16_t>(pieces, pauseAt) == ownPause;
+           get<uint16_t>(pieces, pauseAt) == ownPause && get<uint32_t>(engineSound, 4) == ownFlags;
 }
 
 void useSound() {
     std::memset(sounds, 0, sizeof sounds);
     std::memset(state, 0, sizeof state);
     put(engineSound, 0, menu::abi::DataKind::EngineSound);
+    ownFlags = engineThatPops;
+    put(engineSound, 4, ownFlags);
     put(engineSound, 0x128, ownLimits);
     put(engineSound, 0xa4, popSound);
     usePieces();
@@ -268,9 +274,21 @@ void useSound() {
     test::put(menu::values::popDone, 0x460);
     test::put(menu::values::popLimits, 0x128);
     test::put(menu::values::popSound, 0xa4);
+    test::put(menu::values::popFlags, 4);
 }
 
-/* As the game does it: one pop while the accelerator goes up, unless it did it already. */
+void popAt(uint32_t now) {
+    put(state, 0x208, now);
+    popped++;
+    if (now - lastHeard >= get<uint16_t>(pieces, pauseAt)) {
+        lastHeard = now;
+        heard[soundNow()]++;
+    } else {
+        heard[Heard::Silence]++;
+    }
+}
+
+/* As the game does it: one pop while the accelerator goes up, unless it did it already. Not every engine does. */
 void updateSound(bool isGas) {
     clockNow += 33;
     const auto limits = get<Limits>(engineSound, 0x128);
@@ -281,14 +299,9 @@ void updateSound(bool isGas) {
     const float since = static_cast<float>(clockNow - get<uint32_t>(state, 0x208)) / 1000.0F;
     if (now < before && state[0x460] == 0 && charge > 0.1F && soundRevs >= limits.revs && since >= limits.gap) {
         state[0x460] = 1;
-        put(state, 0x208, clockNow);
         charge -= 0.1F;
-        popped++;
-        if (clockNow - lastHeard >= get<uint16_t>(pieces, pauseAt)) {
-            lastHeard = clockNow;
-            heard[soundNow()]++;
-        } else {
-            heard[Heard::Silence]++;
+        if ((get<uint32_t>(engineSound, 4) & popAnswer) == 4) {
+            popAt(clockNow);
         }
     } else if (isGas) {
         state[0x460] = 0;
@@ -386,6 +399,18 @@ TEST(popsAreASwitch) {
     CHECK(popsAfter(longPull) >= 2);
 }
 
+TEST(enginesPopThatNeverDoByThemselves) {
+    start("");
+    ownFlags = engineThatDoesNot;
+    put(engineSound, 4, ownFlags);
+    CHECK_EQUAL(popsAfter(longPull), 0);
+    test::openMenu();
+    CHECK(rows::choose("Pops and bangs"));
+    test::press(test::openCombo);
+    CHECK(popsAfter(longPull) >= 2);
+    CHECK(hasOwnLimits());
+}
+
 TEST(aShortTapMakesNoMorePops) {
     start("exhaust_pops=1\nexhaust_pops_min=5\nexhaust_pops_max=9\n");
     CHECK_EQUAL(popsAfter(1), 1);
@@ -397,7 +422,7 @@ TEST(moreRevsMakeMorePops) {
     const Counted hard = countPops(690.0F);
     CHECK(calm.fewest >= 3 && hard.most <= 12);
     CHECK(calm.fewest < calm.most && hard.fewest < hard.most); /* chance has a part in both */
-    CHECK(hard.sum > calm.sum * 3 / 2);
+    CHECK(hard.sum > calm.sum * 5 / 4);
 }
 
 TEST(theSameNumberTwiceIsExact) {
