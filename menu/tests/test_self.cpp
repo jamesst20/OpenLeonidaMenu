@@ -350,37 +350,6 @@ TEST(makesTheStepsAsQuietAsChosen) {
     CHECK_EQUAL(presence.heard, 20.0F);
 }
 
-TEST(walksLikeTheOtherCharacter) {
-    using WalkStyle = test::Recorded<menu::natives::pedWalkStyle>;
-    using Health = test::Recorded<natives::entityHealth>;
-    static uint64_t model[16]; /* of the player */
-    const uint64_t *const archetype = model;
-    model[0] = 0x6b13b6b43f959856;
-    openSelf();
-    Health::use();
-    Health::result = 100;
-    WalkStyle::use();
-    std::memcpy(fake::playerObject + 0x20, &archetype, sizeof archetype);
-    test::put(values::entityArchetype, 0x20);
-    test::put(values::archetypeModel, 0);
-    CHECK(rows::choose("Powers"));
-    CHECK(rows::choose("Toughness"));
-    CHECK_EQUAL(WalkStyle::count, 0);
-    CHECK(rows::choose("Walk like the other character"));
-    test::frame();
-    CHECK_EQUAL(WalkStyle::args[2].u, 0x080b4e9b);
-    test::frames(240);
-    CHECK_EQUAL(WalkStyle::count, 3);
-
-    model[0] = 1; /* somebody else has a walk of their own */
-    test::frame();
-    CHECK_EQUAL(WalkStyle::args[2].u, 0);
-    const int32_t walks = WalkStyle::count;
-    test::frames(240);
-    CHECK_EQUAL(WalkStyle::count, walks);
-    CHECK(rows::choose("Walk like the other character"));
-}
-
 TEST(keepsTheChosenSweatUntilItIsUnlocked) {
     openSelf();
     SetSweat::use();

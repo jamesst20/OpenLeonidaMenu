@@ -2,6 +2,7 @@
 
 #include "common/entity_data.hpp"
 #include "self/body_sliders.hpp"
+#include "self/borrowed_look.hpp"
 
 using namespace ol;
 
@@ -80,21 +81,61 @@ void keepCrouched(const Player &player) {
     }
 }
 
-/* The walk that the model of the other character comes with. The game forgets it now and then. */
-void keepOtherWalk(const Player &player) {
-    constexpr uint32_t repeatFrames = 120;
-    constexpr uint32_t ownWalk = 0;
-    constexpr uint32_t walks[characterCount] = {0x1f1bec15, 0x080b4e9b};
+/* Lucia's and Jason's. */
+constexpr uint32_t personalities[characterCount] = {0xd058819f, 0x072b3ff4};
+
+/* Many models share several, and the game picks one of them by chance. */
+uint32_t personalityOf(uint64_t model) {
+    struct Nothing {
+        uint32_t start = 0x10;
+        uint32_t count = 0;
+    };
+    using Pick = uint32_t(uintptr_t info, uint32_t head, const Nothing &pieces, const Nothing &tags, const void *ped,
+                          const void *, const void *outfit, uint32_t asPlayer, uint32_t given);
+    auto *const pick = menu::addresses::personalityOfModel.function<Pick>();
+    const uintptr_t info = modelInfo(model);
+    return pick && info != 0 ? pick(info, 0, {}, {}, nullptr, nullptr, nullptr, 1, 0) : 0;
+}
+
+/* The same one as long as the model is. */
+uint32_t borrowedPersonality() {
+    static uint64_t model;
+    static uint32_t personality;
+    if (const uint64_t wanted = borrowedWalk(); wanted != model) {
+        model = wanted;
+        personality = wanted != 0 ? personalityOf(wanted) : 0;
+    }
+    return personality;
+}
+
+uint32_t wantedPersonality() {
+    const int32_t character = playerCharacter();
+    if (character == noCharacter) {
+        return 0;
+    }
+    return walksLikeOther ? personalities[characterCount - 1 - character] : borrowedPersonality();
+}
+
+void walkLike(const Person &person, uint32_t personality) {
+    auto *const give = menu::addresses::pedPersonality.function<void(uint32_t number, uint32_t personality)>();
+    if (give && personality != 0) {
+        give(memory::read<uint32_t>(person.object() + values::entityId.get()), personality);
+    }
+}
+
+/* How a model walks is a part of their personality. New clothes bring the own one back. */
+void keepBorrowedWalk(const Player &player) {
+    constexpr uint32_t repeatFrames = 30;
     static Person walker;
-    const int32_t character = walksLikeOther ? playerCharacter() : noCharacter;
-    if (walker.handle() && (character == noCharacter || walker != player)) {
+    const uint32_t wanted = wantedPersonality();
+    if (walker.handle() && (wanted == 0 || walker != player)) {
         if (walker) {
-            menu::natives::pedWalkStyle.call(walker, ownWalk);
+            walkLike(walker, personalityOf(walker.model()));
         }
         walker = {};
     }
-    if (character != noCharacter && player.isAlive() && (!walker.handle() || frameNumber() % repeatFrames == 0)) {
-        menu::natives::pedWalkStyle.call(player, walks[characterCount - 1 - character]);
+    if (wanted != 0 && player.isAlive() && (!walker.handle() || frameNumber() % repeatFrames == 0)) {
+        walkLike(player, wanted);
         walker = player;
     }
 }
@@ -107,7 +148,7 @@ void frame() {
     silence.update(player);
     flash(player);
     keepCrouched(player);
-    keepOtherWalk(player);
+    keepBorrowedWalk(player);
 }
 
 constexpr Setting settings[] = {
@@ -127,7 +168,7 @@ constexpr Item walkStyleItems[] = {
         .needs(needs<addresses::entityObject, menu::addresses::pedMovement, menu::addresses::pedSignalCrouch>)
         .about("You keep crouching until you switch this off"),
     Toggle("Walk like the other character", walksLikeOther)
-        .needs(needs<menu::natives::pedWalkStyle>)
+        .needs(needs<borrowedWalkNeeds>)
         .about("Your character walks the way the other main character does"),
 };
 

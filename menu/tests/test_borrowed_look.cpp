@@ -41,6 +41,13 @@ constexpr uint32_t plenty = 5000;
 
 constexpr float jasonsHeight = 1.03F;
 
+constexpr uint32_t jasonsWalk = 0x072b3ff4;
+constexpr uint32_t luciasWalk = 0xd058819f;
+constexpr uint32_t abelsWalk = 11;
+constexpr uint32_t calsWalk = 12;
+uint32_t walk; /* that the game was asked for last */
+int32_t timesPicked;
+
 constexpr ClothesSlot head{0x378ad10c};
 constexpr ClothesSlot upperBody{0x3817131d};
 constexpr ClothesSlot lowerBody{0x44925bfd};
@@ -175,7 +182,7 @@ class Town {
     static constexpr size_t modelField = 0x60;
 
     struct ModelInfo {
-        uint32_t unknown;
+        uint32_t personality;
         uint32_t drawable;
     };
 
@@ -221,9 +228,14 @@ class Town {
 
     void describeModels() {
         static constexpr uint64_t models[] = {jason, lucia, abel, cal, alex, bert};
-        static constexpr uint32_t places[] = {1, 2, 1, 1, 1, 1};
-        static constexpr ModelInfo infos[] = {{.drawable = 1}, {.drawable = 2}};
-        static constexpr const ModelInfo *pointers[] = {nullptr, &infos[0], &infos[1]};
+        static constexpr uint32_t places[] = {1, 2, 3, 4, 1, 1};
+        static constexpr ModelInfo infos[] = {
+            {.personality = jasonsWalk, .drawable = 1},
+            {.personality = luciasWalk, .drawable = 2},
+            {.personality = abelsWalk, .drawable = 1},
+            {.personality = calsWalk, .drawable = 1},
+        };
+        static constexpr const ModelInfo *pointers[] = {nullptr, &infos[0], &infos[1], &infos[2], &infos[3]};
         static ModelTable table;
         static ModelList list;
         table.count = count(models);
@@ -234,6 +246,18 @@ class Town {
         test::put(addresses::modelTable, &table.buckets);
         test::put(addresses::modelList, &list);
         test::put(menu::values::archetypeDrawable, offsetof(ModelInfo, drawable));
+        test::put(
+            menu::addresses::personalityOfModel,
+            +[](const ModelInfo *info, uint32_t, const uint32_t *pieces, const uint32_t *tags, const void *,
+                const void *, const void *, uint32_t asPlayer, uint32_t given) {
+                CHECK_EQUAL(pieces[1] + tags[1] + given, 0);
+                CHECK_EQUAL(asPlayer, 1);
+                timesPicked++;
+                return info->personality;
+            });
+        walk = 0;
+        test::put(
+            menu::addresses::pedPersonality, +[](uint32_t /*number*/, uint32_t personality) { walk = personality; });
     }
 
     alignas(8) uint8_t archetype_[0x80] = {};
@@ -668,4 +692,39 @@ TEST(nobodyIsUndressedByALookWithoutClothes) {
     borrow("Abel");
     CHECK(town.wears(dressedIn({Shirt, Shoes})));
     CHECK_EQUAL(town.wardrobe.shownPictureOf(JasonHead), +AbelHead);
+}
+
+TEST(walksLikeThemToo) {
+    Town town;
+    borrow("Abel");
+    CHECK_EQUAL(walk, 0);
+    CHECK(rows::choose("Walk like them too"));
+    test::frames(2);
+    CHECK_EQUAL(walk, abelsWalk);
+    const int32_t picked = timesPicked;
+    test::frames(240);
+    CHECK_EQUAL(timesPicked, picked); /* not another one all the time */
+    borrow("Cal");
+    CHECK_EQUAL(walk, calsWalk);
+    CHECK(rows::choose("My own look again"));
+    test::frames(2);
+    CHECK_EQUAL(walk, jasonsWalk);
+    borrow("Abel");
+    CHECK_EQUAL(walk, abelsWalk);
+    CHECK(rows::choose("Walk like them too"));
+    test::frames(2);
+    CHECK_EQUAL(walk, jasonsWalk);
+}
+
+TEST(walksLikeTheOtherCharacter) {
+    Town town;
+    test::press(buttons::circle);
+    CHECK(rows::choose("Player"));
+    CHECK(rows::choose("Run & jump"));
+    CHECK(rows::choose("Walk like the other character"));
+    test::frames(2);
+    CHECK_EQUAL(walk, luciasWalk);
+    CHECK(rows::choose("Walk like the other character"));
+    test::frames(2);
+    CHECK_EQUAL(walk, jasonsWalk);
 }
