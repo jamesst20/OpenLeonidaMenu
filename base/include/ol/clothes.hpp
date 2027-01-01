@@ -4,6 +4,7 @@
 #include "ol/hash.hpp"
 #include "ol/menu.hpp"
 #include "ol/native.hpp"
+#include "ol/outfit.hpp"
 
 /* What people wear, piece by piece: clothes, and also hair and tattoos. `Outfit` changes all of it at once. */
 
@@ -226,6 +227,13 @@ List<ClothesPiece> tattoosFor(TattooArea area, List<ClothesPiece> room);
 /* A piece by its id, such as one that was saved, or an empty one. */
 ClothesPiece pieceOf(uint32_t id);
 
+/* Everything in an outfit that is loaded, whoever it is for. */
+List<ClothesPiece> piecesOf(const Outfit &outfit, List<ClothesPiece> room);
+
+inline constexpr auto outfitPiecesNeeds =
+    listOf<outfitNeeds, addresses::outfitsLoaded, addresses::outfitsLoadedLock, addresses::lockEnter,
+           addresses::lockLeave, addresses::outfitPieces, addresses::outfitPieceFind>;
+
 /* Where a tattoo is, or None for everything else. */
 TattooArea tattooAreaOf(const ClothesPiece &piece);
 
@@ -267,6 +275,13 @@ class Clothes {
 
     /* Takes off all clothes and accessories, without putting anything back on. */
     bool strip() const;
+
+    /* Puts on again what they wear, so that the game makes it anew, such as after a Disguise. This takes some frames.
+     * Returns false when another change is still on its way. */
+    bool renew() const;
+
+    /* Whether the last renew() worked. Otherwise it shows after the next change of clothes. */
+    static bool isRenewed();
 
     /* Whether the last change of anybody's clothes is still on its way. */
     static bool isChanging();

@@ -12,6 +12,7 @@
 #include <deque>
 #include <iterator>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -176,6 +177,63 @@ class FakeWardrobe {
         std::ranges::find(player_.pieces, id, &StyledPiece::id)->style = style;
     }
 
+    /* A picture that a piece has in one style, unless `style` is none of its own. 0 for none. */
+    void setPictureOf(uint32_t id, uint64_t look, uint32_t style = usualStyle) {
+        std::vector<Way> &ways = ways_[id];
+        std::erase_if(ways, [style](const Way &way) { return way.style == style; });
+        ways.push_back({.style = style, .looks = {look, 0, 0, 0}});
+        Piece &piece = pieceWith(id);
+        piece.ways = ways.data();
+        piece.wayCount = static_cast<uint32_t>(ways.size());
+        piece.wayRoom = piece.wayCount;
+    }
+
+    /* Anything that the game says about a piece. */
+    void say(uint32_t id, uint32_t key, const std::vector<uint32_t> &values) { describe(id, key, values); }
+
+    void setPatternOf(uint32_t id, uint32_t pattern) { pieceWith(id).pattern = pattern; }
+    [[nodiscard]] uint32_t patternOf(uint32_t id) { return pieceWith(id).pattern; }
+
+    /* What the game would show of a piece in an outfit that it makes now. */
+    [[nodiscard]] uint64_t pictureOf(uint32_t id, uint32_t style = usualStyle) {
+        uint64_t look = 0;
+        for (auto at = find(0, id); at != 0 && look == 0; at = find(0, id)) {
+            const Piece &piece = *reinterpret_cast<const Piece *>(at);
+            for (uint32_t i = 0; i < piece.wayCount; i++) {
+                look = piece.ways[i].style == style ? piece.ways[i].looks[0] : look;
+            }
+            id = piece.pattern;
+        }
+        return look;
+    }
+
+    /* What the player shows of a piece, which was made when nobody wore the same pieces yet. */
+    [[nodiscard]] uint64_t shownPictureOf(uint32_t id) {
+        const auto made = made_.find(player_.outfit.id);
+        return made == made_.end() ? pictureOf(id) : made->second[id];
+    }
+
+    /* As when the game loads its pieces anew. */
+    void forgetAddedPieces() {
+        std::erase_if(pieces_, [this](const Piece &piece) { return added_.contains(piece.id); });
+        added_.clear();
+        for (Piece &piece : pieces_) {
+            piece.wayCount = piece.wayRoom;
+            piece.propertyCount = piece.propertyRoom;
+        }
+        connect();
+    }
+
+    [[nodiscard]] size_t addedPieces() const { return added_.size(); }
+
+    /* As when the game has loaded so many pieces that only this many more fit: before it has to make its groups anew,
+     * and into its room. */
+    void leaveRoomFor(uint32_t entries, uint32_t pieces) {
+        otherEntries_ = mostEntries() - entries - static_cast<uint32_t>(pieces_.size());
+        otherPieces_ = tableRoom - pieces - static_cast<uint32_t>(pieces_.size());
+        connect();
+    }
+
     /* How many lent outfits nobody has released. */
     [[nodiscard]] int32_t lent() const {
         int32_t all = 0;
@@ -195,15 +253,18 @@ class FakeWardrobe {
         return piece == player_.pieces.end() ? 0 : piece->style;
     }
 
-    bool hasRoom = true;  /* for another draft */
-    bool isLoaded = true; /* whether the game has what it needs for new outfits */
-    bool canLend = true;  /* whether the outfits of others finish loading */
-    int32_t drafts = 0;   /* that nobody has freed */
-    int32_t loads = 0;    /* of the outfit of the game, that nobody has released */
+    bool hasRoom = true;       /* for another draft */
+    bool keepsOutfits = false; /* also those that nobody wears any more */
+    bool isLoaded = true;      /* whether the game has what it needs for new outfits */
+    bool canLend = true;       /* whether the outfits of others finish loading */
+    int32_t locks = 0;         /* that are held */
+    int32_t drafts = 0;        /* that nobody has freed */
+    int32_t loads = 0;         /* of the outfit of the game, that nobody has released */
 
   private:
     static constexpr uint32_t draftNumber = 0x00050001;
     static constexpr uint32_t noDraft = 0x0000ffff;
+    static constexpr uint32_t tableRoom = 35000;
     static constexpr uint32_t colourField = 0x73186832;
     static constexpr uint32_t garmentField = 0x00dca6e6;
     static constexpr uint64_t outfitId = 0x1122334455667788;
@@ -272,28 +333,33 @@ class FakeWardrobe {
     struct Property {
         uint32_t key;
         uint32_t unknown1;
-        uint16_t valueCount;
+        uint32_t valueRoom;
+        uint32_t valueCount;
         const uint32_t *values;
     };
 
     struct Way {
         uint32_t style;
-        uint8_t unknown1[0xa4];
+        uint32_t unknown1;
+        uint64_t looks[4];
+        uint8_t unknown2[0x80];
         const Property *properties;
         uint16_t propertyCount;
+        uint16_t propertyRoom;
     };
 
     struct Piece {
         uint32_t id;
         uint32_t pattern;
-        uint8_t unknown1[0x4];
+        uint32_t wayRoom;
         uint32_t wayCount;
         const Way *ways;
         ClothesSlot slot;
-        uint8_t unknown2[0x14];
+        uint8_t unknown1[0x14];
         const Property *properties;
         uint16_t propertyCount;
-        uint8_t unknown3[0x1e];
+        uint16_t propertyRoom;
+        uint8_t unknown2[0x1c];
     };
 
     Piece &pieceWith(uint32_t id) { return *std::ranges::find(pieces_, id, &Piece::id); }
@@ -303,7 +369,8 @@ class FakeWardrobe {
 
     Property propertyOf(uint32_t key, const std::vector<uint32_t> &values) {
         values_.push_back(values);
-        return {.key = key, .valueCount = static_cast<uint16_t>(values.size()), .values = values_.back().data()};
+        const auto size = static_cast<uint32_t>(values.size());
+        return {.key = key, .valueRoom = size, .valueCount = size, .values = values_.back().data()};
     }
 
     const Property *keep(uint32_t key, const std::vector<uint32_t> &values) {
@@ -317,6 +384,7 @@ class FakeWardrobe {
         all.push_back(propertyOf(key, values));
         pieceWith(id).properties = all.data();
         pieceWith(id).propertyCount = static_cast<uint16_t>(all.size());
+        pieceWith(id).propertyRoom = pieceWith(id).propertyCount;
     }
 
     struct Group {
@@ -325,9 +393,12 @@ class FakeWardrobe {
     };
 
     struct Table {
-        uint8_t unknown[0x10];
+        uint64_t unknown;
+        uint32_t room;
+        uint32_t count;
         const Piece *pieces;
         uint32_t groupCount;
+        uint32_t usedEntries;
         const Group *groups;
     };
 
@@ -354,10 +425,35 @@ class FakeWardrobe {
         WornEntry entries[3];
     };
 
+    struct OutfitPiece {
+        uint32_t id;
+        uint32_t style;
+        uint8_t unknown[0x10];
+    };
+
     struct WornOutfit {
-        uint8_t unknown[0x178];
+        uint8_t unknown1[0x178];
         uint64_t id;
         uint32_t variant;
+        uint32_t unknown2;
+        uint32_t pieceRoom;
+        uint32_t pieceCount;
+        const OutfitPiece *pieces;
+    };
+
+    struct OutfitGroup {
+        struct Entry {
+            uint64_t key;
+            const WornOutfit *outfit;
+        };
+
+        uint8_t states[16];
+        Entry entries[16];
+    };
+
+    struct OutfitTable {
+        uint32_t groupCount;
+        const OutfitGroup *groups;
     };
 
     struct Look {
@@ -387,7 +483,9 @@ class FakeWardrobe {
         Look look = {};
 
         void wearOutfit(const detail::GameOutfit &worn) {
-            outfit = {.id = worn.id, .variant = worn.variant};
+            outfit = {};
+            outfit.id = worn.id;
+            outfit.variant = worn.variant;
             outfitPointer = &outfit;
             look.outfitCount = 1;
             look.outfits = &outfitPointer;
@@ -418,6 +516,7 @@ class FakeWardrobe {
     static_assert(offsetof(Look, groups) == 0x168);
     static_assert(sizeof(Clash) == 0x28);
     static_assert(offsetof(Table, groups) == 0x20);
+    static_assert(offsetof(WornOutfit, pieces) == 0x190);
 
     static std::vector<StyledPiece> styled(const std::vector<uint32_t> &ids) {
         std::vector<StyledPiece> pieces;
@@ -476,7 +575,39 @@ class FakeWardrobe {
     static void countLoad(const detail::GameOutfit &outfit, int32_t change) {
         Lender *const lender = lenderOf(outfit.id);
         (lender ? lender->loads : current_->loads) += change;
+        current_->held_[outfit.id] += change;
+        current_->unloadOutfits();
     }
+
+    /* The game has the outfits of other models in a table while they are loaded. */
+    void connectLoadedOutfits() {
+        loadedOutfits_.clear();
+        outfitGroups_.assign(modelOutfits_.size() + 1, {});
+        for (OutfitGroup &group : outfitGroups_) {
+            std::ranges::fill(group.states, 0x80);
+        }
+        size_t group = 0;
+        for (const auto &[id, pieces] : modelOutfits_) {
+            std::vector<OutfitPiece> &copies = outfitPieces_[id];
+            copies.clear();
+            for (const StyledPiece &piece : pieces) {
+                copies.push_back({.id = piece.id, .style = piece.style});
+            }
+            WornOutfit &outfit = loadedOutfits_.emplace_back();
+            outfit.id = id;
+            outfit.pieceCount = static_cast<uint32_t>(copies.size());
+            outfit.pieces = copies.data();
+            outfitGroups_[group].states[3] = 1;
+            constexpr uint64_t mixedIn = 0xc76f9623; /* so the key is not the id, as for most outfits of the game */
+            outfitGroups_[group++].entries[3] = {.key = id ^ mixedIn, .outfit = &outfit};
+        }
+        outfitTable_ = {.groupCount = static_cast<uint32_t>(outfitGroups_.size()), .groups = outfitGroups_.data()};
+        test::put(addresses::outfitsLoaded, &outfitTable_);
+        test::put(addresses::outfitsLoadedLock, &locks);
+    }
+
+    /* With more than this, the game makes its groups anew while others look for pieces in them. */
+    [[nodiscard]] uint32_t mostEntries() const { return static_cast<uint32_t>(groups_.size()) * 1392 / 100; }
 
     /* Makes all pointers right again. */
     void connect() {
@@ -508,7 +639,8 @@ class FakeWardrobe {
         std::memcpy(catalog_ + 0x110, &described, sizeof described);
         std::memcpy(catalog_ + 0x118, &describedCount, sizeof describedCount);
 
-        groups_.assign((pieces_.size() / 8) + 1, {});
+        constexpr size_t usualGroups = 64;
+        groups_.assign(std::max(usualGroups, (pieces_.size() / 8) + 1), {});
         for (Group &group : groups_) {
             std::ranges::fill(group.states, 0x80);
         }
@@ -517,8 +649,13 @@ class FakeWardrobe {
             groups_[i / 8].entries[i % 8][0] = pieces_[i].id;
             groups_[i / 8].entries[i % 8][1] = i;
         }
-        table_ = {
-            .pieces = pieces_.data(), .groupCount = static_cast<uint32_t>(groups_.size()), .groups = groups_.data()};
+        const auto pieceCount = static_cast<uint32_t>(pieces_.size());
+        table_ = {.room = tableRoom,
+                  .count = pieceCount + otherPieces_,
+                  .pieces = pieces_.data(),
+                  .groupCount = static_cast<uint32_t>(groups_.size()),
+                  .usedEntries = pieceCount + otherEntries_,
+                  .groups = groups_.data()};
 
         clashes_.clear();
         for (const auto &[kind, others] : clashingKinds_) {
@@ -544,6 +681,11 @@ class FakeWardrobe {
         test::put(addresses::itemCatalog, &catalogPointer_);
         test::put(addresses::outfitPieces, &table_);
         test::put(addresses::outfitPieceFind, find);
+        test::put(addresses::outfitPieceAdd, addPiece);
+        test::put(addresses::outfitPieceLock, &locks);
+        test::put(addresses::lockEnter, +[](uintptr_t lock) { ++*reinterpret_cast<int32_t *>(lock); });
+        test::put(addresses::lockLeave, +[](uintptr_t lock) { --*reinterpret_cast<int32_t *>(lock); });
+        connectLoadedOutfits();
         test::put(addresses::outfitClashes, &clashTable_);
         test::put(addresses::personLook, lookOf);
         test::put(addresses::outfitDrafts, drafts_);
@@ -552,13 +694,17 @@ class FakeWardrobe {
         test::put(natives::outfitDraftCopy, copy);
         test::put(natives::outfitDraftAdd, addToDraft);
         test::put(natives::outfitDraftRemove, removeFromDraft);
-        test::put(natives::outfitDraftFree, +[](NativeContext *) { current_->drafts--; });
+        test::put(
+            natives::outfitDraftFree, +[](NativeContext *) {
+                current_->drafts--;
+                current_->unloadOutfits();
+            });
         test::put(
             natives::outfitLoaded, +[](NativeContext *context) {
                 const uint64_t id = context->args[0].u;
                 const Lender *const lender = lenderOf(id);
                 context->result[0].u = id == gameOutfitId || (id & ownOutfitId) == ownOutfitId ||
-                                       (current_->isLoaded && id == outfitId) ||
+                                       (current_->isLoaded && isDraft(id) && current_->made_.contains(id)) ||
                                        (lender && lender->loads > 0 && current_->canLend) ||
                                        (current_->isLoaded && current_->modelOutfits_.contains(id));
             });
@@ -569,6 +715,35 @@ class FakeWardrobe {
         const auto piece = std::ranges::find(current_->pieces_, id, &Piece::id);
         const bool isThere = piece != current_->pieces_.end() && current_->isLent(id);
         return isThere ? reinterpret_cast<uintptr_t>(&*piece) : 0;
+    }
+
+    /* A copy with everything that the piece points to. */
+    static void addPiece(uintptr_t /*table*/, const Piece *piece) {
+        CHECK(current_->locks > 0);
+        CHECK(find(0, piece->id) == 0);
+        CHECK(current_->table_.usedEntries < current_->mostEntries());
+        CHECK(current_->table_.count < current_->table_.room);
+        Piece copy = *piece;
+        std::vector<Way> &ways = current_->ways_[piece->id];
+        ways.assign(piece->ways, piece->ways + piece->wayCount);
+        for (Way &way : ways) {
+            way.properties = current_->keep(way.properties, way.propertyCount);
+        }
+        copy.ways = ways.data();
+        copy.properties = current_->keep(piece->properties, piece->propertyCount);
+        current_->pieces_.push_back(copy);
+        current_->added_.insert(piece->id);
+        current_->connect();
+    }
+
+    const Property *keep(const Property *properties, uint16_t size) {
+        std::vector<Property> copies;
+        for (uint16_t i = 0; i < size; i++) {
+            copies.push_back(
+                propertyOf(properties[i].key, {properties[i].values, properties[i].values + properties[i].valueCount}));
+        }
+        properties_.push_back(copies);
+        return properties_.back().data();
     }
 
     static void create(NativeContext *context) {
@@ -606,7 +781,8 @@ class FakeWardrobe {
     }
 
     static bool load(uint32_t draft, int32_t options, UnusedOptions /*unused*/) {
-        current_->drafts_[1].id = outfitId;
+        current_->drafts_[1].id = outfitOf(current_->draft_);
+        current_->make(current_->drafts_[1].id, current_->draft_);
         current_->drafts_[1].variant = outfitVariant;
         return draft == draftNumber && options == 6;
     }
@@ -616,7 +792,7 @@ class FakeWardrobe {
         const auto ways = ways_.find(piece->pattern);
         if (ways != ways_.end()) {
             for (const Way &way : ways->second) {
-                if (way.style == worn.style && way.properties->key == ownKind) {
+                if (way.style == worn.style && way.properties && way.properties->key == ownKind) {
                     return *way.properties->values;
                 }
             }
@@ -645,7 +821,7 @@ class FakeWardrobe {
     static void dress(NativeContext *context) {
         Wearer &wearer = wearerOf(context->args[0].u);
         const uint64_t outfit = context->args[2].u;
-        if (outfit == outfitId && context->args[3].u == outfitVariant) {
+        if (isDraft(outfit) && context->args[3].u == outfitVariant) {
             wearer.pieces = current_->draft_;
             dropClashes(wearer.pieces);
             std::erase_if(wearer.pieces, [](const StyledPiece &piece) {
@@ -659,10 +835,51 @@ class FakeWardrobe {
             return;
         }
         wearer.wearOutfit({.id = outfit, .variant = outfitVariant});
+        current_->unloadOutfits();
         current_->connect();
     }
 
+    /* The same pieces are always the same outfit. */
+    static uint64_t outfitOf(const std::vector<StyledPiece> &pieces) {
+        uint32_t sum = 0;
+        for (const StyledPiece &piece : pieces) {
+            sum += (piece.id * 0x9e3779b1U) ^ piece.style;
+        }
+        return (outfitId >> 32U << 32U) | sum;
+    }
+
+    static bool isDraft(uint64_t outfit) { return outfit >> 32U == outfitId >> 32U; }
+
+    /* The game makes an outfit when somebody wants it, and keeps it until nobody does. */
+    void make(uint64_t outfit, const std::vector<StyledPiece> &pieces) {
+        const auto [made, isNew] = made_.try_emplace(outfit);
+        for (const StyledPiece &piece : pieces) {
+            if (isNew) {
+                made->second[piece.id] = pictureOf(piece.id, piece.style);
+            }
+        }
+    }
+
+    void unloadOutfits() {
+        std::erase_if(made_, [this](const auto &made) {
+            const auto wears = [&](const auto &other) { return other.second.outfit.id == made.first; };
+            const auto held = held_.find(made.first);
+            return !keepsOutfits && player_.outfit.id != made.first && std::ranges::none_of(others_, wears) &&
+                   (drafts == 0 || drafts_[1].id != made.first) && (held == held_.end() || held->second == 0);
+        });
+    }
+
     static inline FakeWardrobe *current_ = nullptr;
+
+    std::map<uint64_t, std::map<uint32_t, uint64_t>> made_; /* looks by piece, for each outfit that was made */
+    std::set<uint32_t> added_;
+    uint32_t otherEntries_ = 0; /* that only count */
+    uint32_t otherPieces_ = 0;
+    std::map<uint64_t, int32_t> held_; /* loads by outfit */
+    std::deque<WornOutfit> loadedOutfits_;
+    std::map<uint64_t, std::vector<OutfitPiece>> outfitPieces_;
+    std::vector<OutfitGroup> outfitGroups_;
+    OutfitTable outfitTable_ = {};
 
     std::deque<Item> items_; /* sorted by id */
     std::vector<Entry> entries_;

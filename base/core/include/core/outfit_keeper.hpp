@@ -10,6 +10,9 @@ namespace ol {
 void keepOutfitOf(const Person &person, const Outfit &edited);
 void releaseOutfitOf(const Person &person);
 
+/* The first one, or an empty one when they wear something else now. */
+Outfit keptOutfitOf(const Person &person);
+
 void updateOutfits();
 void resetOutfits();
 

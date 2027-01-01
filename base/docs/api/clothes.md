@@ -1,6 +1,6 @@
 # Clothes
 
-`clothes.hpp`, `outfit.hpp`
+`clothes.hpp`, `outfit.hpp`, `disguise.hpp`
 
 `Clothes` is what somebody wears, piece by piece: garments, hair, make-up and tattoos. Get it with `person.clothes()`.
 This puts another hat on the player:
@@ -110,3 +110,31 @@ The clothes only fit the model they were made for. When it is another one, `wear
 Some pieces only exist while the outfit they came with is loaded. When you make an outfit from what somebody wears, put
 it on with `wearEdited`: it keeps the first one loaded, so the next change still finds all pieces. `Clothes` does this
 already.
+
+`piecesOf(outfit, room)` lists everything in an outfit that is loaded, whoever it is for.
+
+## Disguises
+
+A `Disguise` lets one piece look like another one, such as the head of a character like that of somebody else. For the game
+it stays the same piece, so wardrobes, shops and saves do not notice. Everybody who wears the piece looks like that.
+
+```cpp
+void borrowFace(const Outfit &outfit) {
+    constexpr ClothesSlot head{0x378ad10c};
+    ClothesPiece room[mostClothesOnPerson];
+    const Clothes clothes = Player::current().clothes();
+    for (const ClothesPiece &piece : piecesOf(outfit, room)) {
+        if (piece.slot == head && Disguise::put(clothes.pieceIn(head), piece, {}) == Disguise::Result::Done) {
+            clothes.renew();
+        }
+    }
+}
+```
+
+`renew()` puts the same clothes on again, as the game only then looks at the pieces. `Disguise::removeAll()` gives every
+piece its own look back. Call it when your feature starts and when it stops: a disguise stays on when the menu is
+loaded again.
+
+Each new disguise takes room in the game's table of pieces until the game restarts. `put()` says `NoRoomYet` while the
+game needs that room for itself, so try again about once per second. It says `UsedUp` after some hundred new ones. For
+one that you had before, `of()` and `putBack()` need no room.

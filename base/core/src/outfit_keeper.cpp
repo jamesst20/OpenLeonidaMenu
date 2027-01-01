@@ -73,6 +73,11 @@ void releaseOutfitOf(const Person &person) {
     }
 }
 
+Outfit keptOutfitOf(const Person &person) {
+    const Kept *const entry = keptFor(person);
+    return entry && entry->edited == person.outfit() ? entry->original : Outfit();
+}
+
 void updateOutfits() {
     for (Kept &entry : kept) {
         if (entry.original && !entry.person) {

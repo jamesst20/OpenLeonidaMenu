@@ -4,8 +4,10 @@
 #include "core/item_catalog.hpp"
 #include "core/item_picture.hpp"
 #include "core/item_text.hpp"
+#include "core/outfit_keeper.hpp"
 #include "core/owned_items.hpp"
 #include "core/person_look.hpp"
+#include "core/piece_table.hpp"
 #include "core/spawn.hpp"
 #include "ol/game.hpp"
 #include "ol/game_text.hpp"
@@ -113,57 +115,15 @@ bool isGarmentPiece(const ClothesPiece &piece, const ItemCatalog &catalog) {
 
 /* --- All pieces of the game ------------------------------------------------------------------------ */
 
-/* The game's table of them, by id. */
-struct PieceTable {
-    uint8_t unknown[0x10];
-    uintptr_t pieces;
-    uint32_t groupCount;
-    uint32_t unknown2;
-    uintptr_t groups;
-};
-
-/* Says where up to 16 pieces are in the table. */
-struct PieceGroup {
-    struct Entry {
-        uint32_t id;
-        uint32_t index;
-        uint32_t unknown;
-    };
-
-    uint8_t states[16];
-    Entry entries[16];
-};
-
-struct PieceInfo {
-    uint32_t id;
-    uint32_t pattern; /* the piece that this one is a colour of */
-    uint8_t unknown1[0x4];
-    uint32_t wayCount;
-    uintptr_t ways;
-    ClothesSlot slot;
-    uint8_t unknown2[0x14];
-    uintptr_t properties;
-    uint16_t propertyCount;
-    uint8_t unknown3[0x1e];
-};
-
-/* One of the ways to wear a piece. */
-struct PieceWay {
-    uint32_t style;
-    uint8_t unknown1[0xa4];
-    uintptr_t properties;
-    uint16_t propertyCount;
-    uint8_t unknown2[0x6];
-};
-
-/* Something the game says about a piece, such as its style. */
-struct PieceProperty {
-    uint32_t key;
-    uint32_t unknown1;
-    uint16_t valueCount;
-    uint8_t unknown2[0x6];
-    uintptr_t values;
-};
+using detail::eachPattern;
+using detail::eachProperty;
+using detail::eachWay;
+using detail::firstValueOf;
+using detail::infoOf;
+using detail::PieceInfo;
+using detail::PieceProperty;
+using detail::PieceWay;
+using detail::visitAllPieces;
 
 constexpr uint32_t family = 0xa9473ab4; /* properties: of pieces that are worn in the same ways */
 constexpr uint32_t motocrossBoots = 0xb0bac176;
@@ -177,35 +137,8 @@ constexpr uint32_t styleOfShortShirts = 0xd0e9dcbf;
 constexpr uint32_t styleOfLongShirts = 0x88b2d58c;
 constexpr uint32_t stylesWithHoodUp[] = {textKeyOf("hoodup"), textKeyOf("open_hoodup")};
 
-static_assert(offsetof(PieceTable, groups) == 0x20, "the table of clothes must match the game");
-static_assert(sizeof(PieceGroup) == 0xd0, "the table of clothes must match the game");
-static_assert(offsetof(PieceInfo, properties) == 0x30, "the table of clothes must match the game");
-static_assert(sizeof(PieceInfo) == 0x58, "the table of clothes must match the game");
-static_assert(sizeof(PieceWay) == 0xb8, "the table of clothes must match the game");
-static_assert(sizeof(PieceProperty) == 0x18, "the table of clothes must match the game");
-
-/* Empty for a piece that the game does not have. */
-PieceInfo infoOf(uint32_t piece) {
-    auto *const find = addresses::outfitPieceFind.function<uintptr_t(uintptr_t table, uint32_t id)>();
-    const uintptr_t at = find ? find(addresses::outfitPieces.get(), piece) : 0;
-    return at != 0 ? memory::read<PieceInfo>(at) : PieceInfo{};
-}
-
 ClothesSlot slotOf(uint32_t piece) {
     return infoOf(piece).slot;
-}
-
-template <typename Visit> void visitAllPieces(Visit visit) {
-    constexpr uint8_t isFree = 0x80;
-    const auto table = memory::read<PieceTable>(addresses::outfitPieces.get());
-    for (uint32_t i = 0; table.groups != 0 && i < table.groupCount; i++) {
-        const auto group = memory::read<PieceGroup>(table.groups + (i * sizeof(PieceGroup)));
-        for (int32_t place = 0; place < count(group.states); place++) {
-            if ((group.states[place] & isFree) == 0) {
-                visit(memory::read<PieceInfo>(table.pieces + (group.entries[place].index * sizeof(PieceInfo))));
-            }
-        }
-    }
 }
 
 bool isWearable(const CatalogItem &item) {
@@ -361,18 +294,6 @@ ClothesPiece wornPieceOf(const StyledPiece &worn, ClothesSlot slot) {
 
 /* --- Ways to wear a piece ------------------------------------------------------------------------- */
 
-uint32_t firstValueOf(const PieceProperty &property) {
-    return property.values != 0 && property.valueCount > 0 ? memory::read<uint32_t>(property.values) : 0;
-}
-
-/* Everything that the game says about a piece, or about one way to wear it. */
-template <typename Owner, typename Use> void eachProperty(const Owner &owner, const Use &use) {
-    constexpr uint32_t mostProperties = 32;
-    for (uint32_t i = 0; owner.properties != 0 && i < owner.propertyCount && i < mostProperties; i++) {
-        use(memory::read<PieceProperty>(owner.properties + (i * sizeof(PieceProperty))));
-    }
-}
-
 template <typename Owner> bool isTagged(const Owner &owner, uint32_t tag) {
     constexpr uint32_t mostTags = 32;
     bool isFound = false;
@@ -385,25 +306,11 @@ template <typename Owner> bool isTagged(const Owner &owner, uint32_t tag) {
     return isFound;
 }
 
-/* A piece, the pattern that it is a colour of, and the pattern of that one. */
-template <typename Use> void eachPattern(uint32_t piece, const Use &use) {
-    constexpr int32_t mostPatterns = 4;
-    for (int32_t i = 0; piece != 0 && i < mostPatterns; i++) {
-        const PieceInfo info = infoOf(piece);
-        use(info);
-        piece = info.pattern;
-    }
-}
-
 /* Whether the game says something about one way to wear a piece, and not about the piece itself. */
 bool isWayTagged(uint32_t piece, uint32_t style, uint32_t tag) {
-    constexpr uint32_t mostWays = 64;
     bool isFound = false;
     eachPattern(piece, [&](const PieceInfo &info) {
-        for (uint32_t i = 0; info.ways != 0 && i < info.wayCount && i < mostWays; i++) {
-            const auto way = memory::read<PieceWay>(info.ways + (i * sizeof(PieceWay)));
-            isFound = isFound || (way.style == style && isTagged(way, tag));
-        }
+        eachWay(info, [&](const PieceWay &way) { isFound = isFound || (way.style == style && isTagged(way, tag)); });
     });
     return isFound;
 }
@@ -429,17 +336,15 @@ static_assert(offsetof(Clash, others) == 0x18, "the table of clashes must match 
 static_assert(sizeof(Clash) == 0x28, "the table of clashes must match the game");
 
 uint32_t kindOf(uint32_t piece, uint32_t style) {
-    constexpr uint32_t mostWays = 64;
     uint32_t kind = 0;
     eachPattern(piece, [&](const PieceInfo &info) {
-        for (uint32_t i = 0; kind == 0 && info.ways != 0 && i < info.wayCount && i < mostWays; i++) {
-            const auto way = memory::read<PieceWay>(info.ways + (i * sizeof(PieceWay)));
-            if (way.style == style) {
+        eachWay(info, [&](const PieceWay &way) {
+            if (kind == 0 && way.style == style) {
                 eachProperty(way, [&](const PieceProperty &property) {
                     kind = property.key == ownKind ? firstValueOf(property) : kind;
                 });
             }
-        }
+        });
     });
     return kind != 0 ? kind : static_cast<uint32_t>(slotOf(piece));
 }
@@ -692,47 +597,126 @@ class Tailor {
   public:
     bool start(const Entity &wearer, List<const ClothesPiece> putOn, List<const ClothesSlot> takeOff,
                bool dressed = true) {
-        if (isBusy_ || !wearer || !areKnown(needs<Clothes::needs>)) {
-            return false;
-        }
-        draft_ = natives::outfitDraftCreate.call<uint32_t>(0, 0);
-        if ((draft_ & noDraft) == noDraft) {
-            return false;
-        }
-        wearer_ = Person(wearer.handle());
-        started_ = pacedFrames();
-        isBusy_ = natives::outfitDraftCopy.call<bool>(wearer_, draft_) && fill(putOn, takeOff, dressed) && load();
-        if (!isBusy_) {
-            free();
-        }
-        return isBusy_;
+        step_ = Step::Change;
+        return isReadyFor(wearer) && draftAnew([&] { return fill(putOn, takeOff, dressed); });
+    }
+
+    /* The game makes an outfit once, and uses it again for the same pieces until nobody wears it any more. So when it
+     * would be the same one, they go without a small piece for a moment. */
+    bool renew(const Entity &wearer) {
+        isRenewed_ = false;
+        step_ = Step::Same;
+        return isReadyFor(wearer) && draftAnew([] { return true; });
     }
 
     [[nodiscard]] bool isBusy() const { return isBusy_; }
+    [[nodiscard]] bool isRenewed() const { return isRenewed_; }
 
     void update() {
         if (!isBusy_) {
             return;
         }
         const bool isLoaded = outfit_.isLoaded();
-        if (isLoaded && wearer_) {
-            wearer_.wearEdited(outfit_);
-        }
-        if (isLoaded || pacedFrames() - started_ > waitFrames) {
+        if (!wearer_ || (!isLoaded && pacedFrames() - started_ > waitFrames)) {
             free();
+        } else if (step_ == Step::Unloading) {
+            putBackOn();
+        } else if (isLoaded) {
+            takeStep();
         }
     }
 
-    void reset() { isBusy_ = false; }
-
-    void stop() {
-        if (isBusy_) {
-            free();
-        }
+    void reset() {
+        isBusy_ = false;
+        hasDraft_ = false;
     }
+
+    void stop() { free(); }
 
   private:
     static constexpr uint32_t noDraft = 0xffff;
+
+    /* All but the first are for renew(). */
+    enum class Step : uint8_t { Change, Same, WithoutOne, Unloading, Whole };
+
+    bool isReadyFor(const Entity &wearer) {
+        if (isBusy_ || !wearer || !areKnown(needs<Clothes::needs>)) {
+            return false;
+        }
+        wearer_ = Person(wearer.handle());
+        return true;
+    }
+
+    /* Loads what they wear with a change to it. */
+    template <typename Change> bool draftAnew(const Change &change) {
+        draft_ = natives::outfitDraftCreate.call<uint32_t>(0, 0);
+        hasDraft_ = (draft_ & noDraft) != noDraft;
+        started_ = pacedFrames();
+        isBusy_ = hasDraft_ && natives::outfitDraftCopy.call<bool>(wearer_, draft_) && change() && load();
+        if (!isBusy_) {
+            free();
+        }
+        return isBusy_;
+    }
+
+    void takeStep() {
+        if (step_ == Step::Same && outfit_ == wearer_.outfit()) {
+            takeOneOff();
+            return;
+        }
+        if (step_ == Step::Change || step_ == Step::Same || needsFirstOutfit()) {
+            wearer_.wearEdited(outfit_);
+        } else {
+            wearer_.wear(outfit_);
+        }
+        if (step_ == Step::WithoutOne) {
+            freeDraft();
+            step_ = Step::Unloading;
+            started_ = pacedFrames();
+            return;
+        }
+        isRenewed_ = isRenewed_ || step_ == Step::Same;
+        free();
+    }
+
+    /* Whether pieces of theirs are only there while another outfit is loaded. */
+    [[nodiscard]] bool needsFirstOutfit() const {
+        const Outfit first = keptOutfitOf(wearer_);
+        return first && first != whole_;
+    }
+
+    void takeOneOff() {
+        constexpr ClothesSlot smallest[] = {ClothesSlot::Lashes, ClothesSlot::Brows, ClothesSlot::HairColour};
+        whole_ = outfit_;
+        left_ = {};
+        for (const ClothesSlot slot : smallest) {
+            left_ = left_ ? left_ : wearer_.clothes().pieceIn(slot);
+        }
+        free();
+        step_ = Step::WithoutOne;
+        if (left_) {
+            draftAnew([this] {
+                natives::outfitDraftRemove.call(draft_, left_.id);
+                return true;
+            });
+        }
+    }
+
+    void putBackOn() {
+        constexpr uint32_t unloadFrames = 120;
+        const Outfit worn = wearer_.outfit();
+        const bool isUnloaded = !whole_.isLoaded();
+        if ((worn != outfit_ || !isUnloaded) && pacedFrames() - started_ < unloadFrames) {
+            return;
+        }
+        if (worn != outfit_) { /* the game dressed them in the meantime */
+            free();
+            return;
+        }
+        isRenewed_ = isUnloaded;
+        step_ = Step::Whole;
+        draftAnew([this] { return addStyled(left_); });
+    }
 
     [[nodiscard]] uintptr_t address() const {
         return addresses::outfitDrafts.get() + ((draft_ & noDraft) * sizeof(Draft));
@@ -944,16 +928,28 @@ class Tailor {
         return true;
     }
 
+    void freeDraft() {
+        if (hasDraft_) {
+            natives::outfitDraftFree.call(draft_);
+        }
+        hasDraft_ = false;
+    }
+
     void free() {
-        natives::outfitDraftFree.call(draft_);
+        freeDraft();
         isBusy_ = false;
     }
 
     bool isBusy_ = false;
+    bool hasDraft_ = false;
+    bool isRenewed_ = false;
+    Step step_ = Step::Change;
     uint32_t draft_ = 0;
     uint32_t started_ = 0;
     Person wearer_;
     Outfit outfit_;
+    Outfit whole_;
+    ClothesPiece left_; /* what they go without for a moment */
 };
 
 Tailor tailor;
@@ -1120,7 +1116,7 @@ List<ClothesPiece> clothesFor(ClothesSlot slot, MadeFor wearer, List<ClothesPiec
     }
     if (used == 0) {
         visitAllPieces([&](const PieceInfo &piece) {
-            if (piece.slot == slot && used < room.size()) {
+            if (piece.slot == slot && used < room.size() && detail::disguisedPiece(piece) == 0) {
                 room[used++] = {.id = piece.id, .slot = slot};
             }
         });
@@ -1267,6 +1263,14 @@ bool OwnArmour::markWorn(const ClothesPiece &piece) const {
         return isTheirs;
     });
     return isTheirs;
+}
+
+bool Clothes::renew() const {
+    return tailor.renew(wearer_);
+}
+
+bool Clothes::isRenewed() {
+    return tailor.isRenewed();
 }
 
 bool Clothes::isChanging() {
