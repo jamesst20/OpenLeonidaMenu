@@ -1,8 +1,14 @@
 #include "check.hpp"
 
+#include <sys/wait.h>
+#include <unistd.h>
+
+#include <algorithm>
+#include <cstdlib>
 #include <iostream>
 #include <map>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace {
@@ -18,6 +24,46 @@ std::vector<void (*)()> &tests() {
 std::map<std::string, void (*)()> &commands() {
     static std::map<std::string, void (*)()> all;
     return all;
+}
+
+/* In a process of its own, as all tests use the same fake game. */
+bool startBlock(size_t first, size_t count) {
+    const pid_t process = fork();
+    if (process == 0) {
+        for (size_t i = first; i < std::min(first + count, tests().size()); i++) {
+            tests()[i]();
+        }
+        std::cout.flush();
+        std::_Exit(failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE);
+    }
+    return process > 0;
+}
+
+/* As many blocks at once as the computer has cores. The blocks are the same on every computer. */
+bool runAll() {
+    constexpr size_t testsPerBlock = 30;
+    const size_t most = std::max(1U, std::thread::hardware_concurrency());
+    bool isGood = true;
+    size_t running = 0;
+    const auto finishOne = [&] {
+        int status = 0;
+        isGood = wait(&status) > 0 && status == 0 && isGood;
+        running--;
+    };
+    for (size_t first = 0; first < tests().size(); first += testsPerBlock) {
+        if (running == most) {
+            finishOne();
+        }
+        if (startBlock(first, testsPerBlock)) {
+            running++;
+        } else {
+            isGood = false;
+        }
+    }
+    while (running > 0) {
+        finishOne();
+    }
+    return isGood;
 }
 
 } // namespace
@@ -47,11 +93,8 @@ int main(int count, char **arguments) {
         command->second();
         return 0;
     }
-    for (void (*test)() : tests()) {
-        test();
-    }
-    if (failures != 0) {
-        std::cout << arguments[0] << ": " << failures << " check(s) failed\n";
+    if (!runAll()) {
+        std::cout << arguments[0] << ": some of the " << tests().size() << " tests failed\n";
         return 1;
     }
     std::cout << arguments[0] << ": " << tests().size() << " tests passed\n";
