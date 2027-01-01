@@ -16,6 +16,7 @@ namespace {
 uint32_t models[characterCount * 2];
 
 bool wearsClothes; /* of the same person */
+bool walksLikeThem;
 BorrowedClothes clothes[characterCount];
 
 uint64_t lookOf(int32_t character) {
@@ -622,6 +623,7 @@ bool hasLook() {
 const Setting settings[] = {
     {"borrowed_looks", models},
     {"borrowed_clothes", wearsClothes, false},
+    {"borrowed_walk", walksLikeThem, false},
     {"own_clothes_1", clothes[0].numbers()},
     {"own_clothes_2", clothes[1].numbers()},
 };
@@ -641,6 +643,10 @@ constexpr Item lookItems[] = {
         .needs(lookNeeds)
         .onChange([] { keeper.checkSoon(); })
         .about("Your own clothes come back with your own look, or when you turn this off"),
+    Toggle("Walk like them too", walksLikeThem)
+        .foundBy("way style")
+        .needs(needs<borrowedWalkNeeds>)
+        .about("You move the way they do. Your voice stays your own"),
     Action("My own look again", takeOff)
         .needs(lookNeeds)
         .shownWhile(hasLook)
@@ -659,6 +665,10 @@ float borrowedHeight() {
     return keeper.heightOn(playerCharacter());
 }
 
+uint64_t borrowedWalk() {
+    return walksLikeThem ? lookOf(playerCharacter()) : 0;
+}
+
 constexpr Events events = {.playEnded = [] { keeper.forgetClothes(); }};
 
 const Feature borrowedLookFeature = {
@@ -666,7 +676,11 @@ const Feature borrowedLookFeature = {
     .init = [] { keeper.reset(); },
     .frame = frame,
     .events = &events,
-    .stop = [] { return !areKnown(lookNeeds) || keeper.stop(); },
+    .stop =
+        [] {
+            walksLikeThem = false;
+            return !areKnown(lookNeeds) || keeper.stop();
+        },
 };
 
 const Rows borrowedLookRows = lookItems;

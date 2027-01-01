@@ -2,6 +2,7 @@
 
 #include "animations/people.hpp"
 #include "bodyguard/bodyguard.hpp"
+#include "common/entity_data.hpp"
 
 using namespace ol;
 
@@ -115,42 +116,134 @@ void openThings(const Page & /*page*/) {
     catalog.open(thingsToDoPage);
 }
 
-/* --- Face and walk --------------------------------------------------------------------------- */
+/* --- Mood and walk --------------------------------------------------------------------------- */
 
-constexpr const char *faceNames[] = {
-    "Normal",   "Angry", "Furious", "Agitated", "Anxious", "Brave",     "Curious",      "Excited", "Nervous",
-    "Panicked", "Sad",   "Scared",  "Shocked",  "Tired",   "Exhausted", "Sexy (Lucia)", nullptr,
+constexpr const char *moodNames[] = {
+    "Normal",    "Angry",        "Furious",  "Agitated", "Anxious",   "Brave",   "Curious",
+    "Excited",   "Nervous",      "Panicked", "Sad",      "Scared",    "Shocked", "Tired",
+    "Exhausted", "Sexy (Lucia)", "Cautious", "Relaxed",  "In combat", "Baffled", nullptr,
 };
-constexpr uint32_t faces[] = {
-    textKeyOf("default_angry"),   textKeyOf("default_furious"),   textKeyOf("default_agitated"),
-    textKeyOf("default_anxious"), textKeyOf("default_brave"),     textKeyOf("default_curious"),
-    textKeyOf("default_excited"), textKeyOf("default_nervous"),   textKeyOf("default_panic"),
-    textKeyOf("default_sad"),     textKeyOf("default_scared"),    textKeyOf("default_shocked"),
-    textKeyOf("default_tired"),   textKeyOf("default_exhausted"), 0xd089ddca,
+constexpr uint32_t moods[] = {
+    textKeyOf("default_angry"),
+    textKeyOf("default_furious"),
+    textKeyOf("default_agitated"),
+    textKeyOf("default_anxious"),
+    textKeyOf("default_brave"),
+    textKeyOf("default_curious"),
+    textKeyOf("default_excited"),
+    textKeyOf("default_nervous"),
+    textKeyOf("default_panic"),
+    textKeyOf("default_sad"),
+    textKeyOf("default_scared"),
+    textKeyOf("default_shocked"),
+    textKeyOf("default_tired"),
+    textKeyOf("default_exhausted"),
+    0xd089ddca,
+    textKeyOf("default_cautious"),
+    0x6e528256,
+    0x11e5d404,
+    textKeyOf("default_wtf"),
 };
-static_assert(count(faceNames) == count(faces) + 2, "one name for each face");
+static_assert(count(moodNames) == count(moods) + 2, "one name for each mood");
 
-constexpr const char *walkNames[] = {"Normal", "Slow zombie", "Fast zombie", nullptr};
-constexpr uint32_t walks[] = {0, 0xb4de951e, 0x49ffcfdb};
+/* The game picks the walk from a set that belongs to the person, and by how they feel. */
+struct Walk {
+    uint32_t set = 0;
+    uint32_t tag = 0;
+    uint32_t value = 0;
+};
+
+constexpr const char *walkNames[] = {"Normal", "In heels", "Dazed", "Wounded", nullptr};
+constexpr Walk walks[] = {
+    {},
+    {.set = 0x2fe5af54},
+    {.tag = textKeyOf("dazed"), .value = 0x3f800000},
+    {.tag = 0x020cd766, .value = 3},
+};
 static_assert(count(walkNames) == count(walks) + 1, "one name for each walk");
 
-int32_t face;
+int32_t mood;
 int32_t walk;
 bool guardsToo;
-bool isReadyToFight;
 
-void setFace(const Person &person, int32_t chosen) {
+void setMood(const Person &person, int32_t chosen) {
     constexpr int32_t untilCleared = -1;
     constexpr int32_t strongest = 4;
     if (chosen == 0) {
         menu::natives::pedClearMood.call(person);
     } else {
-        menu::natives::pedMood.call(person, faces[chosen - 1], Handle{}, untilCleared, strongest);
+        menu::natives::pedMood.call(person, moods[chosen - 1], Handle{}, untilCleared, strongest);
+    }
+}
+
+void writeTag(const Person &person, uint32_t tag, uint32_t value) {
+    constexpr uint32_t always = 0x8000;
+    auto *const write =
+        menu::addresses::animationTagWrite.function<void(uintptr_t tags, uint64_t tag, const void *value, uint32_t)>();
+    if (const uintptr_t events = dataOf(person, menu::addresses::pedEvents)) {
+        write(events + menu::values::eventsAnimationTags.get(), tag, &value, always);
+    }
+}
+
+/* Somebody with another walk, and the set that is their own. */
+struct Walker {
+    Person person;
+    int32_t chosen = 0;
+    uint32_t ownSet = 0;
+};
+
+Walker walkers[32];
+
+Walker *walkerOf(const Person &person) {
+    Walker *unused = nullptr;
+    for (Walker &walker : walkers) {
+        if (walker.person == person) {
+            return &walker;
+        }
+        if (walker.chosen == 0 || !walker.person) {
+            unused = &walker;
+        }
+    }
+    if (unused != nullptr) {
+        *unused = {.person = person};
+    }
+    return unused;
+}
+
+/* The game may give them another set meanwhile: that is then their own. */
+void changeSet(Walker &walker, uint32_t wanted) {
+    const uintptr_t clothing = dataOf(walker.person, menu::addresses::pedClothing);
+    const uintptr_t movement = dataOf(walker.person, menu::addresses::pedMovement);
+    if (clothing == 0 || movement == 0) {
+        return;
+    }
+    const uintptr_t place = clothing + menu::values::clothingWalkSet.get();
+    const auto set = memory::read<uint32_t>(place);
+    if (walks[walker.chosen].set == 0 || set != walks[walker.chosen].set) {
+        walker.ownSet = set;
+    }
+    const uint32_t next = wanted != 0 ? wanted : walker.ownSet;
+    if (next != set) {
+        memory::write<uint32_t>(place, next);
+        memory::write<uint8_t>(movement + menu::values::movementWalkSetChanged.get(), 1);
     }
 }
 
 void setWalk(const Person &person, int32_t chosen) {
-    menu::natives::pedWalkStyle.call(person, walks[chosen]);
+    Walker *const walker = walkerOf(person);
+    if (walker == nullptr) {
+        return;
+    }
+    const Walk &before = walks[walker->chosen];
+    const Walk &next = walks[chosen];
+    changeSet(*walker, next.set);
+    if (before.tag != 0 && before.tag != next.tag) {
+        writeTag(person, before.tag, 0);
+    }
+    if (next.tag != 0) {
+        writeTag(person, next.tag, next.value);
+    }
+    walker->chosen = chosen;
 }
 
 /* A choice for the player and maybe the guards. The game forgets it now and then, so it is repeated. */
@@ -203,44 +296,46 @@ class Look {
     Player player_;
 };
 
-Look faceLook(face, setFace);
+Look moodLook(mood, setMood);
 Look walkLook(walk, setWalk);
-
-EntitySwitch fightStance(isReadyToFight, [](const Entity &player, bool on) {
-    constexpr int32_t whileItLasts = -1;
-    menu::natives::pedFightStance.call(player, on ? 1 : 0, whileItLasts);
-});
 
 void frame() {
     const Player player = Player::current();
     if (!player) {
         return;
     }
-    faceLook.update(player);
+    moodLook.update(player);
     walkLook.update(player);
-    fightStance.update(player);
 }
 
 constexpr Setting settings[] = {
-    {"face", face, faceNames, 0},
-    {"walk", walk, walkNames, 0},
+    {"face", mood, moodNames, 0},
+    {"walks_as", walk, walkNames, 0},
     {"face_guards", guardsToo, false},
-    {"fight_stance", isReadyToFight, false},
 };
 
 constexpr Item items[] = {
-    Choice("Face", face, faceNames)
+    Choice("Mood", mood, moodNames)
         .needs(needs<menu::natives::pedMood, menu::natives::pedClearMood>)
-        .about("The mood that you can see on your face"),
-    Choice("Walk", walk, walkNames).needs(needs<menu::natives::pedWalkStyle>).about("How you walk"),
-    Toggle("My bodyguards too", guardsToo).about("They get the same face and walk"),
-    Toggle("Ready to fight", isReadyToFight)
-        .needs(needs<menu::natives::pedFightStance>)
-        .about("You stand with your fists up"),
+        .about("It shows on your face, and some moods change how you stand and walk"),
+    Choice("Walk", walk, walkNames)
+        .needs(needs<menu::addresses::pedClothing, menu::addresses::pedMovement, menu::addresses::pedEvents,
+                     menu::addresses::animationTagWrite>)
+        .about("In heels is for Jason: Lucia walks like that when she wears heels"),
+    Toggle("My bodyguards too", guardsToo).about("They get the same mood and walk"),
 };
 
 } // namespace
 
 Page thingsToDoPage = {.title = "Things to do", .opened = openThings, .keepsRows = true};
-const Page facePage = {.title = "Face & walk", .items = items};
-const Feature behaviourFeature = {.settings = settings, .frame = frame};
+const Page facePage = {.title = "Mood & walk", .items = items};
+const Feature behaviourFeature = {
+    .settings = settings,
+    .frame = frame,
+    .stop =
+        [] {
+            mood = 0;
+            walk = 0;
+            return true;
+        },
+};
