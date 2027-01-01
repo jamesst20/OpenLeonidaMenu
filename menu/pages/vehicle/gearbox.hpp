@@ -31,6 +31,9 @@ static_assert(offsetof(GearboxData, owner) == 0x8 && offsetof(GearboxData, clutc
                   offsetof(GearboxData, firstForwards) == 0xf8 && sizeof(GearboxData) == 0x108,
               "gearboxes must match the game");
 
+/* Also true when the game's list does not have the model. */
+bool isForRoads(const ol::Vehicle &vehicle);
+
 /* That of a vehicle for roads, when what the game has fits together. */
 struct Gearbox {
     uintptr_t place = 0; /* of the data in the game, or 0 without one */
