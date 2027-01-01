@@ -48,6 +48,7 @@ downloads nothing and sends nothing about you or your console; GitHub only sees 
 | Story & progress | Missions, cash, bank, relationship, and the profile and fitness of Jason and Lucia |
 | Objects & effects | Add, move and remove objects, and play effects |
 | Screen & sound | Camera, HUD, ESP, picture, screen effects, radio and [your own stations](base/docs/MUSIC.md) |
+| Mods | [Mods that were made for the PC version](vimodloader/README.md), each with a page for its settings. Experimental, and off at first |
 | Settings | Themes, [also your own](base/docs/THEMES.md), own colours and fonts, size and position of the menu, what it shows, hotkeys, the quick wheel, and the buttons that open it |
 
 Long lists such as vehicles and weapons show a picture of what you are about to choose.
@@ -92,6 +93,9 @@ make test                         # run the tests on your computer
 make check                        # everything that must pass before a commit
 make help                         # the other commands
 ```
+
+[VIModLoader](vimodloader/README.md) comes as a git submodule: get it with `git submodule update --init`. It also needs LLVM 18
+(`brew install llvm@18`) and, the first time, the internet. `VIMODLOADER=0` builds the menu without it.
 
 On macOS, put Homebrew's LLVM on the path first: `export PATH="$PATH:/opt/homebrew/opt/llvm/bin"`.
 `make check` also needs `clang-format`, `clang-tidy` and `ruff`.
