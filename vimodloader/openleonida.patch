@@ -1,0 +1,911 @@
+diff --git a/payload/blob/blob.cpp b/payload/blob/blob.cpp
+index fdc0640..1c4fd7f 100644
+--- a/payload/blob/blob.cpp
++++ b/payload/blob/blob.cpp
+@@ -230,8 +230,23 @@ void listen_if_needed() {
+     logLine(says);
+ }
+ 
++#ifdef VP_HAS_PORT
++VpMenuCommand g_command;
++void command_frame() {
++    static uint32_t taken;
++    const uint32_t number = __atomic_load_n(&g_command.number, __ATOMIC_ACQUIRE);
++    if (number == taken) return;
++    taken = number;
++    constexpr char kPath[] = "user/appdata/local/vise/custom_menu_cmd.json";
++    if (g_command.size <= sizeof g_command.text && vp::vfs_write(kPath, g_command.text, g_command.size)) vp::pe::watch_tell(kPath);
++}
++#else
++void command_frame() {}
++#endif
++
+ void keys_cb(void*) {
+     listen_if_needed();
++    command_frame();
+     vp::keys_frame();
+     vp::wake_frame();
+     vp::saves_frame();
+@@ -441,6 +456,7 @@ static void start_all() {
+     __atomic_store_n(&g_head.reads, (uint64_t)vp::disk_reads(), __ATOMIC_RELEASE);
+     if (!vp_port_mount((const void*)g_head.saves, g_head.saves_size)) return;
+     g_head.files = (uint64_t)vp::vfs_table();
++    g_head.command = (uint64_t)&g_command;
+ #endif
+ #ifdef VP_PORT_EARLY
+     if (starts_mod(g_head.mode)) VP_PORT_EARLY();
+diff --git a/payload/dataentry.h b/payload/dataentry.h
+index c4b6f5d..fafe648 100644
+--- a/payload/dataentry.h
++++ b/payload/dataentry.h
+@@ -70,10 +70,12 @@ static void beat_off(int pid, uint64_t base, const struct VpHead* h, uint64_t re
+     if (real && slot_holds(pid, g_game->slot_pad, base + h->pad_entry) && slot_put(pid, g_game->slot_pad, real)) printf("no pude devolver la casilla del mando\n");
+ }
+ static int turn_on(int pid, uint64_t base, const struct VpHead* h) {
+-    enum { TRIES = 5 };
++    enum { TRIES = 50, WAIT_MS = 100 };
+     for (int i = 0; h->turn_stub && i < TRIES; i++) {
+         const uint64_t real = turn_next(pid);
+-        if (!real || mem_write(pid, base + offsetof(struct VpHead, turn_real), &real, sizeof real)) return -1;
++        /* The menu has its own routine there for a moment while it enters the game. */
++        if (!real) { usleep(WAIT_MS * 1000); continue; }
++        if (mem_write(pid, base + offsetof(struct VpHead, turn_real), &real, sizeof real)) return -1;
+         if (!slot_holds(pid, g_game->turn_slot, real)) continue;
+         if (real != g_game->turn_code) printf("los guiones ya pasan por otro programa (0x%llx): voy delante y le paso la llamada\n", (unsigned long long)real);
+         return slot_put(pid, g_game->turn_slot, base + h->turn_stub);
+diff --git a/payload/embed.S b/payload/embed.S
+index 76b70a0..3747ebc 100644
+--- a/payload/embed.S
++++ b/payload/embed.S
+@@ -10,4 +10,8 @@ vp_tile_begin:
+     .incbin VP_TILE
+ vp_tile_end:
+ #endif
++    .globl vp_bridge_begin, vp_bridge_end
++vp_bridge_begin:
++    .incbin "../ref/vise/scripts/lib/menu_bridge.luau"
++vp_bridge_end:
+     .section .note.GNU-stack,"",@progbits
+diff --git a/payload/head.h b/payload/head.h
+index dd882e2..ac53f04 100644
+--- a/payload/head.h
++++ b/payload/head.h
+@@ -62,8 +62,11 @@ struct VpHead {
+     uint64_t map;
+     uint64_t menu_told;
+     uint64_t picture_ask[2];
++    uint64_t command;
+ };
+ 
++struct VpMenuCommand { uint32_t number, size; char text[1016]; };
++
+ enum { VP_DATA_NONE, VP_DATA_READY, VP_DATA_TAKEN };
+ static inline uint64_t vp_index_at(uint64_t saves_size) { return (saves_size + 15) & ~(uint64_t)15; }
+ static inline uint64_t vp_room_at(uint64_t mem_size) { return (mem_size + 0x3fffu) & ~(uint64_t)0x3fffu; }
+diff --git a/payload/home.h b/payload/home.h
+new file mode 100644
+index 0000000..060db73
+--- /dev/null
++++ b/payload/home.h
+@@ -0,0 +1,29 @@
++// Added to VIModLoader for OpenLeonida, 2026-12-31. GPL-3.0: see LICENSE.
++#pragma once
++
++/* All files are in the folder of the menu. The build names that in menu_folder.h. */
++#if __has_include("menu_folder.h")
++#include "menu_folder.h"
++#else
++#define MENU_FOLDER "/data/openleonida"
++#endif
++#define HOME MENU_FOLDER "/vimodloader"
++
++#undef MODS_HOME
++#undef MODS_OFF
++#undef SAY_PATH
++#undef SAVES_DIR
++#undef MODE_PATH
++#undef ASSETS_PATH
++#undef CONVERTED_HOME
++#define MODS_HOME HOME "/mods"
++#define MODS_OFF HOME "/mods-off"
++#define SAY_PATH HOME "/vimodloader.log"
++#define SAVES_DIR HOME "/saves"
++#define SAVES_OLD HOME "/saves-old"
++#define MODE_PATH HOME "/vp_mode"
++#define ASSETS_PATH HOME "/mods.pak"
++#define CONVERTED_HOME HOME "/converted"
++#define LOOSE_FILE HOME "/loose.txt"
++#define LOOSE_EXTRA HOME "/ask.txt"
++#define LOOSE_ROOT "/data/"
+diff --git a/payload/link.h b/payload/link.h
+new file mode 100644
+index 0000000..0ecef33
+--- /dev/null
++++ b/payload/link.h
+@@ -0,0 +1,248 @@
++// Added to VIModLoader for OpenLeonida, 2026-12-31. GPL-3.0: see LICENSE.
++#pragma once
++#include <errno.h>
++#include <fcntl.h>
++#include <netinet/in.h>
++#include <stdint.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <sys/socket.h>
++#include <sys/stat.h>
++#include <unistd.h>
++
++#include "gamemem.h"
++#include "head.h"
++#include "home.h"
++#include "manage/manage.h"
++#include "saves.h"
++
++/* The connection to the menu that started this loader. It shows the mods and their settings in its own pages.
++ *
++ * Messages go both ways: their kind, their size and then the text.
++ *
++ *   To the menu, each time one of them changes:
++ *     State   what this loader is doing, a line end and the folder for mods
++ *     List    the mods, as manage_note() writes them
++ *     Wishes  what is switched on and off the next time the game starts
++ *     Rows    the pages that mods publish through VISE, as JSON
++ *     Save    the name of a file that a mod saved, a line end and what is in it. Nothing after the name when there is none
++ *
++ *   From the menu:
++ *     Wishes  replaces them
++ *     Command what the player did on such a page, as JSON
++ *     Save    a name asks for that file. With a line end after it, the rest replaces the file
++ *     Go      nothing more to change before the mods start */
++
++#define LINK_PORT 8116
++#define LINK_LIST HOME "/mods.txt"
++#define LINK_WISHES SAVES_DIR "/vimodloader+wanted.txt"
++#define LINK_ROWS "user/appdata/local/vise/custom_menu.json"
++#define LINK_PATIENCE_MS 10000
++
++enum LinkKind { LINK_STATE = 'S', LINK_MODS = 'L', LINK_WISH = 'W', LINK_ROW = 'R', LINK_COMMAND = 'C', LINK_SAVE = 'F', LINK_GO = 'G' };
++enum { LINK_TEXT = 40 << 10, LINK_ASKED = 8 << 10, LINK_TOPICS = 5, LINK_LOOK_MS = 100, LINK_FOLDER_MS = 2000 };
++struct LinkHead { uint32_t kind, size; };
++
++/* What the menu is told. `is_due` until it was sent as it is now. */
++struct LinkTopic { uint32_t kind; int is_due; uint32_t size; char text[LINK_TEXT]; };
++static struct LinkTopic g_topics[LINK_TOPICS] = {{.kind = LINK_STATE}, {.kind = LINK_MODS}, {.kind = LINK_WISH}, {.kind = LINK_ROW}, {.kind = LINK_SAVE}};
++
++static struct {
++    int door, menu;
++    int may_go;
++    uint64_t rows_table, rows_at;
++    uint32_t rows_version;
++    uint32_t commands;
++    uint32_t in_size, out_size, out_at;
++    char in[sizeof(struct LinkHead) + LINK_ASKED], out[sizeof(struct LinkHead) + LINK_TEXT];
++} g_link = {.door = -1, .menu = -1};
++
++static struct LinkTopic* link_topic(uint32_t kind) {
++    for (int i = 0; i < LINK_TOPICS; i++) if (g_topics[i].kind == kind) return &g_topics[i];
++    return 0;
++}
++static void link_tell(uint32_t kind, const char* text, size_t size) {
++    struct LinkTopic* const topic = link_topic(kind);
++    if (size > sizeof topic->text || (topic->size == size && !memcmp(topic->text, text, size))) return;
++    memcpy(topic->text, text, size), topic->size = (uint32_t)size, topic->is_due = 1;
++}
++static void link_state(const char* state) {
++    char text[256];
++    const int size = snprintf(text, sizeof text, "%s\n" MODS_HOME, state);
++    link_tell(LINK_STATE, text, (size_t)size);
++}
++
++static void link_tell_file(uint32_t kind, const char* path) {
++    size_t size = 0;
++    uint8_t* const text = slurp(path, &size);
++    link_tell(kind, text ? (const char*)text : "", text ? size : 0);
++    free(text);
++}
++
++static void link_open(void) {
++    const int on = 1;
++    struct sockaddr_in a = {.sin_family = AF_INET, .sin_port = htons(LINK_PORT), .sin_addr.s_addr = htonl(INADDR_LOOPBACK)};
++    const int door = socket(AF_INET, SOCK_STREAM, 0);
++    if (door >= 0 && !setsockopt(door, SOL_SOCKET, SO_REUSEADDR, &on, sizeof on) && !bind(door, (struct sockaddr*)&a, sizeof a) &&
++        !listen(door, 1) && !fcntl(door, F_SETFL, O_NONBLOCK)) { g_link.door = door; return; }
++    printf("menu: port %d is taken (error %d)\n", LINK_PORT, errno);
++    if (door >= 0) close(door);
++}
++static void link_drop(void) {
++    if (g_link.menu >= 0) close(g_link.menu);
++    g_link.menu = -1;
++}
++static void link_close(void) {
++    link_drop();
++    if (g_link.door >= 0) close(g_link.door);
++    g_link.door = -1;
++}
++
++/* A menu that is loaded again takes the place of the one before it, and is told everything. */
++static void link_meet(void) {
++    const int menu = accept(g_link.door, 0, 0);
++    if (menu < 0) return;
++    link_drop();
++    fcntl(menu, F_SETFL, O_NONBLOCK);
++    g_link.menu = menu, g_link.in_size = g_link.out_size = g_link.out_at = 0;
++    for (int i = 0; i < LINK_TOPICS; i++) g_topics[i].is_due = g_topics[i].kind != LINK_SAVE;
++}
++
++static void link_send(void) {
++    while (g_link.menu >= 0) {
++        for (int i = 0; i < LINK_TOPICS && g_link.out_at == g_link.out_size; i++) {
++            struct LinkTopic* const topic = &g_topics[i];
++            if (!topic->is_due) continue;
++            const struct LinkHead head = {topic->kind, topic->size};
++            memcpy(g_link.out, &head, sizeof head), memcpy(g_link.out + sizeof head, topic->text, topic->size);
++            g_link.out_at = 0, g_link.out_size = (uint32_t)sizeof head + topic->size, topic->is_due = 0;
++        }
++        if (g_link.out_at == g_link.out_size) return;
++        const ssize_t sent = send(g_link.menu, g_link.out + g_link.out_at, g_link.out_size - g_link.out_at, 0);
++        if (sent > 0) g_link.out_at += (uint32_t)sent;
++        else if (errno == EAGAIN || errno == EWOULDBLOCK) return;
++        else link_drop();
++    }
++}
++
++static int link_is_save(const char* name) { return *name && !strstr(name, "..") && !strchr(name, '+') && strlen(name) < 96; }
++
++/* `text` ends with a zero behind its size. */
++static void link_save(char* text, uint32_t size) {
++    char path[512], reply[LINK_ASKED + 1] = "";
++    char* const end = strchr(text, '\n');
++    if (end) *end = 0;
++    if (!link_is_save(text) || !saved_path(text, path)) return;
++    if (end) {
++        const size_t rest = size - (size_t)(end + 1 - text);
++        printf("menu: %s %s\n", text, replace_file(path, (const uint8_t*)end + 1, rest) ? "could not be written" : "written");
++        return;
++    }
++    size_t there = 0;
++    uint8_t* const body = slurp(path, &there);
++    const int fits = body && size + 1 + there < sizeof reply;
++    memcpy(reply, text, size);
++    if (fits) reply[size] = '\n', memcpy(reply + size + 1, body, there);
++    free(body);
++    link_tell(LINK_SAVE, reply, fits ? size + 1 + there : size);
++    link_topic(LINK_SAVE)->is_due = 1;
++}
++
++/* The layer in the game puts it where the mods look for it. */
++static void link_command(int pid, uint64_t base, const char* text, uint32_t size) {
++    struct VpMenuCommand command = {.number = 0, .size = size};
++    uint64_t at = 0;
++    if (!base || size > sizeof command.text || mem_read(pid, base + offsetof(struct VpHead, command), &at, sizeof at) || !at) return;
++    memcpy(command.text, text, size);
++    const uint32_t number = ++g_link.commands;
++    if (!mem_write(pid, at + sizeof command.number, (const uint8_t*)&command + sizeof command.number, sizeof command - sizeof command.number))
++        mem_write(pid, at, &number, sizeof number);
++}
++
++static void link_obey(int pid, uint64_t base, uint32_t kind, char* text, uint32_t size) {
++    if (kind == LINK_GO) g_link.may_go = 1;
++    else if (kind == LINK_SAVE) link_save(text, size);
++    else if (kind == LINK_COMMAND) link_command(pid, base, text, size);
++    else if (kind == LINK_WISH) {
++        if (size) replace_file(LINK_WISHES, (const uint8_t*)text, size);
++        else unlink(LINK_WISHES);
++        link_tell_file(LINK_WISH, LINK_WISHES);
++    }
++}
++static void link_hear(int pid, uint64_t base) {
++    while (g_link.menu >= 0) {
++        const ssize_t got = recv(g_link.menu, g_link.in + g_link.in_size, sizeof g_link.in - 1 - g_link.in_size, 0);
++        if (got < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) return;
++        if (got <= 0) { link_drop(); return; }
++        g_link.in_size += (uint32_t)got;
++        for (struct LinkHead head; g_link.in_size >= sizeof head;) {
++            memcpy(&head, g_link.in, sizeof head);
++            if (head.size > LINK_ASKED - 1) { link_drop(); return; }
++            const uint32_t whole = (uint32_t)sizeof head + head.size;
++            if (g_link.in_size < whole) break;
++            char* const text = g_link.in + sizeof head;
++            const char next = text[head.size];
++            text[head.size] = 0;
++            link_obey(pid, base, head.kind, text, head.size);
++            text[head.size] = next;
++            g_link.in_size -= whole;
++            memmove(g_link.in, g_link.in + whole, g_link.in_size);
++        }
++    }
++}
++
++static int rows_here(const struct VfsFile* f) { return !strncmp(f->name, LINK_ROWS, sizeof f->name); }
++static uint64_t rows_find(int pid, uint64_t table) {
++    static struct VfsFile t[VFS_FILES];
++    if (mem_read(pid, table, t, sizeof t)) return 0;
++    for (int i = 0; i < VFS_FILES; i++) if (rows_here(&t[i]) && !t[i].removed) return table + (uint64_t)i * sizeof t[0];
++    return 0;
++}
++/* Finding them reads the names of all files, so that is only done again after a while when there are none. */
++static void link_rows(int pid, uint64_t base) {
++    static uint64_t looked;
++    static char text[LINK_TEXT];
++    struct VfsFile f, again;
++    uint64_t table = 0;
++    if (!base || mem_read(pid, base + offsetof(struct VpHead, files), &table, sizeof table) || !table) return;
++    if (table != g_link.rows_table) g_link.rows_table = table, g_link.rows_at = 0, g_link.rows_version = 0;
++    if (g_link.rows_at && (mem_read(pid, g_link.rows_at, &f, sizeof f) || !rows_here(&f) || f.removed)) g_link.rows_at = looked = 0;
++    if (!g_link.rows_at) {
++        if (now_ms() - looked < LINK_FOLDER_MS) return;
++        looked = now_ms(), g_link.rows_at = rows_find(pid, table);
++        if (!g_link.rows_at || mem_read(pid, g_link.rows_at, &f, sizeof f)) return;
++    }
++    if (f.changing || f.version == g_link.rows_version || f.size > sizeof text) return;
++    if (f.size && mem_read(pid, f.data, text, f.size)) return;
++    if (mem_read(pid, g_link.rows_at, &again, sizeof again) || again.version != f.version || again.changing) return;
++    g_link.rows_version = f.version;
++    link_tell(LINK_ROW, text, f.size);
++}
++
++/* What the menu asks, and what is new. Call it often: it never waits. `base` is 0 while the mods are not in the game. */
++static void link_turn(int pid, uint64_t base) {
++    static uint64_t looked, listed;
++    const uint64_t now = now_ms();
++    if (g_link.door < 0) return;
++    link_meet();
++    link_hear(pid, base);
++    if (g_link.menu < 0) return;
++    if (now - looked >= LINK_LOOK_MS) looked = now, link_rows(pid, base);
++    if (now - listed >= LINK_FOLDER_MS && manage_pause()) {
++        listed = now;
++        manage_note(LINK_LIST);
++        manage_resume();
++        link_tell_file(LINK_MODS, LINK_LIST), link_tell_file(LINK_WISH, LINK_WISHES);
++    }
++    link_send();
++}
++
++/* The pages of a game that is gone. */
++static void link_forget_rows(void) {
++    g_link.rows_table = g_link.rows_at = 0, g_link.rows_version = 0;
++    link_tell(LINK_ROW, "", 0);
++}
++
++/* Into a game that was open already, the mods only go once the menu has said so, as it may still change their settings. */
++static int link_waits(uint64_t began, int was_open) { return was_open && g_link.door >= 0 && !g_link.may_go && now_ms() - began < LINK_PATIENCE_MS; }
+diff --git a/payload/loader.c b/payload/loader.c
+index 5f28a93..8b71c67 100644
+--- a/payload/loader.c
++++ b/payload/loader.c
+@@ -44,6 +44,7 @@
+ #include "screen/screen_serve.h"
+ #include "tile.h"
+ #include "gamebox.h"
++#include "quiet.h"
+ extern const uint8_t vp_host_begin[], vp_host_end[];
+ #endif
+ 
+@@ -108,7 +109,10 @@ static uint64_t now_ms(void) {
+ static int g_models_in;
+ #endif
+ static uint64_t g_born;
+-static int settled(void) { return now_ms() - g_born >= SETTLE_MS; }
++#include "link.h"
++static uint64_t link_base(void) { return g_done > 0 ? base_glob : 0; }
++/* The menu only says that the mods may go once the game is in story mode, so there is nothing more to wait for then. */
++static int settled(void) { return g_link.may_go || now_ms() - g_born >= SETTLE_MS; }
+ static void tell_time(const char* what) { printf("tiempo: %s, a los %llu ms de abrirse el juego\n", what, (unsigned long long)(now_ms() - g_born)); }
+ 
+ #define TELL_WAIT_MS 3000
+@@ -260,6 +264,7 @@ static void wait_and_serve(int pid) {
+         usleep((useconds_t)step * 1000);
+         const int served = serve_reads(pid, g_reads);
+         if (served < 0) return;
++        link_turn(pid, link_base());
+         busy = served ? READ_CALM_MS : busy - step;
+         if (ms >= watches && (watches = ms + WATCH_POLL_MS, serve_watches(pid))) return;
+         if (ms >= photos && (photos = ms + ASSET_POLL_MS, serve_photos(pid))) return;
+@@ -553,9 +558,9 @@ static int start_host(int pid, uint64_t base, const struct Data* data, const str
+         if (state == VP_INIT_WAIT && mods == BEFORE) {
+             mods = WAITING, base_glob = base;
+             printf("la capa ya esta dentro, a los %llu ms de abrirse el juego: los archivos sueltos se ponen desde ahora\n", (unsigned long long)(now_ms() - g_born));
+-            if (h->frame_hook && !g_only_data) hook_logo(pid, base, h);
++            if (OWN_LOGO && h->frame_hook && !g_only_data) hook_logo(pid, base, h);
+             if (h->frame_hook) printf("imagenes de los mods en la interfaz: %s\n", pictures_on(pid, base) ? "no pude, sus apps salen con el icono gris" : "puestas");
+-            if (h->frame_hook && g_only_data) printf("logo de la pausa: %s\n", logo_on(pid, base) ? "no pude, se queda el del juego" : "puesto por datos");
++            if (OWN_LOGO && h->frame_hook && g_only_data) printf("logo de la pausa: %s\n", logo_on(pid, base) ? "no pude, se queda el del juego" : "puesto por datos");
+             if (h->frame_hook && g_only_data) printf("filas de los mods en los menus: %s\n", menu_on(pid, base) ? "no pude, no se sabra cuando se eligen" : "se sabra cuando se eligen");
+         }
+         if (mods == WAITING) print_log(pid), tell_waiting();
+@@ -756,11 +761,11 @@ static int mod_roots(const char* out[MOD_ROOTS]) {
+ 
+ static void prepare_say(const char* text) { printf("%s\n", text); }
+ static void prepare_notice(const char* text) { notice("VIModLoader: %s", text); }
+-static int prepare_open(void) { atomic_store(&g_page_busy, kPageModels); return screen_open(); }
++static int prepare_open(void) { if (!OWN_PAGE) return -1; atomic_store(&g_page_busy, kPageModels); return screen_open(); }
+ static const struct PrepareHooks kPrepareHooks = {prepare_say, prepare_notice, prepare_open, screen_set, screen_close};
+ static const struct ManageHooks kManageHooks = {prepare_say, prepare_notice, page_busy, 0};
+ 
+-#define LIST_PATH "/data/viceport/lista.txt"
++#define LIST_PATH HOME "/mods.txt"
+ #define LIST_NAME "vimodloader/mods.txt"
+ #define WISHES_PATH SAVES_DIR "/vimodloader+wanted.txt"
+ 
+@@ -830,6 +835,14 @@ static void tell_unreadable(const char* folder) {
+     notice("VIModLoader: %s cannot be read (error %d).\nRestart the PS5 and send the loader again.", folder, why);
+ }
+ 
++/* With this file mods publish their settings for the menu. One in the folder of the player goes first. */
++#define BRIDGE_PATH HOME "/menu_bridge.luau"
++extern const uint8_t vp_bridge_begin[], vp_bridge_end[];
++static void bridge_note(struct ModSet* s) {
++    struct stat st;
++    if (!replace_file(BRIDGE_PATH, vp_bridge_begin, (size_t)(vp_bridge_end - vp_bridge_begin)) && !stat(BRIDGE_PATH, &st)) mods_note(s, BRIDGE_PATH, "scripts/lib/menu_bridge.luau", &st);
++}
++
+ static int read_mods(int pid) {
+     struct ModSet s = {0};
+     char game[1024];
+@@ -842,6 +855,7 @@ static int read_mods(int pid) {
+     if (box_game(pid, game, sizeof game)) game_files(&s, game);
+     else printf("del juego: no encuentro su carpeta\n"), box_tell(pid);
+     letters_note(&s);
++    bridge_note(&s);
+     g_fresh_roots = &mod_roots, fresh_note(&s, MODS_HOME);
+     tell_needs(roots, count);
+     mods_gather(&s, roots, count);
+@@ -916,7 +930,7 @@ static int install(int pid) {
+ #ifdef MODS_FOLDER
+     if (!read_mods(pid)) {
+         printf("no hay mods puestos\n");
+-        notice("VIModLoader: no mods in " MODS_HOME);
++        if (OWN_GREETINGS) notice("VIModLoader: no mods in " MODS_HOME);
+         return GIVE_UP;
+     }
+ #endif
+@@ -983,6 +997,10 @@ static void step_aside(void) {
+ #define TAKE_TRIES 50
+ #define TAKE_MS 100
+ static int take_over(void) {
++    if (!TAKES_OVER) {
++        notice("Another VIModLoader is running already.\nRestart the PS5 to use the one of the menu.");
++        return 0;
++    }
+     notice("VIModLoader " VIMODLOADER " is starting.\nAnother one is already running: this can take half a minute.");
+     const enum HandoverSaid said = handover_ask(LOCK_PORT, VP_BUILD);
+     for (int i = 0; said == HANDOVER_YES && i < TAKE_TRIES; i++, usleep(TAKE_MS * 1000)) if (only_loader()) return 1;
+@@ -1070,6 +1088,7 @@ static void wait_for_game(int seen, int entering) {
+     kernel_rest();
+     for (int ms = 0; ms < POLL_S * 1000; ms += WATCH_GAME_MS) {
+         usleep(WATCH_GAME_MS * 1000);
++        link_turn(seen, 0);
+         if ((entering && now_ms() - g_born < HURRY_MS) || find_game() != seen) return;
+     }
+ }
+@@ -1092,7 +1111,7 @@ static void hook_again(int pid) {
+ 
+ static void announce(int st) {
+ #ifdef MODS_FOLDER
+-    if (g_told) return;
++    if (g_told || (!OWN_GREETINGS && st == INSTALLED)) return;
+     if (st == INSTALLED && !g_mod_names[0]) notice("VIModLoader: your mods are turned off.\nTurn them on from the pause menu, or in VIModLoader with the game closed.");
+     else if (st == INSTALLED) notice("VIModLoader: mods loaded\n%s", g_mod_names);
+     else if (g_mod_names[0]) notice("VIModLoader: could not load the mods. Check " SAY_PATH);
+@@ -1108,7 +1127,7 @@ static void tell_taken(void) {
+ }
+ 
+ #ifdef MODS_FOLDER
+-#define STARTS_PATH "/data/viceport/arranques"
++#define STARTS_PATH HOME "/starts"
+ #define STARTS_GOOD_MS 90000
+ #define STARTS_TELL 2
+ static int g_starts = -1;
+@@ -1117,46 +1136,78 @@ static void starts_write(int n) {
+     if (!f) return;
+     fprintf(f, "%d\n", n), fflush(f), fsync(fileno(f)), fclose(f);
+ }
+-static void starts_begin(void) {
++/* After some games that closed early the mods stay out once, so that the player can turn one off in the menu. */
++static int starts_begin(void) {
+     static uint64_t counted;
++    static int may_enter;
+     int n = 0;
+-    if (counted == g_born) return;
+-    counted = g_born;
++    if (counted == g_born) return may_enter;
++    counted = g_born, may_enter = 1;
+     FILE* const f = fopen(STARTS_PATH, "r");
+     if (f) { if (fscanf(f, "%d", &n) != 1 || n < 0) n = 0; fclose(f); }
+     if (n >= STARTS_TELL) {
+         printf("las ultimas %d veces el juego no llego a durar\n", n);
+-        notice("VIModLoader: the game closed early the last %d times.\nClose it, open VIModLoader and turn off or reset your mods.", n);
++        notice("VIModLoader: the game closed early the last %d times, so your mods stay out this time.\nTurn one off in the menu, then open the game again.", n);
++        may_enter = 0, n = -1;
+     }
+     starts_write(g_starts = n + 1);
++    return may_enter;
+ }
+ static void starts_good(void) { if (g_starts > 0) starts_write(g_starts = 0); }
+ #endif
+ #define STRANGE_LIMIT 30
++#define ALONE_MS 360000
++
++/* Models are prepared while the game is closed, so that comes first. */
++static int may_end(void) {
++    const char* roots[MOD_ROOTS];
++    if (g_data_shown || !manage_pause()) return 0;
++    manage_grant(WISHES_PATH);
++    const enum PrepareState state = prepare_look(roots, mod_roots(roots), 1);
++    manage_note(LIST_PATH);
++    manage_resume();
++    return state != PREPARE_WAIT;
++}
++/* The menu starts this loader again for the next game. */
++static int end(void) {
++    printf("the game is closed: this loader ends\n");
++    link_close();
++    manage_stop();
++    disk_clear();
++    free(g_from_folder.pack), g_from_folder.pack = 0;
++    close(g_door);
++    if (g_say) say_keep(), fclose(g_say), g_say = 0;
++    kernel_rest();
++    return 0;
++}
++
+ int main(void) {
+     setvbuf(stdout, 0, _IOLBF, 0);
+     signal(SIGPIPE, SIG_IGN);
+ #ifdef MODS_FOLDER
+     kernel_rest();
+     if (!only_loader() && !take_over()) return 1;
+-    mkdir(MODS_HOME, 0777);
++    mkdir(MENU_FOLDER, 0777), mkdir(HOME, 0777), mkdir(MODS_HOME, 0777);
+     say_open();
+     printf("consola: firmware %08x, cargador " VIMODLOADER "\n", kernel_get_fw_version());
+     say_keep();
+     prepare_start(&kPrepareHooks, CONVERTED_HOME);
+     page_start(g_door, &kManageHooks);
+-    notice("VIModLoader " VIMODLOADER "\nMods folder: " MODS_HOME);
++    link_open();
++    if (OWN_GREETINGS) notice("VIModLoader " VIMODLOADER "\nMods folder: " MODS_HOME);
+     tell_unreadable(MODS_HOME);
+-    if (find_game() < 0) {
++    if (OWN_GREETINGS && find_game() < 0) {
+         const char* roots[MOD_ROOTS];
+         tell_needs(roots, mod_roots(roots));
+     }
+ #else
+     if (!only_loader()) { printf("ya hay otro cargador vivo: salgo\n"); return 1; }
+ #endif
++#ifndef MODS_FOLDER
+     mkdir("/data/viceport", 0777);
++#endif
+ #ifdef MODS_FOLDER
+-    start_tile();
++    if (OWN_ICON) start_tile();
+     say_keep();
+ #endif
+ #if defined(SAY_PATH) && !defined(MODS_FOLDER)
+@@ -1172,6 +1223,9 @@ int main(void) {
+     int gave_up = -1;
+     int seen = -1, entering = 0;
+     int strange = 0, idle = 0;
++    const uint64_t began = now_ms();
++    const int was_open = find_game() >= 0;
++    int had_game = 0;
+     for (;; g_done > 0 && g_done == seen ? wait_and_serve(g_done) : wait_for_game(seen, entering)) {
+         const int pid = find_game();
+         const int fresh = pid != seen;
+@@ -1186,11 +1240,13 @@ int main(void) {
+ #ifdef MODS_FOLDER
+             hide_data();
+             step_aside();
+-            prepare_turn();
++            link_forget_rows(), link_state("waiting");
++            if (ENDS_WITH_GAME && (had_game ? idle > 1 && may_end() : now_ms() - began > ALONE_MS)) return end();
++            if (!had_game || !ENDS_WITH_GAME) prepare_turn();
+ #endif
+             continue;
+         }
+-        idle = 0;
++        idle = 0, had_game = 1;
+         if (fresh) strange = 0;
+         if (pid == gave_up) continue;
+         if (pid == g_done) {
+@@ -1207,20 +1263,21 @@ int main(void) {
+         if (fresh) printf("juego nuevo, pid %d\n", pid), g_game = 0, g_again = 0;
+         if (!g_game) {
+             const int known = know_game(pid);
+-            if (known == GAME_STRANGE) gave_up = pid, tell_strange(pid);
++            if (known == GAME_STRANGE) gave_up = pid, tell_strange(pid), link_state("failed");
+             if (known != GAME_KNOWN) { entering = known == GAME_WAIT; continue; }
+         }
+-        if (!can_enter(pid)) { entering = 1; continue; }
++        if (!can_enter(pid) || link_waits(began, was_open)) { entering = 1; continue; }
+         base_glob = 0;
+ #ifdef MODS_FOLDER
+-        starts_begin();
++        if (!starts_begin()) { gave_up = pid, link_state("resting"); continue; }
++        link_state("entering"), link_turn(pid, 0);
+ #endif
+         const int st = install(pid);
+-        if (st == INSTALLED) g_done = pid;
+-        else if (st == GIVE_UP) gave_up = pid;
++        if (st == INSTALLED) g_done = pid, link_state("running");
++        else if (st == GIVE_UP) gave_up = pid, link_state(g_mod_names[0] ? "failed" : "empty");
+         else if (++strange == STRANGE_LIMIT) {
+             printf("%s: lo dejo\n", g_slots_taken ? "otro programa sigue ocupando lo que hace falta para entrar" : "no reconozco este juego");
+-            gave_up = pid;
++            gave_up = pid, link_state("failed");
+             if (find_game() == pid) tell_taken();
+         }
+         if (g_done == pid || (gave_up == pid && strange < STRANGE_LIMIT && find_game() == pid)) announce(st);
+diff --git a/payload/manage/manage.cpp b/payload/manage/manage.cpp
+index 0a2055f..1abde2a 100644
+--- a/payload/manage/manage.cpp
++++ b/payload/manage/manage.cpp
+@@ -17,6 +17,7 @@
+ #include <thread>
+ 
+ #include "../convert/store.h"
++#include "../quiet.h"
+ #include "../screen/screen_serve.h"
+ #include "board.h"
+ #include "ingame.h"
+@@ -36,7 +37,7 @@ constexpr uint64_t kSpare = uint64_t{1} << 30;
+ struct State {
+     ManageHooks hooks = {};
+     Folders folders;
+-    std::string usb, saves, aside;
++    std::string usb, saves, aside, on_drive;
+     int drives = 0;
+ 
+     std::mutex lock;
+@@ -98,7 +99,7 @@ void look_at_mods() {
+     std::vector<Unit> all = units_in(g->folders.mods), off = units_in(g->folders.off);
+     std::vector<std::string> used = {g->folders.mods};
+     std::string home;
+-    for (int i = 0; i < g->drives; i++) if (drive_there(i, &home)) used.push_back(home + "/" + base_of(g->folders.mods));
++    for (int i = 0; i < g->drives; i++) if (drive_there(i, &home)) used.push_back(home + "/" + g->on_drive);
+     mark_needs(&all, used);
+     used.push_back(g->folders.off);
+     mark_needs(&off, used);
+@@ -114,7 +115,7 @@ void look_at_usb() {
+     std::string home;
+     for (int i = 0; i < g->drives; i++) {
+         if (!drive_there(i, &home)) continue;
+-        for (Unit& u : units_on_drive(home, base_of(g->folders.mods))) u.id = id_of(u), g->on_usb.push_back(std::move(u));
++        for (Unit& u : units_on_drive(home, g->on_drive)) u.id = id_of(u), g->on_usb.push_back(std::move(u));
+     }
+ }
+ uint64_t room() { return g->hooks.room ? g->hooks.room(g->folders.mods.c_str()) : convert::free_bytes(g->folders.mods); }
+@@ -262,7 +263,7 @@ bool read_text(const char* path, std::string* out) {
+ int note(const char* path) {
+     std::vector<std::string> drives, used = {g->folders.mods};
+     std::string home;
+-    for (int i = 0; i < g->drives; i++) if (drive_there(i, &home) && is_real_folder(home + "/" + base_of(g->folders.mods))) drives.push_back(home + "/" + base_of(g->folders.mods));
++    for (int i = 0; i < g->drives; i++) if (drive_there(i, &home) && is_real_folder(home + "/" + g->on_drive)) drives.push_back(home + "/" + g->on_drive);
+     const uint64_t now = stamp_of(mods_stamp(1), drives);
+     if (g->noted_count >= 0 && now == g->noted && is_there(path)) return g->noted_count;
+     std::vector<Unit> on = units_in(g->folders.mods), usb;
+@@ -340,9 +341,10 @@ int manage_start(const ManageHooks* hooks, const ManagePaths* paths) {
+     try {
+         g.reset(new State);
+         g->hooks = *hooks, g->folders = {p.mods, p.off}, g->usb = p.usb, g->drives = p.drives, g->saves = p.saves, g->aside = p.aside;
++        g->on_drive = p.on_drive ? p.on_drive : base_of(p.mods);
+         if (!make_folders(p.mods) || !make_folders(p.off)) { g.reset(); return -1; }
+         const ScreenApp app = {nullptr, answer, changes, hooks->say};
+-        if (screen_serve(&app)) { g.reset(); return -1; }
++        if (OWN_PAGE && screen_serve(&app)) { g.reset(); return -1; }
+         if (start_worker()) return 0;
+         screen_unserve();
+     } catch (const std::exception& e) { hooks->say(e.what()); }
+diff --git a/payload/manage/manage.h b/payload/manage/manage.h
+index 020a17f..f003b86 100644
+--- a/payload/manage/manage.h
++++ b/payload/manage/manage.h
+@@ -16,6 +16,7 @@ struct ManagePaths {
+     int drives;
+     const char* saves;
+     const char* aside;
++    const char* on_drive; /* the folder on a drive. 0 when it is called as the one for `mods` */
+ };
+ 
+ int manage_start(const struct ManageHooks* hooks, const struct ManagePaths* paths);
+diff --git a/payload/modpage.h b/payload/modpage.h
+index 177c871..fd0c631 100644
+--- a/payload/modpage.h
++++ b/payload/modpage.h
+@@ -7,6 +7,7 @@
+ #include <unistd.h>
+ #include "handover.h"
+ #include "manage/manage.h"
++#include "quiet.h"
+ 
+ enum { PAGE_HOLD_TRIES = 200, PAGE_HOLD_MS = 50 };
+ 
+@@ -42,12 +43,14 @@ static void relief_check(int game_open) {
+ 
+ static void page_start(int door, const struct ManageHooks* hooks) {
+     fcntl(door, F_SETFL, fcntl(door, F_GETFL, 0) | O_NONBLOCK);
+-    if (manage_start(hooks, 0)) printf("mods: la pagina no arranca; lo demas sigue igual\n"), g_page_wanted = 0;
++    static const struct ManagePaths kPaths = {MODS_HOME, MODS_OFF, "/mnt/usb%d", 8, SAVES_DIR, SAVES_OLD, MODS_FOLDER};
++    if (manage_start(hooks, &kPaths)) printf("mods: la pagina no arranca; lo demas sigue igual\n"), g_page_wanted = 0;
+ }
+ static void page_turn(int door, int game_open) {
+     const int knocked = page_knocked(door, game_open);
+     relief_check(game_open);
+     atomic_store(&g_page_busy, game_open ? kPageGame : 0);
++    if (!OWN_PAGE) return;
+     if (game_open) {
+         if (knocked) notice("VIModLoader: close the game to change your mods.");
+         g_page_wanted = 0;
+diff --git a/payload/quiet.h b/payload/quiet.h
+new file mode 100644
+index 0000000..9ec4010
+--- /dev/null
++++ b/payload/quiet.h
+@@ -0,0 +1,12 @@
++// Added to VIModLoader for OpenLeonida, 2026-12-31. GPL-3.0: see LICENSE.
++#pragma once
++
++/* What is left out, as the menu that starts this loader has its own pages for the mods: the page in the browser, the
++ * icon in Media, the row in the pause menu, the logo there and the notices that all is well. */
++enum { OWN_PAGE = 0, OWN_ICON = 0, OWN_PAUSE_ROW = 0, OWN_LOGO = 0, OWN_GREETINGS = 0 };
++
++/* Whether it takes the place of another VIModLoader that runs already. That can shut the console down. */
++enum { TAKES_OVER = 0 };
++
++/* Whether it ends when the game closes, or stays and enters the next one. */
++enum { ENDS_WITH_GAME = 1 };
+diff --git a/payload/saves.h b/payload/saves.h
+index a83c3b3..d1b2854 100644
+--- a/payload/saves.h
++++ b/payload/saves.h
+@@ -110,7 +110,7 @@ static int replace_file(const char* path, const uint8_t* body, size_t n) {
+ static int saved_path(const char* game_name, char path[512]) {
+     char name[96];
+     snprintf(name, sizeof name, "%s", game_name);
+-    if (!name[0] || strstr(name, "..") || strstr(name, ".tmp")) return 0;
++    if (!name[0] || strstr(name, "..") || strstr(name, ".tmp") || strstr(name, "/vise/custom_menu")) return 0;
+     swap_char(name, '/', '+');
+     return snprintf(path, 512, SAVES_DIR "/%s", name) < 512;
+ }
+diff --git a/payload/vimodloader.c b/payload/vimodloader.c
+index cc4d377..91d2029 100644
+--- a/payload/vimodloader.c
++++ b/payload/vimodloader.c
+@@ -9,4 +9,5 @@
+ #define MODE_PATH "/data/vp_mode"
+ #define ASSETS_PATH "/data/viceport/mods.pak"
+ #define CONVERTED_HOME "/data/viceport/convertidos"
++#include "home.h"
+ #include "loader.c"
+diff --git a/port/dll/entry.cpp b/port/dll/entry.cpp
+index bd2f8de..d0bedd0 100644
+--- a/port/dll/entry.cpp
++++ b/port/dll/entry.cpp
+@@ -1,4 +1,5 @@
+ #include "../../payload/head.h"
++#include "../../payload/quiet.h"
+ #include "../pe/signals.h"
+ #include "../pe/loader.h"
+ #include "../pe/pc_absent.h"
+@@ -36,5 +37,5 @@ static void vp_port_scripts() {
+     vp::sheets_install(VP_LOOSE_SHEETS);
+     vp::script_start(&vp::sheet_search);
+     vp::script_start(&vp::dll_pages);
+-    vp::script_start(&vp::mod_page, true);
++    if (OWN_PAUSE_ROW) vp::script_start(&vp::mod_page, true);
+ }
+diff --git a/port/pe/loader.h b/port/pe/loader.h
+index a351fd3..5a5a945 100644
+--- a/port/pe/loader.h
++++ b/port/pe/loader.h
+@@ -10,5 +10,6 @@ const char* reload_mod(const char* module, bool* changed);
+ const char* unload_mod(const char* module);
+ void load_vise();
+ void load_page_plugins();
++void watch_tell(const char* path);
+ }
+ }
+diff --git a/port/pe/win.h b/port/pe/win.h
+index de32d79..de2dc2c 100644
+--- a/port/pe/win.h
++++ b/port/pe/win.h
+@@ -27,6 +27,7 @@ bool handle_add(Object* o);
+ Object* handle_get(void* h);
+ void* handle_of(const Object* o);
+ bool handle_drop(void* h);
++void event_ring(void* h);
+ template <class T> T* handle_as(void* h, Kind kind) {
+     Object* const o = handle_get(h);
+     return o && o->kind == kind ? static_cast<T*>(o) : nullptr;
+diff --git a/port/pe/win_env.cpp b/port/pe/win_env.cpp
+index 265167b..de661ca 100644
+--- a/port/pe/win_env.cpp
++++ b/port/pe/win_env.cpp
+@@ -6,7 +6,7 @@ namespace {
+ 
+ constexpr int kVars = 32, kNameMax = 64, kValueMax = 512;
+ struct Var { wchar_t name[kNameMax], value[kValueMax]; };
+-Var g_vars[kVars];
++Var g_vars[kVars] = {{L"LOCALAPPDATA", L"C:\\VicePort\\user\\appdata\\local"}};
+ 
+ wchar_t low(wchar_t c) { return c >= 'A' && c <= 'Z' ? static_cast<wchar_t>(c + 32) : c; }
+ bool same(const wchar_t* a, const wchar_t* b) {
+diff --git a/port/pe/win_kernel.cpp b/port/pe/win_kernel.cpp
+index bb14706..c193886 100644
+--- a/port/pe/win_kernel.cpp
++++ b/port/pe/win_kernel.cpp
+@@ -95,8 +95,9 @@ void OutputDebugStringW(const wchar_t* s) {
+     if (s && WideCharToMultiByte(CP_UTF8, 0, s, -1, plain, sizeof plain, nullptr, nullptr) > 0) host_log(plain);
+ }
+ 
+-wchar_t g_no_environment[2];
+-wchar_t* GetEnvironmentStringsW() { return g_no_environment; }
++/* The folder that VISE keeps the pages of its scripts in. */
++wchar_t g_environment[] = L"LOCALAPPDATA=C:\\VicePort\\user\\appdata\\local\0";
++wchar_t* GetEnvironmentStringsW() { return g_environment; }
+ int FreeEnvironmentStringsW(wchar_t*) { return 1; }
+ 
+ wchar_t* lstrcpyW(wchar_t* to, const wchar_t* from) {
+diff --git a/port/pe/win_map.cpp b/port/pe/win_map.cpp
+index ae1bacf..09c3fd3 100644
+--- a/port/pe/win_map.cpp
++++ b/port/pe/win_map.cpp
+@@ -132,14 +132,25 @@ int UnmapViewOfFile(const void* p) {
+     return *v = {}, answer(ok, kErrAccess);
+ }
+ 
++struct Watch { char folder[kVfsName]; void* event; };
++Watch g_watches[8];
+ void* watch_folder(const wchar_t* folder, int, uint32_t) {
+     static const auto event = reinterpret_cast<MsFn<void*, void*, int, int, const wchar_t*>>(find_windows("CreateEventW"));
+     char path[kVfsName];
+     if (!to_local(folder, path) || !(attributes_of(path) & kAttrDir) || attributes_of(path) == kNoAttributes) return set_error(kErrFileNotFound), reinterpret_cast<void*>(kBadHandle);
+-    return event(nullptr, 1, 0, nullptr);
++    void* const h = event(nullptr, 0, 0, nullptr);
++    for (Watch& w : g_watches) {
++        if (w.event) continue;
++        strcpy(w.folder, path), w.event = h;
++        break;
++    }
++    return h;
+ }
+ int watch_again(void* h) { return answer(handle_get(h) != nullptr, kErrBadHandle); }
+-int watch_end(void* h) { return answer(handle_drop(h), kErrBadHandle); }
++int watch_end(void* h) {
++    for (Watch& w : g_watches) if (w.event == h) w = {};
++    return answer(handle_drop(h), kErrBadHandle);
++}
+ 
+ const Row kRows[] = {
+     VP_ROW(CreateFileMappingW), VP_ROW(OpenFileMappingW), VP_ROW(MapViewOfFile), VP_ROW(MapViewOfFileEx), VP_ROW(FlushViewOfFile), VP_ROW(UnmapViewOfFile), VP_ROW(SetFilePointer),
+@@ -151,5 +162,12 @@ const Table kTable = table_of(kRows);
+ 
+ const Table* map_table() { return &kTable; }
+ 
++/* For a file that no mod wrote. The path is in small letters. */
++void watch_tell(const char* path) {
++    const char* const slash = strrchr(path, '/');
++    const size_t n = slash ? static_cast<size_t>(slash - path) : 0;
++    for (const Watch& w : g_watches) if (w.event && strlen(w.folder) == n && !strncmp(w.folder, path, n)) event_ring(w.event);
++}
++
+ }
+ }
+diff --git a/port/pe/win_sync.cpp b/port/pe/win_sync.cpp
+index f3cbdce..a6256f7 100644
+--- a/port/pe/win_sync.cpp
++++ b/port/pe/win_sync.cpp
+@@ -311,6 +311,10 @@ bool handle_drop(void* h) {
+     }
+     return true;
+ }
++/* From outside the threads of the mods. */
++void event_ring(void* h) {
++    if (Event* const e = handle_as<Event>(h, Kind::Event)) e->set = true;
++}
+ const Table* sync_table() { return &kTable; }
+ void sync_forget(const Thread* t) {
+     for (Object* const o : g_handles)
