@@ -26,7 +26,7 @@ bool isFine(const Item &item) {
 void checkNames(const Page &page) {
     std::set<std::string_view> names;
     for (const Item &item : page.items) {
-        if (item.kind() != ItemKind::Section && !names.insert(item.label()).second) {
+        if (!item.isOnlyText() && !names.insert(item.label()).second) {
             std::cout << page.title << " has two rows named " << item.label() << "\n";
             CHECK(false);
         }
