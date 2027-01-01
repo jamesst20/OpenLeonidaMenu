@@ -1,16 +1,18 @@
 #pragma once
 
 #include "mods/mod_list.hpp"
+#include "mods/mod_settings.hpp"
 
 /*
  * Talks to VIModLoader, which runs the mods. It is the companion of this menu, see ol/companion.hpp. A message has one
  * of these kinds, as in vimodloader/openleonida.patch:
  *
  *     from it   S  what it is doing, and the folder for mods      to it   W  what to switch the next time
- *               L  the mods                                               C  what the player did on a page of a mod
- *               W  what is switched the next time                         F  a file that a mod saved: asks for it, or
- *               R  the pages of the mods                                     replaces it
- *               F  such a file                                            G  the mods may start
+ *               L  the mods                                               C  what the player did on a page of a script
+ *               W  what is switched the next time                         P  a row of another mod, and its new value
+ *               R  the pages of the mods                                  F  a file that a mod saved: asks for it, or
+ *               F  such a file                                               replaces it
+ *                                                                         G  the mods may start
  */
 class ModLink {
   public:
@@ -55,16 +57,23 @@ class ModLink {
     void press(const char *page, const char *id, int32_t times = 1);
     void switchTo(const char *page, const char *id, bool isOn);
 
+    /* The same for a mod that is no script: the value that the setting has now, or that it is pressed. */
+    void put(const ModSetting &setting);
+
     /* Whether all of these are on their way. */
     [[nodiscard]] bool isIdle() const { return commands_.isEmpty(); }
 
   private:
     struct Command {
+        enum class Kind : uint8_t { Press, Switch, Put };
+
+        Kind kind = Kind::Press;
         char page[65] = {};
         char id[65] = {};
-        bool isSwitch = false;
         bool isOn = false;
         int32_t times = 1;
+        float value = 0.0F;
+        int32_t decimals = 0;
     };
 
     void begin();
@@ -76,6 +85,7 @@ class ModLink {
     void checkButtons();
     void send();
     bool sendCommand();
+    bool send(const Command &command);
 
     State state_ = State::Off;
     ModList mods_;

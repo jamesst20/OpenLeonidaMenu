@@ -38,6 +38,18 @@ constexpr const char *emotePages = R"~({"menus": [
 ]})~";
 /* clang-format on */
 
+/* As VIModLoader writes the pages of a mod that is no script, in front of those of scripts. */
+const std::string arrowPages =
+    std::string(R"~({"rows":[{"id":"arrows","title":"Some arrows","module":"GpsArrows.asi","items":[
+{"id":"2","label":"On the road","description":"","type":"header"},
+{"id":"3","label":"Show","description":"The arrows","type":"toggle","value":1},
+{"id":"4","label":"Size","description":"","type":"float","value":1.5,"min":0.5,"max":5.0,"step":0.1},
+{"id":"5","label":"Most","description":"","type":"int","value":10,"min":1,"max":30,"step":1},
+{"id":"6","label":"Colour","description":"","type":"list","value":1,"options":["Blue","Pink","Red"]},
+{"id":"7","label":"State","description":"63 m left","type":"info"},
+{"id":"8","label":"Reset","description":"","type":"action"}]}],)~") +
+    (emotePages + 1);
+
 std::string replaced(std::string text, const std::string &part, const std::string &with) {
     const size_t at = text.find(part);
     CHECK(at != std::string::npos);
@@ -626,6 +638,75 @@ TEST(rowsOfTheOwnPageSendWhatTheModKnows) {
     test::press(buttons::padRight);
     loader.frames(12);
     CHECK_EQUAL(loader.count(R"("item_id":"wheel_style")"), 1);
+}
+
+TEST(aModHasAllKindsOfRows) {
+    ModLoader loader(switchedOn);
+    loader.run();
+    loader.tell('L', "on\tVI-Emotes\tVI-Emotes\t1.2.2\t\tpose.asi\non\tArrows\tArrows\t\t\tother.asi,gpsarrows.asi\n");
+    loader.tell('R', arrowPages);
+    CHECK(test::choose("Arrows"));
+    const Page &page = pageOf(modsPage, "Arrows");
+    using Names = std::vector<std::string>;
+    CHECK(namesOn(page) == (Names{"Enable", "On the road", "Show", "Size", "Most", "Colour", "State", "Reset"}));
+    CHECK_EQUAL(shownBy(*rowOf(page, "State")), "63 m left");
+    CHECK(rowOf(page, "Show")->toggle());
+    CHECK(test::shows(">1.5<"));
+    const Item &colour = *rowOf(page, "Colour");
+    CHECK_EQUAL(colour.choice().names[*colour.choice().index], "Pink");
+    CHECK(rowOf(pageOf(modsPage, "VI-Emotes"), "Play an emote") == nullptr);
+    CHECK(rowOf(pageOf(modsPage, "VI-Emotes"), "Emote music") != nullptr);
+}
+
+TEST(rowsOfAModSendTheirValue) {
+    ModLoader loader(switchedOn);
+    loader.run();
+    loader.tell('L', "on\tArrows\tArrows\t\t\tgpsarrows.asi\n");
+    loader.tell('R', arrowPages);
+    CHECK(test::choose("Arrows"));
+    CHECK(test::choose("Show"));
+    loader.frames(12);
+    CHECK_EQUAL(loader.heard.back(), "P3 0");
+    CHECK(test::select("Size"));
+    for (int32_t i = 0; i < 3; i++) {
+        test::press(buttons::padRight);
+    }
+    loader.frames(12);
+    CHECK_EQUAL(loader.heard.back(), "P4 1.8");
+    CHECK(test::select("Most"));
+    test::press(buttons::padLeft);
+    loader.frames(12);
+    CHECK_EQUAL(loader.heard.back(), "P5 9");
+    CHECK(test::select("Colour"));
+    test::press(buttons::padRight);
+    loader.frames(12);
+    CHECK_EQUAL(loader.heard.back(), "P6 2");
+    loader.heard.clear();
+    CHECK(test::choose("Reset"));
+    CHECK(test::choose("Reset"));
+    loader.frames(30);
+    CHECK_EQUAL(loader.count("P8 "), 2);
+}
+
+TEST(aValueStaysWhileTheModTakesIt) {
+    ModLoader loader(switchedOn);
+    loader.run();
+    loader.tell('L', "on\tArrows\tArrows\t\t\tgpsarrows.asi\n");
+    loader.tell('R', arrowPages);
+    CHECK(test::choose("Arrows"));
+    CHECK(test::select("Size"));
+    test::press(buttons::padRight);
+    loader.frames(3);
+    loader.tell('R', replaced(arrowPages, "63 m", "62 m")); /* from just before */
+    CHECK(test::shows(">1.6<"));
+    loader.tell('R', replaced(arrowPages, "1.5,", "1.6,"));
+    loader.tell('R', arrowPages); /* the mod was reset since then */
+    CHECK(test::shows(">1.5<"));
+    test::press(buttons::padRight);
+    loader.frames(3);
+    CHECK(test::shows(">1.6<"));
+    loader.frames(120); /* the mod did not take it */
+    CHECK(test::shows(">1.5<"));
 }
 
 TEST(emotesAreOnOneListFromAToZ) {

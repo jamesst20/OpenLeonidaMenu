@@ -1,0 +1,117 @@
+diff --git a/game/01.002.001/host_places.h b/game/01.002.001/host_places.h
+index f33038a..6b4351a 100644
+--- a/game/01.002.001/host_places.h
++++ b/game/01.002.001/host_places.h
+@@ -4,3 +4,4 @@
+ #define VP_PLACES_INTERIORS 211283176ull
+ #define VP_PLACES_ACTIONS 170050944ull
+ #define VP_PLACES_ACTION_COUNT 858ull
++#define VP_PLACES_ROUTES 246853504ull
+diff --git a/game/01.003.001/host_places.h b/game/01.003.001/host_places.h
+index d9872dc..9cccc07 100644
+--- a/game/01.003.001/host_places.h
++++ b/game/01.003.001/host_places.h
+@@ -4,3 +4,4 @@
+ #define VP_PLACES_INTERIORS 210655592ull
+ #define VP_PLACES_ACTIONS 169391648ull
+ #define VP_PLACES_ACTION_COUNT 858ull
++#define VP_PLACES_ROUTES 245921456ull
+diff --git a/host/core/places.cpp b/host/core/places.cpp
+index 729972d..e18a1d1 100644
+--- a/host/core/places.cpp
++++ b/host/core/places.cpp
+@@ -40,6 +40,11 @@ bool places_interiors(PlacePool* out) {
+     return true;
+ }
+ 
++uint64_t places_routes() {
++    const uint64_t routes = g_game.routes ? at<uint64_t>(g_game.routes) : 0;
++    return pointer(routes) ? routes : 0;
++}
++
+ const uint32_t* places_actions(uint32_t* count) {
+     *count = g_game.actions ? g_game.action_count : 0;
+     return *count ? reinterpret_cast<const uint32_t*>(g_game.actions) : nullptr;
+diff --git a/host/core/places.h b/host/core/places.h
+index 03477e8..06cf413 100644
+--- a/host/core/places.h
++++ b/host/core/places.h
+@@ -9,6 +9,7 @@ struct PlacesGame {
+     uint64_t interiors;
+     uint64_t actions;
+     uint32_t action_count;
++    uint64_t routes;
+ };
+ void places_install(const PlacesGame& game);
+ 
+@@ -23,4 +24,6 @@ bool places_interiors(PlacePool* out);
+ 
+ const uint32_t* places_actions(uint32_t* count);
+ 
++uint64_t places_routes();
++
+ }
+diff --git a/payload/blob/blob.cpp b/payload/blob/blob.cpp
+index fdc0640..496c5e8 100644
+--- a/payload/blob/blob.cpp
++++ b/payload/blob/blob.cpp
+@@ -267,7 +267,7 @@ void install_phone() {
+                        VP_WORLD_POLICE_LOCK, VP_WORLD_LOCK_TAKE, VP_WORLD_LOCK_RELEASE, VP_WORLD_FIT_PART, VP_WORLD_UNFIT_PART,
+                        VP_WORLD_ITEM_CATALOG, VP_WORLD_KIT_CATALOG, VP_WORLD_ITEM_BASE, VP_PAINT_COLOUR_CATALOG, VP_WORLD_WEATHER, VP_VM_OLD, VP_VM_ARRAY_TYPE, VP_VM_SIZE});
+     vp::paint_install({VP_PAINT_NATIVE_ID, VP_PAINT_NATIVE_VA, VP_WORLD_ITEM_CATALOG, VP_PAINT_COLOUR_CATALOG, static_cast<uint32_t>(VP_PAINT_LINK_TYPE)});
+-    vp::places_install({VP_PLACES_MISSION_FLAG, VP_PLACES_PROPERTIES, VP_PLACES_INTERIORS, VP_PLACES_ACTIONS, static_cast<uint32_t>(VP_PLACES_ACTION_COUNT)});
++    vp::places_install({VP_PLACES_MISSION_FLAG, VP_PLACES_PROPERTIES, VP_PLACES_INTERIORS, VP_PLACES_ACTIONS, static_cast<uint32_t>(VP_PLACES_ACTION_COUNT), VP_PLACES_ROUTES});
+     vp::lists_install({{VP_LOOK_PED_POOL, VP_LISTS_CAR_POOL, VP_OBJECT_POOL}, VP_LISTS_NAME_OF, VP_LISTS_AIR_NAMES, VP_LISTS_AIR_VALUES, VP_LISTS_AIR_PUSH, VP_LABEL_TEXT_FN});
+     vp::tuning_install({VP_TUNING_RELATIONSHIP, VP_TUNING_WEAPON_OF, VP_TUNING_SHEET, VP_TUNING_SPREAD, VP_TUNING_BLOOM, VP_TUNING_RECOVERY, VP_TUNING_SHOT, VP_TUNING_STORY_FLAG});
+     vp::menuhooks_install({VP_MENU_LAYOUT, VP_MENU_EVENT, VP_LOOSE_GET_DEVICE, *(void* (**)(size_t))VP_SLOT_malloc, g_head.by_data != 0,
+diff --git a/port/pe/pc_code.cpp b/port/pe/pc_code.cpp
+index 43075f4..9a63d78 100644
+--- a/port/pe/pc_code.cpp
++++ b/port/pe/pc_code.cpp
+@@ -198,7 +198,7 @@ constexpr Entry kEntries[] = {
+ constexpr uint32_t end_of(const Entry& e) { return e.rva + e.size + (e.call == PcCall::None ? 0 : kJumpSize); }
+ 
+ struct Fact { uint32_t rva, size; };
+-constexpr Fact kFacts[] = {{kPcActions, 3432}, {kPcCameraFunctions, 48}, {kPcProperties, 16}, {kPcAtmosphere, 8}, {kPcStoryFlag, 8}, {kPcConditions, 16}, {kPcMissionFlag, 1}, {kPcRelationship, 8}, {kNoTransactionAt, 4}, {kPcWeather, kWeatherSize}, {kPlayerAt, 8}, {kPcPedGrid, 8}, {kPcItemCatalog, 16}, {kNewIdAt, 16}, {kPedPoolAt, 8}, {kCurrencyTableAt, 8}, {kPcScriptHeap, 8}, {kPcScriptHeapSize, 8}};
++constexpr Fact kFacts[] = {{kPcActions, 3432}, {kPcCameraFunctions, 48}, {kPcRoutes, 8}, {kPcProperties, 16}, {kPcAtmosphere, 8}, {kPcStoryFlag, 8}, {kPcConditions, 16}, {kPcMissionFlag, 1}, {kPcRelationship, 8}, {kNoTransactionAt, 4}, {kPcWeather, kWeatherSize}, {kPlayerAt, 8}, {kPcPedGrid, 8}, {kPcItemCatalog, 16}, {kNewIdAt, 16}, {kPedPoolAt, 8}, {kCurrencyTableAt, 8}, {kPcScriptHeap, 8}, {kPcScriptHeapSize, 8}};
+ 
+ constexpr bool apart() {
+     for (size_t i = 1; i < sizeof kEntries / sizeof kEntries[0]; i++)
+diff --git a/port/pe/pc_places.cpp b/port/pe/pc_places.cpp
+index 5b2d35c..0d09582 100644
+--- a/port/pe/pc_places.cpp
++++ b/port/pe/pc_places.cpp
+@@ -54,6 +54,8 @@ void show_interiors() {
+     put(kPcInteriors, there ? g_image + kPoolAt : uint64_t{0});
+ }
+ 
++void show_routes() { put(kPcRoutes, places_routes()); }
++
+ void show_actions() {
+     uint32_t count;
+     const uint32_t* const list = places_actions(&count);
+@@ -71,10 +73,10 @@ void pc_places_install(uint64_t image) {
+     put(kPcMissionFlag, g_flag);
+     show_actions();
+     pc_places_frame();
+-    pc_known(kPcMissionFlag, 1), pc_known(kPcProperties, 12), pc_known(kPcInteriors, kPcInteriorsSize);
++    pc_known(kPcMissionFlag, 1), pc_known(kPcProperties, 12), pc_known(kPcInteriors, kPcInteriorsSize), pc_known(kPcRoutes, 8);
+ }
+ void pc_places_frame() {
+-    if (g_image) sync_flag(), show_properties(), show_interiors();
++    if (g_image) sync_flag(), show_properties(), show_interiors(), show_routes();
+ }
+ 
+ }
+diff --git a/port/pe/pc_places.h b/port/pe/pc_places.h
+index 01c7811..f7f98f0 100644
+--- a/port/pe/pc_places.h
++++ b/port/pe/pc_places.h
+@@ -7,6 +7,7 @@ namespace pe {
+ constexpr uint32_t kPcMissionFlag = 0x9E40E38;
+ constexpr uint32_t kPcSetMission = 0x3E95DE0;
+ constexpr uint32_t kPcProperties = 0x7BD5A40;
++constexpr uint32_t kPcRoutes = 0x7BC7E88;
+ constexpr uint32_t kPcActions = 0x6191240, kPcActionsSize = 0xD68;
+ constexpr uint32_t kPcInteriors = 0x3E93F00, kPcInteriorsSize = 0x48;
+ 

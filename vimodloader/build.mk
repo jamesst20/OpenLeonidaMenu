@@ -1,6 +1,6 @@
 # Runs PC mods, and is started by our loader: see README.md here. VIMODLOADER=0 builds the menu without it.
 
-VIMODLOADER_FILES := vimodloader/build.sh vimodloader/openleonida.patch
+VIMODLOADER_FILES := vimodloader/build.sh vimodloader/openleonida.patch $(wildcard vimodloader/fixes/*.patch)
 VIMODLOADER_WORK  := build/vimodloader
 
 # Built again only for another version or other changes.

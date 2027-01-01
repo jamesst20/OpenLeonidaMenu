@@ -37,6 +37,7 @@ class JsonReader {
     /* Empty when it is something else. */
     const char *text();
     bool isTrue();
+    float number(); /* 0 when it is something else */
 
     /* False for a text that is no JSON, or that ends too early. */
     [[nodiscard]] bool isFine() const { return isFine_; }
