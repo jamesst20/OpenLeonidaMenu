@@ -12,3 +12,17 @@ DEFAULT_THEME := Dusk Compact
 # switched that off. Ours has the version of the latest release. In a fork, make it a file of your own, or remove the
 # line: then it never asks.
 UPDATE_URL := https://raw.githubusercontent.com/jamesst20/OpenLeonidaMenu/payloads/VERSION
+
+# Another program that the menu brings along, see base/docs/api/companion.md. Ours is VIModLoader, for PC mods: get its source
+# with `git submodule update --init`. VIMODLOADER=0 builds the menu without it. In a fork, remove these lines if you do
+# not want it.
+VIMODLOADER ?= 1
+ifneq ($(VIMODLOADER),0)
+ifneq ($(wildcard vimodloader/source/Makefile),)
+COMPANION_RULES := vimodloader/build.mk
+else ifneq ($(filter release,$(MAKECMDGOALS)),)
+$(error VIModLoader is missing: git submodule update --init, or VIMODLOADER=0 to leave it out)
+else
+$(info   NOTE  without VIModLoader. To have it: git submodule update --init)
+endif
+endif

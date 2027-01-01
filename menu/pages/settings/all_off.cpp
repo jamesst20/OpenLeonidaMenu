@@ -1,5 +1,6 @@
 #include "common/fixed_list.hpp"
 #include "common/lowest_is.hpp"
+#include "mods/mods.hpp"
 #include "self/face_editor.hpp"
 #include "self/wardrobe.hpp"
 #include "settings/settings.hpp"
@@ -88,9 +89,9 @@ bool isActive(const Item &item) {
     }
 }
 
-/* Not the settings of the menu, nor quick access, whose rows are copies of others. */
+/* Not the settings of the menu or those of mods for the PC, nor quick access, whose rows are copies of others. */
 bool canHaveMods(const Page &page) {
-    return &page != &settingsTree && &page != &quickAccessPage;
+    return &page != &settingsTree && &page != &modsPage && &page != &quickAccessPage;
 }
 
 /* Calls the function with each row and its page: first those of this page, then those of the pages below it. */
