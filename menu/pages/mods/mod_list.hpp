@@ -9,6 +9,7 @@ struct Mod {
     char name[64] = {};
     char version[24] = {};
     char problem[96] = {};  /* or empty */
+    char modules[200] = {}; /* its program files, with a comma between them */
     bool isOnDrive = false; /* a USB one, which is always on */
     bool isOn = false;
     bool isWanted = false; /* on, from the next start of the game */
@@ -18,7 +19,7 @@ class ModList {
   public:
     static constexpr int32_t most = 32;
 
-    /* A line for each: its state, key, name, version, problem and more, with a tab between them. Returns whether
+    /* A line for each: its state, key, name, version, problem and modules, with a tab between them. Returns whether
      * anything changed. What the player wants stays. */
     bool read(const char *text);
 
@@ -33,6 +34,9 @@ class ModList {
 
     /* The one that a page of settings is from, by its names, or -1. */
     [[nodiscard]] int32_t find(const char *pageId, const char *pageTitle) const;
+
+    /* The one that has this program file, or -1. */
+    [[nodiscard]] int32_t withModule(const char *file) const;
 
     /* The first one with this name, or nullptr. Only letters and digits count, small or large. */
     [[nodiscard]] Mod *named(const char *name);
