@@ -27,7 +27,8 @@ constexpr Item lookSettingItems[] = {
 };
 
 constexpr Item shortcutItems[] = {
-    Submenu("Hotkeys", hotkeysPage).about("Hold R3 and R1 and press another button, without opening the menu"),
+    Submenu("Hotkeys", hotkeysPage)
+        .about("Hold some buttons and press another one to use a row, without opening the menu"),
     Submenu("Quick wheel", quickWheelPage)
         .about("Up to 40 rows of the menu at hand while you play; Triangle on a row adds it"),
 };
