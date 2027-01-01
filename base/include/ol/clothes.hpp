@@ -224,6 +224,10 @@ List<ClothesPiece> clothesFor(ClothesSlot slot, MadeFor wearer, List<ClothesPiec
 /* The same for tattoos, which have a slot for each place on the body. */
 List<ClothesPiece> tattoosFor(TattooArea area, List<ClothesPiece> room);
 
+/* Whether it is a garment or an accessory, and not hair, make-up, a tattoo or a part of the body. This also goes for
+ * what only others wear and no shop has. */
+bool isGarment(const ClothesPiece &piece);
+
 /* A piece by its id, such as one that was saved, or an empty one. */
 ClothesPiece pieceOf(uint32_t id);
 

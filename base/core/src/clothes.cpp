@@ -1137,6 +1137,10 @@ List<ClothesPiece> tattoosFor(TattooArea area, List<ClothesPiece> room) {
     return {room.begin(), used};
 }
 
+bool isGarment(const ClothesPiece &piece) {
+    return isGarmentPiece(piece, ItemCatalog());
+}
+
 ClothesPiece pieceOf(uint32_t id) {
     const ClothesSlot slot = slotOf(id);
     return slot == ClothesSlot::None ? ClothesPiece() : wornPieceOf({.id = id, .style = 0}, slot);

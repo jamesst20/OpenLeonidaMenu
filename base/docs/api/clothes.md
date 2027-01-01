@@ -43,7 +43,8 @@ accessory that does not go with the clothes is refused instead. With `keepDresse
 
 `clothesFor` and `tattoosFor` list what there is. They go through all items of the game, so call them when a page opens
 or the user presses something, and not in every frame. `nameOf(piece)` and `colourOf(piece)` tell pieces apart.
-`piece.id` can be saved in the settings, and `pieceOf(id)` gives the piece again.
+`piece.id` can be saved in the settings, and `pieceOf(id)` gives the piece again. `isGarment(piece)` tells a garment or
+an accessory from hair, make-up, tattoos and parts of the body.
 
 Many pieces can be worn in several ways, such as with the hood up. `piece.style` says how. With 0, which is what
 `clothesFor` gives, the piece is worn in a way that it has: the usual one if it can, and with the hood down. A shirt or

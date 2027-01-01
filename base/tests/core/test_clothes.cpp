@@ -618,6 +618,16 @@ TEST(changesNothingThatWouldLeaveSomebodyUndressed) {
     CHECK_EQUAL(town.wardrobe.drafts, 0);
 }
 
+TEST(tellsGarmentsFromPartsOfTheBody) {
+    test::start();
+    Town town;
+    constexpr uint32_t onlyForOthers = 0x7001;
+    town.wardrobe.add(onlyForOthers, ClothesSlot::Hats);
+    CHECK(isGarment(pieceOf(Chinos)));
+    CHECK(isGarment(pieceOf(onlyForOthers)));
+    CHECK(!isGarment(pieceOf(Nose)));
+}
+
 TEST(knowsWhoIsDressed) {
     test::start();
     Town town;
