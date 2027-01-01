@@ -3,6 +3,7 @@
 #include "common/bring_vehicle.hpp"
 #include "misc/nearby_pages.hpp"
 #include "vehicle/delivery.hpp"
+#include "vehicle/exhaust_pops.hpp"
 #include "vehicle/garage.hpp"
 #include "vehicle/handling.hpp"
 #include "vehicle/heavy_car.hpp"
@@ -114,6 +115,9 @@ constexpr Part vehiclesParts[] = {
     Submenu("Customize", customizePage).about("Parts, paint, wheels, lights and the license plate"),
     Submenu("Handling & speed", handlingPage).about("Faster, more grip, better brakes, or made to drift"),
     Submenu("Boost, jump & fly", boostPage).about("Nitro, jumps, tricks, and driving in the air or on water"),
+    Submenu("Pops & bangs", exhaustPopsPage)
+        .foundBy("backfire exhaust flames")
+        .about("The exhaust bangs when you let go of R2"),
     Submenu("Protection", protectionPage).about("No dents, no flat tyres, and never out of fuel"),
     Submenu("Doors, lights & seats", doorsPage).about("Also windows, the engine, the alarm and the siren"),
     Submenu("Fix & clean", fixPage).about("Repair the engine, fill it up, or wash it"),
