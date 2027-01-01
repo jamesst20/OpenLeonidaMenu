@@ -141,17 +141,25 @@ bool hasRoomForTexts() {
     return texts.used < texts.places / 4;
 }
 
-/* Tells the character all codes, one at a time. */
+bool alwaysKnowCodes;
+
+/* Tells both characters all codes, one at a time. */
 class SafeCodes {
   public:
     void askToStart() {
-        if (!isRunning_) {
+        if (!isAsked_) {
             ask("Learn all safe codes?", "It is saved with your game and can't be undone.", [this] { start(); });
         }
     }
 
     void update() {
-        if (!isRunning_) {
+        if (!isAsked_ && !alwaysKnowCodes) {
+            next_ = 0;
+            framesToWait_ = 0;
+            return;
+        }
+        if (framesToWait_ > 0) {
+            framesToWait_--;
             return;
         }
         constexpr uint32_t framesPerCode = 4; /* the texts for a code come a little later */
@@ -165,44 +173,75 @@ class SafeCodes {
         const uintptr_t first = memory::readPointer(table + 8);
         const int32_t places =
             first != 0 && groups <= mostGroups ? static_cast<int32_t>(groups) * SafeGroup::places : 0;
-        for (int32_t i = 0; i < placesAtOnce && next_ < places; i++) {
-            if (learn(first, next_++)) {
+        for (int32_t i = 0; i < placesAtOnce && next_ < places * characters; i++) {
+            const bool isPlayer = next_ < places;
+            const Handle person = isPlayer ? Player::current().handle() : partner();
+            const int32_t place = isPlayer ? next_ : next_ - places;
+            const Result result = person ? learn(first, place, person) : Result::Refused;
+            next_++;
+            if (result == Result::Refused) { /* so are the others, until later */
+                hasRefused_ = hasRefused_ || isPlayer;
+                next_ = isPlayer ? places : places * characters;
+            }
+            if (result != Result::Nothing) {
                 break;
             }
         }
-        if (next_ >= places) {
-            isRunning_ = false;
-            showHelp(learned_ > 0 ? "You know all safe codes now." : "There is no safe code left to learn.");
+        if (next_ >= places * characters) {
+            finish();
         }
     }
 
   private:
+    static constexpr int32_t characters = 2; /* the one that is played comes first */
+
+    enum class Result : uint8_t { Nothing, Learned, Refused };
+
+    /* Empty while the story has only one of them. */
+    static Handle partner() { return menu::natives::partnerPed.call<Handle>(); }
+
     void start() {
-        isRunning_ = true;
+        isAsked_ = true;
         next_ = 0;
+        framesToWait_ = 0;
         learned_ = 0;
+        hasRefused_ = false;
     }
 
-    /* Whether it was a new one. */
-    bool learn(uintptr_t first, int32_t place) {
+    void finish() {
+        constexpr int32_t framesBetween = 300; /* codes change only now and then */
+        if (isAsked_ && hasRefused_ && learned_ == 0) {
+            showProblem("You cannot learn the codes now.");
+        } else if (isAsked_) {
+            showHelp(learned_ > 0 ? "You know all safe codes now." : "There is no safe code left to learn.");
+        }
+        isAsked_ = false;
+        next_ = 0;
+        framesToWait_ = framesBetween;
+    }
+
+    Result learn(uintptr_t first, int32_t place, const Handle &person) {
         const uintptr_t group = first + (static_cast<uintptr_t>(place / SafeGroup::places) * sizeof(SafeGroup));
         const int32_t index = place % SafeGroup::places;
         if (memory::read<int8_t>(group + index) < 0) {
-            return false;
+            return Result::Nothing;
         }
-        const auto code = memory::read<uint32_t>(group + offsetof(SafeGroup, codes) +
+        const auto code = memory::read<SafeCode>(group + offsetof(SafeGroup, codes) +
                                                  (static_cast<uintptr_t>(index) * sizeof(SafeGroup::Code)));
-        const Player player = Player::current();
-        if (code == 0 || menu::natives::safeCodeKnown.call<bool>(code, player)) {
-            return false;
+        if (code == 0 || knowsSafeCode(code, person)) {
+            return Result::Nothing;
         }
-        menu::natives::safeCodeLearn.call(code, player, true, true);
+        if (!teachSafeCode(code, person)) {
+            return Result::Refused;
+        }
         learned_++;
-        return true;
+        return Result::Learned;
     }
 
-    bool isRunning_ = false;
+    bool isAsked_ = false; /* for once, by the player */
+    bool hasRefused_ = false;
     int32_t next_ = 0;
+    int32_t framesToWait_ = 0;
     int32_t learned_ = 0;
 };
 
@@ -212,6 +251,7 @@ SafeCodes safeCodes;
 
 constexpr Setting settings[] = {
     {"master_key", masterKey, false},
+    {"always_know_codes", alwaysKnowCodes, false},
 };
 
 constexpr Item masterKeyItems[] = {
@@ -222,14 +262,23 @@ constexpr Item masterKeyItems[] = {
         .about("Unlocks the doors of buildings within 6 m; switching it off locks them again"),
 };
 
+constexpr auto allCodesNeeds =
+    needs<teachSafeCodeNeeds, menu::natives::partnerPed, menu::addresses::safeCodes, menu::addresses::scriptTexts>;
+
 constexpr Item safeCodeItems[] = {
     Action("Learn this safe's code", learnThisSafe)
         .needs(needs<thisSafeNeeds>)
         .about("Shows the code of the safe within 3 m, and keeps it in your save"),
+    Action("Learn this keypad's code", learnThisKeypad)
+        .needs(needs<thisKeypadNeeds>)
+        .about("Shows the code of the keypad within 3 m, and keeps it in your save if the game can"),
     Action("Learn all safe codes", [] { safeCodes.askToStart(); })
-        .needs(needs<menu::natives::safeCodeKnown, menu::natives::safeCodeLearn, menu::addresses::safeCodes,
-                     menu::addresses::scriptTexts>)
-        .about("It stays in your save"),
+        .needs(allCodesNeeds)
+        .about("Jason and Lucia know them from then on, and those of most keypads. It stays in your save"),
+    Toggle("Always know all codes", alwaysKnowCodes)
+        .foundBy("safe keypad")
+        .needs(allCodesNeeds)
+        .about("Jason and Lucia know all codes; story keypads show theirs when near. Stays in your save"),
 };
 
 } // namespace
@@ -246,6 +295,9 @@ const Feature locksFeature = {
         [] {
             updateDoors();
             safeCodes.update();
+            if (alwaysKnowCodes && areKnown(needs<storyKeypadNeeds>)) {
+                showStoryKeypad();
+            }
         },
 };
 
