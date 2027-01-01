@@ -300,10 +300,11 @@ TEST(aPageBelongsToTheModWithItsName) {
 
 TEST(theEmotesGetFreeButtons) {
     char text[512];
+    emoteButtons::IsUsed isHotkey = [](uint32_t /*buttons*/) { return false; };
     const uint32_t ours[] = {buttons::r3 | buttons::padLeft, buttons::r3 | buttons::padRight};
     const auto choose = [&](const char *saved, List<const uint32_t> taken) {
         TextWriter out(text);
-        const char *const name = emoteButtons::choose(saved, taken, out).name;
+        const char *const name = emoteButtons::choose(saved, taken, isHotkey, out).name;
         return std::string(name ? name : "(stays)");
     };
     CHECK_EQUAL(choose("", ours), "R3 + D-pad Down");
@@ -318,6 +319,16 @@ TEST(theEmotesGetFreeButtons) {
     CHECK_EQUAL(choose(first.c_str(), more), "R3 + D-pad Right"); /* up is for the conga line */
     CHECK_EQUAL(choose(replaced(first, "DPAD_LEFT", "LB").c_str(), ours), "(stays)");
     CHECK_EQUAL(choose("{broken", ours), "(stays)");
+
+    /* Hotkeys that are held with R3 alone keep their buttons too, as long as others are left. */
+    isHotkey = [](uint32_t buttons) { return buttons == (buttons::r3 | buttons::padDown); };
+    const uint32_t wheel[] = {buttons::r3 | buttons::padLeft};
+    CHECK_EQUAL(choose(first.c_str(), wheel), "R3 + D-pad Right");
+    CHECK_EQUAL(choose(first.c_str(), ours), "R3 + D-pad Down");
+    isHotkey = [](uint32_t buttons) { return buttons == (buttons::r3 | buttons::padLeft); };
+    CHECK_EQUAL(choose(first.c_str(), {}), "R3 + D-pad Down");
+    isHotkey = [](uint32_t /*buttons*/) { return true; };
+    CHECK_EQUAL(choose(first.c_str(), ours), "R3 + D-pad Down");
 }
 
 TEST(aMenuWithoutVIModLoaderHasNoRowForIt) {
@@ -507,6 +518,65 @@ TEST(buttonsOfTwoThingsAreShown) {
     CHECK(!test::shows(">The quick wheel has these buttons too<"));
     loader.tell('R', replaced(emotePages, "active: D-Pad Down", "active: D-Pad Left"));
     CHECK(test::shows(">The quick wheel has these buttons too<"));
+}
+
+TEST(hotkeysWithR3AloneMakeRoomForTheEmotes) {
+    const std::string settings = std::string(switchedOn) + "hotkey_hold=3\nhotkey_r1_down=player/full_heal\n" +
+                                 "hotkey_r1_right=player/god_mode\nhotkey_r1_l1=player/full_heal\n";
+    ModLoader loader(settings.c_str());
+    const uint32_t wheel = buttons::r3 | buttons::padDown;
+    CHECK(isHotkey(wheel));
+    loader.connect("waiting", "on\tVI-Emotes\tVI-Emotes\t1.2.2\t\t3\n");
+    loader.tell('F', "scripts/.data/vi_emotes.json");
+    loader.frames(3);
+    CHECK_EQUAL(test::game.message, "VI Emotes opens with R3 + D-pad Down"); /* there is nothing else left */
+    CHECK(isHotkey(wheel));
+    loader.tell('S', "running\n/data/mods");
+    loader.tell('R', fullPages());
+    CHECK_EQUAL(test::game.message, "R3 + D-pad Down is paused. VI Emotes uses these buttons");
+    CHECK(!isHotkey(wheel));
+    CHECK(isHotkey(buttons::r3 | buttons::l1));
+    test::openMenu();
+    CHECK(rows::choose("Settings"));
+    CHECK(rows::choose("Hotkeys"));
+    test::frame();
+    CHECK(test::shows(">Full heal (paused)<"));
+    test::press(test::openCombo);
+
+    /* The emotes get their buttons, and L1 for another page of their wheel. */
+    const auto seen = [](uint32_t held) { return held & ~test::frame(held); };
+    test::frame(buttons::r3);
+    CHECK_EQUAL(seen(wheel), wheel);
+    CHECK_EQUAL(seen(wheel | buttons::l1), wheel | buttons::l1);
+    test::frame();
+    test::frame(buttons::r3);
+    CHECK_EQUAL(seen(buttons::r3 | buttons::l1), buttons::r3);
+    test::frame();
+
+    /* The conga line goes to another button, and the hotkey is back. */
+    loader.tell('R', replaced(fullPages(), "D-Pad Down + RS / R3", "D-Pad Up + RS / R3"));
+    CHECK(isHotkey(wheel));
+}
+
+TEST(theButtonsOfAModStayWithIt) {
+    const std::string settings = std::string(switchedOn) + "hotkey_hold=3\nhotkey_r1_up=player/full_heal\n";
+    ModLoader loader(settings.c_str());
+    loader.run(replaced(emotePages, R"("label": "Go")", R"("label": "Go: RS / R3 + D-Pad Up")"));
+    test::press(test::openCombo);
+    CHECK(!isHotkey(buttons::r3 | buttons::padUp));
+    CHECK(!isHotkey(buttons::r3 | buttons::padDown));
+}
+
+TEST(otherHotkeysDoNotMindTheEmotes) {
+    const std::string settings = std::string(switchedOn) + "hotkey_r1_down=player/full_heal\n";
+    ModLoader loader(settings.c_str());
+    loader.run(fullPages());
+    test::press(test::openCombo);
+    constexpr uint32_t hold = buttons::r3 | buttons::r1;
+    CHECK(isHotkey(hold | buttons::padDown));
+    test::frame(hold);
+    CHECK_EQUAL(test::frame(hold | buttons::padDown), buttons::padDown); /* so the emotes do not see it */
+    test::frame();
 }
 
 TEST(aLostModLoaderLeavesNoRows) {
