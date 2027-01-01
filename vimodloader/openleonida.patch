@@ -46,6 +46,20 @@ index 287136c..ceb23e5 100644
  #endif
  #ifdef VP_PORT_EARLY
      if (starts_mod(g_head.mode)) VP_PORT_EARLY();
+diff --git a/payload/blob/keys.cpp b/payload/blob/keys.cpp
+index 7348e32..f65357d 100644
+--- a/payload/blob/keys.cpp
++++ b/payload/blob/keys.cpp
+@@ -64,9 +64,6 @@ void new_keys() {
+         keyask_name(vk, name, sizeof name);
+         snprintf(line, sizeof line, "[teclas] un mod usa %s: %s", name, pckey(i).shown);
+         logLine(line);
+-        if (keyask_moves(vk) || keyask_quiet(vk)) continue;
+-        snprintf(line, sizeof line, "%s = %s", name, pckey(i).shown);
+-        ui::notify(line);
+     }
+ }
+ constexpr uint32_t kCtrl = 0x11;
 diff --git a/payload/choices.h b/payload/choices.h
 index 704ce10..a17c998 100644
 --- a/payload/choices.h
