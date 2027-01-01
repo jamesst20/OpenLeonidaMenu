@@ -48,7 +48,7 @@ downloads nothing and sends nothing about you or your console; GitHub only sees 
 | Story & progress | Missions, cash, bank, relationship, and the profile and fitness of Jason and Lucia |
 | Objects & effects | Add, move and remove objects, and play effects |
 | Screen & sound | Camera, HUD, ESP, picture, screen effects, radio and [your own stations](base/docs/MUSIC.md) |
-| Mods | [Mods that were made for the PC version](vimodloader/README.md), each with a page for its settings. Experimental, and off at first |
+| Mods | [Mods that were made for the PC version](menu/docs/MODS.md), each with a page for its settings. Experimental, and off at first |
 | Settings | Themes, [also your own](base/docs/THEMES.md), own colours and fonts, size and position of the menu, what it shows, hotkeys, the quick wheel, and the buttons that open it |
 
 Long lists such as vehicles and weapons show a picture of what you are about to choose.
@@ -106,6 +106,7 @@ unless changed in the settings. The log and settings are in `/data/openleonida/`
 
 ## More
 
+- [MODS.md](menu/docs/MODS.md): install mods that were made for the PC version, and which ones we tested
 - [THEMES.md](base/docs/THEMES.md): your own colours and pictures, without programming
 - [MUSIC.md](base/docs/MUSIC.md): your own songs and radio stations
 - [FORKING.md](base/docs/FORKING.md): make your own menu, with an example, and keep it up to date
