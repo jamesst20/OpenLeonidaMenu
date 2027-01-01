@@ -15,6 +15,7 @@
 #include "self/others_dresser.hpp"
 #include "who/who.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstring>
 
@@ -48,6 +49,8 @@ constexpr uint64_t manOfTheHotel = hashOf("s_m_x_aa_hotelstaffcasual_00");
 constexpr uint64_t womanOfTheHotel = hashOf("s_f_x_aa_hotelstaffcasual_00");
 constexpr uint64_t mandy = hashOf("cs_mandy"); /* whose name does not say that she is a woman */
 constexpr uint64_t kid = hashOf("cs_tomas_kid");
+constexpr uint32_t maleBody = 0xd62bb082;
+constexpr uint32_t femaleBody = 0x5dd85727;
 constexpr uint64_t nudist = hashOf("a_m_m_aa_nudist_nude_mixed_mid_00");
 
 /* The start of a model's data, where FakeStreet has the species. */
@@ -94,9 +97,10 @@ class Town : RunningGame {
         wardrobe.wear({Tee, Chinos});
     }
 
-    void be(uint64_t model) {
+    void be(uint64_t model, uint32_t body = 0) {
         const Archetype *const own = &archetypes_[0];
         archetypes_[0].model = model;
+        archetypes_[0].body = body;
         std::memcpy(fake::playerObject + archetypeField, &own, sizeof own);
     }
 
@@ -424,9 +428,8 @@ TEST(allBodyguardsAreChosenWhereverTheyAre) {
 }
 
 TEST(theGameKnowsWhoIsAWoman) {
-    constexpr uint32_t female = 0x5dd85727;
     Town town;
-    const Person woman = town.meet(mandy, 1.0F, {Unknown}, female);
+    const Person woman = town.meet(mandy, 1.0F, {Unknown}, femaleBody);
     const Person nobodyKnows = town.meet(mandy, 2.0F, {Unknown});
     CHECK(sexOf(woman) == Sex::Female);
     CHECK(sexOf(nobodyKnows) == Sex::Unknown);
@@ -557,6 +560,70 @@ TEST(aRandomOutfitLeavesNobodyWithoutClothes) {
         CHECK(woman.clothes().isDressed());
     }
     CHECK(town.wardrobe.worn() == Ids({Tee, Chinos}));
+}
+
+/* A town that has every kind of clothes that a random outfit is made of, for both. */
+struct StockedTown : Town {
+    static constexpr uint32_t forMen = 100;
+    static constexpr uint32_t forWomen = 200;
+
+    StockedTown() {
+        constexpr ClothesSlot kinds[] = {ClothesSlot::TShirts,     ClothesSlot::TankTops, ClothesSlot::Shirts,
+                                         ClothesSlot::Sweatshirts, ClothesSlot::Hoodies,  ClothesSlot::Trousers,
+                                         ClothesSlot::Shorts,      ClothesSlot::Shoes,    ClothesSlot::Boots};
+        uint32_t i = 0;
+        for (const ClothesSlot kind : kinds) {
+            wardrobe.sell(forMen + i, kind, FakeWardrobe::men);
+            wardrobe.sell(forWomen + i, kind, FakeWardrobe::women);
+            i++;
+        }
+    }
+
+    /* Whether the player wears something that is made for the other ones. */
+    [[nodiscard]] bool isMixedUp(bool isWoman) const {
+        return std::ranges::any_of(wardrobe.worn(), [=](uint32_t id) {
+            const bool isForWomen = id >= forWomen || id == Blouse || id == Skirt;
+            return id != Goatee && isForWomen != isWoman;
+        });
+    }
+};
+
+TEST(aRandomOutfitFitsTheBodyOfThePlayer) {
+    const Ids nothing = {Goatee}; /* which does not say whom clothes have to fit */
+    for (const bool isWoman : {false, true}) {
+        const Ids ofTheOther = isWoman ? Ids({StockedTown::forMen, StockedTown::forMen + 5, StockedTown::forMen + 7})
+                                       : Ids({StockedTown::forWomen, StockedTown::forWomen + 5});
+        StockedTown town;
+        town.be(isWoman ? lucia : jason, isWoman ? femaleBody : maleBody);
+        Town::openLooks();
+        for (const Ids &worn : {nothing, ofTheOther}) {
+            for (int32_t i = 0; i < 10; i++) {
+                town.wardrobe.wear(worn);
+                CHECK(rows::choose("Random outfit"));
+                settle();
+                CHECK(Player::current().clothes().isDressed());
+                CHECK(!town.isMixedUp(isWoman));
+            }
+        }
+    }
+}
+
+TEST(undoLeavesWhoWoreNothingAsTheyWere) {
+    StockedTown town;
+    town.be(lucia, femaleBody);
+    town.wardrobe.wear({Goatee});
+    Town::openLooks();
+    CHECK(rows::choose("Random outfit"));
+    settle();
+    const Ids outfit = town.wardrobe.worn();
+    CHECK(Player::current().clothes().isDressed());
+    CHECK(rows::choose("Undo last change"));
+    settle();
+    CHECK(town.wardrobe.worn() == Ids({Goatee}));
+    /* And an undo of that dresses them again. */
+    CHECK(rows::choose("Undo last change"));
+    settle();
+    CHECK(town.wardrobe.worn() == outfit);
 }
 
 TEST(aRefusedPieceLeavesTheirOldOneOn) {

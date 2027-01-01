@@ -46,6 +46,7 @@ void Dresser::undo() {
     for (const ClothesPiece &piece : before_) {
         putOn(piece);
     }
+    isUndoing_ = true;
 }
 
 /* The clothes are on the player some frames after the game is done with them. */
@@ -100,7 +101,7 @@ void Dresser::frame() {
     static ClothesPiece room[mostClothesOnPerson];
     static ClothesSlot emptied[mostClothesOnPerson];
     if (isWaiting() && wearer() != wantedFor_) {
-        wanted_.clear();
+        forget();
     }
     if (isWaiting() || Clothes::isChanging()) {
         busyAt_ = frameNumber();
@@ -111,12 +112,15 @@ void Dresser::frame() {
     fitTie();
     const LentTies::Answer answer = borrowTie();
     if (answer == LentTies::Answer::Failed) {
-        wanted_.clear();
+        forget();
         changes_++; /* so that nobody tries it again and again */
     }
     if (answer != LentTies::Answer::Ready) {
         return;
     }
+    /* Who had nothing on gets nothing else with an undo. */
+    const bool keepDressed = !allowPartialNudity && (!isUndoing_ || wasDressed_);
+    wasDressed_ = clothes().isDressed();
     before_.clear();
     wornBy_ = Player::current();
     for (const ClothesPiece &piece : clothes().pieces(room)) {
@@ -131,9 +135,9 @@ void Dresser::frame() {
             emptied[emptiedCount++] = piece.slot;
         }
     }
-    wanted_.clear();
+    forget();
     changes_++;
-    if (!clothes().change({room, added}, {emptied, emptiedCount}, !allowPartialNudity)) {
+    if (!clothes().change({room, added}, {emptied, emptiedCount}, keepDressed)) {
         showProblem("The game did not accept these clothes.");
     }
 }

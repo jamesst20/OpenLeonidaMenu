@@ -8,7 +8,7 @@ using namespace ol;
 namespace fitting {
 
 MadeFor madeFor() {
-    return who::isPlayer() ? Dresser::clothes().madeFor() : fitOf(who::first());
+    return fitOf(who::first());
 }
 
 List<ClothesPiece> pieces(List<ClothesPiece> room) {

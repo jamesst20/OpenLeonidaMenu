@@ -1130,8 +1130,15 @@ List<ClothesPiece> clothesFor(ClothesSlot slot, MadeFor wearer, List<ClothesPiec
         }
     }
     if (used == 0) {
+        /* A garment that the shops only have for the others stays out. */
+        const auto isForOthers = [&](uint32_t id) {
+            const CatalogItem item = catalog.find(id);
+            const MadeFor madeFor = item.group == ItemGroup::Garment ? madeForOf(item) : MadeFor::Anyone;
+            return wearer != MadeFor::Anyone && madeFor != MadeFor::Anyone && madeFor != wearer;
+        };
         visitAllPieces([&](const PieceInfo &piece) {
-            if (piece.slot == slot && used < room.size() && detail::disguisedPiece(piece) == 0) {
+            if (piece.slot == slot && used < room.size() && detail::disguisedPiece(piece) == 0 &&
+                !isForOthers(piece.id)) {
                 room[used++] = {.id = piece.id, .slot = slot};
             }
         });
@@ -1239,10 +1246,11 @@ bool Clothes::strip() const {
 ClothesPiece OwnArmour::piece() const {
     ClothesPiece found;
     const InventoryData *all = Inventory(owner_).data();
-    const MadeFor wearer = Clothes(owner_).madeFor();
     if (!all) {
         return found;
     }
+    const MadeFor worn = Clothes(owner_).madeFor();
+    const MadeFor wearer = worn != MadeFor::Anyone ? worn : madeForOf(*all); /* who wears nothing has armour too */
     visitOwnArmour(*all, [&](const OwnedItem &item) {
         const ClothesPiece piece = pieceOf(itemOf(item));
         if (piece.madeFor == wearer && isBodyArmour(piece.id)) {

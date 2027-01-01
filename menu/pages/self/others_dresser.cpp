@@ -29,10 +29,6 @@ bool canGoWithout(const ClothesPiece &piece) {
 } // namespace
 
 MadeFor fitOf(const Person &person) {
-    const MadeFor worn = person.clothes().madeFor();
-    if (worn != MadeFor::Anyone) {
-        return worn;
-    }
     switch (sexOf(person)) {
     case Sex::Female:
         return MadeFor::Women;
@@ -41,7 +37,7 @@ MadeFor fitOf(const Person &person) {
     case Sex::Unknown:
         break;
     }
-    return MadeFor::Anyone;
+    return person.clothes().madeFor();
 }
 
 bool mayBeDressed(const Person &person) {

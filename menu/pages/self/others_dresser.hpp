@@ -2,7 +2,8 @@
 
 #include "common/outfit_queue.hpp"
 
-/* Whose clothes fit somebody. Anyone when the menu cannot tell. */
+/* Whose clothes fit somebody, also the player. Their body decides, so that it is right for who wears nothing or
+ * something of the others. Anyone when the menu cannot tell. */
 ol::MadeFor fitOf(const ol::Person &person);
 
 /* Whether the menu may change the clothes of somebody else. */

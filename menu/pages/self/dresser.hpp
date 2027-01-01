@@ -26,7 +26,10 @@ class Dresser {
     void takeBackTies();
 
     /* Drops what was picked but is not on its way yet. */
-    void forget() { wanted_.clear(); }
+    void forget() {
+        wanted_.clear();
+        isUndoing_ = false;
+    }
 
     /* Whether something was picked that is not on its way yet. */
     [[nodiscard]] bool isWaiting() const { return !wanted_.isEmpty(); }
@@ -58,6 +61,8 @@ class Dresser {
     Pieces wanted_; /* without an id for a slot to empty */
     Wearer wantedFor_;
     Pieces before_;
+    bool wasDressed_ = false; /* before the last change */
+    bool isUndoing_ = false;
     ol::Person wornBy_; /* those from before */
     uint32_t busyAt_ = 0;
     uint32_t changes_ = 0;
