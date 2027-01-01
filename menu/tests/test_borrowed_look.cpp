@@ -83,12 +83,27 @@ enum PieceId : uint32_t {
     AlexLower = 500,
     BertHead = 600,
     BertFigure = 601,
+    AbelsCoat = 700,
+    AbelsHat = 701,
+    CalsShirt = 702,
+    OtherShirt = 703,
+    Shoes = 704,
 };
+
+using Ids = std::vector<uint32_t>;
+
+/* Jason with these garments on his body. */
+Ids dressedIn(const Ids &garments) {
+    Ids all = {JasonHead, JasonHands, JasonLashes, JasonBeard, JasonHair};
+    all.insert(all.end(), garments.begin(), garments.end());
+    return all;
+}
 
 /* A piece looks like its own number. */
 class Town {
   public:
-    explicit Town(const char *settings = nullptr) {
+    /* Abel and Cal only wear something when `garments` tells what Jason wears. */
+    explicit Town(const char *settings = nullptr, const Ids &garments = {}) {
         test::start(settings);
         add({JasonHead, LuciaHead, AbelHead, CalHead, BertHead}, head);
         add({JasonUpper, AbelUpper, CalUpper}, upperBody);
@@ -117,7 +132,13 @@ class Town {
         describeModels();
         Health::use();
         Health::result = 100;
-        play(jason, {JasonHead, JasonHands, JasonLashes, JasonBeard, JasonHair, Shirt});
+        if (garments.empty()) {
+            play(jason, dressedIn({Shirt}));
+        } else {
+            dressOthers();
+            wardrobe.dressFrames = 10;
+            play(jason, dressedIn(garments));
+        }
         test::putRest(needs<outfitNeeds>);
         test::openMenu();
         rows::choose("Clothes & looks");
@@ -175,6 +196,16 @@ class Town {
         uint32_t room = 0;
     };
 
+    void dressOthers() {
+        wardrobe.add(AbelsCoat, ClothesSlot::Coats);
+        wardrobe.add(AbelsHat, ClothesSlot::Hats);
+        wardrobe.add(CalsShirt, ClothesSlot::Shirts);
+        wardrobe.sell(OtherShirt, ClothesSlot::TShirts, FakeWardrobe::men);
+        wardrobe.sell(Shoes, ClothesSlot::Shoes, FakeWardrobe::men);
+        wardrobe.setOutfitOf(abel, {AbelHead, AbelUpper, AbelLower, AbelHair, AbelTone, AbelsCoat, AbelsHat, Shoes});
+        wardrobe.setOutfitOf(cal, {CalHead, CalUpper, CalTone, CalsShirt});
+    }
+
     static float heightOf(uint64_t model, const Outfit *outfit, uint32_t /*seed*/, bool orUsual) {
         CHECK(outfit->isLoaded());
         CHECK(orUsual);
@@ -228,8 +259,6 @@ std::string groupOfAbel() {
     }
     return {};
 }
-
-using Ids = std::vector<uint32_t>;
 
 const Ids jasonsPieces = {JasonHead, JasonHands, JasonLashes, JasonBeard, JasonHair, Shirt};
 
@@ -547,4 +576,96 @@ TEST(hidesTheTattoosOfThePlayer) {
     CHECK(rows::choose("My own look again"));
     test::frames(300);
     CHECK_EQUAL(town.wardrobe.shownPictureOf(JasonTattoo), +JasonTattoo);
+}
+
+void wearTheirClothesToo() {
+    CHECK(rows::choose("Wear their clothes too"));
+    test::frames(300);
+}
+
+TEST(wearsTheirClothesToo) {
+    Town town(nullptr, {Shirt, Shoes});
+    borrow("Abel");
+    CHECK(town.wears(dressedIn({Shirt, Shoes})));
+    wearTheirClothesToo();
+    CHECK(town.wears(dressedIn({AbelsCoat, AbelsHat, Shoes})));
+    CHECK_EQUAL(town.wardrobe.shownPictureOf(JasonHead), +AbelHead);
+
+    /* And those of the next one. */
+    borrow("Cal");
+    CHECK_EQUAL(test::game.message, std::string("You look like them now, and wear their clothes."));
+    CHECK(town.wears(dressedIn({CalsShirt})));
+
+    CHECK(rows::choose("My own look again"));
+    test::frames(300);
+    CHECK(town.wears(dressedIn({Shirt, Shoes})));
+    CHECK_EQUAL(town.wardrobe.shownPictureOf(JasonHead), +JasonHead);
+}
+
+TEST(givesTheOwnClothesBackWhenTheSwitchGoesOff) {
+    Town town(nullptr, {Shirt, Shoes});
+    borrow("Abel");
+    wearTheirClothesToo();
+    wearTheirClothesToo();
+    CHECK(town.wears(dressedIn({Shirt, Shoes})));
+    CHECK_EQUAL(town.wardrobe.shownPictureOf(JasonHead), +AbelHead);
+}
+
+TEST(keepsWhatThePlayerChangesOfTheirClothes) {
+    Town town(nullptr, {Shirt, Shoes});
+    borrow("Abel");
+    wearTheirClothesToo();
+    const Ids changed = dressedIn({OtherShirt, AbelsHat, Shoes});
+    town.wardrobe.wear(changed);
+    test::frames(300);
+    CHECK(town.wears(changed));
+
+    /* Also after a time as Lucia, who has no look. */
+    town.play(lucia, {LuciaHead, LuciaLashes});
+    test::frames(300);
+    CHECK(town.wears({LuciaHead, LuciaLashes}));
+    town.play(jason, changed);
+    test::frames(300);
+    CHECK(town.wears(changed));
+    CHECK(rows::choose("My own look again"));
+    test::frames(300);
+    CHECK(town.wears(dressedIn({Shirt, Shoes})));
+}
+
+/* What the menu wrote down when the player saved and closed the game with Abel's clothes on. */
+std::string savedAsAbel() {
+    const Town town(nullptr, {Shirt, Shoes});
+    borrow("Abel");
+    wearTheirClothesToo();
+    test::press(test::openCombo);
+    return test::game.saved;
+}
+
+TEST(knowsTheOwnClothesAfterAStart) {
+    const std::string saved = savedAsAbel();
+    Town town(saved.c_str(), {OtherShirt, AbelsHat, Shoes});
+    test::frames(300);
+    CHECK(town.wears(dressedIn({OtherShirt, AbelsHat, Shoes})));
+    CHECK(rows::choose("My own look again"));
+    test::frames(300);
+    CHECK(town.wears(dressedIn({Shirt, Shoes})));
+}
+
+TEST(wearsTheirClothesAgainAfterAnOlderSave) {
+    const std::string saved = savedAsAbel();
+    Town town(saved.c_str(), {OtherShirt, Shoes});
+    test::frames(300);
+    CHECK(town.wears(dressedIn({AbelsCoat, AbelsHat, Shoes})));
+    CHECK(rows::choose("My own look again"));
+    test::frames(300);
+    CHECK(town.wears(dressedIn({OtherShirt, Shoes})));
+}
+
+TEST(nobodyIsUndressedByALookWithoutClothes) {
+    Town town(nullptr, {Shirt, Shoes});
+    town.wardrobe.setOutfitOf(abel, {AbelHead, AbelUpper, AbelLower, AbelHair, AbelTone});
+    wearTheirClothesToo();
+    borrow("Abel");
+    CHECK(town.wears(dressedIn({Shirt, Shoes})));
+    CHECK_EQUAL(town.wardrobe.shownPictureOf(JasonHead), +AbelHead);
 }

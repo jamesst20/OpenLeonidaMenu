@@ -76,7 +76,7 @@ namespace rows {
 bool select(const char *label) {
     constexpr int32_t mostPages = 10;
     const auto isNamed = [label](const Page & /*page*/, const Item &item) {
-        return item.kind() != ItemKind::Section && std::string_view(item.label()) == label;
+        return !item.isOnlyText() && std::string_view(item.label()) == label;
     };
     const Page *page = shownPage();
     if (!page && test::select(label)) {
