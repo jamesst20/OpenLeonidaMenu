@@ -4,16 +4,16 @@
     {
       "id": "openleonidamenu",
       "name": "OpenLeonidaMenu",
-      "filename": "OpenLeonidaMenu-v0.8.1-f03d22a82.elf",
-      "url": "https://github.com/jamesst20/OpenLeonidaMenu/releases/download/v0.8.1-menu/OpenLeonidaMenu-v0.8.1-f03d22a82.elf",
-      "version": "v0.8.1",
-      "last_update": "2026-12-31",
+      "filename": "OpenLeonidaMenu-v0.8.2-1e05b00bf.elf",
+      "url": "https://github.com/jamesst20/OpenLeonidaMenu/releases/download/v0.8.2-menu/OpenLeonidaMenu-v0.8.2-1e05b00bf.elf",
+      "version": "v0.8.2",
+      "last_update": "2027-01-01",
       "description": "A complete menu for story mode: vehicles, weapons, teleports, weather, bodyguards and much more. Open it with R3 + D-pad Right. Single player only. Back up your save first.",
       "category": "Game Menus",
-      "checksum": "8162cce0c0c7d6e8f9bb1ab5b58c80441ddc3098c2b109f1feacadf328d121b1",
+      "checksum": "ccc721ca7fc0ebb3f4a4d9dc3e8e97b0b7889314a57c879a8393faf95acd5074",
       "author": "jamesst20",
       "source": "https://github.com/jamesst20/OpenLeonidaMenu",
-      "details_url": "https://raw.githubusercontent.com/jamesst20/OpenLeonidaMenu/v0.8.1-menu/README.md"
+      "details_url": "https://raw.githubusercontent.com/jamesst20/OpenLeonidaMenu/v0.8.2-menu/README.md"
     }
   ]
 }
