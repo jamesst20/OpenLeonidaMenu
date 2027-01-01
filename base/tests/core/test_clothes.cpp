@@ -90,6 +90,16 @@ TEST(listsClothesForASlot) {
     CHECK_EQUAL(clothesFor(ClothesSlot::Gloves, MadeFor::Men, room).size(), 0);
 }
 
+TEST(listsNothingThatIsOnlyMadeForTheOthers) {
+    test::start();
+    FakeWardrobe wardrobe;
+    wardrobe.sell(Cap, ClothesSlot::Hats, FakeWardrobe::men);
+    ClothesPiece room[4];
+    CHECK_EQUAL(clothesFor(ClothesSlot::Hats, MadeFor::Women, room).size(), 0);
+    CHECK_EQUAL(clothesFor(ClothesSlot::Hats, MadeFor::Men, room).size(), 1);
+    CHECK_EQUAL(clothesFor(ClothesSlot::Hats, MadeFor::Anyone, room).size(), 1);
+}
+
 TEST(listsTattoosByArea) {
     test::start();
     const Town town;
@@ -726,6 +736,16 @@ TEST(findsTheBodyArmourOfACharacter) {
     owned.add(Plates);
     owned.add(Harness);
     CHECK_EQUAL(armour.piece().id, uint32_t{Plates});
+}
+
+TEST(findsTheBodyArmourOfWhoWearsNothing) {
+    test::start();
+    ArmourTown shops;
+    shops.town.wardrobe.wear({});
+    FakeOwnArmour owned(FakeOwnArmour::man);
+    owned.add(Corselet);
+    owned.add(Plates);
+    CHECK_EQUAL(OwnArmour(Player::current()).piece().id, uint32_t{Plates});
 }
 
 TEST(givesBodyArmourThatFitsTheCharacter) {
