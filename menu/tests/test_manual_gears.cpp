@@ -25,6 +25,8 @@ using Health = test::Recorded<natives::entityHealth>;
 using Seat = test::Recorded<menu::natives::pedSeat>;
 
 constexpr uint32_t both = buttons::padLeft | buttons::padRight;
+constexpr uint32_t shoulders = buttons::l1 | buttons::r1;
+const std::string withShoulders = "manual_gears=1\nmanual_gears_buttons=1\n";
 constexpr size_t idField = 0x9c;
 
 float metres; /* per second */
@@ -227,9 +229,121 @@ TEST(theGameSeesALongPressButNoTap) {
     for (int32_t i = 0; i < 40; i++) {
         hidden = drive(buttons::padLeft);
     }
-    CHECK_EQUAL(hidden & both, 0U);
+    CHECK_EQUAL(hidden & buttons::padLeft, 0U);
     driveFor(2);
     CHECK_EQUAL(box().gear, 2);
+}
+
+TEST(l1AndR1CanChangeTheGearsInstead) {
+    start(withShoulders);
+    CHECK((drive(buttons::r1) & buttons::r1) != 0); /* from its first frame on */
+    driveFor(2);
+    CHECK_EQUAL(box().gear, 2);
+    tap(buttons::r1, buttons::r2);
+    CHECK_EQUAL(box().gear, 3);
+    tap(buttons::l1);
+    CHECK_EQUAL(box().gear, 2);
+    CHECK_EQUAL(drive(buttons::padRight) & both, 0U); /* the game's again */
+    driveFor(2);
+    tap(buttons::padLeft);
+    CHECK_EQUAL(box().gear, 2);
+    tap(buttons::r1, buttons::padLeft); /* a combination */
+    tap(buttons::r1, buttons::r3);
+    CHECK_EQUAL(box().gear, 2);
+    uint32_t hidden = shoulders;
+    for (int32_t i = 0; i < 40; i++) {
+        hidden = drive(buttons::r1);
+    }
+    CHECK_EQUAL(hidden & buttons::r1, 0U);
+    driveFor(2);
+    CHECK_EQUAL(box().gear, 2);
+}
+
+/* They are held to drive, so the game may not lose one because of the other. */
+TEST(aTapLeavesTheOtherButtonWithTheGame) {
+    start(withShoulders);
+    for (int32_t i = 0; i < 40; i++) {
+        drive(buttons::l1);
+    }
+    for (const uint32_t also : {buttons::r1, buttons::r1, 0U, 0U}) {
+        CHECK_EQUAL(drive(buttons::l1 | also) & (buttons::l1 | also), also);
+    }
+    CHECK_EQUAL(box().gear, 2);
+    driveFor(2);
+    CHECK_EQUAL(box().gear, 2);
+}
+
+/* As soon as it is clear that no tap comes of it. */
+TEST(theGameGetsAHeldButtonBack) {
+    const auto isBackAfter = [](auto change, uint32_t also = 0) {
+        start(withShoulders);
+        drive(buttons::r1);
+        change();
+        drive(buttons::r1 | also);
+        const bool isBack = (drive(buttons::r1 | also) & buttons::r1) == 0 && (drive(buttons::r1) & buttons::r1) == 0;
+        Seat::result = static_cast<uint32_t>(seats::driver);
+        driveFor(2);
+        return isBack && box().gear == 1;
+    };
+    CHECK(!isBackAfter([] {})); /* it can still be a tap */
+    CHECK(isBackAfter([] {}, buttons::padUp));
+    CHECK(isBackAfter([] {}, buttons::l3));
+    CHECK(isBackAfter([] { isPhoneOpen = true; }));
+    CHECK(isBackAfter([] { Seat::result = static_cast<uint32_t>(seats::passenger); }));
+    start(withShoulders);
+    drive(shoulders);
+    drive(shoulders);
+    CHECK_EQUAL(drive(shoulders) & shoulders, 0U);
+}
+
+/* From another device. In the menu, and with a hotkey, the player needs other buttons for it. */
+void chooseOtherButtons() {
+    ApiBox &api = test::game.host.shared->api;
+    api.request = {.number = api.asked + 1, .call = ApiBox::Call::Press};
+    copyText(api.request.path, "vehicles/driving_help");
+    copyText(api.request.row, "shift_with");
+    api.asked = api.request.number;
+}
+
+TEST(theOtherButtonsCanBeChosenWhileOneIsHeld) {
+    for (const bool isFirst : {true, false}) { /* whether the D-pad was chosen before */
+        const uint32_t held = isFirst ? buttons::padRight : buttons::r1;
+        start(isFirst ? "manual_gears=1\n" : withShoulders);
+        tap(held);
+        drive(held);
+        chooseOtherButtons();
+        drive(held); /* chosen at the end of it */
+        drive(held);
+        CHECK_EQUAL(drive(held) & held, 0U);
+        driveFor(2);
+        CHECK_EQUAL(box().gear, 2);
+        tap(held);
+        CHECK_EQUAL(box().gear, 2);
+        tap(isFirst ? buttons::r1 : buttons::padRight);
+        CHECK_EQUAL(box().gear, 3);
+    }
+}
+
+/* It takes the buttons that turn its pages, and the one that opens it. */
+TEST(theButtonsOfTheQuickWheelChangeNoGear) {
+    for (const bool isDpad : {true, false}) {
+        constexpr uint32_t wheel = buttons::r3 | buttons::padLeft;
+        const uint32_t first = isDpad ? buttons::padLeft : buttons::l1;
+        start((isDpad ? "manual_gears=1\n" : withShoulders) + "quick_wheel_rows=player/god_mode\n");
+        tap(isDpad ? buttons::padRight : buttons::r1);
+        const int32_t before = box().gear;
+        CHECK_EQUAL(before, 2);
+        drive(first); /* and the rest of them a frame later */
+        drive(first | wheel);
+        CHECK(isQuickWheelOpen());
+        drive(wheel);
+        tap(buttons::r1, wheel);
+        tap(buttons::l1, wheel);
+        CHECK(isQuickWheelOpen());
+        driveFor(3);
+        CHECK(!isQuickWheelOpen());
+        CHECK_EQUAL(box().gear, before);
+    }
 }
 
 TEST(theButtonsOfThePhoneChangeNoGear) {
