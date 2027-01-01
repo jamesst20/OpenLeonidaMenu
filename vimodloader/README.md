@@ -31,9 +31,10 @@ game (ASI, Lua and VISE). It comes with the menu, as a program of its own that t
 | `build.sh`, `build.mk` | Build it, and pack it into our payload |
 
 `openleonida.patch` takes away what the menu does itself: its web page, its icon on the home screen, its row and picture in the pause menu,
-and the messages that all is well. It adds the connection to the menu (`payload/link.h`), puts all files into the folder of the
-menu, and ends the program with the game. After two early ends it keeps the mods out once, where VIModLoader only warns. In `port/pe`
-it lets mods notice a change in a folder that they watch: VISE hears that way what the player sets on the pages of its mods.
+the messages that all is well, and those that name the buttons for a key of the keyboard, which are in `vimodloader.log`. It adds the
+connection to the menu (`payload/link.h`), puts all files into the folder of the menu, and ends the program with the game. After two
+early ends it keeps the mods out once, where VIModLoader only warns. In `port/pe` it lets mods notice a change in a folder that they
+watch: VISE hears that way what the player sets on the pages of its mods.
 
 To take a newer version, check it out in `source/`, and build. When a patch does not fit any more, the build says so: apply it with
 `git apply --3way`, repair it, and write it again with `git diff`.
