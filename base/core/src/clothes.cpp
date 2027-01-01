@@ -616,6 +616,10 @@ class Tailor {
         if (!isBusy_) {
             return;
         }
+        if (wearer_ && step_ == Step::Dressing) {
+            waitUntilWorn();
+            return;
+        }
         const bool isLoaded = outfit_.isLoaded();
         if (!wearer_ || (!isLoaded && pacedFrames() - started_ > waitFrames)) {
             free();
@@ -636,8 +640,8 @@ class Tailor {
   private:
     static constexpr uint32_t noDraft = 0xffff;
 
-    /* All but the first are for renew(). */
-    enum class Step : uint8_t { Change, Same, WithoutOne, Unloading, Whole };
+    /* All but the first and the last are for renew(). */
+    enum class Step : uint8_t { Change, Same, WithoutOne, Unloading, Whole, Dressing };
 
     bool isReadyFor(const Entity &wearer) {
         if (isBusy_ || !wearer || !areKnown(needs<Clothes::needs>)) {
@@ -676,7 +680,18 @@ class Tailor {
             return;
         }
         isRenewed_ = isRenewed_ || step_ == Step::Same;
-        free();
+        freeDraft();
+        step_ = Step::Dressing;
+        started_ = pacedFrames();
+        waitUntilWorn();
+    }
+
+    /* The game dresses them some frames after it was told to. Until then, a copy of their clothes has the old ones. */
+    void waitUntilWorn() {
+        constexpr uint32_t dressFrames = 60;
+        if (wearer_.outfit() == outfit_ || pacedFrames() - started_ > dressFrames) {
+            free();
+        }
     }
 
     /* Whether pieces of theirs are only there while another outfit is loaded. */

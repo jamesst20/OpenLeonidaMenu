@@ -287,7 +287,7 @@ class Clothes {
     /* Whether the last renew() worked. Otherwise it shows after the next change of clothes. */
     static bool isRenewed();
 
-    /* Whether the last change of anybody's clothes is still on its way. */
+    /* Whether the last change of anybody's clothes is still on its way. It is until they have them on. */
     static bool isChanging();
 
     static constexpr auto needs =
