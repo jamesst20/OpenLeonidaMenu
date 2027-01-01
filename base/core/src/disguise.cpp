@@ -125,6 +125,12 @@ class WholePiece {
         });
     }
 
+    /* Only what is to be seen of a piece. */
+    void addWaysOf(uint32_t piece) {
+        eachPattern(piece,
+                    [this](const PieceInfo &info) { eachWay(info, [this](const PieceWay &way) { merge(way); }); });
+    }
+
     /* For the styles that the other piece lacks, such as hair under a hat. */
     void addStylesOf(uint32_t piece, uint32_t usual) {
         const PieceWay *const shown = find(usual) || wayCount_ == 0 ? find(usual) : ways_;
@@ -395,7 +401,8 @@ void showAs(uint32_t piece, uint32_t disguise) {
 }
 
 /* For a piece that shows what it is. */
-Disguise::Result disguise(const ClothesPiece &piece, const ClothesPiece &as, List<const Disguise::Trait> traits) {
+Disguise::Result disguise(const ClothesPiece &piece, const ClothesPiece &as, List<const Disguise::Trait> traits,
+                          const ClothesPiece &with) {
     const PieceInfo original = infoOf(piece.id);
     if (!isOriginal(original)) {
         return Disguise::Result::NotPossible;
@@ -408,6 +415,7 @@ Disguise::Result disguise(const ClothesPiece &piece, const ClothesPiece &as, Lis
         whole.say(key, traitOf(piece, key, wearers[i]));
     }
     whole.addLooksOf(as.id);
+    whole.addWaysOf(with.id);
     whole.addStylesOf(piece.id, as.style);
     if (WholePiece::isEmpty()) {
         return Disguise::Result::NotPossible;
@@ -436,14 +444,15 @@ Disguise::Result disguise(const ClothesPiece &piece, const ClothesPiece &as, Lis
 
 } // namespace
 
-Disguise::Result Disguise::put(const ClothesPiece &piece, const ClothesPiece &as, List<const Trait> traits) {
+Disguise::Result Disguise::put(const ClothesPiece &piece, const ClothesPiece &as, List<const Trait> traits,
+                               const ClothesPiece &with) {
     if (!areKnown(ol::needs<Disguise::needs>)) {
         return Result::NotPossible;
     }
     const GameLock lock(addresses::outfitPieceLock);
     const uint32_t before = of(piece.id);
     showAgain(piece.id);
-    const Result result = disguise(piece, as, traits);
+    const Result result = disguise(piece, as, traits, with);
     if (result != Result::Done) {
         showAs(piece.id, before);
     }

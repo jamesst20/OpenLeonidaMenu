@@ -117,6 +117,8 @@ already.
 
 A `Disguise` lets one piece look like another one, such as the head of a character like that of somebody else. For the game
 it stays the same piece, so wardrobes, shops and saves do not notice. Everybody who wears the piece looks like that.
+A piece that shows nothing itself can show one more, the last argument of `put()`: so somebody has a beard without wearing
+one.
 
 ```cpp
 void borrowFace(const Outfit &outfit) {

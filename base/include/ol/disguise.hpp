@@ -27,8 +27,10 @@ class Disguise {
     };
 
     /* `as` is a piece that the game knows now, and may forget afterwards. An empty one makes the piece invisible. The
-     * traits go before those of `as`. The piece stays as it is unless it is done. */
-    static Result put(const ClothesPiece &piece, const ClothesPiece &as, List<const Trait> traits);
+     * traits go before those of `as`. The piece stays as it is unless it is done. An `as` that shows nothing itself can
+     * show another piece `with` it, such as a beard on somebody who wears none. */
+    static Result put(const ClothesPiece &piece, const ClothesPiece &as, List<const Trait> traits,
+                      const ClothesPiece &with = {});
 
     static bool isOn(uint32_t piece) { return of(piece) != 0; }
 

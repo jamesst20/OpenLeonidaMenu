@@ -168,6 +168,25 @@ TEST(hidesAPieceThatTheOtherOneDoesNotHave) {
     CHECK_EQUAL(people.wardrobe.pictureOf(OwnHair, underHat), 0U);
 }
 
+TEST(showsAnotherPieceWithOneThatShowsNothing) {
+    test::start();
+    People people;
+    constexpr uint32_t ownBuild = 900;
+    constexpr uint32_t otherBuild = 901;
+    for (const uint32_t piece : {ownBuild, otherBuild}) {
+        people.wardrobe.add(piece, ClothesSlot{0x1e047664});
+        people.wardrobe.setPictureOf(piece, 0);
+    }
+    people.wardrobe.say(otherBuild, skinTone, {6});
+    CHECK(Disguise::put(pieceOf(ownBuild), pieceOf(otherBuild), {}, pieceOf(OtherHair)) == Result::Done);
+    CHECK_EQUAL(people.wardrobe.pictureOf(ownBuild), 21U);
+
+    /* Of the hair it has the picture only. */
+    uint32_t values[8];
+    CHECK_EQUAL(traitOf(pieceOf(ownBuild), skinTone, values).size(), 1);
+    CHECK_EQUAL(traitOf(pieceOf(ownBuild), colours, values).size(), 0);
+}
+
 TEST(saysWhatTheOtherOneSays) {
     test::start();
     const People people;
