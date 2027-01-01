@@ -1,5 +1,6 @@
 #include "adult/adult.hpp"
 
+#include "adult/naked_keep.hpp"
 #include "adult/npc_actions.hpp"
 #include "animations/animations.hpp"
 #include "animations/clip.hpp"
@@ -9,6 +10,7 @@
 #include "bodyguard/bodyguard.hpp"
 #include "common/fixed_list.hpp"
 #include "misc/nearby_pick.hpp"
+#include "self/body_sliders.hpp"
 #include "self/wardrobe.hpp"
 #include "stats/relationship.hpp"
 #include "who/who.hpp"
@@ -83,7 +85,7 @@ class ClothesChange {
 
     /* Returns false when there are no clothes saved for them. */
     bool dress(const Person &person) {
-        if (!savedFor(person)) {
+        if (!hasSavedFor(person)) {
             return false;
         }
         queue(person, true, false, false);
@@ -96,34 +98,10 @@ class ClothesChange {
         }
         const ClothesJob job = waiting_[0];
         waiting_.remove(0);
-        const Person person = job.person;
         if (!job.dress) {
-            bool stripped = false;
-            if (isPresent(person)) {
-                if (job.remember) {
-                    remember(person);
-                }
-                if (hasGarments(person)) {
-                    stripped = person.clothes().strip();
-                }
-            }
-            if (job.inBatch) {
-                if (stripped) {
-                    batchSucceeded_++;
-                }
-                if (batchPending_ > 0) {
-                    batchPending_--;
-                }
-                finishBatch();
-            }
-            return;
-        }
-        if (!isPresent(person)) {
-            return;
-        }
-        const Undressed *const saved = savedFor(person);
-        if (saved && !person.clothes().change(saved->garments, {}, false)) {
-            showProblem("The game did not accept these clothes.");
+            runStripJob(job);
+        } else {
+            runDressJob(job.person);
         }
     }
 
@@ -137,6 +115,61 @@ class ClothesChange {
     }
 
   private:
+    void runStripJob(const ClothesJob &job) {
+        const Person person = job.person;
+        bool stripped = false;
+        if (isPresent(person)) {
+            if (job.remember) {
+                remember(person);
+            }
+            if (hasGarments(person)) {
+                stripped = person.clothes().strip();
+                if (stripped && job.remember) {
+                    if (const Undressed *const saved = savedFor(person)) {
+                        nakedKeep::markStripped(person, {saved->garments.begin(), saved->garments.size()});
+                    }
+                }
+            }
+        }
+        if (job.inBatch) {
+            batchSucceeded_ += stripped ? 1 : 0;
+            batchPending_ -= batchPending_ > 0 ? 1 : 0;
+            finishBatch();
+        }
+    }
+
+    void runDressJob(const Person &person) const {
+        if (!isPresent(person)) {
+            return;
+        }
+        static ClothesPiece persistedRoom[nakedKeep::mostSavedGarments];
+        List<const ClothesPiece> toWear;
+        if (const Undressed *const saved = savedFor(person)) {
+            toWear = {saved->garments.begin(), saved->garments.size()};
+        } else if (const int32_t character = characterOf(person.model()); character != noCharacter) {
+            const List<ClothesPiece> persisted = nakedKeep::savedGarmentsFor(character, persistedRoom);
+            toWear = {persisted.begin(), persisted.size()};
+        }
+        if (toWear.size() > 0) {
+            nakedKeep::markDressed(characterOf(person.model()));
+            if (!person.clothes().change(toWear, {}, false)) {
+                showProblem("The game did not accept these clothes.");
+            }
+        }
+    }
+
+    [[nodiscard]] bool hasSavedFor(const Person &person) const {
+        if (savedFor(person)) {
+            return true;
+        }
+        const int32_t character = characterOf(person.model());
+        if (character == noCharacter) {
+            return false;
+        }
+        static ClothesPiece room[nakedKeep::mostSavedGarments];
+        return nakedKeep::savedGarmentsFor(character, room).size() > 0;
+    }
+
     Undressed *find(const Person &person) {
         for (Undressed &saved : saved_) {
             if (saved.person == person) {
@@ -366,8 +399,11 @@ void stopAdultAnimation() {
 
 /* --- Pages ----------------------------------------------------------------------------------- */
 
-constexpr Setting settings[] = {
+const Setting settings[] = {
     {"allow_partial_nudity", allowPartialNudity, false},
+    {"naked_lucia_clothes", nakedKeep::savedLuciaClothes},
+    {"naked_jason_clothes", nakedKeep::savedJasonClothes},
+    {"naked_characters", nakedKeep::savedUndressed},
 };
 
 constexpr Item playerItems[] = {
@@ -453,6 +489,7 @@ void openAnimations(const Page & /*page*/) {
 void frame() {
     constexpr uint32_t loopFrames = 30;
     clothesChange.frame();
+    nakedKeep::update();
     pick.update(peopleItems);
     if (stripLoop && frameNumber() % loopFrames == 0) {
         queueChosenForStripLoop();
@@ -461,6 +498,7 @@ void frame() {
 
 void init() {
     clothesChange.forget();
+    nakedKeep::reset();
     pick.forget();
     twerkPeople.clear();
     stripLoop = false;
