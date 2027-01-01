@@ -16,7 +16,8 @@ game (ASI, Lua and VISE). It comes with the menu, as a program of its own that t
 - VIModLoader ends when you close the game. It starts again together with the menu.
 - All it writes is in `/data/openleonida/vimodloader`: your mods, what they save, and `vimodloader.log`.
 - Do not send another VIModLoader next to it. Restart the console before you change to one.
-- When the game closes early two times in a row, the mods stay out once, so that you can turn one off.
+- When a mod closes the game, it is off at the next start, and a message names it. You can turn it on again in the menu.
+- When the game closes early two times in a row and nobody knows why, the mods stay out once, so that you can turn one off.
 - VI Emotes would open its wheel with the same buttons as the quick wheel of the menu, R3 + D-pad Left. So the menu gives it
   R3 + D-pad Down, unless you chose something else.
 
@@ -25,17 +26,14 @@ game (ASI, Lua and VISE). It comes with the menu, as a program of its own that t
 | File | |
 |---|---|
 | `source/` | VIModLoader as its author published it, as a git submodule |
-| `fixes/` | What mods still miss in it. Each one is for VIModLoader itself, and goes once its author has it |
-| `openleonida.patch` | What we change in it for the menu, on top of the fixes |
+| `openleonida.patch` | What we change in it for the menu |
+| `fixes/` | Only there when mods miss something in it: a patch for each topic, which goes once VIModLoader has it |
 | `build.sh`, `build.mk` | Build it, and pack it into our payload |
-
-The fixes give mods the routes of the minimap, the menu of VISE for their settings, and the Windows functions for files with names in
-plain text. GPS HUD needs all three.
 
 `openleonida.patch` takes away what the menu does itself: its web page, its icon on the home screen, its row and picture in the pause menu,
 and the messages that all is well. It adds the connection to the menu (`payload/link.h`), puts all files into the folder of the
-menu, and ends the program with the game. In `port/pe` it completes two Windows functions, so that VISE finds the folder for the
-settings pages of its mods and notices what the player changes on them.
+menu, and ends the program with the game. After two early ends it keeps the mods out once, where VIModLoader only warns. In `port/pe`
+it lets mods notice a change in a folder that they watch: VISE hears that way what the player sets on the pages of its mods.
 
 To take a newer version, check it out in `source/`, and build. When a patch does not fit any more, the build says so: apply it with
 `git apply --3way`, repair it, and write it again with `git diff`.
