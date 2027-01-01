@@ -123,6 +123,50 @@ void noticeCharacter() {
 
 KnownBody ownParts;
 
+/* Clothes that the game put on the player's own body while they wear another model, such as from a shop or body armour.
+ */
+class NewClothes {
+  public:
+    void rememberOld() {
+        old_ = garmentsNow();
+        added_.clear();
+    }
+
+    void find() {
+        added_.clear();
+        for (const ClothesPiece &piece : garmentsNow()) {
+            if (!old_.has(piece)) {
+                added_.add(piece);
+            }
+        }
+    }
+
+    void forget() { added_.clear(); }
+
+    [[nodiscard]] bool areThere() const { return !added_.isEmpty(); }
+
+    void wear() {
+        allowNewOutfit();
+        Player::current().clothes().change({added_.begin(), added_.size()}, {});
+        added_.clear();
+    }
+
+  private:
+    static WornClothes garmentsNow() {
+        static ClothesPiece room[mostClothesOnPerson];
+        WornClothes all;
+        for (const ClothesPiece &piece : Player::current().clothes().garments(room)) {
+            all.add(piece);
+        }
+        return all;
+    }
+
+    WornClothes old_; /* of their own, when they put on the other model */
+    WornClothes added_;
+};
+
+NewClothes newClothes;
+
 /* Not as an animal. */
 bool isPlayingAsPerson() {
     return isPlayingAsWhole() && !Player::current().isAnimal();
@@ -157,6 +201,7 @@ void wearOnOwnBody() {
     const bool isNewBody = wanted.model != visibleModel();
     if (isNewBody && visibleModel() == ownModel) {
         rememberClothes();
+        newClothes.rememberOld();
         ownParts.remember(Player::current());
     }
     wearer.wear(loading);
@@ -166,6 +211,8 @@ void wearOnOwnBody() {
     if (isReturning) {
         chosen::put(characterOf(ownModel), {});
         dressing = Scheduler::later({.frames = 31}, wearRememberedClothes);
+    } else if (newClothes.areThere()) {
+        dressing = Scheduler::later({.frames = 31}, [] { newClothes.wear(); });
     }
 }
 
@@ -435,7 +482,7 @@ class ModelKeeper {
 ModelKeeper modelKeeper;
 
 /* The game always dresses the player as their own character, such as in a shop, at a closet or on the way out of a
- * home. Puts the other model on again after that, and keeps the new clothes for the way back. */
+ * home. Puts the other model on again after that, with the new clothes, and keeps those for the way back. */
 class DressKeeper {
   public:
     void update() {
@@ -455,14 +502,23 @@ class DressKeeper {
             dressedAt_ = frameNumber();
         } else if (wasAnother_ && frameNumber() - dressedAt_ >= settleFrames) {
             wasAnother_ = false;
-            rememberClothes();
-            wear(worn.model, worn.variant);
+            putBackOn();
         }
     }
 
     void reset() { *this = {}; }
 
   private:
+    static void putBackOn() {
+        if (mayChangeClothesOf(worn.model)) {
+            newClothes.find();
+        }
+        rememberClothes();
+        if (!wear(worn.model, worn.variant)) {
+            newClothes.forget();
+        }
+    }
+
     static bool isBusy() {
         const Player player = Player::current();
         return loading || isBodyLoading() || hasDied || isInAnotherBody() || !player || !player.isAlive() ||
@@ -532,6 +588,7 @@ void reset() {
     dressKeeper.reset();
     swapSwitch.reset();
     ownParts.forget();
+    newClothes.forget();
     hasDied = false;
     diedAs = 0;
     afterReturn = {};
