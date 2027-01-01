@@ -15,6 +15,7 @@
 #include "misc/nearby_pages.hpp"
 #include "misc/night_goggles.hpp"
 #include "misc/wireframe.hpp"
+#include "mods/mods.hpp"
 #include "particles/particles.hpp"
 #include "self/body_rating.hpp"
 #include "self/body_shape.hpp"
@@ -222,6 +223,7 @@ const Feature *const features[] = {
     &quickWheelFeature,
     &pinsFeature,
     &firstShortcutsFeature,
+    &modsFeature,
     &garageFeature, /* last, as its settings take the most room */
 };
 /* clang-format on */

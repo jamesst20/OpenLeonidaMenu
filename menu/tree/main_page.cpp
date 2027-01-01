@@ -1,6 +1,7 @@
 #include "tree/tree.hpp"
 
 #include "about/about.hpp"
+#include "mods/mods.hpp"
 
 using namespace ol;
 
@@ -28,7 +29,12 @@ constexpr Item items[] = {
         .icon(icons::backpack)
         .about("Add, move and remove objects, and make fire and smoke"),
     Submenu("Screen & sound", screenTree).icon(icons::screen).about("Camera, map, picture, radio and your own music"),
-    Submenu("Settings", settingsTree).icon(icons::toolbox).dotWhile(hasUpdate).about("How the menu looks and works"),
+    Submenu("Mods", modsPage)
+        .foundBy("vimodloader pc")
+        .icon(icons::laptop)
+        .shownWhile(Companion::isThere)
+        .about("Mods that were made for the PC version, and their settings"),
+    Submenu("Settings", settingsTree).icon(icons::gear).dotWhile(hasUpdate).about("How the menu looks and works"),
 };
 
 } // namespace

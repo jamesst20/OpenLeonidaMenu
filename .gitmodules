@@ -1,0 +1,3 @@
+[submodule "vimodloader/source"]
+	path = vimodloader/source
+	url = https://github.com/flashierpeak/VIModLoader.git
