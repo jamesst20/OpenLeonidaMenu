@@ -4362,6 +4362,8 @@ letters = "chinese"
 
 # In menu/pages/world/locks.cpp
 "Learn all safe codes?" = "获取所有保险箱密码？"
+"Always know all codes?" = "始终知道所有密码？"
+"They are saved with your game, and stay there after you switch this off." = "这些密码会随游戏存档保存，关闭此选项后也会保留。"
 "You know all safe codes now." = "你现在知道所有保险箱的密码了。"
 "There is no safe code left to learn." = "没有剩下的保险箱密码可以获取。"
 "You cannot learn the codes now." = "现在无法获取这些密码。"
