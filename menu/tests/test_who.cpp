@@ -935,13 +935,13 @@ TEST(hidesTheAnimationsThatAreOnlyForThePlayer) {
     openAnimations();
     openThingsToDo(2);
     test::press(buttons::circle);
-    for (const char *const row : {"With somebody", "Face & walk", "Walk me to waypoint"}) {
+    for (const char *const row : {"With somebody", "Mood & walk", "Walk me to waypoint"}) {
         CHECK(!test::select(row));
     }
     CHECK(test::select("Adult"));
     turn("Who", 2); /* to the end and around to the player */
     CHECK(who::isPlayer());
-    CHECK(test::select("Face & walk"));
+    CHECK(test::select("Mood & walk"));
 }
 
 TEST(nobodyIsThereForAnAnimation) {
