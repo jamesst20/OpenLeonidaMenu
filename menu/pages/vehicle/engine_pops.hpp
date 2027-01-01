@@ -9,7 +9,7 @@ inline constexpr auto enginePopsNeeds =
                menu::values::vehicleAudio, menu::values::audioOwner, menu::values::audioSounds,
                menu::values::engineAudio, menu::values::engineState, menu::values::popTime, menu::values::popGas,
                menu::values::engineClock, menu::values::popCharge, menu::values::popDone, menu::values::popLimits,
-               menu::values::popSound>;
+               menu::values::popFlags, menu::values::popSound>;
 
 /* What the engine that sounds now keeps about its pops. Get it anew in each frame. */
 class EnginePops {
@@ -56,8 +56,8 @@ struct PopDicePlaces {
     uintptr_t pause = 0;
 };
 
-/* Lets one kind of engine pop faster and with few revs, for as long as its pops last. All vehicles with this engine
- * share what this changes, so give it back soon. */
+/* Lets one kind of engine pop, faster and with few revs, for as long as its pops last. Most never do by themselves. All
+ * vehicles with this engine share what this changes, so give it back soon. */
 class FreePops {
   public:
     /* With isLoud each pop is a loud one with a flame, and can be heard. Else the vehicle sounds as always, as it also
@@ -68,6 +68,7 @@ class FreePops {
   private:
     uintptr_t place_ = 0; /* from the start of the game's data, which can move */
     PopLimits own_ = {};
+    uint32_t ownAnswer_ = 0; /* whether it pops */
     PopDicePlaces places_;
     PopDice ownDice_ = {};
 };
