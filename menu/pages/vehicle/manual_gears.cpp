@@ -49,6 +49,9 @@ class Taps {
         const uint32_t both = pair.down | pair.up;
         const Input &pad = padInput();
         const uint32_t pressed = pad.pressed & both;
+        if (isMenuOpen()) {
+            keepHidden(openMenuButtons());
+        }
         if (isMenuOpen() || pad.isHeld(combination & ~both) || pressed == both || isUsingPhone(Player::current())) {
             stop();
             return Shift::None;
@@ -78,6 +81,12 @@ class Taps {
         hidden_ = buttons;
         hideButtons(hidden_);
         returnButtons(returned_);
+    }
+
+    /* The game does not get these back, or it sees the press that opened the menu. */
+    void keepHidden(uint32_t buttons) {
+        hidden_ &= ~buttons;
+        returned_ &= ~buttons;
     }
 
     uint32_t armed_ = 0; /* the button that went down, or 0 */
