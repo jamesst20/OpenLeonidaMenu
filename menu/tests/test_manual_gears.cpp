@@ -373,6 +373,21 @@ TEST(theButtonsOfTheMenuChangeNoGear) {
     CHECK_EQUAL(box().gear, 1);
 }
 
+TEST(theGameDoesNotSeeTheButtonThatOpenedTheMenu) {
+    start(withShoulders + "open_left=4\nopen_right=3\n"); /* L1 and Square */
+    drive(buttons::l1);
+    drive(buttons::l1 | buttons::square);
+    drive(buttons::l1 | buttons::square);
+    CHECK(isMenuOpen());
+    for (int32_t i = 0; i < 20; i++) {
+        CHECK((drive(buttons::l1) & buttons::l1) != 0); /* still held */
+    }
+    test::press(buttons::circle);
+    driveFor(2);
+    tap(buttons::r1);
+    CHECK_EQUAL(box().gear, 2);
+}
+
 TEST(aLowerGearIsRefusedWhenTheEngineWouldBreak) {
     start();
     tap(buttons::padRight);
