@@ -3328,7 +3328,7 @@ name = "English"
 "Buttons" = "Buttons"
 "What opens the menu, and what each button does" = "What opens the menu, and what each button does"
 "Hotkeys" = "Hotkeys"
-"Hold R3 and R1 and press another button, without opening the menu" = "Hold R3 and R1 and press another button, without opening the menu"
+"Hold some buttons and press another one to use a row, without opening the menu" = "Hold some buttons and press another one to use a row, without opening the menu"
 "Quick wheel" = "Quick wheel"
 "Up to {1} rows of the menu at hand while you play; Triangle on a row adds it" = "Up to {1} rows of the menu at hand while you play; Triangle on a row adds it"
 "Slow motion in the menu" = "Slow motion in the menu"
@@ -3448,8 +3448,10 @@ name = "English"
 "Finds rows by their name, on this page and the pages below it" = "Finds rows by their name, on this page and the pages below it"
 
 # Main Menu > Settings > Hotkeys
-"Hold R3 and R1, and press" = "Hold R3 and R1, and press"
-"Hold R3 and R1, in any order, and press the button" = "Hold R3 and R1, in any order, and press the button"
+"Hold" = "Hold"
+"The same for every hotkey; press R3 before L1 or L2, or the game uses those too" = "The same for every hotkey; press R3 before L1 or L2, or the game uses those too"
+"Then press" = "Then press"
+"Hold the buttons of the first row, then press this one" = "Hold the buttons of the first row, then press this one"
 "Cross" = "Cross"
 
 # Main Menu > Settings > Quick wheel
@@ -3876,6 +3878,8 @@ name = "English"
 "Now" = "Now"
 "No mods yet: put them on the console, into" = "No mods yet: put them on the console, into"
 "Version {1}" = "Version {1}"
+"VI Emotes uses these buttons" = "VI Emotes uses these buttons"
+"A mod uses these buttons" = "A mod uses these buttons"
 
 # In menu/pages/self/body_rating.cpp
 "The game does not keep the body of this rating." = "The game does not keep the body of this rating."
@@ -4550,11 +4554,23 @@ name = "English"
 "This does nothing with what is switched on now" = "This does nothing with what is switched on now"
 
 # In base/core/src/hotkeys.cpp
+"Held" = "Held"
+"You hold this button for every hotkey" = "You hold this button for every hotkey"
+"Opens the menu" = "Opens the menu"
+"These buttons open the menu" = "These buttons open the menu"
+"These buttons open the quick wheel" = "These buttons open the quick wheel"
+"In use" = "In use"
+"Another option of the menu uses these buttons" = "Another option of the menu uses these buttons"
+"{1} does something else already" = "{1} does something else already"
+"Hotkeys are with {1} now, as {2} does something else" = "Hotkeys are with {1} now, as {2} does something else"
+"{1} hotkeys are paused, as their buttons do something else" = "{1} hotkeys are paused, as their buttons do something else"
+"{1} is paused. {2}" = "{1} is paused. {2}"
 "Hotkey: {1}" = "Hotkey: {1}"
+"{1} (paused)" = "{1} (paused)"
 "Free" = "Free"
-"R3 + R1 + {1} is free now" = "R3 + R1 + {1} is free now"
-"Now on R3 + R1 + {1}" = "Now on R3 + R1 + {1}"
-"R3 + R1 + {1} uses {2} now." = "R3 + R1 + {1} uses {2} now."
+"{1} is free now" = "{1} is free now"
+"Now on {1}" = "Now on {1}"
+"{1} uses {2} now." = "{1} uses {2} now."
 "Replace this hotkey?" = "Replace this hotkey?"
 "Take this hotkey off?" = "Take this hotkey off?"
 "Triangle on any row of the menu gives it a hotkey" = "Triangle on any row of the menu gives it a hotkey"
@@ -4629,7 +4645,6 @@ name = "English"
 
 # In base/core/src/wheel.cpp
 "The quick wheel is empty. In the menu, press Triangle on a row to put it there." = "The quick wheel is empty. In the menu, press Triangle on a row to put it there."
-"The quick wheel is on {1} now" = "The quick wheel is on {1} now"
 "The other buttons are already in use." = "The other buttons are already in use."
 "The quick wheel is on {1} now" = "The quick wheel is on {1} now"
 "Does not work in this version of the game" = "Does not work in this version of the game"
@@ -4648,6 +4663,9 @@ name = "English"
 
 # In base/core/src/wheel_view.cpp
 "L1 / R1: page {1}" = "L1 / R1: page {1}"
+
+# In base/include/ol/input.hpp
+"Another program uses these buttons" = "Another program uses these buttons"
 
 [texts.attachments]
 "Light" = "Light"

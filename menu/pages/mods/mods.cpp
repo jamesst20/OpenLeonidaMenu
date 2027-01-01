@@ -318,18 +318,21 @@ void makeFirstPage(ModSettings &settings) {
     modsPage.items = {firstItems, used};
 }
 
-/* The player can then no longer put the quick wheel on buttons of a mod. */
-void keepButtonsFree(ModSettings &settings) {
-    FixedList<uint32_t, 8> taken;
+/* The quick wheel and the hotkeys then leave the buttons of the mods alone. */
+void keepButtonsOfMods(ModSettings &settings) {
+    FixedList<UsedButtons, 8> used;
     for (const ModPage &page : settings.pages()) {
+        const int32_t mod = link.mods().find(page.id, page.title);
+        const bool isOfEmotes = mod >= 0 && &link.mods()[mod] == link.mods().named(emotes::modName);
+        const char *const reason = isOfEmotes ? "VI Emotes uses these buttons" : "A mod uses these buttons";
         for (const ModSetting &setting : settings.settingsOf(page)) {
             const bool isPair = (setting.buttons & (setting.buttons - 1)) != 0;
             if (setting.buttons != 0 && isPair) {
-                taken.add(setting.buttons);
+                used.add({.buttons = setting.buttons, .user = page.title, .reason = reason});
             }
         }
     }
-    keepOffQuickWheel({taken.begin(), taken.size()});
+    keepButtonsFree({used.begin(), used.size()});
 }
 
 void makePages() {
@@ -344,7 +347,7 @@ void makePages() {
         makeModPage(rows, i, out.settings);
     }
     makeFirstPage(out.settings);
-    keepButtonsFree(out.settings);
+    keepButtonsOfMods(out.settings);
     shownNow = next;
 }
 
