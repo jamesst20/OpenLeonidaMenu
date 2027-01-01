@@ -40,6 +40,7 @@ void addGameText(test::FakeTexts &texts, uint32_t key, const char *text) {
 } // namespace
 
 TEST(givesTheGamesTextForAPlaceThatHasOneAndNothingForOneThatHasNone) {
+    start();
     test::FakeTexts texts;
     addGameText(texts, nineKey, "Nine One Nine");
     CHECK_EQUAL(placeGameText("NINE1NINE"), "Nine One Nine");

@@ -52,6 +52,7 @@ void use() {
 
 void openFlight() {
     test::start();
+    height = 1.0F;
     test::put(values::entityId, 0);
     test::put(menu::addresses::entityWater, +[](uint32_t /*number*/) { return reinterpret_cast<uintptr_t>(&water); });
     test::put(natives::entityHeight, +[](NativeContext *context) { context->result[0].f = height; });
