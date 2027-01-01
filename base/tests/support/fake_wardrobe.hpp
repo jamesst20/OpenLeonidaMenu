@@ -255,6 +255,8 @@ class FakeWardrobe {
         return piece == player_.pieces.end() ? 0 : piece->style;
     }
 
+    void (*dressed)() = nullptr; /* called each time the game dressed somebody */
+
     bool hasRoom = true;       /* for another draft */
     bool keepsOutfits = false; /* also those that nobody wears any more */
     bool isLoaded = true;      /* whether the game has what it needs for new outfits */
@@ -872,6 +874,9 @@ class FakeWardrobe {
         wearer.wearOutfit({.id = outfit, .variant = outfitVariant});
         current_->unloadOutfits();
         current_->connect();
+        if (current_->dressed) {
+            current_->dressed();
+        }
     }
 
     /* The same pieces are always the same outfit. */

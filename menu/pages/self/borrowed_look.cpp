@@ -281,7 +281,7 @@ class LookKeeper {
         }
         const bool isShown = !hasOtherModel() && countOn(wornLookPieces()) > 0;
         Disguise::removeAll();
-        return !isShown || !Player::current().clothes().renew();
+        return !isShown || !renew();
     }
 
   private:
@@ -498,6 +498,15 @@ class LookKeeper {
         dressedAt_ = frameNumber();
     }
 
+    /* The body of the look before must not show through. */
+    static bool renew() {
+        const bool isRenewing = Player::current().clothes().renew();
+        if (isRenewing) {
+            clearBodyShape();
+        }
+        return isRenewing;
+    }
+
     /* Another change of clothes may still be on its way. The look comes after it, as the game may still have the same
      * clothes with an earlier look. */
     void finishDressing() {
@@ -505,7 +514,7 @@ class LookKeeper {
             return;
         }
         if (!isRenewing_) {
-            isRenewing_ = Player::current().clothes().renew();
+            isRenewing_ = renew();
             return;
         }
         isDressing_ = false;
