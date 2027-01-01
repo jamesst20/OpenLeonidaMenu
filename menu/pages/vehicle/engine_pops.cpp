@@ -12,6 +12,10 @@ using menu::abi::SoundSlot;
 
 constexpr PopLimits freeLimits = {.gap = 0.02F, .revs = 0.0F};
 
+/* Of the flags of an engine: whether it pops. Without it, the game only does it with another exhaust. */
+constexpr uint32_t popAnswer = 0b1100;
+constexpr uint32_t doesPop = 0b0100;
+
 /* The dice give 0 to 1, so these are always below the chances, and always above the limit. */
 constexpr PopDice loudDice = {.middle = -1.0F, .spread = 0.0F, .limit = -1.0F, .pause = 0};
 
@@ -229,6 +233,15 @@ void setDice(const PopDicePlaces &places, const PopDice &dice) {
     memory::write<uint16_t>(first + places.pause, static_cast<uint16_t>(dice.pause));
 }
 
+uintptr_t flagsOf(uintptr_t engine) {
+    return engine + menu::values::popFlags.get();
+}
+
+void setPopAnswer(uintptr_t engine, uint32_t answer) {
+    const auto flags = memory::read<uint32_t>(flagsOf(engine));
+    memory::write<uint32_t>(flagsOf(engine), (flags & ~popAnswer) | answer);
+}
+
 template <typename T> bool isSame(const T &one, const T &other) {
     return __builtin_memcmp(&one, &other, sizeof one) == 0;
 }
@@ -250,7 +263,7 @@ EnginePops EnginePops::of(const Vehicle &vehicle) {
         return pops;
     }
     const uintptr_t state = memory::readPointer(now.voice + menu::values::engineState.get());
-    if (state != 0 && memory::read<uint8_t>(state + menu::values::popDone.get()) <= 1 &&
+    if (state != 0 && memory::read<uint32_t>(state + menu::values::popDone.get()) <= 1 &&
         isBetween(memory::read<float>(state + menu::values::popGas.get()), 0.0F, moreThanGas) &&
         isBetween(memory::read<float>(state + menu::values::popCharge.get()), 0.0F, 1.0F)) {
         pops.state_ = state;
@@ -271,7 +284,7 @@ uint32_t EnginePops::clock() const {
 void EnginePops::again(bool isGas) const {
     memory::write<float>(state_ + menu::values::popGas.get(), isGas ? moreThanGas : withGas);
     memory::write<float>(state_ + menu::values::popCharge.get(), 1.0F);
-    memory::write<uint8_t>(state_ + menu::values::popDone.get(), 0);
+    memory::write<uint32_t>(state_ + menu::values::popDone.get(), 0);
 }
 
 void FreePops::start(const EnginePops &pops, bool isLoud) {
@@ -282,7 +295,9 @@ void FreePops::start(const EnginePops &pops, bool isLoud) {
     if (first != 0 && pops.data() > first && isBetween(own.gap, 0.01F, 1.0F) && isBetween(own.revs, 0.1F, 1.0F)) {
         place_ = pops.data() - first;
         own_ = own;
+        ownAnswer_ = memory::read<uint32_t>(flagsOf(pops.data())) & popAnswer;
         memory::write<PopLimits>(limits, freeLimits);
+        setPopAnswer(pops.data(), doesPop);
         if (isLoud) {
             places_ = SoundPieces().findDice(memory::read<uint32_t>(pops.data() + menu::values::popSound.get()));
         }
@@ -307,5 +322,6 @@ void FreePops::stop() {
     const uintptr_t limits = engine + menu::values::popLimits.get();
     if (isSame(memory::read<PopLimits>(limits), freeLimits)) {
         memory::write<PopLimits>(limits, own_);
+        setPopAnswer(engine, ownAnswer_);
     }
 }
