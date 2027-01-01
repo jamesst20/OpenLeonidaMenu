@@ -14,6 +14,7 @@ namespace ol {
 
 namespace {
 
+using detail::addToTable;
 using detail::eachPattern;
 using detail::eachProperty;
 using detail::eachWay;
@@ -280,12 +281,6 @@ class WholePiece {
 };
 
 /* --- The table ------------------------------------------------------------------------------- */
-
-/* The game makes a copy with everything that it points to. */
-void addToTable(const PieceInfo &info) {
-    using Add = void(uintptr_t table, const PieceInfo *piece);
-    addresses::outfitPieceAdd.function<Add>()(addresses::outfitPieces.get(), &info);
-}
 
 /* How many pieces are ours. The number is in a note of its own, so it is as old as the table, also when the menu is
  * loaded again. */

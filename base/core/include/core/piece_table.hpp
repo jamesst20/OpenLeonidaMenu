@@ -104,6 +104,13 @@ inline PieceInfo infoOf(uint32_t piece) {
     return at != 0 ? memory::read<PieceInfo>(at) : PieceInfo{};
 }
 
+/* The game makes a copy with everything that it points to. Of a piece that it has, it only counts one more use. Hold
+ * the lock of the table for this. */
+inline void addToTable(const PieceInfo &info) {
+    using Add = void(uintptr_t table, const PieceInfo *piece);
+    addresses::outfitPieceAdd.function<Add>()(addresses::outfitPieces.get(), &info);
+}
+
 template <typename Visit> void visitAllPieces(Visit visit) {
     constexpr uint8_t isFree = 0x80;
     const auto table = memory::read<PieceTable>(addresses::outfitPieces.get());

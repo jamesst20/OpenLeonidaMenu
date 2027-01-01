@@ -244,6 +244,8 @@ class FakeWardrobe {
     }
 
     [[nodiscard]] std::vector<uint32_t> worn() const { return player_.ids(); }
+    /* How many times somebody added the piece that the game has. */
+    [[nodiscard]] int32_t usesOf(uint32_t id) const { return uses_.contains(id) ? uses_.at(id) : 0; }
     [[nodiscard]] std::vector<uint32_t> worn(const Entity &person) const {
         return others_.at(person.handle().lo).ids();
     }
@@ -257,6 +259,7 @@ class FakeWardrobe {
     bool keepsOutfits = false; /* also those that nobody wears any more */
     bool isLoaded = true;      /* whether the game has what it needs for new outfits */
     bool canLend = true;       /* whether the outfits of others finish loading */
+    uint32_t dressFrames = 0;  /* from when the game is told to dress somebody until it does */
     int32_t locks = 0;         /* that are held */
     int32_t drafts = 0;        /* that nobody has freed */
     int32_t loads = 0;         /* of the outfit of the game, that nobody has released */
@@ -525,12 +528,22 @@ class FakeWardrobe {
         return pieces;
     }
 
+    /* Clothes that are on their way. */
+    struct Late {
+        uint64_t wearer = 0;
+        uint64_t outfit = 0;
+        uint64_t variant = 0;
+        std::vector<StyledPiece> pieces;
+        uint32_t at = 0;
+    };
+
     static Wearer &wearerOf(uint64_t handle) {
         const auto other = current_->others_.find(handle);
         return other == current_->others_.end() ? current_->player_ : other->second;
     }
 
     static uintptr_t lookOf(uint32_t number) {
+        dressLate();
         for (const auto &[handle, wearer] : current_->others_) {
             if (wearer.number == number) {
                 return reinterpret_cast<uintptr_t>(&wearer.look);
@@ -720,7 +733,10 @@ class FakeWardrobe {
     /* A copy with everything that the piece points to. */
     static void addPiece(uintptr_t /*table*/, const Piece *piece) {
         CHECK(current_->locks > 0);
-        CHECK(find(0, piece->id) == 0);
+        if (find(0, piece->id) != 0) {
+            current_->uses_[piece->id]++;
+            return;
+        }
         CHECK(current_->table_.usedEntries < current_->mostEntries());
         CHECK(current_->table_.count < current_->table_.room);
         Piece copy = *piece;
@@ -819,15 +835,34 @@ class FakeWardrobe {
     }
 
     static void dress(NativeContext *context) {
-        Wearer &wearer = wearerOf(context->args[0].u);
         const uint64_t outfit = context->args[2].u;
-        if (isDraft(outfit) && context->args[3].u == outfitVariant) {
-            wearer.pieces = current_->draft_;
+        if (current_->dressFrames == 0 || !isDraft(outfit)) {
+            dressIn(context->args[0].u, outfit, context->args[3].u, current_->draft_);
+            return;
+        }
+        current_->late_ = {.wearer = context->args[0].u,
+                           .outfit = outfit,
+                           .variant = context->args[3].u,
+                           .pieces = current_->draft_,
+                           .at = frameNumber() + current_->dressFrames};
+    }
+
+    static void dressLate() {
+        if (const Late late = current_->late_; late.outfit != 0 && frameNumber() >= late.at) {
+            current_->late_ = {};
+            dressIn(late.wearer, late.outfit, late.variant, late.pieces);
+        }
+    }
+
+    static void dressIn(uint64_t who, uint64_t outfit, uint64_t variant, const std::vector<StyledPiece> &pieces) {
+        Wearer &wearer = wearerOf(who);
+        if (isDraft(outfit) && variant == outfitVariant) {
+            wearer.pieces = pieces;
             dropClashes(wearer.pieces);
             std::erase_if(wearer.pieces, [](const StyledPiece &piece) {
                 return std::ranges::find(current_->dropped_, piece.id) != current_->dropped_.end();
             });
-        } else if (&wearer != &current_->player_ && outfit == ownOutfitId + context->args[0].u) {
+        } else if (&wearer != &current_->player_ && outfit == ownOutfitId + who) {
             wearer.pieces = wearer.own;
         } else if (current_->modelOutfits_.contains(outfit)) {
             wearer.pieces = current_->modelOutfits_[outfit];
@@ -864,8 +899,9 @@ class FakeWardrobe {
         std::erase_if(made_, [this](const auto &made) {
             const auto wears = [&](const auto &other) { return other.second.outfit.id == made.first; };
             const auto held = held_.find(made.first);
-            return !keepsOutfits && player_.outfit.id != made.first && std::ranges::none_of(others_, wears) &&
-                   (drafts == 0 || drafts_[1].id != made.first) && (held == held_.end() || held->second == 0);
+            return !keepsOutfits && player_.outfit.id != made.first && late_.outfit != made.first &&
+                   std::ranges::none_of(others_, wears) && (drafts == 0 || drafts_[1].id != made.first) &&
+                   (held == held_.end() || held->second == 0);
         });
     }
 
@@ -873,9 +909,11 @@ class FakeWardrobe {
 
     std::map<uint64_t, std::map<uint32_t, uint64_t>> made_; /* looks by piece, for each outfit that was made */
     std::set<uint32_t> added_;
+    std::map<uint32_t, int32_t> uses_;
     uint32_t otherEntries_ = 0; /* that only count */
     uint32_t otherPieces_ = 0;
     std::map<uint64_t, int32_t> held_; /* loads by outfit */
+    Late late_;
     std::deque<WornOutfit> loadedOutfits_;
     std::map<uint64_t, std::vector<OutfitPiece>> outfitPieces_;
     std::vector<OutfitGroup> outfitGroups_;

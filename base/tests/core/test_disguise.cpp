@@ -346,6 +346,38 @@ TEST(dressesSomebodyAnew) {
     CHECK_EQUAL(people.wardrobe.drafts, 0);
 }
 
+TEST(waitsForTheLastChangeBeforeItDressesSomebodyAnew) {
+    test::start();
+    People people;
+    people.wardrobe.dressFrames = 10;
+    CHECK(clothes().takeOff(ClothesSlot::Hats));
+    test::frames(5);
+    CHECK(clothes().pieceIn(ClothesSlot::Hats));
+    CHECK(!clothes().renew());
+    waitForClothes();
+    CHECK(clothes().renew());
+    waitForClothes();
+    CHECK(!clothes().pieceIn(ClothesSlot::Hats));
+}
+
+TEST(keepsThePatternsOfWhatThePlayerWears) {
+    constexpr uint32_t capPattern = 301;
+    constexpr uint32_t rootPattern = 302;
+    test::start();
+    People people;
+    people.wardrobe.add(capPattern, ClothesSlot::Hats);
+    people.wardrobe.add(rootPattern, ClothesSlot::Hats);
+    people.wardrobe.setPatternOf(Cap, capPattern);
+    people.wardrobe.setPatternOf(capPattern, rootPattern);
+    CHECK(clothes().putOn({.id = Cap, .slot = ClothesSlot::Hats}));
+    waitForClothes();
+    test::frames(3);
+    CHECK_EQUAL(people.wardrobe.usesOf(capPattern), 1);
+    CHECK_EQUAL(people.wardrobe.usesOf(rootPattern), 1);
+    CHECK_EQUAL(people.wardrobe.usesOf(Cap), 0);
+    CHECK_EQUAL(people.wardrobe.usesOf(OwnHeadPattern), 0);
+}
+
 TEST(saysWhenTheGameKeepsTheOldOutfit) {
     test::start();
     People people;
