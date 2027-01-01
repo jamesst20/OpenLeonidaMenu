@@ -4568,6 +4568,8 @@ name = "English"
 "You cannot learn the codes now." = "You cannot learn the codes now."
 "You know all safe codes now." = "You know all safe codes now."
 "There is no safe code left to learn." = "There is no safe code left to learn."
+"Always know all codes?" = "Always know all codes?"
+"They are saved with your game, and stay there after you switch this off." = "They are saved with your game, and stay there after you switch this off."
 
 # In menu/pages/world/ped_chaos.cpp
 "Nobody nearby can take a gun." = "Nobody nearby can take a gun."

@@ -247,6 +247,15 @@ class SafeCodes {
 
 SafeCodes safeCodes;
 
+void askToAlwaysKnowCodes() {
+    if (!alwaysKnowCodes) {
+        return;
+    }
+    alwaysKnowCodes = false; /* until the player says yes */
+    ask("Always know all codes?", "They are saved with your game, and stay there after you switch this off.",
+        [] { alwaysKnowCodes = true; });
+}
+
 /* --- The page -------------------------------------------------------------------------------- */
 
 constexpr Setting settings[] = {
@@ -276,6 +285,7 @@ constexpr Item safeCodeItems[] = {
         .needs(allCodesNeeds)
         .about("Jason and Lucia know them from then on, and those of most keypads. It stays in your save"),
     Toggle("Always know all codes", alwaysKnowCodes)
+        .onChange(askToAlwaysKnowCodes)
         .foundBy("safe keypad")
         .needs(allCodesNeeds)
         .about("Jason and Lucia know all codes; story keypads show theirs when near. Stays in your save"),

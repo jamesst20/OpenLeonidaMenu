@@ -446,6 +446,7 @@ TEST(learnsASafeCodeAgainWhenItChanges) {
     putCode(0, 3, 0x111);
     putCode(1, 15, 0x222);
     CHECK(rows::choose("Always know all codes"));
+    CHECK(test::choose("Yes"));
     test::frames(120);
     CHECK_EQUAL(learned.size(), 2U);
     CHECK_EQUAL(learnedByPartner.size(), 2U);
@@ -460,10 +461,30 @@ TEST(learnsASafeCodeAgainWhenItChanges) {
     CHECK(learned.empty());
 }
 
+TEST(asksBeforeItAlwaysKnowsAllCodes) {
+    startWithSafes();
+    putCode(0, 3, 0x111);
+    CHECK(rows::choose("Always know all codes"));
+    CHECK(test::shows(">Always know all codes?<"));
+    CHECK(test::choose("No"));
+    test::frames(120);
+    CHECK(learned.empty());
+    CHECK(rows::choose("Always know all codes"));
+    CHECK(test::choose("Yes"));
+    test::frames(120);
+    CHECK_EQUAL(learned.size(), 1U);
+    CHECK(rows::choose("Always know all codes")); /* off again, without a question */
+    CHECK(!test::shows(">Always know all codes?<"));
+    learned.clear();
+    test::frames(500);
+    CHECK(learned.empty());
+}
+
 TEST(teachesThePartnerWhoComesLater) {
     startWithSafes();
     putCode(0, 3, 0x111);
     CHECK(rows::choose("Always know all codes"));
+    CHECK(test::choose("Yes"));
     test::frames(120);
     CHECK_EQUAL(learned.size(), 1U);
     CHECK(learnedByPartner.empty());
@@ -622,6 +643,7 @@ TEST(showsTheCodeWhenThePlayerComesToAStoryKeypad) {
     test::frames(40);
     CHECK_EQUAL(test::game.message, ""); /* the switch is off */
     CHECK(rows::choose("Always know all codes"));
+    CHECK(test::choose("Yes"));
     test::frames(40);
     CHECK_EQUAL(test::game.message, "The code is 1886. Type it in yourself.");
     /* Another message in between, as the same one is not sent again while it is on the screen. */
