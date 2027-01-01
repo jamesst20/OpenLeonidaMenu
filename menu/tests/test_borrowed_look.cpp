@@ -8,6 +8,7 @@
 
 #include "ol/ol.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <string>
@@ -46,6 +47,8 @@ constexpr ClothesSlot lowerBody{0x44925bfd};
 constexpr ClothesSlot handSlot{0x9d283797};
 constexpr ClothesSlot cheeks{0x12345};
 constexpr ClothesSlot figure{0x23456};
+constexpr ClothesSlot build{0x1e047664};
+constexpr ClothesSlot chestTattoos{textKeyOf("tattoochestfull")};
 
 enum PieceId : uint32_t {
     JasonHead = 100,
@@ -59,6 +62,9 @@ enum PieceId : uint32_t {
     JasonUpper = 108,
     JasonLower = 109,
     JasonEyes = 110,
+    JasonBuild = 111,
+    JasonOtherBeard = 112,
+    JasonTattoo = 113,
     LuciaHead = 200,
     LuciaLashes = 201,
     AbelHead = 300,
@@ -71,6 +77,9 @@ enum PieceId : uint32_t {
     CalHead = 400,
     CalTone = 401,
     CalUpper = 402,
+    CalBeard = 403,
+    CalBuild = 404,
+    CalTattoo = 405,
     AlexLower = 500,
     BertHead = 600,
     BertFigure = 601,
@@ -121,6 +130,21 @@ class Town {
         test::put(values::entityArchetype, archetypeField);
         test::put(values::archetypeModel, modelField);
         wardrobe.wear(pieces);
+    }
+
+    void givesCalABeard() {
+        add({CalBeard, JasonOtherBeard}, ClothesSlot::Beard);
+        for (const uint32_t piece : {JasonBuild, CalBuild}) {
+            wardrobe.add(piece, build);
+            wardrobe.setPictureOf(piece, 0);
+        }
+        wardrobe.say(CalBuild, shapes, {9});
+        wardrobe.setOutfitOf(cal, {JasonLashes, CalHead, CalUpper, CalTone, CalBeard, CalBuild});
+    }
+
+    /* Exactly these, in any order. */
+    [[nodiscard]] bool wears(const std::vector<uint32_t> &pieces) const {
+        return std::ranges::is_permutation(wardrobe.worn(), pieces);
     }
 
     FakeWardrobe wardrobe;
@@ -471,4 +495,56 @@ TEST(waitsWhileThePlayerIsAWholeOtherPerson) {
     CHECK(rows::select("Choose a look"));
     test::press(buttons::cross);
     CHECK(test::shows("You are somebody else now. Choose \"Back to my character\" first."));
+}
+
+TEST(showsTheirBeardOnSomebodyCleanShaven) {
+    Town town;
+    town.givesCalABeard();
+    const Ids shaven = {JasonHead, JasonHands, JasonLashes, JasonHair, JasonBuild, Shirt};
+    town.play(jason, shaven);
+    borrow("Cal");
+    CHECK_EQUAL(town.wardrobe.shownPictureOf(JasonBuild), +CalBeard);
+    CHECK(saidBy(JasonBuild, shapes) == Ids({9}));
+    CHECK(town.wears(shaven)); /* and so in a save */
+
+    /* Abel has none. */
+    borrow("Abel");
+    CHECK_EQUAL(town.wardrobe.shownPictureOf(JasonBuild), 0U);
+    CHECK(rows::choose("My own look again"));
+    test::frames(300);
+    CHECK_EQUAL(town.wardrobe.shownPictureOf(JasonBuild), 0U);
+    CHECK(town.wears(shaven));
+}
+
+TEST(keepsABeardThatThePlayerGetsMeanwhile) {
+    Town town;
+    town.givesCalABeard();
+    town.play(jason, {JasonHead, JasonHands, JasonLashes, JasonHair, JasonBuild, Shirt});
+    borrow("Cal");
+    const Ids bearded = {JasonHead, JasonHands, JasonLashes, JasonHair, JasonBuild, Shirt, JasonOtherBeard};
+    town.wardrobe.wear(bearded);
+    test::frames(300);
+    CHECK_EQUAL(town.wardrobe.shownPictureOf(JasonOtherBeard), +CalBeard);
+    CHECK_EQUAL(town.wardrobe.shownPictureOf(JasonBuild), 0U);
+    CHECK(rows::choose("My own look again"));
+    test::frames(300);
+    CHECK(town.wears(bearded));
+    CHECK_EQUAL(town.wardrobe.shownPictureOf(JasonOtherBeard), +JasonOtherBeard);
+}
+
+TEST(hidesTheTattoosOfThePlayer) {
+    Town town;
+    for (const uint32_t tattoo : {JasonTattoo, CalTattoo}) {
+        town.wardrobe.sell(tattoo, chestTattoos, FakeWardrobe::men, FakeWardrobe::body, FakeWardrobe::tattoo);
+        town.wardrobe.setPictureOf(tattoo, tattoo);
+    }
+    town.wardrobe.setOutfitOf(cal, {JasonLashes, CalHead, CalUpper, CalTone, CalTattoo});
+    town.play(jason, {JasonHead, JasonHands, JasonLashes, JasonBeard, JasonHair, Shirt, JasonTattoo});
+    borrow("Abel");
+    CHECK_EQUAL(town.wardrobe.shownPictureOf(JasonTattoo), 0U);
+    borrow("Cal");
+    CHECK_EQUAL(town.wardrobe.shownPictureOf(JasonTattoo), +CalTattoo);
+    CHECK(rows::choose("My own look again"));
+    test::frames(300);
+    CHECK_EQUAL(town.wardrobe.shownPictureOf(JasonTattoo), +JasonTattoo);
 }
