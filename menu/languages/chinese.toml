@@ -2835,7 +2835,12 @@ letters = "chinese"
 "It stays in your save" = "会保留在你的存档中"
 "Learn this safe's code" = "获取这个保险箱的密码"
 "Shows the code of the safe within {1} m, and keeps it in your save" = "显示 {1} 米内保险箱的密码，并保留在你的存档中"
+"Learn this keypad's code" = "获取这个密码键盘的密码"
+"Shows the code of the keypad within {1} m, and keeps it in your save if the game can" = "显示 {1} 米内密码键盘的密码；游戏允许时会存入你的存档"
 "Learn all safe codes" = "获取所有保险箱密码"
+"Jason and Lucia know them from then on, and those of most keypads. It stays in your save" = "从此 Jason 和 Lucia 都知道这些密码，以及大多数密码键盘的密码。会保留在你的存档中"
+"Always know all codes" = "始终知道所有密码"
+"Jason and Lucia know all codes; story keypads show theirs when near. Stays in your save" = "Jason 和 Lucia 知道所有密码；靠近剧情密码键盘时会显示其密码。会保留在你的存档中"
 
 # Main Menu > Objects & effects
 "Add objects" = "添加物体"
@@ -4359,6 +4364,9 @@ letters = "chinese"
 "Learn all safe codes?" = "获取所有保险箱密码？"
 "You know all safe codes now." = "你现在知道所有保险箱的密码了。"
 "There is no safe code left to learn." = "没有剩下的保险箱密码可以获取。"
+"You cannot learn the codes now." = "现在无法获取这些密码。"
+"Type it in yourself." = "请自己输入。"
+"There is no keypad with a code near you." = "你附近没有带密码的密码键盘。"
 
 # In menu/pages/world/ped_chaos.cpp
 "Nobody nearby can take a gun." = "附近没有人能拿枪。"
