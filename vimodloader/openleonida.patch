@@ -1,7 +1,16 @@
 diff --git a/payload/blob/blob.cpp b/payload/blob/blob.cpp
-index fdc0640..1c4fd7f 100644
+index 496c5e8..51e8a4e 100644
 --- a/payload/blob/blob.cpp
 +++ b/payload/blob/blob.cpp
+@@ -164,7 +164,7 @@ static bool can_write(uint64_t, uint64_t) { return true; }
+ #endif
+ 
+ #ifdef VP_HAS_PE
+-namespace vp { namespace pe { bool sharp_ink(uint32_t code, int em, ui::SharpInk* out); } }
++namespace vp { namespace pe { bool sharp_ink(uint32_t code, int em, ui::SharpInk* out); VpMenuRows* menu_rows(); } }
+ #endif
+ 
+ namespace {
 @@ -230,8 +230,23 @@ void listen_if_needed() {
      logLine(says);
  }
@@ -26,11 +35,14 @@ index fdc0640..1c4fd7f 100644
      vp::keys_frame();
      vp::wake_frame();
      vp::saves_frame();
-@@ -441,6 +456,7 @@ static void start_all() {
+@@ -441,6 +456,10 @@ static void start_all() {
      __atomic_store_n(&g_head.reads, (uint64_t)vp::disk_reads(), __ATOMIC_RELEASE);
      if (!vp_port_mount((const void*)g_head.saves, g_head.saves_size)) return;
      g_head.files = (uint64_t)vp::vfs_table();
 +    g_head.command = (uint64_t)&g_command;
++#endif
++#ifdef VP_HAS_PE
++    g_head.menu_rows = (uint64_t)vp::pe::menu_rows();
  #endif
  #ifdef VP_PORT_EARLY
      if (starts_mod(g_head.mode)) VP_PORT_EARLY();
@@ -67,21 +79,30 @@ index 76b70a0..3747ebc 100644
 +vp_bridge_end:
      .section .note.GNU-stack,"",@progbits
 diff --git a/payload/head.h b/payload/head.h
-index dd882e2..ac53f04 100644
+index dd882e2..dd99c06 100644
 --- a/payload/head.h
 +++ b/payload/head.h
-@@ -62,8 +62,11 @@ struct VpHead {
+@@ -62,6 +62,20 @@ struct VpHead {
      uint64_t map;
      uint64_t menu_told;
      uint64_t picture_ask[2];
 +    uint64_t command;
- };
- 
++    uint64_t menu_rows;
++};
++
 +struct VpMenuCommand { uint32_t number, size; char text[1016]; };
 +
++/* The pages that mods have in VISE's menu, as JSON, and what the player did last with one of the rows. `version` is odd
++ * while the text changes, and `asked` is another number for each of the others. */
++struct VpMenuRows {
++    uint32_t version, size;
++    uint32_t asked, spare;
++    uint64_t row;
++    double value;
++    char text[24 << 10];
+ };
+ 
  enum { VP_DATA_NONE, VP_DATA_READY, VP_DATA_TAKEN };
- static inline uint64_t vp_index_at(uint64_t saves_size) { return (saves_size + 15) & ~(uint64_t)15; }
- static inline uint64_t vp_room_at(uint64_t mem_size) { return (mem_size + 0x3fffu) & ~(uint64_t)0x3fffu; }
 diff --git a/payload/home.h b/payload/home.h
 new file mode 100644
 index 0000000..060db73
@@ -119,10 +140,10 @@ index 0000000..060db73
 +#define LOOSE_ROOT "/data/"
 diff --git a/payload/link.h b/payload/link.h
 new file mode 100644
-index 0000000..0ecef33
+index 0000000..4a67c4e
 --- /dev/null
 +++ b/payload/link.h
-@@ -0,0 +1,248 @@
+@@ -0,0 +1,289 @@
 +// Added to VIModLoader for OpenLeonida, 2026-12-31. GPL-3.0: see LICENSE.
 +#pragma once
 +#include <errno.h>
@@ -150,12 +171,13 @@ index 0000000..0ecef33
 + *     State   what this loader is doing, a line end and the folder for mods
 + *     List    the mods, as manage_note() writes them
 + *     Wishes  what is switched on and off the next time the game starts
-+ *     Rows    the pages that mods publish through VISE, as JSON
++ *     Rows    the pages that mods publish through VISE, as JSON. "menus" has those of scripts, "rows" those of other mods
 + *     Save    the name of a file that a mod saved, a line end and what is in it. Nothing after the name when there is none
 + *
 + *   From the menu:
 + *     Wishes  replaces them
-+ *     Command what the player did on such a page, as JSON
++ *     Command what the player did on a page of a script, as JSON
++ *     Put     a row of another mod and its new value, with a space between them
 + *     Save    a name asks for that file. With a line end after it, the rest replaces the file
 + *     Go      nothing more to change before the mods start */
 +
@@ -165,7 +187,7 @@ index 0000000..0ecef33
 +#define LINK_ROWS "user/appdata/local/vise/custom_menu.json"
 +#define LINK_PATIENCE_MS 10000
 +
-+enum LinkKind { LINK_STATE = 'S', LINK_MODS = 'L', LINK_WISH = 'W', LINK_ROW = 'R', LINK_COMMAND = 'C', LINK_SAVE = 'F', LINK_GO = 'G' };
++enum LinkKind { LINK_STATE = 'S', LINK_MODS = 'L', LINK_WISH = 'W', LINK_ROW = 'R', LINK_COMMAND = 'C', LINK_PUT = 'P', LINK_SAVE = 'F', LINK_GO = 'G' };
 +enum { LINK_TEXT = 40 << 10, LINK_ASKED = 8 << 10, LINK_TOPICS = 5, LINK_LOOK_MS = 100, LINK_FOLDER_MS = 2000 };
 +struct LinkHead { uint32_t kind, size; };
 +
@@ -177,8 +199,10 @@ index 0000000..0ecef33
 +    int door, menu;
 +    int may_go;
 +    uint64_t rows_table, rows_at;
-+    uint32_t rows_version;
-+    uint32_t commands;
++    uint32_t rows_version, script_size;
++    uint32_t others_version, others_size;
++    uint32_t commands, puts;
++    char scripts[LINK_TEXT], others[sizeof((struct VpMenuRows*)0)->text];
 +    uint32_t in_size, out_size, out_at;
 +    char in[sizeof(struct LinkHead) + LINK_ASKED], out[sizeof(struct LinkHead) + LINK_TEXT];
 +} g_link = {.door = -1, .menu = -1};
@@ -285,10 +309,22 @@ index 0000000..0ecef33
 +        mem_write(pid, at, &number, sizeof number);
 +}
 +
++static void link_put(int pid, uint64_t base, const char* text) {
++    struct VpMenuRows asked = {.asked = 0};
++    char* rest = 0;
++    uint64_t at = 0;
++    asked.row = strtoull(text, &rest, 10), asked.value = strtod(rest, 0);
++    if (!base || mem_read(pid, base + offsetof(struct VpHead, menu_rows), &at, sizeof at) || !at) return;
++    const uint32_t number = ++g_link.puts;
++    if (!mem_write(pid, at + offsetof(struct VpMenuRows, row), &asked.row, sizeof asked.row + sizeof asked.value))
++        mem_write(pid, at + offsetof(struct VpMenuRows, asked), &number, sizeof number);
++}
++
 +static void link_obey(int pid, uint64_t base, uint32_t kind, char* text, uint32_t size) {
 +    if (kind == LINK_GO) g_link.may_go = 1;
 +    else if (kind == LINK_SAVE) link_save(text, size);
 +    else if (kind == LINK_COMMAND) link_command(pid, base, text, size);
++    else if (kind == LINK_PUT) link_put(pid, base, text);
 +    else if (kind == LINK_WISH) {
 +        if (size) replace_file(LINK_WISHES, (const uint8_t*)text, size);
 +        else unlink(LINK_WISHES);
@@ -324,25 +360,51 @@ index 0000000..0ecef33
 +    for (int i = 0; i < VFS_FILES; i++) if (rows_here(&t[i]) && !t[i].removed) return table + (uint64_t)i * sizeof t[0];
 +    return 0;
 +}
-+/* Finding them reads the names of all files, so that is only done again after a while when there are none. */
-+static void link_rows(int pid, uint64_t base) {
++/* Finding them reads the names of all files, so that is only done again after a while when there are none. Returns
++ * whether they are new. */
++static int link_scripts(int pid, uint64_t base) {
 +    static uint64_t looked;
 +    static char text[LINK_TEXT];
 +    struct VfsFile f, again;
 +    uint64_t table = 0;
-+    if (!base || mem_read(pid, base + offsetof(struct VpHead, files), &table, sizeof table) || !table) return;
++    if (mem_read(pid, base + offsetof(struct VpHead, files), &table, sizeof table) || !table) return 0;
 +    if (table != g_link.rows_table) g_link.rows_table = table, g_link.rows_at = 0, g_link.rows_version = 0;
 +    if (g_link.rows_at && (mem_read(pid, g_link.rows_at, &f, sizeof f) || !rows_here(&f) || f.removed)) g_link.rows_at = looked = 0;
 +    if (!g_link.rows_at) {
-+        if (now_ms() - looked < LINK_FOLDER_MS) return;
++        if (now_ms() - looked < LINK_FOLDER_MS) return 0;
 +        looked = now_ms(), g_link.rows_at = rows_find(pid, table);
-+        if (!g_link.rows_at || mem_read(pid, g_link.rows_at, &f, sizeof f)) return;
++        if (!g_link.rows_at || mem_read(pid, g_link.rows_at, &f, sizeof f)) return 0;
 +    }
-+    if (f.changing || f.version == g_link.rows_version || f.size > sizeof text) return;
-+    if (f.size && mem_read(pid, f.data, text, f.size)) return;
-+    if (mem_read(pid, g_link.rows_at, &again, sizeof again) || again.version != f.version || again.changing) return;
-+    g_link.rows_version = f.version;
-+    link_tell(LINK_ROW, text, f.size);
++    if (f.changing || f.version == g_link.rows_version || f.size > sizeof text) return 0;
++    if (f.size && mem_read(pid, f.data, text, f.size)) return 0;
++    if (mem_read(pid, g_link.rows_at, &again, sizeof again) || again.version != f.version || again.changing) return 0;
++    memcpy(g_link.scripts, text, f.size);
++    g_link.rows_version = f.version, g_link.script_size = (uint32_t)f.size;
++    return 1;
++}
++static int link_others(int pid, uint64_t base) {
++    static char text[sizeof g_link.others];
++    uint32_t head[2], version;
++    uint64_t at = 0;
++    if (mem_read(pid, base + offsetof(struct VpHead, menu_rows), &at, sizeof at) || !at || mem_read(pid, at, head, sizeof head)) return 0;
++    if (head[0] % 2 || head[0] == g_link.others_version || head[1] > sizeof text) return 0;
++    if (mem_read(pid, at + offsetof(struct VpMenuRows, text), text, head[1]) || mem_read(pid, at, &version, sizeof version) || version != head[0]) return 0;
++    memcpy(g_link.others, text, head[1]);
++    g_link.others_version = head[0], g_link.others_size = head[1];
++    return 1;
++}
++/* Those of other mods go first in the text of the scripts. */
++static void link_rows(int pid, uint64_t base) {
++    static char text[LINK_TEXT];
++    if (!base || !(link_scripts(pid, base) | link_others(pid, base))) return;
++    const char* const scripts = memchr(g_link.scripts, '{', g_link.script_size);
++    const size_t rest = scripts ? g_link.script_size - (size_t)(scripts + 1 - g_link.scripts) : 0;
++    size_t size = 0;
++    if (g_link.others_size > 2 && g_link.others_size + rest + 16 < sizeof text) {
++        size = (size_t)snprintf(text, sizeof text, "{\"rows\":%.*s%s", (int)g_link.others_size, g_link.others, rest ? "," : "}");
++        memcpy(text + size, scripts ? scripts + 1 : "", rest), size += rest;
++    } else memcpy(text, g_link.scripts, size = g_link.script_size);
++    link_tell(LINK_ROW, text, size);
 +}
 +
 +/* What the menu asks, and what is new. Call it often: it never waits. `base` is 0 while the mods are not in the game. */
@@ -365,7 +427,7 @@ index 0000000..0ecef33
 +
 +/* The pages of a game that is gone. */
 +static void link_forget_rows(void) {
-+    g_link.rows_table = g_link.rows_at = 0, g_link.rows_version = 0;
++    g_link.rows_table = g_link.rows_at = 0, g_link.rows_version = g_link.script_size = g_link.others_version = g_link.others_size = 0;
 +    link_tell(LINK_ROW, "", 0);
 +}
 +
@@ -808,6 +870,162 @@ index a351fd3..5a5a945 100644
 +void watch_tell(const char* path);
  }
  }
+diff --git a/port/pe/menu_rows.cpp b/port/pe/menu_rows.cpp
+new file mode 100644
+index 0000000..96860de
+--- /dev/null
++++ b/port/pe/menu_rows.cpp
+@@ -0,0 +1,111 @@
++// Added to VIModLoader for OpenLeonida, 2027-01-01. GPL-3.0: see LICENSE.
++#include "menu_rows.h"
++
++#include <stdio.h>
++#include <string.h>
++
++#include "vise_menu.h"
++
++namespace vp {
++namespace pe {
++namespace {
++
++VpMenuRows g_out;
++
++/* Stops at the end of the room, and then knows that something is missing. */
++struct Writer {
++    char* text;
++    size_t size, room;
++    bool whole;
++
++    void raw(const char* s) {
++        for (; *s && size < room; s++) text[size++] = *s;
++        if (*s) whole = false;
++    }
++    void quoted(const char* s) {
++        raw("\"");
++        for (; *s; s++) {
++            const char letter[] = {*s, '\0'};
++            if (*s == '"' || *s == '\\') raw("\\");
++            raw(letter);
++        }
++        raw("\"");
++    }
++    void field(const char* name, const char* value) { raw(",\""), raw(name), raw("\":"), quoted(value); }
++    void field(const char* name, double value, int decimals) {
++        char number[64];
++        snprintf(number, sizeof number, ",\"%s\":%.*f", name, decimals, value);
++        raw(number);
++    }
++};
++
++const char* kind_name(MenuKind kind) {
++    constexpr const char* kNames[] = {"action", "toggle", "int", "float", "list", "header", "info"};
++    return kNames[static_cast<int>(kind)];
++}
++
++void write_row(Writer& out, const MenuRow& r) {
++    char id[32];
++    snprintf(id, sizeof id, "{\"id\":\"%llu\"", static_cast<unsigned long long>(r.handle));
++    out.raw(id);
++    out.field("label", r.label), out.field("description", r.about), out.field("type", kind_name(r.kind));
++    const bool number = r.kind == MenuKind::Int || r.kind == MenuKind::Float;
++    const int decimals = number ? menu_decimals(r) : 0;
++    if (number || r.kind == MenuKind::List || r.kind == MenuKind::Toggle) out.field("value", r.value, decimals);
++    if (number) out.field("min", r.least, decimals), out.field("max", r.most, decimals), out.field("step", r.step, decimals);
++    if (r.kind == MenuKind::List) {
++        out.raw(",\"options\":");
++        for (int i = 0; i <= r.most; i++) out.raw(i ? "," : "["), out.quoted(menu_option(r, i));
++        out.raw("]");
++    }
++    out.raw("}");
++}
++/* `owner` is for the rows that are on no page. */
++void write_page(Writer& out, const char* id, const char* title, const void* owner, bool any_owner) {
++    const size_t before = out.size;
++    bool has_rows = false;
++    out.raw(before > 1 ? ",{\"id\":" : "{\"id\":"), out.quoted(id), out.field("title", title), out.field("module", menu_module(owner)), out.raw(",\"items\":[");
++    for (int i = 0; i < menu_row_count(); i++) {
++        const MenuRow& r = menu_row(i);
++        if (r.hidden || strcmp(r.page, id) || (!any_owner && r.owner != owner)) continue;
++        if (has_rows) out.raw(",");
++        write_row(out, r), has_rows = true;
++    }
++    out.raw("]}");
++    if (!out.whole || !has_rows) out.size = before, out.whole = true;
++}
++void write_rootless(Writer& out) {
++    for (int i = 0; i < menu_row_count(); i++) {
++        const MenuRow& r = menu_row(i);
++        bool is_first = !r.page[0];
++        for (int k = 0; k < i && is_first; k++) is_first = menu_row(k).page[0] || menu_row(k).owner != r.owner;
++        if (is_first) write_page(out, "", menu_module(r.owner), r.owner, false);
++    }
++}
++
++void write_all() {
++    Writer out = {g_out.text, 0, sizeof g_out.text - 1, true};
++    out.raw("[");
++    write_rootless(out);
++    for (int i = 0; i < menu_page_count(); i++) write_page(out, menu_page(i).id, menu_page(i).title, menu_page(i).owner, true);
++    out.room++, out.raw("]");
++    g_out.size = static_cast<uint32_t>(out.size);
++}
++
++}
++
++VpMenuRows* menu_rows() { return &g_out; }
++
++void menu_rows_frame() {
++    static uint32_t written, done;
++    const uint32_t asked = __atomic_load_n(&g_out.asked, __ATOMIC_ACQUIRE);
++    if (asked != done) done = asked, menu_put(g_out.row, g_out.value);
++    if (written == menu_version()) return;
++    written = menu_version();
++    __atomic_add_fetch(&g_out.version, 1, __ATOMIC_SEQ_CST);
++    write_all();
++    __atomic_add_fetch(&g_out.version, 1, __ATOMIC_SEQ_CST);
++}
++
++}
++}
+diff --git a/port/pe/menu_rows.h b/port/pe/menu_rows.h
+new file mode 100644
+index 0000000..cb5b756
+--- /dev/null
++++ b/port/pe/menu_rows.h
+@@ -0,0 +1,13 @@
++// Added to VIModLoader for OpenLeonida, 2027-01-01. GPL-3.0: see LICENSE.
++#pragma once
++#include "../../payload/head.h"
++
++namespace vp {
++namespace pe {
++
++/* Writes the pages of VISE's menu for the menu outside, and does what it asks. */
++VpMenuRows* menu_rows();
++void menu_rows_frame();
++
++}
++}
+diff --git a/port/pe/vise_core.cpp b/port/pe/vise_core.cpp
+index 31f5a37..bf3d9c7 100644
+--- a/port/pe/vise_core.cpp
++++ b/port/pe/vise_core.cpp
+@@ -4,6 +4,7 @@
+ #include <string.h>
+ 
+ #include "host_api.h"
++#include "menu_rows.h"
+ #include "pc_code.h"
+ #include "pcimage.h"
+ #include "vise_gameui.h"
+@@ -425,6 +426,7 @@ void run() {
+         vise_log_frame();
+         vise_gameui_frame();
+         vise_menu_frame();
++        menu_rows_frame();
+         deliver_queued();
+         ticks();
+         hud(luau_ui);
 diff --git a/port/pe/win.h b/port/pe/win.h
 index de32d79..de2dc2c 100644
 --- a/port/pe/win.h

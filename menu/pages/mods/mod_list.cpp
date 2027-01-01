@@ -55,13 +55,26 @@ bool replace(bool &out, bool value) {
     return isOther;
 }
 
+char lower(char letter) {
+    return letter >= 'A' && letter <= 'Z' ? static_cast<char>(letter + ('a' - 'A')) : letter;
+}
+
+/* Small and large ones are the same. */
+bool sameLetters(const char *a, const char *b, size_t size) {
+    for (size_t i = 0; i < size; i++) {
+        if (lower(a[i]) != lower(b[i])) {
+            return false;
+        }
+    }
+    return true;
+}
+
 /* The next letter or digit, in lower case, or 0. */
 char nextLetter(const char *&text) {
     while (*text != '\0') {
-        const char letter = *text++;
-        const bool isLarge = letter >= 'A' && letter <= 'Z';
-        if (isLarge || (letter >= 'a' && letter <= 'z') || (letter >= '0' && letter <= '9')) {
-            return static_cast<char>(isLarge ? letter + ('a' - 'A') : letter);
+        const char letter = lower(*text++);
+        if ((letter >= 'a' && letter <= 'z') || (letter >= '0' && letter <= '9')) {
+            return letter;
         }
     }
     return '\0';
@@ -125,6 +138,7 @@ bool ModList::read(const char *text) {
         isChanged = replace(mod.name, name.size > 0 ? name : key) || isChanged;
         isChanged = replace(mod.version, line.next()) || isChanged;
         isChanged = replace(mod.problem, line.next()) || isChanged;
+        isChanged = replace(mod.modules, line.next()) || isChanged;
     }
     while (mods_.size() > count) {
         mods_.remove(mods_.size() - 1);
@@ -174,6 +188,22 @@ int32_t ModList::find(const char *pageId, const char *pageTitle) const {
         }
     }
     return found;
+}
+
+int32_t ModList::withModule(const char *file) const {
+    for (int32_t i = 0; i < mods_.size(); i++) {
+        for (const char *each = mods_[i].modules; *each != '\0';) {
+            size_t size = 0;
+            while (each[size] != '\0' && each[size] != ',') {
+                size++;
+            }
+            if (size == textLength(file) && sameLetters(each, file, size)) {
+                return i;
+            }
+            each += size + (each[size] == ',' ? 1 : 0);
+        }
+    }
+    return -1;
 }
 
 Mod *ModList::named(const char *name) {

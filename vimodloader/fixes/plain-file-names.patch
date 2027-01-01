@@ -1,0 +1,68 @@
+diff --git a/port/pe/win_absent.cpp b/port/pe/win_absent.cpp
+index 0f845ec..3dbbed4 100644
+--- a/port/pe/win_absent.cpp
++++ b/port/pe/win_absent.cpp
+@@ -29,6 +29,10 @@ uint32_t GetTempPathW(uint32_t cap, wchar_t* out) {
+     for (size_t i = 0; i < sizeof kTemp; i++) out[i] = static_cast<wchar_t>(kTemp[i]);
+     return sizeof kTemp - 1;
+ }
++uint32_t GetTempPathA(uint32_t cap, char* out) {
++    if (cap < sizeof kTemp) return sizeof kTemp;
++    return memcpy(out, kTemp, sizeof kTemp), sizeof kTemp - 1;
++}
+ uint32_t GetFileAttributesA(const char* name) {
+     static const auto wide = reinterpret_cast<MsFn<uint32_t, const wchar_t*>>(find_windows("GetFileAttributesW"));
+     wchar_t w[kPathMax];
+@@ -64,7 +68,7 @@ uint32_t FormatMessageA(uint32_t, const void*, uint32_t code, uint32_t, char* ou
+ }
+ 
+ const Row kRows[] = {
+-    VP_ROW(GetProcessTimes), VP_ROW(GetTempPathW), VP_ROW_AS("GetTempPath2W", GetTempPathW), VP_ROW(GetFileAttributesA), VP_ROW(SetFileAttributesW),
++    VP_ROW(GetProcessTimes), VP_ROW(GetTempPathW), VP_ROW_AS("GetTempPath2W", GetTempPathW), VP_ROW(GetTempPathA), VP_ROW(GetFileAttributesA), VP_ROW(SetFileAttributesW),
+     VP_ROW(RemoveDirectoryW), VP_ROW(ReplaceFileW), VP_ROW(GetSystemDirectoryA), VP_ROW(FormatMessageA),
+     VP_ROW_AS("AreFileApisANSI", one), VP_ROW_AS("GetProcessIdOfThread", our_id), VP_ROW_AS("LocalFree", nothing), VP_ROW_AS("SetStdHandle", fine),
+     VP_ROW_AS("SetHandleInformation", fine), VP_ROW_AS("RtlAddFunctionTable", fine), VP_ROW_AS("RtlDeleteFunctionTable", fine),
+diff --git a/port/pe/win_path.cpp b/port/pe/win_path.cpp
+index 208f8f0..d6ef52a 100644
+--- a/port/pe/win_path.cpp
++++ b/port/pe/win_path.cpp
+@@ -68,6 +68,31 @@ int CopyFileW(const wchar_t* from, const wchar_t* to, int only_new) {
+     return answer(ok, kErrAccess);
+ }
+ 
++bool widen(const char* name, wchar_t (&out)[kPathMax]) {
++    return (name && MultiByteToWideChar(CP_UTF8, 0, name, -1, out, kPathMax) > 0) || answer(false, kErrPathNotFound);
++}
++int GetFileAttributesExA(const char* name, int level, FileData* out) {
++    wchar_t w[kPathMax];
++    return widen(name, w) && GetFileAttributesExW(w, level, out);
++}
++int CreateDirectoryA(const char* name, void* security) {
++    wchar_t w[kPathMax];
++    return widen(name, w) && CreateDirectoryW(w, security);
++}
++int DeleteFileA(const char* name) {
++    wchar_t w[kPathMax];
++    return widen(name, w) && DeleteFileW(w);
++}
++int MoveFileExA(const char* from, const char* to, uint32_t flags) {
++    wchar_t a[kPathMax], b[kPathMax];
++    return widen(from, a) && widen(to, b) && MoveFileExW(a, b, flags);
++}
++int MoveFileA(const char* from, const char* to) { return MoveFileExA(from, to, 0); }
++int CopyFileA(const char* from, const char* to, int only_new) {
++    wchar_t a[kPathMax], b[kPathMax];
++    return widen(from, a) && widen(to, b) && CopyFileW(a, b, only_new);
++}
++
+ struct FindData {
+     uint32_t attributes, times[6], size_high, size_low, reserved[2];
+     wchar_t name[kPathMax], short_name[14];
+@@ -139,6 +164,7 @@ uint32_t GetWindowsDirectoryW(wchar_t* out, uint32_t cap) { return put_wide("C:\
+ const Row kRows[] = {
+     VP_ROW(GetFileAttributesW), VP_ROW(GetFileAttributesExW), VP_ROW(CreateDirectoryW), VP_ROW(DeleteFileW), VP_ROW(MoveFileExW),
+     VP_ROW(MoveFileW), VP_ROW(CopyFileW), VP_ROW(FindFirstFileExW), VP_ROW(FindFirstFileW), VP_ROW(FindNextFileW), VP_ROW(FindClose),
++    VP_ROW(GetFileAttributesExA), VP_ROW(CreateDirectoryA), VP_ROW(DeleteFileA), VP_ROW(MoveFileExA), VP_ROW(MoveFileA), VP_ROW(CopyFileA),
+     VP_ROW(GetCurrentDirectoryW), VP_ROW(GetFullPathNameW), VP_ROW(GetSystemDirectoryW), VP_ROW(GetWindowsDirectoryW),
+ };
+ const Table kTable = table_of(kRows);
