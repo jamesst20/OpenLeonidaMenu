@@ -174,10 +174,17 @@ bool hasFrameAdvanced() {
     return true;
 }
 
+/* While the player is not in the middle of a change, such as holding a button to move a slider. They may close the game
+ * without closing the menu, so this does not wait for long. */
+bool isTimeToSaveInMenu() {
+    constexpr uint32_t framesBetween = 30;
+    return frames % framesBetween == 0 && !input.isHeld(navigation.usedButtons()) && !isPickingColor();
+}
+
 /* A feature may change them too, such as with a hotkey, and nothing tells when it did. */
 bool isTimeToSave() {
     constexpr uint32_t framesBetween = 300;
-    return !navigation.isOpen() && frames % framesBetween == 0;
+    return navigation.isOpen() ? isTimeToSaveInMenu() : frames % framesBetween == 0;
 }
 
 void saveSettings() {

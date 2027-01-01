@@ -214,3 +214,20 @@ TEST(aPartHasItsOwnColorOrTheOneOfTheTheme) {
     CHECK_EQUAL(colorOf(config.theme, ColoredPart::SelectionLeft), 0x00FF00U);
     CHECK_EQUAL(lookOf(config.theme).menu.background.opacity, 90);
 }
+
+/* The player may close the game without closing the menu first. */
+TEST(savesWhatThePlayerChoosesWhileTheMenuIsOpen) {
+    constexpr int32_t second = 60; /* frames */
+    test::start();
+    test::openMenu();
+    CHECK(test::choose("Inner"));
+    test::frames(second);
+    const int32_t before = test::game.saves;
+    CHECK(test::choose("Flag"));
+    test::frames(second);
+    CHECK(isMenuOpen());
+    CHECK_EQUAL(test::game.saves, before + 1);
+    CHECK(test::game.saved.find("flag=0") != std::string::npos);
+    test::frames(second);
+    CHECK_EQUAL(test::game.saves, before + 1);
+}

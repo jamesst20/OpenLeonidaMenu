@@ -303,6 +303,17 @@ TEST(aColorCanBeTyped) {
     CHECK_EQUAL(test::lamp, orange);
 }
 
+TEST(doesNotSaveAColorThatIsNotChosenYet) {
+    constexpr int32_t second = 60; /* frames */
+    openPicker();
+    setLamp(0x112233);
+    test::frames(second);
+    CHECK_EQUAL(savedLamp(), orange);
+    test::press(buttons::cross);
+    test::frames(second);
+    CHECK_EQUAL(savedLamp(), 0x112233U);
+}
+
 TEST(allPickersShareTheRecentColors) {
     openPicker();
     CHECK_EQUAL(shown().recentCount, 0);

@@ -209,9 +209,15 @@ TEST(savesWhatChangedWithoutTheMenu) {
 
     /* Not while the user is still at it. */
     test::openMenu();
-    test::speed = 8;
-    test::frames(enough);
+    CHECK(test::choose("Inner"));
+    CHECK(test::select("Speed"));
+    for (int32_t i = 0; i < enough; i++) {
+        test::frame(buttons::padRight);
+    }
+    CHECK(test::speed != 7);
     CHECK_EQUAL(test::game.saves, 1);
+    test::frames(enough);
+    CHECK_EQUAL(test::game.saves, 2);
 }
 
 TEST(rowsCanBeChosenByLabel) {
