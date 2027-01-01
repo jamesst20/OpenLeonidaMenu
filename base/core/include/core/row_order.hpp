@@ -43,9 +43,9 @@ class RowOrder {
 
     /* The row or the heading. */
     [[nodiscard]] const Item &itemAt(int32_t place) const;
-    [[nodiscard]] bool isHeading(int32_t place) const { return itemAt(place).kind() == ItemKind::Section; }
+    [[nodiscard]] bool isOnlyText(int32_t place) const { return itemAt(place).isOnlyText(); }
 
-    /* Among the rows that are shown, from 1 and without the headings. That of the last place is their number. */
+    /* Among the rows that are shown, from 1 and without headings and notes. That of the last place is their number. */
     [[nodiscard]] int32_t positionOf(int32_t place) const;
 
   private:

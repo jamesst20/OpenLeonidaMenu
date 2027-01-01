@@ -130,6 +130,8 @@ TEST(tellsRowsWithTheSameLabelApart) {
     CHECK_EQUAL(idOf({.items = guards}, 1), "guard_2");
     CHECK_EQUAL(idOf({.items = guards}, 2), "guard_2_2");
     CHECK(findRowById(page, "reset_2") == &page.items[2]);
+    const Item noted[] = {Note("Reset"), Info("Reset", nullptr)};
+    CHECK_EQUAL(idOf({.items = noted}, 1), "reset");
 }
 
 TEST(showsAnyPage) {

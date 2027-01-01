@@ -65,6 +65,12 @@ constexpr Item sectionItems[] = {
 };
 constexpr Page sectionPage = {.title = "Sections", .items = sectionItems};
 
+constexpr Item notedItems[] = {
+    Submenu("One", innerPage), Note("A line"),     Note("Another line"),   Submenu("Two", innerPage),
+    Note("A third line"),      Section("The end"), Info("Three", nullptr), Note("The last line"),
+};
+constexpr Page notedPage = {.title = "Notes", .items = notedItems};
+
 /* An open menu, with a controller to move through it. */
 class Menu {
   public:
@@ -443,6 +449,27 @@ TEST(theCursorSkipsHeadings) {
     CHECK_EQUAL(menu.scroll(), 0); /* its heading is in view again */
     menu.tap(buttons::padUp);
     CHECK_EQUAL(menu.cursor(), 5);
+}
+
+TEST(theCursorSkipsNotesAndShowsThoseOfItsRow) {
+    Menu menu(notedPage, 3);
+    CHECK_EQUAL(menu.cursor(), 0);
+    menu.tap(buttons::padDown);
+    CHECK_EQUAL(menu.cursor(), 3);
+    CHECK_EQUAL(menu.scroll(), 2); /* down to the third line */
+    menu.tap(buttons::padDown);
+    CHECK_EQUAL(menu.cursor(), 6);
+    CHECK_EQUAL(menu.scroll(), 5); /* from the heading to the last line */
+    CHECK_EQUAL(RowOrder(notedPage, {}).positionOf(7), 3);
+    menu.tap(buttons::padDown);
+    CHECK_EQUAL(menu.cursor(), 0);
+    CHECK_EQUAL(menu.scroll(), 0);
+}
+
+TEST(aRowStaysInSightWithMoreNotesThanThereIsRoomFor) {
+    Menu menu(notedPage, 2);
+    CHECK_EQUAL(menu.cursor(), 0);
+    CHECK_EQUAL(menu.scroll(), 0);
 }
 
 TEST(aRowOfItsOwnCanBeHiddenToo) {

@@ -126,7 +126,7 @@ TEST(pinnedRowsComeFirst) {
     constexpr int32_t expected[] = {RowOrder::heading, 2, 0, RowOrder::heading, 1, 3};
     for (int32_t place = 0; place < count(expected); place++) {
         CHECK_EQUAL(order.rowAt(place), expected[place]);
-        CHECK_EQUAL(order.isHeading(place), expected[place] == RowOrder::heading);
+        CHECK_EQUAL(order.isOnlyText(place), expected[place] == RowOrder::heading);
         if (expected[place] != RowOrder::heading) {
             CHECK_EQUAL(order.placeOf(expected[place]), place);
         }

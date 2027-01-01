@@ -75,7 +75,7 @@ void writeRowId(TextWriter &out, const Page &page, const Item &item) {
             ids.write(out, item);
             return;
         }
-        if (other.kind() != ItemKind::Section) {
+        if (!other.isOnlyText()) {
             char text[rowIdCapacity];
             TextWriter unused(text);
             ids.write(unused, other);
@@ -86,7 +86,7 @@ void writeRowId(TextWriter &out, const Page &page, const Item &item) {
 const Item *findRowById(const Page &page, const char *id) {
     RowIds ids;
     for (const Item &item : page.items) {
-        if (item.kind() == ItemKind::Section) {
+        if (item.isOnlyText()) {
             continue;
         }
         char text[rowIdCapacity];

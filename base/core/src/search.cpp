@@ -249,7 +249,7 @@ class Finder {
         bool hasHeading = &page == start && rows_ == 0;
         for (int32_t row = 0; row < page.items.size(); row++) {
             const Item &item = page.items[row];
-            if (item.kind() == ItemKind::Section || !item.isThere() || item.isCopy() || !isWanted(item) ||
+            if (item.isOnlyText() || !item.isThere() || item.isCopy() || !isWanted(item) ||
                 !hasAllWords(item, searched)) {
                 continue;
             }

@@ -66,7 +66,19 @@ struct Icon {
 /* What a switch shows. Only a ToggleGroup can be partly on. */
 enum class SwitchState : uint8_t { Off, Partial, On };
 
-enum class ItemKind : uint8_t { Section, Action, Toggle, ToggleGroup, Number, Decimal, Choice, Submenu, Info, Color };
+enum class ItemKind : uint8_t {
+    Section,
+    Note,
+    Action,
+    Toggle,
+    ToggleGroup,
+    Number,
+    Decimal,
+    Choice,
+    Submenu,
+    Info,
+    Color,
+};
 
 /* Writes a text for an item. A function or a lambda without captures, which may ask for the item. */
 class TextFunction {
@@ -334,6 +346,9 @@ class Item {
 
     [[nodiscard]] constexpr const char *label() const { return label_; }
 
+    /* A heading or a note, which the cursor goes past. */
+    [[nodiscard]] constexpr bool isOnlyText() const { return kind_ == ItemKind::Section || kind_ == ItemKind::Note; }
+
     /* The same, with what is known about it. */
     [[nodiscard]] constexpr RowText labelText() const { return {label_, labelKind_}; }
 
@@ -517,6 +532,12 @@ class Item {
 /* A heading above the items that follow it. */
 struct Section : Item {
     explicit constexpr Section(RowText label) : Item(label, ItemKind::Section) {}
+};
+
+/* A line of text about the row above it, which is always in sight. Several of them make a longer text. A line gets
+ * smaller when it is too long, so about 60 characters are best. */
+struct Note : Item {
+    explicit constexpr Note(RowText text) : Item(text, ItemKind::Note) {}
 };
 
 /* Runs a function. */

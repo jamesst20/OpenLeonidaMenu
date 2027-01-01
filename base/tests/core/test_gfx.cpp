@@ -578,6 +578,39 @@ TEST(eitherAllRowsLeaveRoomForAnIconOrNoneHasOne) {
     CHECK(shownRow(1).isIndented);
 }
 
+TEST(notesAreASmallerTextWithLinesThatAreCloseTogether) {
+    static constexpr Item items[] = {Info("A row", nullptr).icon(1), Info("Another row", nullptr), Note("A short line"),
+                                     Note("The next one"), Note("A very long line of text")};
+    static constexpr Page page = {.title = "Notes", .items = items};
+    const auto fieldOf = [](const std::string &text) {
+        for (const auto &[number, object] : fakeGfx.objects) {
+            if (object.html.find(">" + text + "<") != std::string::npos) {
+                return object;
+            }
+        }
+        return FakeObject();
+    };
+    const auto sizeOf = [&](const std::string &text) {
+        const std::string html = fieldOf(text).html;
+        const size_t at = html.find("size=\"");
+        return at == std::string::npos ? 0 : std::stoi(html.substr(at + 6));
+    };
+    test::startWithoutHud();
+    fakeGfx.letterWidth = 40.0;
+    FakeMovie movie(FakeMovie::hudPath, 10);
+    show(page);
+    movie.render(FakeMovie::readyRenders + 1);
+    CHECK(shownRow(2).note);
+    CHECK_EQUAL(shownRow(2).icon.texture, 0);
+    CHECK(sizeOf("A short line") > 0);
+    CHECK(sizeOf("A short line") < sizeOf("A row"));
+    CHECK(sizeOf("A very long line of text") < sizeOf("A short line"));
+    const auto distance = [&](const std::string &above, const std::string &below) {
+        return fieldOf(below).numbers.at("y") - fieldOf(above).numbers.at("y");
+    };
+    CHECK(distance("A short line", "The next one") < distance("A row", "Another row") * 0.8);
+}
+
 TEST(aRowCanShowASampleOfAColor) {
     static const char *const names[] = {"None", "Red", "Green", nullptr};
     static constexpr uint32_t colors[] = {noColor, 0xfe0102, 0x03fd04};

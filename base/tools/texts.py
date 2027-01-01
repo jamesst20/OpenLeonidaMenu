@@ -88,7 +88,7 @@ SAME_EVERYWHERE = re.compile(r"The (names|texts) here are the same in every lang
 # A text that starts like a sentence or a label counts everywhere but here.
 NO_TEXTS = {"Name", "static_assert", "log", "hashOf", "textKeyOf", "asm", "create"}
 # These take one that may look like anything, as which argument.
-ROWS = ["Section", "Action", "Toggle", "Number", "Choice", "Submenu", "Info", "ColorPicker"]
+ROWS = ["Section", "Note", "Action", "Toggle", "Number", "Choice", "Submenu", "Info", "ColorPicker"]
 MESSAGES = ["showHelp", "showNotice", "showProblem", "showProblemNotice", "Message", "typeText"]
 WRITERS = ["write", "MenuText", "RowText", "shownText", "addBar", "about", "named"]
 TAKES = {name: {0} for name in ROWS + MESSAGES + WRITERS} | {"ask": {0, 1}, "disabledWhile": {1}}

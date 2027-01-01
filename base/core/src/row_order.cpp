@@ -99,7 +99,7 @@ const Item &RowOrder::itemAt(int32_t place) const {
 int32_t RowOrder::positionOf(int32_t place) const {
     int32_t position = 0;
     for (int32_t i = 0; i <= place && i < size(); i++) {
-        position += isHeading(i) ? 0 : 1;
+        position += isOnlyText(i) ? 0 : 1;
     }
     return position;
 }

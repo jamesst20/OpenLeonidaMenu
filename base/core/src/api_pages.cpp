@@ -111,6 +111,8 @@ const char *kindOf(const Item &item) {
     switch (item.kind()) {
     case ItemKind::Section:
         return "section";
+    case ItemKind::Note:
+        return "note";
     case ItemKind::Action:
         return "action";
     case ItemKind::Toggle:
@@ -243,8 +245,8 @@ void writePage(JsonWriter &json, const Page &page, const char *path) {
     json.list("rows", [&] {
         for (const Item &item : page.items) {
             json.object([&] {
-                if (item.kind() == ItemKind::Section) {
-                    json.field("kind", "section");
+                if (item.isOnlyText()) {
+                    json.field("kind", kindOf(item));
                     json.field("label", item.label());
                     return;
                 }
@@ -260,7 +262,7 @@ void writePage(JsonWriter &json, const Page &page, const char *path) {
 void writeSelected(JsonWriter &json, const Navigation &navigation) {
     const Navigation::Level &level = navigation.top();
     const List<const Item> items = level.page->items;
-    if (navigation.isOpen() && items.contains(level.cursor) && items[level.cursor].kind() != ItemKind::Section) {
+    if (navigation.isOpen() && items.contains(level.cursor) && !items[level.cursor].isOnlyText()) {
         char id[rowIdCapacity];
         TextWriter out(id);
         writeRowId(out, *level.page, items[level.cursor]);

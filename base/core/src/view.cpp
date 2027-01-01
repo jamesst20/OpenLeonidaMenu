@@ -104,6 +104,7 @@ void fillRow(ViewRow &row, const Item &item, bool selected, TextContext context)
     writeNote(item, row, context);
     row.selected = selected;
     row.section = item.kind() == ItemKind::Section;
+    row.note = item.kind() == ItemKind::Note;
     row.isPart = item.isPart();
     row.disabled = !item.isUsable();
     row.sample = row.disabled ? noColor : item.currentColor();
@@ -124,7 +125,7 @@ bool hasIcons(const Page &page) {
         if (item.hasColoredIcon()) {
             return true;
         }
-        rows += item.kind() != ItemKind::Section && item.isThere() ? 1 : 0;
+        rows += !item.isOnlyText() && item.isThere() ? 1 : 0;
         icons += item.hasIcon() ? 1 : 0;
     }
     return icons > 0 && icons * 2 >= rows;
@@ -165,7 +166,7 @@ void fillCategories(View &view, const Navigation &navigation) {
         const Item &item = level.order().itemAt(level.scroll + i);
         const bool hasPage = item.kind() == ItemKind::Submenu;
         ViewRow &row = view.categories[i];
-        row.disabled = row.disabled || (!row.section && !hasPage);
+        row.disabled = row.disabled || (!item.isOnlyText() && !hasPage);
         row.control = Control::None;
         __builtin_memset(row.value, 0, sizeof row.value);
         writeNote(item, row, TextContext());

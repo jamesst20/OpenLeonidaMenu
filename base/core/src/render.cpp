@@ -109,6 +109,7 @@ struct RowObjects {
 
     void updateIcon(const RowPainter &painter, const Box &box, const Icon &look);
     void updateHeading(const RowPainter &painter, int32_t index, const ViewRow &row) const;
+    void updateNote(const RowPainter &painter, int32_t index, int32_t line, const ViewRow &row) const;
     void update(const RowPainter &painter, int32_t index, const ViewRow &row);
 
   private:
@@ -162,6 +163,31 @@ void RowObjects::updateHeading(const RowPainter &painter, int32_t index, const V
     value.setVisible(false);
     hideIcon();
     painter.drawHeadingLines(index, label.textWidth());
+}
+
+/* The notes of a row are one text below it: their lines are closer together than rows are, which leaves a gap before
+ * the next row. A long line gets smaller. */
+void RowObjects::updateNote(const RowPainter &painter, int32_t index, int32_t line, const ViewRow &row) const {
+    constexpr float usualSize = 0.8F; /* of that of a row */
+    constexpr float firstLineUp = 0.15F;
+    constexpr float nextLineUp = 0.28F;
+    const Panel &panel = painter.panel();
+    const TextStyle &style = painter.look().rows.style;
+    const int32_t size = fontSize(panel, style, usualSize);
+    TextSpan text = {.text = row.label, .size = size, .color = painter.colors().value, .font = style.font};
+    const Box rowBox = painter.rowBox(index);
+    const float up = rowBox.height * (firstLineUp + (nextLineUp * static_cast<float>(line)));
+    Box box = textLine(rowBox.moved(0.0F, -up), size);
+    const float indent = panel.scale * (row.isIndented ? labelAfterIcon : paddingLeft);
+    box.x += indent;
+    box.width -= indent + (panel.scale * paddingRight);
+    label.place(Html(Align::Left, text).text(), box);
+    if (const float width = label.textWidth(); width > box.width) {
+        text.size = static_cast<int32_t>(static_cast<float>(size) * box.width / width);
+        label.place(Html(Align::Left, text).text(), smallerLine(box, size, text.size));
+    }
+    value.setVisible(false);
+    hideIcon();
 }
 
 /* Shows a name with its position, if it has one, or only one of them when both would cover the label. A long name gets
@@ -982,16 +1008,21 @@ bool isUnder(float bar, int32_t row) {
 }
 
 void updateRows(RowObjects (&objects)[mostRows], RowPainter painter, List<const ViewRow> rows, float bar) {
+    int32_t noteLine = 0;
     for (int32_t i = 0; i < mostRows; i++) {
         painter.push(i < rows.size() ? rows[i].answer.shift : 0.0F);
         if (i >= rows.size()) {
             objects[i].hide();
         } else if (rows[i].section) {
             objects[i].updateHeading(painter, i, rows[i]);
+        } else if (rows[i].note) {
+            painter.useSelected(false);
+            objects[i].updateNote(painter, i, noteLine, rows[i]);
         } else {
             painter.useSelected(isUnder(bar, i));
             objects[i].update(painter, i, rows[i]);
         }
+        noteLine = i < rows.size() && rows[i].note ? noteLine + 1 : 0;
     }
 }
 

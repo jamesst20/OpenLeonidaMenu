@@ -108,7 +108,7 @@ bool drawn;
 PictureFacts facts; /* of the selected item */
 
 Texture pictureAt(const Page &page, int32_t index) {
-    if (!page.picture || !page.items.contains(index) || page.items[index].kind() == ItemKind::Section) {
+    if (!page.picture || !page.items.contains(index) || page.items[index].isOnlyText()) {
         return {};
     }
     return page.picture(page.items[index]);

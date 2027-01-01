@@ -27,6 +27,7 @@ struct ViewRow {
     uint32_t sample = noColor; /* the color that it stands for */
     bool selected = false;
     bool section = false;
+    bool note = false;
     bool disabled = false;
     Control control = Control::None;
     bool on = false;         /* the switch */

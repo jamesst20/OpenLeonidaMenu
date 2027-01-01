@@ -31,6 +31,7 @@ To show it, add `Submenu("Example", examplePage)` to another page, such as the f
 | Item | Row |
 |---|---|
 | `Section("Health")` | a heading |
+| `Note("It works everywhere")` | a line of text about the row above it, which the cursor goes past |
 | `Action("Heal", heal)` | runs `void heal()` or `void heal(const Item &item)` |
 | `Toggle("God mode", godMode)` | a `bool` |
 | `ToggleGroup("All lamps", lamps)` | one switch for several others: see [below](#one-switch-for-several) |

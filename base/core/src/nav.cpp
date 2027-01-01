@@ -30,10 +30,6 @@ constexpr RepeatSpeed calmSpeeds[] = {
     {.after = 1.5F, .rate = 20.0F},
 };
 
-bool isSection(const Page &page, int32_t index) {
-    return page.items[index].kind() == ItemKind::Section;
-}
-
 bool isCategory(const Item &item) {
     return item.kind() == ItemKind::Submenu && item.isAvailable();
 }
@@ -57,14 +53,14 @@ uint32_t hashMore(uint32_t hash, uint32_t number) {
     return (hash ^ number) * 0x01000193;
 }
 
-/* Returns the place of the cursor, which stays where it is on a page with only headings. */
+/* Returns the place of the cursor, which stays where it is on a page with nothing but text. */
 int32_t moveCursor(Navigation::Level &level, int32_t step) {
     const RowOrder order = level.order();
     const int32_t before = order.placeOf(level.cursor);
     int32_t place = before;
     for (int32_t i = 0; i < order.size(); i++) {
         place = wrap(place + step, order.size());
-        if (!order.isHeading(place)) {
+        if (!order.isOnlyText(place)) {
             level.cursor = order.rowAt(place);
             return place;
         }
@@ -75,7 +71,7 @@ int32_t moveCursor(Navigation::Level &level, int32_t step) {
 void moveCursorToStart(Navigation::Level &level) {
     const RowOrder order = level.order();
     for (int32_t place = 0; place < order.size(); place++) {
-        if (!order.isHeading(place)) {
+        if (!order.isOnlyText(place)) {
             level.cursor = order.rowAt(place);
             return;
         }
@@ -100,10 +96,17 @@ void keepVisible(Navigation::Level &level, int32_t visible) {
     }
     const RowOrder order = level.order();
     const int32_t cursor = order.placeOf(level.cursor);
-    /* The headings right above the cursor come into view with it. */
+    /* The headings right above the cursor come into view with it, and the notes below it. */
     int32_t first = cursor;
-    while (first > 0 && order.isHeading(first - 1)) {
+    while (first > 0 && order.itemAt(first - 1).kind() == ItemKind::Section) {
         first--;
+    }
+    int32_t last = cursor;
+    while (last + 1 < order.size() && order.itemAt(last + 1).kind() == ItemKind::Note) {
+        last++;
+    }
+    if (last >= level.scroll + visible) {
+        level.scroll = last - visible + 1;
     }
     if (first < level.scroll) {
         level.scroll = first;
@@ -156,7 +159,7 @@ void keepOnPage(Navigation::Level &level) {
     if (count > 0 && !order.isShown(level.cursor)) {
         moveCursorToStart(level);
     }
-    if (count > 0 && isSection(*level.page, level.cursor)) {
+    if (count > 0 && level.page->items[level.cursor].isOnlyText()) {
         moveCursor(level, 1);
     }
 }
