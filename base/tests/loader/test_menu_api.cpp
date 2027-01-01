@@ -127,7 +127,9 @@ TEST(passesRequestsOnToTheCore) {
     CHECK_EQUAL(core.last.saysYes, 1U);
     core.post("/v1/press", R"({"row":"clear","yes":false})");
     CHECK_EQUAL(core.last.saysYes, 0U);
-    CHECK_EQUAL(core.calls, 12);
+    core.post("/v1/set", R"({"row":"lamp","value":true,"yes":true})");
+    CHECK_EQUAL(core.last.saysYes, 1U);
+    CHECK_EQUAL(core.calls, 13);
 }
 
 TEST(passesOnWhatChangesTheShortcuts) {

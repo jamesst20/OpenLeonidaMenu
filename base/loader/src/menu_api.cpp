@@ -159,7 +159,7 @@ std::optional<ApiBox::Request> requestFor(Call call, const Fields &fields) {
     case Call::Set:
     case Call::Press:
         isGood = fields.text("path", request.path, true) && fields.text("row", request.row) &&
-                 (call == Call::Press ? fields.flag("yes", request.saysYes) : fields.value(request));
+                 fields.flag("yes", request.saysYes) && (call == Call::Press || fields.value(request));
         break;
     case Call::Add:
         isGood = fields.text("list", request.list) && fields.text("path", request.path, true) &&
