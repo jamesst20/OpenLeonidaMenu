@@ -218,9 +218,22 @@ void ModLink::press(const char *page, const char *id, int32_t times) {
 }
 
 void ModLink::switchTo(const char *page, const char *id, bool isOn) {
-    Command command = {.isSwitch = true, .isOn = isOn};
+    Command command = {.kind = Command::Kind::Switch, .isOn = isOn};
     copyText(command.page, page);
     copyText(command.id, id);
+    commands_.add(command);
+}
+
+/* Only the last value of a setting counts, but a button may be pressed twice. */
+void ModLink::put(const ModSetting &setting) {
+    const bool isButton = setting.kind == ModSetting::Kind::Button;
+    for (int32_t i = commands_.size() - 1; i >= 0 && !isButton; i--) {
+        if (commands_[i].kind == Command::Kind::Put && sameText(commands_[i].id, setting.id)) {
+            commands_.remove(i);
+        }
+    }
+    Command command = {.kind = Command::Kind::Put, .value = setting.value(), .decimals = setting.range.decimals};
+    copyText(command.id, setting.id);
     commands_.add(command);
 }
 
@@ -248,17 +261,29 @@ void ModLink::send() {
 
 bool ModLink::sendCommand() {
     Command &command = commands_[0];
+    if (!send(command)) {
+        return false;
+    }
+    if (--command.times <= 0) {
+        commands_.remove(0);
+    }
+    return true;
+}
+
+bool ModLink::send(const Command &command) {
     char json[320];
     TextWriter out(json);
+    if (command.kind == Command::Kind::Put) {
+        out.append(command.id, ' ', Decimal{.number = command.value, .decimals = command.decimals});
+        return sendText('P', out);
+    }
     out.append(R"({"session":")", Hex{session_}, R"(","seq":)", number_ + 1, R"(,"menu_id":")", command.page);
-    out.append(R"(","item_id":")", command.id, R"(","type":")", command.isSwitch ? "toggle" : "action");
+    out.append(R"(","item_id":")", command.id, R"(","type":")",
+               command.kind == Command::Kind::Switch ? "toggle" : "action");
     out.append(R"(","value":)", command.isOn ? "true}" : "false}");
     if (!sendText('C', out)) {
         return false;
     }
     number_++;
-    if (--command.times <= 0) {
-        commands_.remove(0);
-    }
     return true;
 }

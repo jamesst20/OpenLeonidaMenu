@@ -1,7 +1,5 @@
 #include "mods/mod_settings.hpp"
 
-#include "mods/json_reader.hpp"
-
 using namespace ol;
 
 namespace {
@@ -149,8 +147,81 @@ void understand(ModSetting &setting, char *label) {
     }
 }
 
-ModSetting readSetting(JsonReader &json) {
-    ModSetting setting;
+struct KindName {
+    const char *name;
+    ModSetting::Kind kind;
+};
+
+constexpr KindName kindNames[] = {
+    {.name = "toggle", .kind = ModSetting::Kind::Switch}, {.name = "header", .kind = ModSetting::Kind::Heading},
+    {.name = "int", .kind = ModSetting::Kind::Number},    {.name = "float", .kind = ModSetting::Kind::Number},
+    {.name = "list", .kind = ModSetting::Kind::Choice},   {.name = "info", .kind = ModSetting::Kind::Text},
+};
+
+ModSetting::Kind kindOf(const char *name) {
+    for (const KindName &each : kindNames) {
+        if (sameText(each.name, name)) {
+            return each.kind;
+        }
+    }
+    return ModSetting::Kind::Button;
+}
+
+/* How many digits behind the point show each step. */
+int32_t decimalsFor(float step) {
+    constexpr int32_t most = 6;
+    double left = step;
+    int32_t decimals = 0;
+    while (decimals < most) {
+        const auto whole = static_cast<double>(static_cast<int64_t>(left + 0.5));
+        const double rest = left > whole ? left - whole : whole - left;
+        if (whole >= 1.0 && rest <= 0.001 * whole) {
+            break;
+        }
+        left *= 10.0;
+        decimals++;
+    }
+    return decimals;
+}
+
+} // namespace
+
+float ModSetting::value() const {
+    switch (kind) {
+    case Kind::Switch:
+        return isOn ? 1.0F : 0.0F;
+    case Kind::Choice:
+        return static_cast<float>(chosen);
+    default:
+        return number;
+    }
+}
+
+void ModSetting::setValue(float value) {
+    if (kind == Kind::Switch) {
+        isOn = value != 0.0F;
+    } else if (kind == Kind::Choice) {
+        chosen = static_cast<int32_t>(value);
+    } else {
+        number = value;
+    }
+}
+
+/* A choice whose names do not all fit has none. */
+const char *const *ModSettings::readNames(JsonReader &json) {
+    const int32_t first = names_.size();
+    json.list([&] { names_.add(json.text()); });
+    if (!names_.add(nullptr)) {
+        while (names_.size() > first) {
+            names_.remove(names_.size() - 1);
+        }
+        return nullptr;
+    }
+    return &names_[first];
+}
+
+ModSetting ModSettings::readSetting(JsonReader &json, bool isOfScript) {
+    ModSetting setting = {.isOfScript = isOfScript};
     json.object([&](const char *name) {
         if (sameText(name, "id")) {
             setting.id = json.text();
@@ -159,15 +230,24 @@ ModSetting readSetting(JsonReader &json) {
         } else if (sameText(name, "description")) {
             setting.about = json.text();
         } else if (sameText(name, "type")) {
-            setting.kind = sameText(json.text(), "toggle") ? ModSetting::Kind::Switch : ModSetting::Kind::Button;
-        } else if (sameText(name, "value")) {
+            setting.kind = kindOf(json.text());
+        } else if (sameText(name, "value") && isOfScript) {
             setting.isOn = json.isTrue();
+        } else if (sameText(name, "value")) {
+            setting.setValue(json.number());
+        } else if (sameText(name, "min")) {
+            setting.range.min = json.number();
+        } else if (sameText(name, "max")) {
+            setting.range.max = json.number();
+        } else if (sameText(name, "step")) {
+            setting.range.step = json.number();
+        } else if (sameText(name, "options")) {
+            setting.names = readNames(json);
         }
     });
+    setting.range.decimals = decimalsFor(setting.range.step);
     return setting;
 }
-
-} // namespace
 
 uint32_t buttonsIn(const char *text, size_t size) {
     constexpr const char *plus = " + ";
@@ -211,38 +291,49 @@ int32_t ModSetting::Steps::pressesTo(int32_t wanted) const {
     return -1;
 }
 
-bool ModSettings::read(char *json) {
+void ModSettings::readPages(JsonReader &json, bool areOfScripts) {
+    json.list([&] {
+        ModPage page = {.first = settings_.size()};
+        json.object([&](const char *field) {
+            if (sameText(field, "id")) {
+                page.id = json.text();
+            } else if (sameText(field, "title")) {
+                page.title = json.text();
+            } else if (sameText(field, "module")) {
+                page.module = json.text();
+            } else if (sameText(field, "items")) {
+                json.list([&] { settings_.add(readSetting(json, areOfScripts)); });
+            }
+        });
+        page.count = settings_.size() - page.first;
+        pages_.add(page);
+    });
+}
+
+void ModSettings::clear() {
     pages_.clear();
     settings_.clear();
+    names_.clear();
+}
+
+bool ModSettings::read(char *json) {
+    clear();
     JsonReader reader(json);
     reader.object([&](const char *name) {
-        if (!sameText(name, "menus")) {
-            return;
+        if (sameText(name, "menus")) {
+            readPages(reader, true);
+        } else if (sameText(name, "rows")) {
+            readPages(reader, false);
         }
-        reader.list([&] {
-            ModPage page = {.first = settings_.size()};
-            reader.object([&](const char *field) {
-                if (sameText(field, "id")) {
-                    page.id = reader.text();
-                } else if (sameText(field, "title")) {
-                    page.title = reader.text();
-                } else if (sameText(field, "items")) {
-                    reader.list([&] { settings_.add(readSetting(reader)); });
-                }
-            });
-            page.count = settings_.size() - page.first;
-            pages_.add(page);
-        });
     });
     if (!reader.isFine()) {
-        pages_.clear();
-        settings_.clear();
+        clear();
         return false;
     }
     for (const ModPage &page : pages_) {
         for (ModSetting &setting : settingsOf(page)) {
             setting.page = page.id;
-            if (setting.label[0] != '\0') {
+            if (setting.isOfScript && setting.label[0] != '\0') {
                 understand(setting, json + (setting.label - json)); /* the same place, which may be changed */
             }
         }

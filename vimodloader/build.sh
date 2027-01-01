@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds VIModLoader with the changes in openleonida.patch:
+# Builds VIModLoader with the changes in fixes/ and openleonida.patch:
 # build.sh <folder to work in> <file to make> <folder of the menu on the console>
 set -eu
 
@@ -23,8 +23,10 @@ mkdir -p "$work/source" "$work/objects"
 git -C "$here/source" archive HEAD | tar -x -C "$work/source"
 
 # Without the ceiling, git would look for these files in the repository around them, and change nothing.
-GIT_CEILING_DIRECTORIES=$work git -C "$work/source" apply "$here/openleonida.patch" ||
-    fail "openleonida.patch does not fit this version of VIModLoader"
+for patch in "$here"/fixes/*.patch "$here/openleonida.patch"; do
+    GIT_CEILING_DIRECTORIES=$work git -C "$work/source" apply "$patch" ||
+        fail "$(basename "$patch") does not fit this version of VIModLoader"
+done
 
 echo "#define MENU_FOLDER \"$3\"" > "$work/source/payload/menu_folder.h"
 
