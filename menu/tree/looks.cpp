@@ -22,11 +22,38 @@ constexpr Part faceParts[] = {
 };
 Page facePage = {.title = "Face"};
 
-constexpr Part modelParts[] = {
-    modelRows,       Section("Only the look"), borrowedLookRows, Section("Options"),
-    modelOptionRows, Section("Possess"),       possessRows,
+constexpr Part onlyLookParts[] = {
+    borrowedLookRows,
 };
-Page modelPage = {.title = "Be somebody else"};
+Page onlyLookPage = {.title = "Only the look"};
+
+constexpr Part modelParts[] = {
+    modelRows,
+    Section("Options"),
+    modelOptionRows,
+};
+Page modelPage = {.title = "Whole person or animal"};
+
+constexpr Part possessParts[] = {
+    possessRows,
+};
+Page possessPage = {.title = "Possess"};
+
+constexpr Part somebodyElseParts[] = {
+    Submenu("Only the look", onlyLookPage).foundBy("face skin"),
+    Note("You are still Jason or Lucia, but look like somebody else."),
+    Note("It stays on after you die or restart the game."),
+    Note("Missions work as usual. You cannot look like an animal."),
+    Submenu("Whole person or animal", modelPage).foundBy("model ped swap"),
+    Note("You become anybody in the game, or an animal."),
+    Note("You are yourself again after you die or load a save."),
+    Note("Some missions may not work, and none as an animal."),
+    Submenu("Possess", possessPage).foundBy("body"),
+    Note("You take over a person or an animal near you."),
+    Note("Your own body stays behind until you come back."),
+    Note("If it is gone by then, load your save to get it back."),
+};
+Page somebodyElsePage = {.title = "Be somebody else"};
 
 constexpr Part looksParts[] = {
     whoRows,
@@ -39,7 +66,7 @@ constexpr Part looksParts[] = {
     bodyAndOutfitRows,
     savedOutfitRows,
     who::forPlayer(
-        Submenu("Be somebody else", modelPage).foundBy("model ped swap").about("Play as any other person or animal")),
+        Submenu("Be somebody else", somebodyElsePage).about("Another look, a whole other person, or an animal")),
     who::forEverybody(Submenu("Adult", playerAdultPage).icon(icons::person)),
     who::forPlayer(Section("Options")),
     outfitOptionRows,
@@ -57,9 +84,8 @@ Page looksTree = {
 namespace {
 
 constexpr ArrangedPage pages[] = {
-    {clothesPage, clothesParts},
-    {facePage, faceParts},
-    {modelPage, modelParts},
+    {clothesPage, clothesParts}, {facePage, faceParts},       {onlyLookPage, onlyLookParts},
+    {modelPage, modelParts},     {possessPage, possessParts}, {somebodyElsePage, somebodyElseParts},
     {looksTree, looksParts},
 };
 

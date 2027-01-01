@@ -4,6 +4,8 @@
 #include "common/people.hpp"
 #include "common/saved_model.hpp"
 #include "self/body_sliders.hpp"
+#include "self/borrowed_clothes.hpp"
+#include "self/dresser.hpp"
 #include "self/model.hpp"
 
 using namespace ol;
@@ -12,6 +14,9 @@ namespace {
 
 /* Whose look Jason and Lucia have, or 0 for their own. */
 uint32_t models[characterCount * 2];
+
+bool wearsClothes; /* of the same person */
+BorrowedClothes clothes[characterCount];
 
 uint64_t lookOf(int32_t character) {
     return character == noCharacter ? 0 : modelAt(models, character);
@@ -216,7 +221,16 @@ class LookKeeper {
         isAsked_ = true;
         waitingFor_ = 0;
         tried_ = {};
-        checkAt_ = frameNumber();
+        checkSoon();
+    }
+
+    void checkSoon() { checkAt_ = frameNumber(); }
+
+    /* A saved game has its own clothes. */
+    void forgetClothes() {
+        for (uint64_t &model : dressedAs_) {
+            model = 0;
+        }
     }
 
     void update() {
@@ -352,7 +366,31 @@ class LookKeeper {
             takeOff(worn);
         } else if (tryFor(model) != tried_) {
             startLoading(model);
+            return;
         }
+        if (changeClothes(character) && !isDressing_) {
+            dress();
+        }
+    }
+
+    /* Returns whether they change now. What the player changes later stays. */
+    bool changeClothes(int32_t character) {
+        const uint64_t model = wearsClothes ? shownBy(character).model : 0;
+        uint64_t &dressedAs = List<uint64_t>(dressedAs_)[character];
+        BorrowedClothes &theirs = List<BorrowedClothes>(clothes)[character];
+        const bool isRight = model == dressedAs && (model != 0 || !theirs.areOn());
+        if (isRight || dresser.isBusy()) {
+            return false;
+        }
+        if (model == 0) {
+            theirs.giveBack();
+        } else if (dressedAs == 0 && theirs.areOn()) {
+            theirs.putOnAgain(source_);
+        } else {
+            theirs.putOn(source_);
+        }
+        dressedAs = model;
+        return true;
     }
 
     void takeOff(const LookPieces &worn) {
@@ -424,6 +462,7 @@ class LookKeeper {
             return;
         }
         shownBy(character) = {.model = loadedFor_, .height = heightOf(loadedFor_, source_)};
+        changeClothes(character);
         dress();
     }
 
@@ -458,9 +497,10 @@ class LookKeeper {
         dressedAt_ = frameNumber();
     }
 
-    /* Another change of clothes may still be on its way. */
+    /* Another change of clothes may still be on its way. The look comes after it, as the game may still have the same
+     * clothes with an earlier look. */
     void finishDressing() {
-        if (Clothes::isChanging()) {
+        if (Clothes::isChanging() || dresser.isWaiting()) {
             return;
         }
         if (!isRenewing_) {
@@ -468,15 +508,22 @@ class LookKeeper {
             return;
         }
         isDressing_ = false;
-        checkAt_ = frameNumber() + framesBetween;
+        checkSoon();
         logLine(Clothes::isRenewed() ? "shown after " : "not shown after ",
                 static_cast<int32_t>(frameNumber() - dressedAt_), " frames");
         if (!Clothes::isRenewed()) {
             tell("You will see it after you change your clothes.");
         } else if (isAsked_) {
             isAsked_ = false;
-            showHelp(lookOf(playerCharacter()) != 0 ? "Only your look is different now." : "You have your own look.");
+            showHelp(newLookText());
         }
+    }
+
+    static const char *newLookText() {
+        if (lookOf(playerCharacter()) == 0) {
+            return "You have your own look.";
+        }
+        return wearsClothes ? "You look like them now, and wear their clothes." : "Only your look is different now.";
     }
 
     template <typename... Parts> static void logLine(const Parts &...parts) {
@@ -496,6 +543,7 @@ class LookKeeper {
     Outfit loading_;
     Outfit source_; /* stays loaded for as long as the player looks like that */
     Shown shown_[characterCount];
+    uint64_t dressedAs_[characterCount] = {}; /* whose clothes each character got, or 0 */
     uint64_t loadedFor_ = 0;
     uint64_t waitingFor_ = 0;
     uint32_t loadStart_ = 0;
@@ -573,6 +621,9 @@ bool hasLook() {
 
 const Setting settings[] = {
     {"borrowed_looks", models},
+    {"borrowed_clothes", wearsClothes, false},
+    {"own_clothes_1", clothes[0].numbers()},
+    {"own_clothes_2", clothes[1].numbers()},
 };
 
 constexpr const OffsetId *lookNeeds =
@@ -584,10 +635,15 @@ constexpr Item lookItems[] = {
         .shows(writeLook)
         .needs(lookNeeds)
         .disabledFor(whyNot)
-        .about("You stay Jason or Lucia for the game and your save. Each of them has their own look"),
+        .about("Everybody who is built like you. Jason and Lucia each have their own look"),
+    Toggle("Wear their clothes too", wearsClothes)
+        .foundBy("outfit")
+        .needs(lookNeeds)
+        .onChange([] { keeper.checkSoon(); })
+        .about("Your own clothes come back with your own look, or when you turn this off"),
     Action("My own look again", takeOff)
         .needs(lookNeeds)
-        .partOf(hasLook)
+        .shownWhile(hasLook)
         .about("Your face, hair and body as the game made them"),
 };
 
@@ -603,10 +659,13 @@ float borrowedHeight() {
     return keeper.heightOn(playerCharacter());
 }
 
+constexpr Events events = {.playEnded = [] { keeper.forgetClothes(); }};
+
 const Feature borrowedLookFeature = {
     .settings = settings,
     .init = [] { keeper.reset(); },
     .frame = frame,
+    .events = &events,
     .stop = [] { return !areKnown(lookNeeds) || keeper.stop(); },
 };
 
