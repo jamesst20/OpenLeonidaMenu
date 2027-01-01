@@ -19,7 +19,7 @@ constexpr Part animationsParts[] = {
     who::forEverybody(Submenu("Expressions", expressionsPage).about("What the face shows, also during an animation")),
     who::forPlayer(Submenu("With somebody", pairedPage).about("Moves for two: you and the nearest person")),
     favouriteClipRows,
-    who::forPlayer(Submenu("Face & walk", facePage).about("The mood on your face, and how you walk")),
+    who::forPlayer(Submenu("Mood & walk", facePage).foundBy("face").about("How you feel, and how you walk")),
     walkToWaypointRows,
     who::forEverybody(Submenu("Adult", adultAnimationsPage).icon(icons::person)),
     Section("Options"),
