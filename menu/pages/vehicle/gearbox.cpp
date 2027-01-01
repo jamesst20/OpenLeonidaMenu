@@ -86,12 +86,12 @@ class GearboxFinder {
 
 GearboxFinder finder;
 
+} // namespace
+
 bool isForRoads(const Vehicle &vehicle) {
     const VehicleInfo *const info = infoOf(static_cast<VehicleModel>(vehicle.model()));
     return !info || (info->kind < VehicleKind::Boat && info->kind != VehicleKind::Bicycle);
 }
-
-} // namespace
 
 uintptr_t Gearbox::placeOf(uintptr_t object) {
     return object != 0 && menu::addresses::gearboxList.isKnown() ? finder.find(object) : 0;
