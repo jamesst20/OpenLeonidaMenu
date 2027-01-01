@@ -40,6 +40,7 @@
 #include "vehicle/customize.hpp"
 #include "vehicle/delivery.hpp"
 #include "vehicle/disguise.hpp"
+#include "vehicle/exhaust_pops.hpp"
 #include "vehicle/fetch.hpp"
 #include "vehicle/garage.hpp"
 #include "vehicle/handling.hpp"
@@ -131,6 +132,7 @@ const Feature *const features[] = {
     &tyreSmokeFeature,
     &drivingFeature,
     &manualGearsFeature, /* after the flying, which it leaves alone */
+    &exhaustPopsFeature, /* after the gears, which it listens to */
     &ufoFeature,
     &customizeFeature,
     &disguiseFeature,
