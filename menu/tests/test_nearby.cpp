@@ -2,6 +2,7 @@
 #include "common/door_abi.hpp"
 #include "fake_entities.hpp"
 #include "fake_natives.hpp"
+#include "fake_pause_menu.hpp"
 #include "recorded.hpp"
 #include "rows.hpp"
 
@@ -354,6 +355,83 @@ TEST(protectsThePeopleThatThePlayerPicks) {
     Invincible::count = 0;
     test::frames(40);
     CHECK_EQUAL(Invincible::count, 0);
+}
+
+namespace {
+
+constexpr int32_t guardOfBank = 0;
+constexpr int32_t bodyguard = 1;
+constexpr int32_t partner = 2;
+constexpr int32_t passerby = 3;
+
+/* A bank with a guard of its own, and the people of the player. */
+void openBank() {
+    openPage(EntityKind::Person, "World", "Clear the area");
+    test::put(
+        addresses::entityDelete, +[](uintptr_t object) {
+            for (int32_t slot = 0; slot < count(deleted); slot++) {
+                deleted[slot] += Entities::object(slot) == object ? 1 : 0;
+            }
+        });
+    test::put(menu::addresses::personParts, +[](uint32_t /*number*/) { return uintptr_t{1}; });
+    test::put(
+        menu::natives::pedGroup, +[](NativeContext *context) {
+            const bool isOurs = context->args[0].u == Entities::handle(bodyguard).lo;
+            context->result[0].u = isOurs ? static_cast<uint32_t>(PersonGroup::Player) : 0;
+        });
+    test::put(
+        menu::natives::partnerPed, +[](NativeContext *context) {
+            memory::write<Handle>(reinterpret_cast<uintptr_t>(context->result), Entities::handle(partner));
+        });
+    put(guardOfBank, 5.0F, mission);
+    put(bodyguard, 5.0F, mission);
+    put(partner, 5.0F, mission);
+    put(passerby, 5.0F, street);
+}
+
+void clearNow() {
+    std::ranges::fill(deleted, 0);
+    CHECK(rows::choose("Clear the area now"));
+    test::frames(100);
+}
+
+} // namespace
+
+TEST(clearsScriptedPeopleOnlyWhenAsked) {
+    openBank();
+    FakePauseMenu scripts;
+    test::putRest(needs<scriptDataNeeds>);
+    scripts.end();
+    clearNow();
+    CHECK(deleted[passerby] > 0);
+    CHECK_EQUAL(deleted[guardOfBank], 0);
+
+    CHECK(rows::choose("Include scripted people"));
+    clearNow();
+    CHECK(deleted[passerby] > 0);
+    CHECK(deleted[guardOfBank] > 0);
+    CHECK_EQUAL(deleted[bodyguard], 0);
+    CHECK_EQUAL(deleted[partner], 0);
+
+    CHECK(rows::choose("People"));
+    CHECK(rows::choose("Animals"));
+    clearNow();
+    CHECK_EQUAL(deleted[guardOfBank], 0);
+}
+
+TEST(keepsScriptedPeopleInMissions) {
+    openBank();
+    FakePauseMenu scripts;
+    test::putRest(needs<scriptDataNeeds>);
+    scripts.offer(true, true, true, true);
+    CHECK(rows::choose("Include scripted people"));
+    clearNow();
+    CHECK(deleted[passerby] > 0);
+    CHECK_EQUAL(deleted[guardOfBank], 0);
+
+    scripts.end();
+    clearNow();
+    CHECK(deleted[guardOfBank] > 0);
 }
 
 TEST(clearsObjectsButNotDoors) {
