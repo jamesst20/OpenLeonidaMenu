@@ -16,6 +16,7 @@
 #include <map>
 #include <string>
 #include <utility>
+#include <vector>
 
 /* The pops of the engine when the player lets go of the accelerator. */
 
@@ -121,6 +122,7 @@ alignas(8) uint8_t voice[0x80];
 alignas(8) uint8_t state[0x550];
 Playing playing;
 int32_t popped;
+std::vector<uint32_t> popTimes;
 
 /* What the pops sound like: pieces with links to each other. */
 constexpr uint32_t popSound = 3;
@@ -141,7 +143,7 @@ constexpr size_t numberAt = 0x270 + 21;
 constexpr size_t limitAt = 0x301 + 25;
 constexpr size_t pauseAt = 0x248 + 14;
 uint16_t ownPause; /* milliseconds */
-enum class Heard { Own, Loud, Silence };
+enum class Heard { Own, Loud, Crackle, Silence };
 std::map<Heard, int32_t> heard;
 
 uint32_t clockNow;
@@ -226,7 +228,7 @@ Heard soundNow() {
     if (middle + spread >= 0.0F) {
         return Heard::Silence;
     }
-    return limit < 0.0F ? Heard::Loud : Heard::Own;
+    return limit < 0.0F ? Heard::Loud : Heard::Crackle;
 }
 
 bool hasOwnLimits() {
@@ -254,6 +256,7 @@ void useSound() {
     clockNow = 1000;
     lastHeard = 0;
     popped = 0;
+    popTimes.clear();
     heard.clear();
     test::put(menu::addresses::modelData, &storePointers);
     test::put(
@@ -280,6 +283,7 @@ void useSound() {
 void popAt(uint32_t now) {
     put(state, 0x208, now);
     popped++;
+    popTimes.push_back(now);
     if (now - lastHeard >= get<uint16_t>(pieces, pauseAt)) {
         lastHeard = now;
         heard[soundNow()]++;
@@ -358,23 +362,35 @@ int32_t popsAfter(int32_t pullFrames) {
     return pops();
 }
 
-struct Counted {
-    int32_t fewest = 1000;
-    int32_t most = 0;
-    int32_t sum = 0;
-};
-
-Counted countPops(float revs) {
-    Counted counted;
-    engine.revs = revs;
-    for (int32_t i = 0; i < 40; i++) {
-        const int32_t now = popsAfter(longPull);
-        counted.fewest = std::min(counted.fewest, now);
-        counted.most = std::max(counted.most, now);
-        counted.sum += now;
+/* How often each number of pops came. */
+std::map<int32_t, int32_t> countPops(int32_t pullFrames, int32_t times) {
+    std::map<int32_t, int32_t> counted;
+    for (int32_t i = 0; i < times; i++) {
+        counted[popsAfter(pullFrames)]++;
     }
     return counted;
 }
+
+/* Milliseconds between the pops of one burst. */
+std::vector<uint32_t> gapsWith(const std::string &settings) {
+    start("exhaust_pops=1\nexhaust_pops_min=10\nexhaust_pops_max=10\n" + settings);
+    CHECK_EQUAL(popsAfter(longPull), 10);
+    std::vector<uint32_t> gaps;
+    for (size_t i = 1; i < popTimes.size(); i++) {
+        gaps.push_back(popTimes[i] - popTimes[i - 1]);
+    }
+    return gaps;
+}
+
+uint32_t sumOf(const std::vector<uint32_t> &gaps) {
+    uint32_t sum = 0;
+    for (const uint32_t gap : gaps) {
+        sum += gap;
+    }
+    return sum;
+}
+
+constexpr const char *always = "exhaust_pops=1\nexhaust_pops_min=4\nexhaust_pops_max=4\n";
 
 } // namespace
 
@@ -411,25 +427,141 @@ TEST(enginesPopThatNeverDoByThemselves) {
     CHECK(hasOwnLimits());
 }
 
-TEST(aShortTapMakesNoMorePops) {
-    start("exhaust_pops=1\nexhaust_pops_min=5\nexhaust_pops_max=9\n");
-    CHECK_EQUAL(popsAfter(1), 1);
+/* Each number comes as often as the others, however long the player held it. */
+TEST(onlyChanceChoosesTheNumberOfPops) {
+    for (const int32_t pullFrames : {1, longPull}) {
+        start("exhaust_pops=1\nexhaust_pops_min=3\nexhaust_pops_max=6\n");
+        const auto counted = countPops(pullFrames, 80);
+        CHECK_EQUAL(counted.size(), 4U);
+        CHECK_EQUAL(counted.begin()->first, 3);
+        CHECK_EQUAL(counted.rbegin()->first, 6);
+        for (const auto &[number, times] : counted) {
+            CHECK(times >= 5);
+        }
+    }
 }
 
-TEST(moreRevsMakeMorePops) {
-    start("exhaust_pops=1\nexhaust_pops_min=3\nexhaust_pops_max=12\n");
-    const Counted calm = countPops(330.0F);
-    const Counted hard = countPops(690.0F);
-    CHECK(calm.fewest >= 3 && hard.most <= 12);
-    CHECK(calm.fewest < calm.most && hard.fewest < hard.most); /* chance has a part in both */
-    CHECK(hard.sum > calm.sum * 5 / 4);
+TEST(popsOnlyComeFromTheChosenRevs) {
+    const auto popsAt = [](const std::string &revs, float now) {
+        start(always + revs);
+        engine.revs = now;
+        return popsAfter(longPull);
+    };
+    CHECK_EQUAL(popsAt("", 410.0F), 0); /* of 700, and 60 percent at first */
+    CHECK_EQUAL(popsAt("", 430.0F), 4);
+    CHECK_EQUAL(popsAt("exhaust_pops_revs=30\n", 220.0F), 4);
+    CHECK_EQUAL(popsAt("exhaust_pops_revs=90\n", 600.0F), 0);
+    CHECK_EQUAL(popsAt("exhaust_pops_revs=90\n", 640.0F), 4);
+    CHECK_EQUAL(popsAt("exhaust_pops_revs=0\n", 80.0F), 4);
+}
+
+TEST(theRowShowsTheRevsOfThisVehicle) {
+    start();
+    drive(2);
+    test::openMenu();
+    CHECK(rows::select("From revs"));
+    CHECK(test::shows("60% (4000 rpm)")); /* of 6685 */
+}
+
+TEST(chanceCanLeaveThePopsOut) {
+    start(std::string(always) + "exhaust_pops_chance=50\n");
+    const auto counted = countPops(5, 60);
+    CHECK_EQUAL(counted.size(), 2U);
+    CHECK(counted.at(0) >= 10 && counted.at(4) >= 10);
+}
+
+TEST(eachReasonIsASwitch) {
+    start(std::string(always) + "exhaust_pops_let_go=0\n");
+    CHECK_EQUAL(popsAfter(longPull), 0);
+    for (const bool isOn : {true, false}) {
+        start(std::string(always) + "manual_gears=1\nexhaust_pops_lower_gear=" + (isOn ? "1\n" : "0\n"));
+        engine.revs = 400.0F;
+        drive(2, buttons::padLeft);
+        drive(allPops);
+        CHECK_EQUAL(pops(), isOn ? 4 : 0);
+    }
+}
+
+TEST(theSpeedAndTheRhythmSetTheGaps) {
+    const auto slow = gapsWith("exhaust_pops_rhythm=1\nexhaust_pops_speed=0\n");
+    const auto normal = gapsWith("exhaust_pops_rhythm=1\nexhaust_pops_speed=1\n");
+    const auto fast = gapsWith("exhaust_pops_rhythm=1\nexhaust_pops_speed=2\n");
+    const auto fastest = gapsWith("exhaust_pops_rhythm=1\nexhaust_pops_speed=3\n");
+    CHECK(sumOf(slow) > sumOf(normal) && sumOf(normal) > sumOf(fast) && sumOf(fast) > sumOf(fastest));
+    for (const auto &even : {slow, normal, fast, fastest}) {
+        CHECK_EQUAL(*std::ranges::min_element(even), *std::ranges::max_element(even));
+    }
+    const auto random = gapsWith("exhaust_pops_rhythm=0\nexhaust_pops_speed=0\n");
+    CHECK(*std::ranges::min_element(random) < *std::ranges::max_element(random));
+    const auto slowing = gapsWith("exhaust_pops_rhythm=2\nexhaust_pops_speed=2\n");
+    CHECK(std::ranges::is_sorted(slowing) && slowing.front() * 2 < slowing.back());
+}
+
+TEST(aPresetSetsTheSoundAndMyOwnComesBack) {
+    start("exhaust_pops=1\nexhaust_pops_min=5\nexhaust_pops_max=5\n");
+    test::openMenu();
+    CHECK(rows::select("Preset"));
+    for (int32_t i = 0; i < 4; i++) {
+        test::press(buttons::padRight);
+    }
+    test::press(test::openCombo);
+    const int32_t some = popsAfter(longPull);
+    CHECK(some >= 8 && some <= 15);
+    CHECK_EQUAL(heard[Heard::Loud], some);
+    test::openMenu();
+    CHECK(rows::select("Preset"));
+    for (int32_t i = 0; i < 4; i++) {
+        test::press(buttons::padLeft);
+    }
+    test::press(test::openCombo);
+    CHECK_EQUAL(popsAfter(longPull), 5);
+}
+
+TEST(aChangedPresetIsMyOwn) {
+    start("exhaust_pops=1\nexhaust_pops_preset=4\nexhaust_pops_own_min=1\nexhaust_pops_own_max=1\n");
+    test::openMenu();
+    CHECK(rows::select("Maximum pops"));
+    for (int32_t i = 0; i < 7; i++) {
+        test::press(buttons::padLeft);
+    }
+    CHECK(rows::select("Preset"));
+    CHECK(test::shows("My own"));
+    test::press(test::openCombo);
+    CHECK_EQUAL(popsAfter(longPull), 8);
+}
+
+TEST(theFileKeepsMyOwnBesideAPreset) {
+    start("exhaust_pops=1\nexhaust_pops_preset=1\nexhaust_pops_own_min=7\nexhaust_pops_own_max=7\n");
+    test::openMenu();
+    CHECK(rows::select("Preset"));
+    test::press(buttons::padLeft);
+    test::press(test::openCombo);
+    CHECK_EQUAL(popsAfter(longPull), 7);
+}
+
+TEST(someCanBeTriedAtOnce) {
+    start(std::string(always) + "exhaust_pops_revs=95\nexhaust_pops_chance=10\n");
+    engine.revs = 100.0F;
+    drive(2);
+    test::openMenu();
+    CHECK(rows::choose("Try it"));
+    test::press(test::openCombo);
+    drive(allPops);
+    CHECK_EQUAL(pops(), 4);
+    PedVehicle::result = 0;
+    drive(2);
+    test::openMenu();
+    CHECK(rows::choose("Try it"));
+    test::press(test::openCombo);
+    drive(allPops);
+    CHECK_EQUAL(pops(), 0);
 }
 
 TEST(theSameNumberTwiceIsExact) {
     start("exhaust_pops=1\nexhaust_pops_min=15\nexhaust_pops_max=15\n");
     CHECK_EQUAL(popsAfter(longPull), 15);
     start("exhaust_pops=1\nexhaust_pops_min=0\nexhaust_pops_max=0\n");
-    CHECK_EQUAL(popsAfter(longPull), 1); /* that of the game */
+    CHECK_EQUAL(popsAfter(longPull), 0); /* not even that of the game */
 }
 
 TEST(theNumbersOfPopsStayInOrder) {
@@ -455,9 +587,8 @@ TEST(theAcceleratorEndsThePops) {
     drive(20);
     const int32_t before = pops();
     CHECK(before > 0 && before < 15);
-    pull(1);
-    drive(allPops);
-    CHECK_EQUAL(pops(), 1); /* that of the game */
+    pull(allPops);
+    CHECK_EQUAL(pops(), 0);
 }
 
 TEST(popsEndWithTheDrive) {
@@ -469,9 +600,9 @@ TEST(popsEndWithTheDrive) {
         return pops();
     };
     CHECK_EQUAL(popsWhen([] {}), 15);
-    CHECK_EQUAL(popsWhen([] { PedVehicle::result = 0; }), 1);
-    CHECK_EQUAL(popsWhen([] { engine.revs = 0.0F; }), 1);
-    CHECK_EQUAL(popsWhen([] { Seat::result = static_cast<uint32_t>(seats::passenger); }), 1);
+    CHECK_EQUAL(popsWhen([] { PedVehicle::result = 0; }), 0);
+    CHECK_EQUAL(popsWhen([] { engine.revs = 0.0F; }), 0);
+    CHECK_EQUAL(popsWhen([] { Seat::result = static_cast<uint32_t>(seats::passenger); }), 0);
 }
 
 TEST(electricVehiclesDoNotPop) {
@@ -480,38 +611,43 @@ TEST(electricVehiclesDoNotPop) {
     CHECK_EQUAL(popsAfter(longPull), 1); /* a real one has no such engine */
 }
 
-TEST(theIntensityChoosesTheSound) {
-    const auto soundsWith = [](const char *kind) {
-        start(std::string("exhaust_pops=1\nexhaust_pops_min=15\nexhaust_pops_max=15\nexhaust_pops_kind=") + kind + "\n",
+TEST(theShareOfBangsChoosesTheSound) {
+    const auto soundsWith = [](const char *bangs) {
+        start(std::string("exhaust_pops=1\nexhaust_pops_min=15\nexhaust_pops_max=15\nexhaust_pops_bangs=") + bangs +
+                  "\n",
               0);
-        CHECK_EQUAL(popsAfter(longPull), 15);
-        CHECK(hasOwnLimits()); /* also its own sound */
+        for (int32_t i = 0; i < 6; i++) {
+            CHECK_EQUAL(popsAfter(5), 15);
+            CHECK(hasOwnLimits()); /* also its own sound */
+        }
         return heard;
     };
-    auto standard = soundsWith("0");
-    CHECK_EQUAL(standard[Heard::Own], 15);
-    auto hard = soundsWith("1");
-    CHECK(hard[Heard::Loud] >= 14); /* the game can be faster with the first */
+    CHECK_EQUAL(soundsWith("0")[Heard::Own], 90);
+    CHECK_EQUAL(soundsWith("100")[Heard::Loud], 90);
+    auto both = soundsWith("50");
+    CHECK_EQUAL(both[Heard::Loud] + both[Heard::Crackle], 90);
+    CHECK(both[Heard::Loud] >= 20 && both[Heard::Crackle] >= 20);
 }
 
 /* Some vehicles are silent for a while after each pop. */
-TEST(onlyFullEndsTheSilenceAfterAPop) {
-    const auto silentWith = [](const char *kind) {
-        start(std::string("exhaust_pops=1\nexhaust_pops_min=15\nexhaust_pops_max=15\nexhaust_pops_kind=") + kind +
+TEST(onlyTheStandardSoundKeepsTheSilenceAfterAPop) {
+    const auto silentWith = [](const char *bangs) {
+        start(std::string("exhaust_pops=1\nexhaust_pops_min=15\nexhaust_pops_max=15\nexhaust_pops_bangs=") + bangs +
               "\n");
         CHECK_EQUAL(popsAfter(longPull), 15);
         CHECK(hasOwnLimits());
         return heard[Heard::Silence];
     };
     CHECK(silentWith("0") >= 8);
-    CHECK_EQUAL(silentWith("1"), 0);
+    CHECK_EQUAL(silentWith("50"), 0);
+    CHECK_EQUAL(silentWith("100"), 0);
 }
 
 /* The sound is not made as the menu knows it, so it stays as it is. */
 TEST(anUnknownSoundIsLeftAlone) {
     for (const size_t at : {size_t{0x20}, size_t{0x60}, size_t{0x80}, casesAt, size_t{0x1c0}, size_t{0x220},
                             size_t{0x301}, size_t{0x301 + 20}, size_t{0x301 + 24}, numberAt, numberAt + 7}) {
-        start("exhaust_pops=1\nexhaust_pops_min=6\nexhaust_pops_max=6\nexhaust_pops_kind=1\n", 0);
+        start("exhaust_pops=1\nexhaust_pops_min=6\nexhaust_pops_max=6\nexhaust_pops_bangs=100\n", 0);
         pieces[at] ^= 0x55U;
         const Heard own = soundNow();
         CHECK_EQUAL(popsAfter(longPull), 6);
