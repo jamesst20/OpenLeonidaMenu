@@ -25,6 +25,9 @@ class EnginePops {
     /* Asks for one more. Call it in each frame until last() changes. */
     void again(bool isGas) const;
 
+    /* Keeps the engine from the pop that it makes by itself. Call it in each frame in which there should be none. */
+    void quiet() const;
+
     /* What the game knows about this kind of engine. */
     [[nodiscard]] uintptr_t data() const { return data_; }
 
@@ -60,9 +63,11 @@ struct PopDicePlaces {
  * vehicles with this engine share what this changes, so give it back soon. */
 class FreePops {
   public:
-    /* With isLoud each pop is a loud one with a flame, and can be heard. Else the vehicle sounds as always, as it also
-     * does if its sound is not made as the others. */
-    void start(const EnginePops &pops, bool isLoud);
+    /* Without choosesSound the vehicle sounds as always, as it also does if its sound is not made as the others. */
+    void start(const EnginePops &pops, bool choosesSound);
+
+    /* For the next pops, which can all be heard: a loud one with a flame, or only a crackle. */
+    void choose(bool isBang);
     void stop(); /* at any time, also when the vehicle is gone */
 
   private:
@@ -71,4 +76,5 @@ class FreePops {
     uint32_t ownAnswer_ = 0; /* whether it pops */
     PopDicePlaces places_;
     PopDice ownDice_ = {};
+    PopDice setDice_ = {}; /* what this wrote there last */
 };

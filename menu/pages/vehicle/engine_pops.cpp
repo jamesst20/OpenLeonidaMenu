@@ -16,8 +16,9 @@ constexpr PopLimits freeLimits = {.gap = 0.02F, .revs = 0.0F};
 constexpr uint32_t popAnswer = 0b1100;
 constexpr uint32_t doesPop = 0b0100;
 
-/* The dice give 0 to 1, so these are always below the chances, and always above the limit. */
-constexpr PopDice loudDice = {.middle = -1.0F, .spread = 0.0F, .limit = -1.0F, .pause = 0};
+/* The dice give 0 to 1, so these are always below the chances, and always above the limit or always below it. */
+constexpr PopDice bangDice = {.middle = -1.0F, .spread = 0.0F, .limit = -1.0F, .pause = 0};
+constexpr PopDice crackleDice = {.middle = -1.0F, .spread = 0.0F, .limit = 2.0F, .pause = 0};
 
 struct VehicleSound {
     uintptr_t voice;
@@ -287,7 +288,13 @@ void EnginePops::again(bool isGas) const {
     memory::write<uint32_t>(state_ + menu::values::popDone.get(), 0);
 }
 
-void FreePops::start(const EnginePops &pops, bool isLoud) {
+/* The game sets both anew while the accelerator is held, and looks at them when it is let go. */
+void EnginePops::quiet() const {
+    memory::write<float>(state_ + menu::values::popCharge.get(), 0.0F);
+    memory::write<uint32_t>(state_ + menu::values::popDone.get(), 1);
+}
+
+void FreePops::start(const EnginePops &pops, bool choosesSound) {
     stop();
     const uintptr_t first = engineStore().first();
     const uintptr_t limits = pops.data() + menu::values::popLimits.get();
@@ -298,18 +305,25 @@ void FreePops::start(const EnginePops &pops, bool isLoud) {
         ownAnswer_ = memory::read<uint32_t>(flagsOf(pops.data())) & popAnswer;
         memory::write<PopLimits>(limits, freeLimits);
         setPopAnswer(pops.data(), doesPop);
-        if (isLoud) {
+        if (choosesSound) {
             places_ = SoundPieces().findDice(memory::read<uint32_t>(pops.data() + menu::values::popSound.get()));
         }
         if (places_.number != 0) {
             ownDice_ = diceAt(places_);
-            setDice(places_, loudDice);
+            setDice_ = ownDice_;
         }
     }
 }
 
+void FreePops::choose(bool isBang) {
+    if (places_.number != 0 && isSame(diceAt(places_), setDice_)) { /* or the game has moved its sounds */
+        setDice_ = isBang ? bangDice : crackleDice;
+        setDice(places_, setDice_);
+    }
+}
+
 void FreePops::stop() {
-    if (places_.number != 0 && isSame(diceAt(places_), loudDice)) { /* or the game has moved its sounds */
+    if (places_.number != 0 && isSame(diceAt(places_), setDice_)) {
         setDice(places_, ownDice_);
     }
     places_ = {};
